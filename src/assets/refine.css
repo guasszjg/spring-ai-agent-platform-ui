@@ -1861,13 +1861,69 @@ input[type="range"] {
 }
 
 /* ==========================================================
-   侧边栏层级：分组标题 < 子菜单 < 一级菜单，靠字号、字重和颜色区分
+   侧边栏精致化：清晰分组韵律、品牌色左侧指示条、微胶囊计数与精致悬停
    ========================================================== */
-.sidebar-nav {
-  gap: 20px;
+.app-sidebar {
+  width: 244px;
 }
 
-/* 分组标题：小号、浅色、加字距，只做分隔，不和菜单抢眼 */
+.sidebar-header {
+  height: 60px;
+  padding: 0 14px 0 18px;
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-header-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand-title {
+  font-size: 15.5px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.btn-sidebar-header-toggle {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.btn-sidebar-header-toggle:hover {
+  background: var(--surface-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+.sidebar-nav {
+  padding: 14px 12px 18px;
+  gap: 0;
+}
+
+.nav-group-wrapper {
+  gap: 2px;
+}
+
+.nav-group-wrapper + .nav-group-wrapper {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.app-sidebar.collapsed .nav-group-wrapper + .nav-group-wrapper {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: none;
+}
+
+/* 分组标题：克制清晰，与所属菜单项紧密归组 */
 .sidebar-nav .nav-section-header {
   padding: 0 10px 6px;
 }
@@ -1875,45 +1931,112 @@ input[type="range"] {
 .sidebar-nav .nav-section-title {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 1.5px;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
-  opacity: 0.7;
+  opacity: 0.78;
 }
 
-/* 一级菜单：正文色、稍重 */
+/* 一级菜单：舒适留白 + 柔和悬停 + 精致激活态 */
 .sidebar-nav .sidebar-nav-item:not(.nav-child) {
+  padding: 8px 11px;
+  border-radius: 9px;
+  gap: 10px;
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--text-secondary);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sidebar-nav .sidebar-nav-item:not(.nav-child) .nav-item-icon-wrap {
+  width: 20px;
+  height: 20px;
 }
 
 .sidebar-nav .sidebar-nav-item:not(.nav-child) .nav-item-icon-wrap svg {
-  color: var(--text-secondary);
+  color: var(--text-muted);
+  transition: color 0.16s ease;
+}
+
+.sidebar-nav .sidebar-nav-item:not(.nav-child):hover {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.sidebar-nav .sidebar-nav-item:not(.nav-child):hover .nav-item-icon-wrap svg {
+  color: var(--text-primary);
 }
 
 .sidebar-nav .sidebar-nav-item:not(.nav-child).active {
+  background: var(--surface-active);
   color: var(--active-fg);
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(217, 119, 87, 0.16);
+}
+
+.sidebar-nav .sidebar-nav-item:not(.nav-child).active::before {
+  display: block;
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand);
+  opacity: 1;
+  transform: none;
+}
+
+.app-sidebar.collapsed .sidebar-nav .sidebar-nav-item:not(.nav-child).active::before {
+  display: none;
 }
 
 .sidebar-nav .sidebar-nav-item.active .nav-item-icon-wrap svg {
   color: var(--active-fg);
 }
 
-/* 子菜单：小一号、次要色，选中时才变深 */
+/* 数量微胶囊：替代孤立灰数字 */
+.sidebar-nav .nav-count-pill {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  background: rgba(120, 100, 70, 0.08) !important;
+  color: var(--text-secondary) !important;
+  border: none !important;
+}
+
+:root:not([data-theme="light"]) .sidebar-nav .nav-count-pill {
+  background: rgba(240, 230, 215, 0.08) !important;
+}
+
+.sidebar-nav .sidebar-nav-item.active .nav-count-pill {
+  background: rgba(217, 119, 87, 0.18) !important;
+  color: var(--active-fg) !important;
+}
+
+/* 子菜单：小一号、次要色，选中时点亮 */
 .sidebar-nav .sidebar-nav-item.nav-child {
   font-size: 12.5px;
-  font-weight: 400;
+  font-weight: 450;
   color: var(--text-muted);
-  padding: 5px 10px;
+  padding: 6px 10px;
+  border-radius: 7px;
 }
 
 .sidebar-nav .sidebar-nav-item.nav-child:hover {
   color: var(--text-primary);
+  background: var(--surface-subtle);
 }
 
 .sidebar-nav .sidebar-nav-item.nav-child.active {
   color: var(--active-fg);
-  font-weight: 500;
-  background: transparent;
+  font-weight: 550;
+  background: var(--brand-soft);
 }

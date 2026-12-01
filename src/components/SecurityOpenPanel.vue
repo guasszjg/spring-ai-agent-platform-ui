@@ -1147,6 +1147,11 @@
       </div>
     </section>
 
+    <!-- About (Super Admin Only) -->
+    <section v-if="isSuperAdmin" v-show="innerTab === 'about'" class="sec-block">
+      <AboutPanel ref="aboutPanelRef" />
+    </section>
+
     <!-- Rotate Key Modal -->
     <div v-if="rotateModal.open" class="modal-backdrop open" @click.self="rotateModal.open = false">
       <div class="modal-dialog" style="max-width: 460px;">
@@ -1253,6 +1258,7 @@ import {
   spotlightElement
 } from '../composables/useAssistantUiBridge'
 import OpenApiDocExplorer from './OpenApiDocExplorer.vue'
+import AboutPanel from './AboutPanel.vue'
 
 const props = defineProps({
   user: { type: Object, default: () => ({}) },
@@ -1266,8 +1272,9 @@ const isViewer = computed(() => (props.user?.role || '') === 'VIEWER')
 const headerTitle = '开放与安全'
 const headerSubtitle = '凭证、终端、护栏与审计 · 同一套开放调用边界，开发者只看自己的资产'
 const loading = ref(false)
+const aboutPanelRef = ref(null)
 
-const tabs = [
+const baseTabs = [
   { id: 'overview', name: '风险总览', icon: 'fa-solid fa-gauge-high' },
   { id: 'docs', name: '接入文档', icon: 'fa-solid fa-book-open-reader' },
   { id: 'keys', name: '开放凭证', icon: 'fa-solid fa-key' },
@@ -1279,8 +1286,18 @@ const tabs = [
   { id: 'alerts', name: '告警规则', icon: 'fa-solid fa-bell' }
 ]
 
+const tabs = computed(() => (
+  props.isSuperAdmin
+    ? [...baseTabs, { id: 'about', name: '关于', icon: 'fa-solid fa-circle-info' }]
+    : baseTabs
+))
+
 watch(() => props.initialTab, (v) => {
-  if (v) innerTab.value = v
+  if (v) innerTab.value = (v === 'about' && !props.isSuperAdmin) ? 'overview' : v
+})
+
+watch(() => props.isSuperAdmin, (admin) => {
+  if (!admin && innerTab.value === 'about') innerTab.value = 'overview'
 })
 
 const overview = ref({})
@@ -2214,7 +2231,10 @@ async function confirmRotateKey() {
   }
 }
 
-watch(innerTab, (tab) => { if (tab === 'alerts') loadAlertRules() })
+watch(innerTab, (tab) => {
+  if (tab === 'alerts') loadAlertRules()
+  if (tab === 'about' && props.isSuperAdmin) aboutPanelRef.value?.refresh?.()
+})
 
 function resetAndReload(forceReload = true) {
   keyQuery.value = ''

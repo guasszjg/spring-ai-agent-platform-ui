@@ -24,8 +24,16 @@ function exportFrontendMenusPlugin() {
   }
 }
 
+function formatLocalBuildTime(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
 export default defineConfig({
   plugins: [vue(), exportFrontendMenusPlugin()],
+  define: {
+    __APP_BUILD_TIME__: JSON.stringify(formatLocalBuildTime())
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
