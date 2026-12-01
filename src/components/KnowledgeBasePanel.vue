@@ -1314,6 +1314,17 @@
                 <i class="fa-solid fa-coins"></i>
                 Token 消耗: <strong>{{ retrievalResult.metrics.totalTokens }}</strong> / {{ retrievalResult.metrics.maxContextTokens || 3000 }}
               </span>
+              <span
+                v-if="retrievalResult.metrics?.budgetSummary"
+                class="result-stat-chip"
+                :style="retrievalResult.metrics.budget?.droppedByBudget > 0
+                  ? 'background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.35);'
+                  : 'background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25);'"
+                title="Top K 是最多取几条；命中的子片段会展开成整段（父片段），超出 Token 预算的片段不会交给模型"
+              >
+                <i class="fa-solid fa-filter"></i>
+                {{ retrievalResult.metrics.budgetSummary }}
+              </span>
               <span v-if="retrievalResult.metrics?.rewrittenQuery && retrievalResult.metrics.rewrittenQuery !== retrievalResult.query" class="result-stat-chip" style="background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3);">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 改写后 Query: <strong>"{{ retrievalResult.metrics.rewrittenQuery }}"</strong>
