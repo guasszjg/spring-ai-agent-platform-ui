@@ -774,10 +774,50 @@
                 @input="debounceFaqSearch"
               >
             </div>
+            <template v-if="faqBatchEnabled">
+              <button type="button" class="btn-secondary faq-tool-btn" title="从 Excel / CSV 批量导入" @click="faqImportOpen = true">
+                <i class="fa-solid fa-file-import"></i> <span>批量导入</span>
+              </button>
+              <button type="button" class="btn-secondary faq-tool-btn" title="按当前分类和搜索条件导出为 Excel" :disabled="exportingFaqs" @click="exportFaqs()">
+                <i :class="exportingFaqs ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-export'"></i> <span>导出</span>
+              </button>
+            </template>
             <button v-if="canManageKb(selectedKb)" class="btn-create-agent" @click="openCreateFaq">
               <i class="fa-solid fa-plus"></i> <span>新增问答 (FAQ)</span>
             </button>
           </div>
+        </div>
+
+        <div v-if="faqIndexStatus && (faqIndexStatus.pending > 0 || faqIndexStatus.failed > 0)" class="faq-index-banner" :class="{ failed: faqIndexStatus.pending === 0 }">
+          <template v-if="faqIndexStatus.pending > 0">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>正在后台建索引：还有 {{ faqIndexStatus.pending }} 条，建好后才能被检索到</span>
+            <span class="faq-index-progress"><span :style="{ width: faqIndexPercent + '%' }"></span></span>
+          </template>
+          <template v-if="faqIndexStatus.failed > 0">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>{{ faqIndexStatus.failed }} 条建索引失败</span>
+            <template v-if="faqBatchEnabled">
+              <button type="button" class="faq-banner-btn" @click="retryFailedFaqs">重试失败的</button>
+              <button type="button" class="faq-banner-btn" @click="exportFaqs('FAILED')">导出失败的（含原因）</button>
+            </template>
+          </template>
+        </div>
+
+        <div v-if="faqBatchEnabled && faqSelected.length > 0" class="faq-batch-bar">
+          <span>已选 <strong>{{ faqSelected.length }}</strong> 条</span>
+          <button type="button" class="faq-banner-btn" @click="selectAllFaqPage">{{ allFaqPageSelected ? '取消全选本页' : '全选本页' }}</button>
+          <span class="faq-batch-sep"></span>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="runFaqBatch('enable')">启用</button>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="runFaqBatch('disable')">停用</button>
+          <input v-model="faqBatchCategory" class="faq-batch-input" list="faqBatchCategoryOptions" maxlength="64" placeholder="新分类">
+          <datalist id="faqBatchCategoryOptions">
+            <option v-for="c in faqCategories.filter(c => c !== '全部')" :key="c" :value="c"></option>
+          </datalist>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy || !faqBatchCategory.trim()" @click="runFaqBatch('set-category')">改分类</button>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="retrySelectedFaqs">重建索引</button>
+          <button type="button" class="faq-banner-btn danger" :disabled="faqBatchBusy" @click="runFaqBatch('delete')">删除</button>
+          <button type="button" class="faq-banner-btn" @click="faqSelected = []">取消</button>
         </div>
 
         <div v-if="loadingFaqs" class="kb-loading-state">
@@ -798,12 +838,36 @@
           <div v-for="faq in faqList" :key="faq.id" class="faq-card" :data-copilot-faq="faq.id">
             <div class="faq-card-header">
               <div class="faq-q-line">
+                <input
+                  v-if="faqBatchEnabled"
+                  type="checkbox"
+                  class="faq-select-box"
+                  :checked="faqSelected.includes(faq.id)"
+                  :title="faqSelected.includes(faq.id) ? '取消选择' : '选择，用于批量操作'"
+                  @change="toggleFaqSelect(faq.id)"
+                >
                 <span class="badge-q">问</span>
                 <h4 class="faq-q-text">{{ faq.question }}</h4>
               </div>
               <div class="faq-meta-badges">
                 <span class="faq-category-pill">{{ faq.category || '通用问答' }}</span>
+                <span v-if="faq.enabled === false" class="faq-category-pill" title="已停用，不参与检索">已停用</span>
                 <span
+                  v-if="faq.indexStatus === 'PENDING'"
+                  class="faq-sync-pill faq-sync-pending"
+                  title="批量导入或修改后正在后台建索引，建好后才能被检索到"
+                >
+                  <i class="fa-solid fa-spinner fa-spin"></i> 索引中
+                </span>
+                <span
+                  v-else-if="faq.indexStatus === 'FAILED'"
+                  class="faq-sync-pill faq-sync-failed"
+                  :title="`建索引失败：${faq.indexError || '未知原因'}。可在上方重试`"
+                >
+                  <i class="fa-solid fa-circle-exclamation"></i> 索引失败
+                </span>
+                <span
+                  v-else
                   class="faq-sync-pill"
                   :class="{ 'faq-sync-pending': !faq.externalDocId }"
                   :title="faq.externalDocId ? '已向量化，可以被检索到' : '还没有向量化，暂时检索不到。编辑后保存一次可以重试'"
@@ -1861,6 +1925,13 @@
       </div>
     </div>
 
+    <FaqBatchImport
+      :open="faqImportOpen"
+      :kb-id="selectedKb?.id || ''"
+      @close="faqImportOpen = false"
+      @imported="onFaqImported"
+    />
+
     <!-- 模态框 2: 新增/编辑 FAQ 问答 -->
     <div class="modal-backdrop" :class="{ open: faqModalOpen }">
       <div class="modal-dialog" style="max-width: 600px;">
@@ -2286,6 +2357,8 @@ import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import KbAvatar from './KbAvatar.vue'
 import KnowledgeEvalPanel from './KnowledgeEvalPanel.vue'
+import FaqBatchImport from './FaqBatchImport.vue'
+import { downloadFile } from '../utils/download'
 import { accountLabel } from '../composables/useAccountOptions'
 
 const props = defineProps({
@@ -2898,6 +2971,21 @@ const selectedFaqCategory = ref('全部')
 const faqSearchKeyword = ref('')
 const faqPage = ref(1)
 const faqPageSize = ref(10)
+// FAQ 批量导入 / 导出 / 批量操作（只支持自建知识库）
+const faqImportOpen = ref(false)
+const exportingFaqs = ref(false)
+const faqSelected = ref([])
+const faqBatchBusy = ref(false)
+const faqBatchCategory = ref('')
+const faqIndexStatus = ref(null)
+let faqIndexTimer = null
+const faqBatchEnabled = computed(() => selectedKb.value?.provider === 'SPRING_AI' && canManageKb(selectedKb.value))
+const allFaqPageSelected = computed(() => faqList.value.length > 0 && faqList.value.every(f => faqSelected.value.includes(f.id)))
+const faqIndexPercent = computed(() => {
+  const s = faqIndexStatus.value
+  if (!s || !s.total) return 0
+  return Math.round(((s.total - s.pending) / s.total) * 100)
+})
 const faqTotalPages = ref(1)
 const faqTotalCount = ref(0)
 let faqSearchTimer = null
@@ -3721,6 +3809,117 @@ function selectFaqCategory(cat) {
   selectedFaqCategory.value = cat
   faqPage.value = 1
   loadFaqs()
+}
+
+// ==================== FAQ 批量导入 / 导出 / 批量操作 ====================
+
+watch(() => selectedKb.value?.id, () => {
+  faqSelected.value = []
+  faqIndexStatus.value = null
+  clearTimeout(faqIndexTimer)
+  if (faqBatchEnabled.value) loadFaqIndexStatus()
+})
+
+onBeforeUnmount(() => clearTimeout(faqIndexTimer))
+
+async function loadFaqIndexStatus() {
+  const kb = selectedKb.value
+  if (!kb || kb.provider !== 'SPRING_AI') return
+  const res = await http.get(`/api/knowledge-bases/${kb.id}/faqs/index-status`)
+  if (!res.success || selectedKb.value?.id !== kb.id) return
+  const wasPending = faqIndexStatus.value?.pending > 0
+  faqIndexStatus.value = res.data
+  clearTimeout(faqIndexTimer)
+  if (res.data.pending > 0) {
+    // 建索引中每 5 秒刷新一次进度；完成后刷新一次列表，让每条的状态变成「向量就绪」
+    faqIndexTimer = setTimeout(loadFaqIndexStatus, 5000)
+  } else if (wasPending) {
+    loadFaqs()
+    if (res.data.failed > 0) showToast(`后台建索引完成，${res.data.failed} 条失败，可以重试`, 'warning', 6000)
+    else showToast('FAQ 后台建索引已完成', 'success')
+  }
+}
+
+function onFaqImported() {
+  faqPage.value = 1
+  loadFaqCategories()
+  loadFaqs()
+  loadFaqIndexStatus()
+}
+
+async function exportFaqs(indexStatus) {
+  if (!selectedKb.value) return
+  exportingFaqs.value = true
+  const params = new URLSearchParams()
+  if (faqSearchKeyword.value) params.set('keyword', faqSearchKeyword.value)
+  if (selectedFaqCategory.value && selectedFaqCategory.value !== '全部') params.set('category', selectedFaqCategory.value)
+  if (indexStatus) params.set('indexStatus', indexStatus)
+  const qs = params.toString()
+  const name = `${selectedKb.value.name || 'FAQ'}-${indexStatus === 'FAILED' ? '建索引失败' : 'FAQ导出'}.xlsx`
+  const ok = await downloadFile(`/api/knowledge-bases/${selectedKb.value.id}/faqs/export${qs ? '?' + qs : ''}`, name)
+  exportingFaqs.value = false
+  if (!ok) showToast('导出失败', 'error')
+}
+
+function toggleFaqSelect(id) {
+  const i = faqSelected.value.indexOf(id)
+  if (i >= 0) faqSelected.value.splice(i, 1)
+  else faqSelected.value.push(id)
+}
+
+function selectAllFaqPage() {
+  const ids = faqList.value.map(f => f.id)
+  if (allFaqPageSelected.value) {
+    faqSelected.value = faqSelected.value.filter(id => !ids.includes(id))
+  } else {
+    faqSelected.value = [...new Set([...faqSelected.value, ...ids])]
+  }
+}
+
+async function runFaqBatch(action) {
+  const n = faqSelected.value.length
+  if (!n) return
+  if (action === 'delete' && !confirm(`删除选中的 ${n} 条 FAQ？删除后检索不到，无法恢复。`)) return
+  faqBatchBusy.value = true
+  const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/faqs/batch`, {
+    action,
+    ids: faqSelected.value,
+    category: action === 'set-category' ? faqBatchCategory.value.trim() : undefined
+  })
+  faqBatchBusy.value = false
+  if (!res.success) {
+    showToast(res.message || '批量操作失败', 'error')
+    return
+  }
+  const label = { enable: '已启用', disable: '已停用', delete: '已删除', 'set-category': '已修改分类' }[action] || '已完成'
+  showToast(`${label} ${res.data.affected} 条`, 'success')
+  faqSelected.value = []
+  faqBatchCategory.value = ''
+  if (action === 'delete' || action === 'set-category') loadFaqCategories()
+  await loadFaqs()
+  loadFaqIndexStatus()
+}
+
+async function postFaqReindex(ids) {
+  const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/faqs/reindex`, { ids })
+  if (!res.success) {
+    showToast(res.message || '重试失败', 'error')
+    return false
+  }
+  showToast(res.message || '已重新排队建索引', 'success')
+  await loadFaqs()
+  loadFaqIndexStatus()
+  return true
+}
+
+function retryFailedFaqs() {
+  return postFaqReindex([])
+}
+
+async function retrySelectedFaqs() {
+  faqBatchBusy.value = true
+  if (await postFaqReindex(faqSelected.value)) faqSelected.value = []
+  faqBatchBusy.value = false
 }
 
 function debounceFaqSearch() {

@@ -3689,6 +3689,118 @@
   border-color: rgba(245, 158, 11, 0.3);
 }
 
+.faq-sync-pill.faq-sync-failed {
+  background: rgba(244, 63, 94, 0.1);
+  color: var(--accent-rose);
+  border-color: rgba(244, 63, 94, 0.3);
+  cursor: help;
+}
+
+/* FAQ 批量导入 / 导出 / 批量操作 */
+.faq-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.faq-select-box {
+  width: 15px;
+  height: 15px;
+  margin: 0 2px 0 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--accent-blue);
+}
+
+.faq-index-banner,
+.faq-batch-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.faq-index-banner {
+  color: var(--accent-amber);
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.faq-index-banner.failed {
+  color: var(--accent-rose);
+  background: rgba(244, 63, 94, 0.06);
+  border-color: rgba(244, 63, 94, 0.25);
+}
+
+.faq-index-progress {
+  flex: 0 1 200px;
+  height: 6px;
+  background: rgba(245, 158, 11, 0.2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.faq-index-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent-amber);
+  transition: width 0.3s;
+}
+
+.faq-batch-bar {
+  color: var(--text-primary);
+  background: rgba(59, 130, 246, 0.06);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+}
+
+.faq-batch-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-color);
+}
+
+.faq-banner-btn {
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.faq-banner-btn:hover:not(:disabled) {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.faq-banner-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.faq-banner-btn.danger:hover:not(:disabled) {
+  border-color: var(--accent-rose);
+  color: var(--accent-rose);
+}
+
+.faq-batch-input {
+  width: 130px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
 .faq-answer-block {
   display: flex;
   align-items: flex-start;

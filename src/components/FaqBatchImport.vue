@@ -1,0 +1,276 @@
+<template>
+  <div class="modal-backdrop" :class="{ open }">
+    <div class="modal-dialog fbi-dialog" role="dialog" aria-label="批量导入 FAQ">
+      <div class="modal-header">
+        <h3>批量导入 FAQ</h3>
+        <button type="button" class="btn-modal-close" :disabled="busy" @click="close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <ol class="fbi-steps">
+          <li :class="{ active: step === 1, done: step > 1 }">1 上传文件</li>
+          <li :class="{ active: step === 2, done: step > 2 }">2 预览确认</li>
+          <li :class="{ active: step === 3 }">3 完成</li>
+        </ol>
+
+        <!-- 第 1 步：上传 -->
+        <template v-if="step === 1">
+          <p class="fbi-hint">
+            按模板填写后上传 .xlsx 或 UTF-8 编码的 .csv。必填「问题」「答案」两列，可选「分类」「图片地址」「视频地址」「启用」。
+            单次最多 1000 行，文件不超过 5 MB。上传后先预览，确认后才会写入。
+          </p>
+          <button type="button" class="fbi-link" :disabled="busy" @click="downloadTemplate">
+            <i class="fa-solid fa-file-arrow-down"></i> 下载导入模板
+          </button>
+          <label class="fbi-drop" :class="{ dragging }" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
+            <input type="file" accept=".xlsx,.csv" class="fbi-file" :disabled="busy" @change="onPick">
+            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+            <span>{{ busy ? '正在解析…' : '点击选择或拖入文件' }}</span>
+          </label>
+        </template>
+
+        <!-- 第 2 步：预览 -->
+        <template v-else-if="step === 2 && preview">
+          <div class="fbi-stats">
+            <span class="fbi-stat new">新增 {{ preview.newCount }}</span>
+            <span class="fbi-stat dup">已存在 {{ preview.duplicateCount }}</span>
+            <span class="fbi-stat skip">文件内重复 {{ preview.duplicateInFileCount }}</span>
+            <span class="fbi-stat err">错误 {{ preview.errorCount }}</span>
+            <span class="fbi-file-name" :title="preview.fileName">{{ preview.fileName }}</span>
+          </div>
+          <p v-for="w in preview.warnings" :key="w" class="fbi-warn"><i class="fa-solid fa-circle-info"></i> {{ w }}</p>
+
+          <div v-if="preview.duplicateCount > 0" class="fbi-mode">
+            <span class="fbi-mode-label">知识库里已有相同问题的 {{ preview.duplicateCount }} 行：</span>
+            <label><input v-model="mode" type="radio" value="SKIP"> 跳过</label>
+            <label><input v-model="mode" type="radio" value="OVERWRITE"> 覆盖已有（更新答案、分类、附件和启用状态）</label>
+            <label><input v-model="mode" type="radio" value="ADD"> 仍然新增</label>
+          </div>
+
+          <div class="fbi-filter">
+            <button v-for="f in FILTERS" :key="f.value" type="button" :class="{ active: filter === f.value }" @click="filter = f.value">
+              {{ f.label }}
+            </button>
+            <button v-if="preview.errorCount + preview.duplicateInFileCount > 0" type="button" class="fbi-link fbi-right" @click="downloadErrors">
+              <i class="fa-solid fa-file-arrow-down"></i> 下载错误行
+            </button>
+          </div>
+          <div class="fbi-table-wrap">
+            <table class="fbi-table">
+              <thead>
+                <tr><th>行</th><th>状态</th><th>问题</th><th>答案</th><th>分类</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in visibleRows" :key="r.rowNo" :class="`fbi-row-${r.status.toLowerCase()}`">
+                  <td>{{ r.rowNo }}</td>
+                  <td><span class="fbi-badge" :class="r.status.toLowerCase()">{{ STATUS[r.status] }}</span></td>
+                  <td class="fbi-q">{{ r.question }}</td>
+                  <td class="fbi-a">{{ r.answerPreview }}</td>
+                  <td>{{ r.category }}</td>
+                  <td class="fbi-msg">
+                    <template v-if="r.status === 'DUPLICATE'">已有：{{ r.duplicateAnswerPreview }}</template>
+                    <template v-else>{{ r.message || (r.imageCount || r.videoCount ? `图片 ${r.imageCount}，视频 ${r.videoCount}` : '') }}</template>
+                  </td>
+                </tr>
+                <tr v-if="!visibleRows.length"><td colspan="6" class="fbi-empty">没有这类行</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fbi-hint">将写入 <strong>{{ willWrite }}</strong> 条，错误行和文件内重复的行不会导入。预览 {{ preview.expiresInMinutes }} 分钟内有效。</p>
+        </template>
+
+        <!-- 第 3 步：结果 -->
+        <template v-else-if="step === 3 && result">
+          <div class="fbi-done">
+            <i class="fa-solid fa-circle-check"></i>
+            <div>
+              <strong>已导入：新增 {{ result.added }} 条，覆盖 {{ result.overwritten }} 条，跳过 {{ result.skipped }} 条</strong>
+              <p v-if="result.rejected">另有 {{ result.rejected }} 行有错误或重复，没有导入。</p>
+              <p>{{ result.pending }} 条正在后台建索引，列表上方会显示进度；建好后才能被检索到。</p>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <div class="modal-footer">
+        <template v-if="step === 2">
+          <button type="button" class="btn-secondary" :disabled="busy" @click="reset">重新选择文件</button>
+          <button type="button" class="btn-create-agent" :disabled="busy || willWrite === 0" @click="commit">
+            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
+            <span>确认导入 {{ willWrite }} 条</span>
+          </button>
+        </template>
+        <button v-else type="button" class="btn-secondary" :disabled="busy" @click="close">{{ step === 3 ? '完成' : '取消' }}</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { http } from '../api/http'
+import { useToast } from '../composables/useToast'
+import { downloadFile } from '../utils/download'
+
+const props = defineProps({
+  open: { type: Boolean, default: false },
+  kbId: { type: String, default: '' }
+})
+const emit = defineEmits(['close', 'imported'])
+const { showToast } = useToast()
+
+const STATUS = { NEW: '新增', DUPLICATE: '已存在', DUPLICATE_IN_FILE: '文件内重复', ERROR: '错误' }
+const FILTERS = [
+  { value: 'ALL', label: '全部' },
+  { value: 'NEW', label: '新增' },
+  { value: 'DUPLICATE', label: '已存在' },
+  { value: 'PROBLEM', label: '错误和重复' }
+]
+
+const step = ref(1)
+const busy = ref(false)
+const dragging = ref(false)
+const preview = ref(null)
+const result = ref(null)
+const mode = ref('SKIP')
+const filter = ref('ALL')
+
+const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}/faqs`)
+const visibleRows = computed(() => {
+  const rows = preview.value?.rows || []
+  if (filter.value === 'ALL') return rows
+  if (filter.value === 'PROBLEM') return rows.filter(r => r.status === 'ERROR' || r.status === 'DUPLICATE_IN_FILE')
+  return rows.filter(r => r.status === filter.value)
+})
+const willWrite = computed(() => {
+  if (!preview.value) return 0
+  return preview.value.newCount + (mode.value === 'SKIP' ? 0 : preview.value.duplicateCount)
+})
+
+watch(() => props.open, (v) => { if (v) reset() })
+
+function reset() {
+  step.value = 1
+  preview.value = null
+  result.value = null
+  mode.value = 'SKIP'
+  filter.value = 'ALL'
+  busy.value = false
+}
+
+function close() {
+  if (busy.value) return
+  emit('close')
+}
+
+function onPick(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (file) upload(file)
+}
+
+function onDrop(e) {
+  dragging.value = false
+  const file = e.dataTransfer?.files?.[0]
+  if (file) upload(file)
+}
+
+async function upload(file) {
+  const name = file.name.toLowerCase()
+  if (!name.endsWith('.xlsx') && !name.endsWith('.csv')) {
+    showToast('只支持 .xlsx 和 .csv 文件', 'error')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('文件不能超过 5 MB，请拆分后分批导入', 'error')
+    return
+  }
+  busy.value = true
+  const form = new FormData()
+  form.append('file', file)
+  const res = await http.upload(`${base.value}/import/preview`, form)
+  busy.value = false
+  if (!res.success) {
+    showToast(res.message || '解析文件失败', 'error', 6000)
+    return
+  }
+  preview.value = res.data
+  filter.value = res.data.errorCount + res.data.duplicateInFileCount > 0 ? 'PROBLEM' : 'ALL'
+  step.value = 2
+}
+
+async function commit() {
+  busy.value = true
+  const res = await http.post(`${base.value}/import/${preview.value.previewId}/commit`, { mode: mode.value })
+  busy.value = false
+  if (!res.success) {
+    showToast(res.message || '导入失败', 'error', 6000)
+    if ((res.message || '').includes('过期')) reset()
+    return
+  }
+  result.value = res.data
+  step.value = 3
+  emit('imported', res.data)
+}
+
+async function downloadTemplate() {
+  const ok = await downloadFile(`${base.value}/import-template`, 'FAQ导入模板.xlsx')
+  if (!ok) showToast('下载模板失败', 'error')
+}
+
+async function downloadErrors() {
+  const ok = await downloadFile(`${base.value}/import/${preview.value.previewId}/errors`, 'FAQ导入失败行.xlsx')
+  if (!ok) showToast('下载失败，预览可能已过期', 'error')
+}
+</script>
+
+<style scoped>
+.fbi-dialog { max-width: 920px; width: 100%; }
+.fbi-steps { display: flex; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 12px; color: var(--text-muted); }
+.fbi-steps li { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border-color); }
+.fbi-steps li.active { color: var(--accent-blue); border-color: var(--accent-blue); font-weight: 600; }
+.fbi-steps li.done { color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.4); }
+.fbi-hint { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.fbi-warn { margin: 0 0 8px; font-size: 12px; color: var(--accent-amber); }
+.fbi-link { display: inline-flex; align-items: center; gap: 6px; padding: 0; font: inherit; font-size: 13px; color: var(--accent-blue); background: none; border: none; cursor: pointer; }
+.fbi-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.fbi-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin-top: 12px;
+  min-height: 150px; font-size: 14px; color: var(--text-secondary); cursor: pointer;
+  border: 2px dashed var(--border-color); border-radius: 12px; background: var(--bg-input);
+}
+.fbi-drop i { font-size: 28px; color: var(--accent-blue); }
+.fbi-drop.dragging, .fbi-drop:hover { border-color: var(--accent-blue); }
+.fbi-file { display: none; }
+.fbi-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.fbi-stat { padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 999px; }
+.fbi-stat.new { color: var(--accent-emerald); background: rgba(16, 185, 129, 0.12); }
+.fbi-stat.dup { color: var(--accent-blue); background: rgba(59, 130, 246, 0.12); }
+.fbi-stat.skip { color: var(--text-secondary); background: var(--bg-input); }
+.fbi-stat.err { color: var(--accent-rose); background: rgba(244, 63, 94, 0.1); }
+.fbi-file-name { margin-left: auto; font-size: 12px; color: var(--text-muted); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fbi-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 10px; padding: 8px 12px; font-size: 13px; background: rgba(59, 130, 246, 0.06); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 8px; }
+.fbi-mode-label { font-weight: 600; color: var(--text-primary); }
+.fbi-mode label { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); cursor: pointer; }
+.fbi-filter { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.fbi-filter button:not(.fbi-link) { padding: 3px 12px; font: inherit; font-size: 12px; color: var(--text-secondary); background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 999px; cursor: pointer; }
+.fbi-filter button.active { color: var(--accent-blue); border-color: var(--accent-blue); font-weight: 600; }
+.fbi-right { margin-left: auto; }
+.fbi-table-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 10px; }
+.fbi-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.fbi-table th { position: sticky; top: 0; z-index: 1; padding: 6px 8px; text-align: left; font-weight: 600; color: var(--text-muted); background: var(--bg-input); border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+.fbi-table td { padding: 6px 8px; vertical-align: top; color: var(--text-primary); border-bottom: 1px solid var(--border-color); }
+.fbi-q { max-width: 220px; word-break: break-word; }
+.fbi-a, .fbi-msg { max-width: 240px; color: var(--text-secondary); word-break: break-word; }
+.fbi-row-error .fbi-msg { color: var(--accent-rose); }
+.fbi-badge { padding: 1px 8px; font-size: 11px; font-weight: 600; border-radius: 999px; white-space: nowrap; }
+.fbi-badge.new { color: var(--accent-emerald); background: rgba(16, 185, 129, 0.12); }
+.fbi-badge.duplicate { color: var(--accent-blue); background: rgba(59, 130, 246, 0.12); }
+.fbi-badge.duplicate_in_file { color: var(--text-secondary); background: var(--bg-input); }
+.fbi-badge.error { color: var(--accent-rose); background: rgba(244, 63, 94, 0.1); }
+.fbi-empty { text-align: center; color: var(--text-muted); padding: 20px; }
+.fbi-done { display: flex; gap: 12px; padding: 16px; font-size: 13px; line-height: 1.7; color: var(--text-secondary); background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; }
+.fbi-done i { font-size: 24px; color: var(--accent-emerald); }
+.fbi-done strong { color: var(--text-primary); }
+.fbi-done p { margin: 4px 0 0; }
+</style>
