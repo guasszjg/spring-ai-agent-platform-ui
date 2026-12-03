@@ -1067,7 +1067,8 @@
         <div class="import-tips-box">
           <div class="import-tips-title"><i class="fa-solid fa-circle-info"></i> CSV 格式规范说明</div>
           <p>支持通过 Excel / 记事本导出的 <code>.csv</code> 文件或直接粘贴文本。首行为表头：</p>
-          <code class="sec-code">终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额</code>
+          <code class="sec-code">终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额,最大输入字符,允许调用时段,对话次数上限</code>
+          <p style="margin-top: 6px;">后三列是设备管控设置，可整列省略；留空表示不限，允许调用时段格式为 <code>HH:mm-HH:mm</code>。填写格式不对的行会导入失败并提示原因。</p>
           <p style="margin-top: 6px;">支持 <code>SN / MAC / IMEI / APP_ID / CUSTOM_KEY</code>，同时也完全兼容本平台导出的标准 CSV 表格。</p>
         </div>
 
@@ -1692,10 +1693,10 @@ function handleCsvFileSelected(e) {
 }
 
 function downloadTemplateCsv() {
-  const template = '\uFEFF终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额\n' +
-    'SN,DEV-SN-SAMPLE01,车间测试机1号,,120,50000\n' +
-    'MAC,00:1A:2B:3C:4D:5E,前台迎宾屏,,60,20000\n' +
-    'CUSTOM_KEY,dev_app_key_001,移动APP端,,120,\n'
+  const template = '\uFEFF终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额,最大输入字符,允许调用时段,对话次数上限\n' +
+    'SN,DEV-SN-SAMPLE01,车间测试机1号,,120,50000,2000,08:00-22:00,100\n' +
+    'MAC,00:1A:2B:3C:4D:5E,前台迎宾屏,,60,20000,,,\n' +
+    'CUSTOM_KEY,dev_app_key_001,移动APP端,,120,,,,\n'
   const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
