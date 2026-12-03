@@ -313,9 +313,12 @@
               <td><span class="sec-client-type-badge">{{ c.clientType }}</span></td>
               <td>{{ c.label || '—' }}</td>
               <td>
-                <div v-if="c.rateLimitRpm || c.dailyTokenQuota" class="sec-quota-badge-row">
+                <div v-if="hasClientControls(c)" class="sec-quota-badge-row">
                   <span v-if="c.rateLimitRpm" class="sec-chip" title="专属每分钟并发限流">{{ c.rateLimitRpm }} RPM</span>
                   <span v-if="c.dailyTokenQuota" class="sec-chip sec-chip-quota" title="专属单机每日Token额度">{{ c.dailyTokenQuota.toLocaleString() }} T/日</span>
+                  <span v-if="c.chatCallLimit" class="sec-chip" :class="{ 'sec-chip-quota': (c.chatCallsUsed || 0) >= c.chatCallLimit }" title="对话次数：已用 / 上限">{{ c.chatCallsUsed || 0 }}/{{ c.chatCallLimit }} 次</span>
+                  <span v-if="c.allowedHours" class="sec-chip" title="允许调用时段">{{ c.allowedHours }}</span>
+                  <span v-if="c.maxInputChars" class="sec-chip" title="单次最大输入字符">≤{{ c.maxInputChars }} 字</span>
                 </div>
                 <span v-else class="sec-muted" title="沿用全局护栏策略配置">全局策略</span>
               </td>
@@ -328,6 +331,12 @@
                   <button v-else-if="c.status === 'DISABLED'" class="btn-card-action btn-action-icon" title="启用" @click="setClientStatus(c, 'ACTIVE')"><i class="fa-solid fa-play"></i></button>
                   <button v-if="c.status === 'PENDING'" class="btn-card-action btn-action-icon" title="拒绝并停用" @click="setClientStatus(c, 'DISABLED')"><i class="fa-solid fa-ban"></i></button>
                   <button class="btn-card-action btn-action-icon" title="编辑限流与配额" @click="openEditClient(c)"><i class="fa-solid fa-pen"></i></button>
+                  <button
+                    class="btn-card-action btn-action-icon"
+                    :disabled="c.status !== 'ACTIVE'"
+                    :title="c.status === 'ACTIVE' ? '设备管控：限流、配额、时段与对话次数' : '只有已启用的终端可以设置设备管控'"
+                    @click="openControls(c)"
+                  ><i class="fa-solid fa-sliders"></i></button>
                   <button class="btn-card-action btn-action-icon btn-action-danger" title="删除终端" @click="askDelete('client', c)"><i class="fa-regular fa-trash-can"></i></button>
                 </div>
               </td>
@@ -998,6 +1007,55 @@
     </div>
   </div>
 
+  <!-- 设备管控 Modal -->
+  <div v-if="controlsModal.open" class="modal-backdrop open" @click.self="controlsModal.open = false">
+    <div class="modal-dialog" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-sliders"></i> 设备管控 · <code class="sec-code">{{ controlsModal.client?.clientId }}</code></h3>
+        <button class="btn-modal-close" @click="controlsModal.open = false"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form class="modal-body" @submit.prevent="saveControls">
+        <p class="sec-muted" style="margin: 0 0 12px;">这里的设置只会比安全护栏策略更严格：终端设置与全局策略同时生效，哪个先触发就按哪个拦截。留空表示跟随策略或不限。</p>
+        <div class="form-grid-2">
+          <div class="form-item">
+            <label class="form-label">每分钟请求数 RPM (留空跟随策略)</label>
+            <input v-model.number="controlsForm.rateLimitRpm" type="number" min="1" max="100000" class="modal-input" placeholder="例如：60">
+          </div>
+          <div class="form-item">
+            <label class="form-label">每日 Token 上限 (留空不限)</label>
+            <input v-model.number="controlsForm.dailyTokenQuota" type="number" min="1" step="1000" class="modal-input" placeholder="例如：50000">
+          </div>
+          <div class="form-item">
+            <label class="form-label">单次最大输入字符 (留空跟随策略)</label>
+            <input v-model.number="controlsForm.maxInputChars" type="number" min="1" max="100000" class="modal-input" placeholder="例如：2000">
+          </div>
+          <div class="form-item">
+            <label class="form-label">允许调用时段 (留空 24 小时)</label>
+            <input v-model.trim="controlsForm.allowedHours" class="modal-input" placeholder="HH:mm-HH:mm，例如 08:00-22:00">
+          </div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">智能体对话次数上限 (留空不限)</label>
+          <input v-model.number="controlsForm.chatCallLimit" type="number" min="1" class="modal-input" placeholder="例如：100">
+          <div class="sec-muted" style="margin-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span>已用 <b>{{ controlsModal.client?.chatCallsUsed || 0 }}</b> 次<template v-if="controlsModal.client?.chatCallsResetAt"> · 上次清零 {{ formatTime(controlsModal.client.chatCallsResetAt) }}</template></span>
+            <button type="button" class="btn-secondary" style="padding: 2px 10px;" :disabled="controlsModal.resetting || !(controlsModal.client?.chatCallsUsed)" @click="resetControlCalls">
+              <i class="fa-solid fa-rotate-left"></i> 清零
+            </button>
+          </div>
+          <div class="sec-muted" style="margin-top: 4px;">次数累计计算，不会每天自动重置；用完后该终端的对话请求返回 429，需要清零或调高上限。调用失败的请求不计次。</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" @click="controlsModal.open = false">取消</button>
+          <button type="submit" class="btn-create-agent" :disabled="controlsModal.saving">
+            <i class="fa-solid fa-check"></i>
+            <span>保存管控</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Import CSV Modal -->
   <div v-if="importModalOpen" class="modal-backdrop open" @click.self="importModalOpen = false">
     <div class="modal-dialog" style="max-width: 680px;">
@@ -1485,6 +1543,9 @@ const plaintextModal = reactive({ open: false, value: '' })
 const clientModalOpen = ref(false)
 const savingClient = ref(false)
 const clientForm = reactive({ id: '', clientType: 'SN', clientId: '', label: '', rateLimitRpm: null, dailyTokenQuota: null })
+// 设备管控弹窗：只对已启用（ACTIVE）的终端开放
+const controlsModal = reactive({ open: false, client: null, saving: false, resetting: false })
+const controlsForm = reactive({ rateLimitRpm: null, dailyTokenQuota: null, maxInputChars: null, allowedHours: '', chatCallLimit: null })
 
 const providerModalOpen = ref(false)
 const providerForm = reactive({
@@ -1897,6 +1958,69 @@ async function saveClient() {
     } else showToast(res.message || '保存失败', 'error')
   } finally {
     savingClient.value = false
+  }
+}
+
+function hasClientControls(c) {
+  return !!(c.rateLimitRpm || c.dailyTokenQuota || c.chatCallLimit || c.allowedHours || c.maxInputChars)
+}
+
+function openControls(c) {
+  if (c.status !== 'ACTIVE') {
+    showToast('只有已启用的终端可以设置设备管控', 'warning')
+    return
+  }
+  controlsModal.client = c
+  controlsForm.rateLimitRpm = c.rateLimitRpm || null
+  controlsForm.dailyTokenQuota = c.dailyTokenQuota || null
+  controlsForm.maxInputChars = c.maxInputChars || null
+  controlsForm.allowedHours = c.allowedHours || ''
+  controlsForm.chatCallLimit = c.chatCallLimit || null
+  controlsModal.open = true
+}
+
+// 空输入框经 v-model.number 会变成 ''，统一按「不限」传 null
+const numOrNull = v => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v))
+
+async function saveControls() {
+  if (controlsModal.saving || !controlsModal.client) return
+  const hours = controlsForm.allowedHours || ''
+  if (hours && !/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(hours)) {
+    showToast('允许调用时段格式应为 HH:mm-HH:mm，例如 08:00-22:00', 'warning')
+    return
+  }
+  const payload = {
+    rateLimitRpm: numOrNull(controlsForm.rateLimitRpm),
+    dailyTokenQuota: numOrNull(controlsForm.dailyTokenQuota),
+    maxInputChars: numOrNull(controlsForm.maxInputChars),
+    allowedHours: hours || null,
+    chatCallLimit: numOrNull(controlsForm.chatCallLimit)
+  }
+  controlsModal.saving = true
+  try {
+    const res = await http.put(`/api/security/clients/${encodeURIComponent(controlsModal.client.id)}/controls`, payload)
+    if (res.success) {
+      controlsModal.open = false
+      showToast('设备管控已保存', 'success')
+      await loadAll()
+    } else showToast(res.message || '保存失败', 'error')
+  } finally {
+    controlsModal.saving = false
+  }
+}
+
+async function resetControlCalls() {
+  if (controlsModal.resetting || !controlsModal.client) return
+  controlsModal.resetting = true
+  try {
+    const res = await http.post(`/api/security/clients/${encodeURIComponent(controlsModal.client.id)}/controls/reset-calls`)
+    if (res.success) {
+      controlsModal.client = { ...controlsModal.client, chatCallsUsed: 0, chatCallsResetAt: res.data?.chatCallsResetAt || new Date().toISOString() }
+      showToast('已用次数已清零', 'success')
+      await loadAll()
+    } else showToast(res.message || '清零失败', 'error')
+  } finally {
+    controlsModal.resetting = false
   }
 }
 

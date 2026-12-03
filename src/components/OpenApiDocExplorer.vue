@@ -435,8 +435,8 @@
                 <tbody>
                   <tr>
                     <td><span class="status-badge-err">401</span></td>
-                    <td><code>unauthorized</code></td>
-                    <td>未携带 Bearer Token 或 Key 已被吊销</td>
+                    <td><code>key_invalid</code><br><code>key_revoked</code><br><code>key_expired</code></td>
+                    <td>没带 Key 或 Key 不存在；凭证已吊销、停用或签发人权限变更；凭证过期或轮换后超过 24 小时宽限期</td>
                     <td>在「开放凭证」中签发有效密钥并带在 <code>Authorization</code> 头中</td>
                   </tr>
                   <tr>
@@ -447,20 +447,20 @@
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat') || currentEndpoint.path.includes('agents')">
                     <td><span class="status-badge-err">403</span></td>
-                    <td><code>agent_not_allowed</code></td>
-                    <td>凭证配置了智能体限定白名单，且不包含目标智能体</td>
+                    <td><code>agent_out_of_scope</code></td>
+                    <td>没指定智能体，或目标智能体不在凭证的智能体范围内</td>
                     <td>更新凭证的智能体权限范围，或使用超级管理员凭证</td>
                   </tr>
                   <tr>
                     <td><span class="status-badge-err">403</span></td>
-                    <td><code>client_not_allowed</code></td>
-                    <td>护栏开启了终端策略，但上报设备标识未登记审批</td>
-                    <td>前往「接入终端」登记此设备并审批通过</td>
+                    <td><code>client_required</code><br><code>client_not_allowed</code><br><code>client_expired</code></td>
+                    <td>护栏开启了终端强制管控：请求没带 <code>X-Client-Id</code>；终端未登记、待审批或已停用；终端授权已过期</td>
+                    <td>请求头补充 <code>X-Client-Id</code>，并在「接入终端」登记、批准或重新启用该终端</td>
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat')">
                     <td><span class="status-badge-err">422</span></td>
-                    <td><code>sensitive_content</code></td>
-                    <td>输入内容命中了护栏敏感词且配置为阻断</td>
+                    <td><code>sensitive_content</code><br><code>prompt_injection</code></td>
+                    <td>输入内容命中了护栏敏感词，或被识别为提示词注入</td>
                     <td>调整输入语句，或在「护栏策略」调整敏感词黑名单</td>
                   </tr>
                   <tr>
@@ -478,14 +478,20 @@
                   <tr>
                     <td><span class="status-badge-err">403</span></td>
                     <td><code>outside_allowed_hours</code></td>
-                    <td>当前时间不在允许的运营服务时段（工作时间窗）内</td>
-                    <td>请在护栏策略指定的有效服务时间内发起调用</td>
+                    <td>当前时间不在护栏策略或该终端「设备管控」允许的调用时段内</td>
+                    <td>在允许时段内发起调用，或由管理员调整护栏策略 / 设备管控的时段</td>
                   </tr>
-                  <tr>
-                    <td><span class="status-badge-err">403</span></td>
-                    <td><code>client_inactive</code></td>
-                    <td>上报的接入终端处于停用状态</td>
-                    <td>请前往「接入终端」管理列表中重新启用该终端</td>
+                  <tr v-if="currentEndpoint.path.includes('chat')">
+                    <td><span class="status-badge-err">422</span></td>
+                    <td><code>input_too_long</code></td>
+                    <td>输入超过护栏策略或该终端「设备管控」设置的单次最大输入字符</td>
+                    <td>缩短输入内容，或联系管理员调高上限</td>
+                  </tr>
+                  <tr v-if="currentEndpoint.path.includes('chat')">
+                    <td><span class="status-badge-err">429</span></td>
+                    <td><code>call_limit_exceeded</code></td>
+                    <td>该终端的智能体对话次数已用完（累计计算，不按天重置）</td>
+                    <td>重试无效，请联系管理员在「接入终端 → 设备管控」清零或调高上限</td>
                   </tr>
                 </tbody>
               </table>
