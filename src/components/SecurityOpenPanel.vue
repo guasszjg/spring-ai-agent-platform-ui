@@ -587,6 +587,87 @@
         </div>
       </div>
 
+      <!-- Multi-dimensional Filter Bar: Agent ID, Terminal Type/Identifier, Date Range -->
+      <form class="usage-filter-bar" @submit.prevent="applyUsageFilters">
+        <div class="usage-filter-field">
+          <label class="usage-filter-label">智能体 ID</label>
+          <div class="usage-input-wrap">
+            <i class="fa-solid fa-robot usage-input-icon"></i>
+            <input
+              v-model.trim="usageAgentId"
+              type="search"
+              autocomplete="off"
+              class="usage-filter-input"
+              placeholder="输入智能体 ID，如 agent-f699f346"
+            >
+          </div>
+        </div>
+
+        <div class="usage-filter-field usage-filter-type">
+          <label class="usage-filter-label">终端类型</label>
+          <select v-model="usageClientType" class="usage-filter-select" @change="applyUsageFilters">
+            <option value="">全部类型</option>
+            <option value="SN">SN</option>
+            <option value="MAC">MAC</option>
+            <option value="IMEI">IMEI</option>
+            <option value="APP_ID">APP_ID</option>
+            <option value="CUSTOM_KEY">CUSTOM_KEY</option>
+          </select>
+        </div>
+
+        <div class="usage-filter-field">
+          <label class="usage-filter-label">终端标识 / 标签</label>
+          <div class="usage-input-wrap">
+            <i class="fa-solid fa-microchip usage-input-icon"></i>
+            <input
+              v-model.trim="usageClientKeyword"
+              type="search"
+              autocomplete="off"
+              class="usage-filter-input"
+              :placeholder="usageClientPlaceholder"
+            >
+          </div>
+        </div>
+
+        <div class="usage-filter-field usage-filter-dates">
+          <label class="usage-filter-label">日期跨度</label>
+          <div class="usage-date-range">
+            <input
+              v-model="usageFrom"
+              type="date"
+              class="usage-date-input"
+              :max="usageTo || undefined"
+              @change="onCustomDateChange"
+            >
+            <span class="usage-date-sep">至</span>
+            <input
+              v-model="usageTo"
+              type="date"
+              class="usage-date-input"
+              :min="usageFrom || undefined"
+              @change="onCustomDateChange"
+            >
+          </div>
+        </div>
+
+        <div class="usage-filter-actions">
+          <button type="submit" class="btn-create-user usage-btn-query" :disabled="loadingUsage">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>查询</span>
+          </button>
+          <button
+            v-if="hasUsageFilters"
+            type="button"
+            class="btn-secondary usage-btn-reset"
+            :disabled="loadingUsage"
+            @click="resetUsageFilters"
+          >
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>重置</span>
+          </button>
+        </div>
+      </form>
+
       <!-- Metric Cards Grid -->
       <div class="users-metrics-grid" style="grid-template-columns: repeat(5, 1fr);">
         <div class="user-metric-card">
@@ -671,11 +752,16 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in usageDailyList" :key="item.id">
+            <tr v-for="item in pagedUsageDailyList" :key="item.id">
               <td style="font-weight: 600;">{{ item.statDate }}</td>
               <td><code>{{ item.agentId || '—' }}</code></td>
               <td><code>{{ item.apiKeyId ? item.apiKeyId.slice(0, 10) + '...' : '—' }}</code></td>
-              <td><span v-if="item.clientCredentialId" class="sec-status st-success">{{ item.clientCredentialId }}</span><span v-else class="sec-muted">—</span></td>
+              <td>
+                <span v-if="item.clientCredentialId" class="sec-status st-success" :title="clientDisplayTitle(item.clientCredentialId)">
+                  {{ formatClientDisplay(item.clientCredentialId) }}
+                </span>
+                <span v-else class="sec-muted">—</span>
+              </td>
               <td style="font-weight: 700; color: var(--accent-blue);">{{ item.calls }}</td>
               <td>{{ item.chatCalls }}</td>
               <td>{{ (item.promptTokens || 0).toLocaleString() }}</td>
@@ -693,6 +779,15 @@
           </tbody>
         </table>
       </div>
+      <!-- Daily Fact Table Pager -->
+      <section v-if="usageSubTab === 'daily' && usageDailyList.length" class="pagination-container">
+        <div class="page-summary">共 {{ usageDailyList.length }} 条 · 第 {{ usageDailyPage }} / {{ usageDailyTotalPages }} 页</div>
+        <div class="pagination-controls">
+          <button class="btn-page" :disabled="usageDailyPage <= 1" @click="usageDailyPage--"><i class="fa-solid fa-chevron-left"></i></button>
+          <button v-for="n in pageNumbers(usageDailyTotalPages, usageDailyPage)" :key="'ud'+n" class="btn-page" :class="{ active: n === usageDailyPage }" @click="usageDailyPage = n">{{ n }}</button>
+          <button class="btn-page" :disabled="usageDailyPage >= usageDailyTotalPages" @click="usageDailyPage++"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </section>
 
       <!-- Realtime Call Logs View -->
       <div v-show="usageSubTab === 'logs'" class="table-view-card users-table-card">
@@ -705,6 +800,7 @@
           <thead>
             <tr>
               <th>时间</th>
+              <th>智能体 ID</th>
               <th>端点 (Endpoint)</th>
               <th>HTTP 状态</th>
               <th>耗时</th>
@@ -717,6 +813,7 @@
           <tbody>
             <tr v-for="log in usageLogs" :key="log.id">
               <td>{{ formatTime(log.ts) }}</td>
+              <td><code>{{ log.agentId || '—' }}</code></td>
               <td><code>{{ log.endpoint }}</code></td>
               <td>
                 <span class="sec-status" :class="httpStatusClass(log.httpStatus)">
@@ -728,7 +825,7 @@
               <td><span class="sec-muted">{{ log.model || '—' }}</span></td>
               <td>
                 <div v-if="log.clientCredentialId || log.endUser">
-                  <div v-if="log.clientCredentialId" class="sec-name">{{ log.clientCredentialId }}</div>
+                  <div v-if="log.clientCredentialId" class="sec-name" :title="clientDisplayTitle(log.clientCredentialId)">{{ formatClientDisplay(log.clientCredentialId) }}</div>
                   <div v-if="log.endUser" class="sec-muted">用户: {{ log.endUser }}</div>
                 </div>
                 <span v-else class="sec-muted">—</span>
@@ -740,17 +837,16 @@
             </tr>
           </tbody>
         </table>
-
-        <!-- Logs Pager -->
-        <section v-if="usageLogsResult.total" class="pagination-container">
-          <div class="page-summary">共 {{ usageLogsResult.total }} 条 · 第 {{ usageLogsPage }} / {{ Math.max(1, usageLogsResult.totalPages || 1) }} 页</div>
-          <div class="pagination-controls">
-            <button class="btn-page" :disabled="usageLogsPage <= 1" @click="changeUsageLogsPage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
-            <button v-for="n in pageNumbers(Math.max(1, usageLogsResult.totalPages || 1), usageLogsPage)" :key="'ul'+n" class="btn-page" :class="{ active: n === usageLogsPage }" @click="setUsageLogsPage(n)">{{ n }}</button>
-            <button class="btn-page" :disabled="usageLogsPage >= (usageLogsResult.totalPages || 1)" @click="changeUsageLogsPage(1)"><i class="fa-solid fa-chevron-right"></i></button>
-          </div>
-        </section>
       </div>
+      <!-- Logs Pager -->
+      <section v-if="usageSubTab === 'logs' && usageLogsResult.total" class="pagination-container">
+        <div class="page-summary">共 {{ usageLogsResult.total }} 条 · 第 {{ usageLogsPage }} / {{ Math.max(1, usageLogsResult.totalPages || 1) }} 页</div>
+        <div class="pagination-controls">
+          <button class="btn-page" :disabled="usageLogsPage <= 1" @click="changeUsageLogsPage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button v-for="n in pageNumbers(Math.max(1, usageLogsResult.totalPages || 1), usageLogsPage)" :key="'ul'+n" class="btn-page" :class="{ active: n === usageLogsPage }" @click="setUsageLogsPage(n)">{{ n }}</button>
+          <button class="btn-page" :disabled="usageLogsPage >= (usageLogsResult.totalPages || 1)" @click="changeUsageLogsPage(1)"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </section>
     </section>
   </div>
 
@@ -1982,14 +2078,87 @@ function copyText(text, label = '内容') {
 
 
 // Usage Metrics State
+function formatLocalDate(d) {
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function calcPresetDates(range) {
+  const now = new Date()
+  const to = formatLocalDate(now)
+  if (range === 'today') return { from: to, to }
+  const start = new Date(now)
+  start.setDate(start.getDate() - (range === '7d' ? 7 : 30))
+  return { from: formatLocalDate(start), to }
+}
+
+const initialUsageDates = calcPresetDates('30d')
 const usageRange = ref('30d')
+const usageFrom = ref(initialUsageDates.from)
+const usageTo = ref(initialUsageDates.to)
+const usageAgentId = ref('')
+const usageClientType = ref('')
+const usageClientKeyword = ref('')
 const usageSubTab = ref('daily')
 const usageSummary = ref({})
 const usageDailyList = ref([])
+const usageDailyPage = ref(1)
+const usageDailyTotalPages = computed(() => Math.max(1, Math.ceil(usageDailyList.value.length / PAGE_SIZE)))
+const pagedUsageDailyList = computed(() => {
+  const start = (usageDailyPage.value - 1) * PAGE_SIZE
+  return usageDailyList.value.slice(start, start + PAGE_SIZE)
+})
 const usageLogs = ref([])
 const usageLogsPage = ref(1)
 const usageLogsResult = ref({ total: 0, page: 1, totalPages: 1, size: 10 })
 const loadingUsage = ref(false)
+
+const clientMapById = computed(() => {
+  const map = new Map()
+  for (const c of clients.value || []) {
+    if (c && c.id) map.set(c.id, c)
+  }
+  return map
+})
+
+function formatClientDisplay(id) {
+  if (!id) return '—'
+  const c = clientMapById.value.get(id)
+  if (!c) return id
+  const typeTag = c.clientType ? `[${c.clientType}] ` : ''
+  const main = c.clientId || c.id
+  return c.label ? `${typeTag}${main} (${c.label})` : `${typeTag}${main}`
+}
+
+function clientDisplayTitle(id) {
+  const c = clientMapById.value.get(id)
+  if (!c) return id
+  return `${c.clientType || ''} ${c.clientId || ''} ${c.label ? '· ' + c.label : ''} (${c.id})`.trim()
+}
+
+const usageClientPlaceholder = computed(() => {
+  const map = {
+    SN: '输入设备 SN 编号或标签',
+    MAC: '输入 MAC 地址（可省略冒号）或标签',
+    IMEI: '输入设备 IMEI 号或标签',
+    APP_ID: '输入 APP_ID 或应用名称',
+    CUSTOM_KEY: '输入自定义标识或标签'
+  }
+  return map[usageClientType.value] || '输入 SN / MAC / IMEI / APP_ID / 标签'
+})
+
+const hasUsageFilters = computed(() => (
+  !!usageAgentId.value.trim()
+  || !!usageClientType.value
+  || !!usageClientKeyword.value.trim()
+  || usageRange.value !== '30d'
+))
+
+watch(usageDailyTotalPages, (total) => {
+  if (usageDailyPage.value > total) usageDailyPage.value = total
+})
 
 const avgLatencyText = computed(() => {
   const calls = usageSummary.value.calls || 0
@@ -2006,7 +2175,42 @@ function httpStatusClass(status) {
 
 function changeUsageRange(r) {
   usageRange.value = r
+  const { from, to } = calcPresetDates(r)
+  usageFrom.value = from
+  usageTo.value = to
+  usageDailyPage.value = 1
+  usageLogsPage.value = 1
   loadUsage()
+}
+
+function onCustomDateChange() {
+  usageRange.value = 'custom'
+  usageDailyPage.value = 1
+  usageLogsPage.value = 1
+  loadUsage()
+}
+
+function applyUsageFilters() {
+  usageDailyPage.value = 1
+  usageLogsPage.value = 1
+  loadUsage()
+}
+
+function resetUsageFilters() {
+  usageAgentId.value = ''
+  usageClientType.value = ''
+  usageClientKeyword.value = ''
+  changeUsageRange('30d')
+}
+
+function buildUsageQueryParams() {
+  const params = {}
+  if (usageFrom.value) params.from = usageFrom.value
+  if (usageTo.value) params.to = usageTo.value
+  if (usageAgentId.value.trim()) params.agentId = usageAgentId.value.trim()
+  if (usageClientType.value) params.clientType = usageClientType.value
+  if (usageClientKeyword.value.trim()) params.clientKeyword = usageClientKeyword.value.trim()
+  return params
 }
 
 function changeUsageLogsPage(delta) {
@@ -2025,31 +2229,10 @@ function setUsageLogsPage(p) {
 async function loadUsage() {
   loadingUsage.value = true
   try {
-    let from = ''
-    let to = ''
-    const now = new Date()
-    const fmt = (d) => {
-      const year = d.getFullYear()
-      const month = String(d.getMonth() + 1).padStart(2, '0')
-      const day = String(d.getDate()).padStart(2, '0')
-      return `${year}-${month}-${day}`
-    }
-    to = fmt(now)
-    if (usageRange.value === 'today') {
-      from = to
-    } else if (usageRange.value === '7d') {
-      const d = new Date()
-      d.setDate(d.getDate() - 7)
-      from = fmt(d)
-    } else {
-      const d = new Date()
-      d.setDate(d.getDate() - 30)
-      from = fmt(d)
-    }
-
+    const params = buildUsageQueryParams()
     const [sumRes, dailyRes] = await Promise.all([
-      http.get('/api/security/usage/summary', { from, to }),
-      http.get('/api/security/usage/daily', { from, to })
+      http.get('/api/security/usage/summary', params),
+      http.get('/api/security/usage/daily', params)
     ])
     if (sumRes.success) usageSummary.value = sumRes.data || {}
     if (dailyRes.success) usageDailyList.value = dailyRes.data || []
@@ -2060,7 +2243,12 @@ async function loadUsage() {
 }
 
 async function loadUsageLogs() {
-  const res = await http.get('/api/security/usage/logs', { page: usageLogsPage.value, size: 10 })
+  const params = {
+    ...buildUsageQueryParams(),
+    page: usageLogsPage.value,
+    size: 10
+  }
+  const res = await http.get('/api/security/usage/logs', params)
   if (res.success) {
     usageLogs.value = res.data?.records || res.data?.content || []
     usageLogsResult.value = {
@@ -3712,6 +3900,119 @@ onMounted(() => {
 
 .code-font {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.usage-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.usage-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 185px;
+  flex: 1 1 190px;
+}
+
+.usage-filter-type {
+  min-width: 130px;
+  flex: 0 0 140px;
+}
+
+.usage-filter-dates {
+  min-width: 270px;
+  flex: 0 0 auto;
+}
+
+.usage-filter-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.usage-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.usage-input-icon {
+  position: absolute;
+  left: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.usage-filter-input,
+.usage-filter-select,
+.usage-date-input {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13px;
+  padding: 0 10px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.usage-filter-input {
+  padding-left: 30px;
+}
+
+.usage-filter-input:focus,
+.usage-filter-select:focus,
+.usage-date-input:focus {
+  outline: none;
+  border-color: var(--border-glow, var(--accent-blue));
+  box-shadow: 0 0 0 2px var(--brand-soft-2, rgba(59, 130, 246, 0.16));
+}
+
+.usage-date-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.usage-date-input {
+  width: 134px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.usage-date-sep {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.usage-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.usage-btn-query,
+.usage-btn-reset {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 @media (max-width: 1100px) {
