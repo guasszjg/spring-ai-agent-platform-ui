@@ -915,6 +915,7 @@ import {
   spotlightElement
 } from '../composables/useAssistantUiBridge'
 import { describeRoute, routeChoiceFromAgent } from '../utils/chatRoute'
+import { copyToClipboard } from '../utils/clipboard'
 import {
   LayoutDashboard, Bot, LayoutTemplate, Wrench, BookOpen, Link2, Network, Users, ShieldCheck, KeyRound,
   Circle, PanelLeftClose, LogOut, Sun, Moon, ChevronDown, WandSparkles, ClipboardCheck
@@ -1011,13 +1012,10 @@ function resetAgentList(forceReload = true) {
 const viewMode = ref(localStorage.getItem('agentViewMode') || 'card')
 const sidebarCollapsed = ref(localStorage.getItem('sidebarCollapsed') === 'true')
 
-function copyText(text, msg = '智能体 ID 已复制') {
+async function copyText(text, msg = '智能体 ID 已复制') {
   if (!text) return
-  navigator.clipboard.writeText(text).then(() => {
-    showToast(msg, 'success')
-  }).catch(() => {
-    showToast('复制失败', 'error')
-  })
+  const copied = await copyToClipboard(text)
+  showToast(copied ? msg : '复制失败', copied ? 'success' : 'error')
 }
 
 function toggleSidebar() {
