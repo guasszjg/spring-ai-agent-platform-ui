@@ -316,7 +316,8 @@
                 <div v-if="hasClientControls(c)" class="sec-quota-badge-row">
                   <span v-if="c.rateLimitRpm" class="sec-chip" title="专属每分钟并发限流">{{ c.rateLimitRpm }} RPM</span>
                   <span v-if="c.dailyTokenQuota" class="sec-chip sec-chip-quota" title="专属单机每日Token额度">{{ c.dailyTokenQuota.toLocaleString() }} T/日</span>
-                  <span v-if="c.chatCallLimit" class="sec-chip" :class="{ 'sec-chip-quota': (c.chatCallsUsed || 0) >= c.chatCallLimit }" title="对话次数：已用 / 上限">{{ c.chatCallsUsed || 0 }}/{{ c.chatCallLimit }} 次</span>
+                  <span v-if="c.chatDailyLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.chatCallsToday || 0) >= c.chatDailyLimit }" title="今日对话次数：已用 / 每日上限（每天 00:00 重置）">今日 {{ c.chatCallsToday || 0 }}/{{ c.chatDailyLimit }} 次</span>
+                  <span v-if="c.chatCallLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.chatCallsUsed || 0) >= c.chatCallLimit }" title="累计对话次数：已用 / 总上限">总 {{ c.chatCallsUsed || 0 }}/{{ c.chatCallLimit }} 次</span>
                   <span v-if="c.allowedHours" class="sec-chip" title="允许调用时段">{{ c.allowedHours }}</span>
                   <span v-if="c.maxInputChars" class="sec-chip" title="单次最大输入字符">≤{{ c.maxInputChars }} 字</span>
                 </div>
@@ -1009,13 +1010,17 @@
 
   <!-- 设备管控 Modal -->
   <div v-if="controlsModal.open" class="modal-backdrop open" @click.self="controlsModal.open = false">
-    <div class="modal-dialog" style="max-width: 560px;">
+    <div class="modal-dialog" style="max-width: 660px;">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-sliders"></i> 设备管控 · <code class="sec-code">{{ controlsModal.client?.clientId }}</code></h3>
+        <h3>
+          <i class="fa-solid fa-sliders"></i> 设备管控 · <code class="sec-code">{{ controlsModal.client?.clientId }}</code>
+          <span v-if="controlsModal.client?.label" class="sec-muted" style="font-weight: 400; margin-left: 6px;">{{ controlsModal.client.label }}</span>
+        </h3>
         <button class="btn-modal-close" @click="controlsModal.open = false"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form class="modal-body" @submit.prevent="saveControls">
-        <p class="sec-muted" style="margin: 0 0 12px;">这里的设置只会比安全护栏策略更严格：终端设置与全局策略同时生效，哪个先触发就按哪个拦截。留空表示跟随策略或不限。</p>
+        <p class="sec-muted" style="margin: 0 0 14px;">终端设置与护栏策略同时生效，哪个先触发就按哪个拦截，只会更严格。留空表示跟随策略或不限。</p>
+        <div class="dc-section-title"><i class="fa-solid fa-gauge-high"></i> 流量与输入</div>
         <div class="form-grid-2">
           <div class="form-item">
             <label class="form-label">每分钟请求数 RPM (留空跟随策略)</label>
@@ -1034,20 +1039,32 @@
             <input v-model.trim="controlsForm.allowedHours" class="modal-input" placeholder="HH:mm-HH:mm，例如 08:00-22:00">
           </div>
         </div>
-        <div class="form-item">
-          <label class="form-label">智能体对话次数上限 (留空不限)</label>
-          <input v-model.number="controlsForm.chatCallLimit" type="number" min="1" class="modal-input" placeholder="例如：100">
-          <div class="sec-muted" style="margin-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span>已用 <b>{{ controlsModal.client?.chatCallsUsed || 0 }}</b> 次<template v-if="controlsModal.client?.chatCallsResetAt"> · 上次清零 {{ formatTime(controlsModal.client.chatCallsResetAt) }}</template></span>
-            <button type="button" class="btn-secondary" style="padding: 2px 10px;" :disabled="controlsModal.resetting || !(controlsModal.client?.chatCallsUsed)" @click="resetControlCalls">
-              <i class="fa-solid fa-rotate-left"></i> 清零
-            </button>
+        <div class="dc-section-title"><i class="fa-solid fa-comments"></i> 智能体对话次数</div>
+        <div class="dc-call-grid">
+          <div v-for="card in callCards" :key="card.scope" class="dc-call-card" :class="{ 'is-full': card.full }">
+            <div class="dc-call-head">
+              <span class="dc-call-name">{{ card.title }}</span>
+              <span class="dc-call-tag">{{ card.tag }}</span>
+            </div>
+            <input v-model.number="controlsForm[card.field]" type="number" min="1" class="modal-input" :placeholder="card.placeholder">
+            <div class="dc-call-usage">
+              <span>{{ card.usedLabel }} <b>{{ card.used }}</b><template v-if="card.limit"> / {{ card.limit }}</template> 次</span>
+              <button type="button" class="dc-reset-btn" :disabled="controlsModal.resetting || !card.used" @click="resetControlCalls(card.scope)">
+                <i class="fa-solid fa-rotate-left"></i> {{ card.resetLabel }}
+              </button>
+            </div>
+            <div class="dc-bar"><div class="dc-bar-fill" :style="{ width: card.percent + '%' }"></div></div>
+            <div class="sec-muted dc-call-note">{{ card.note }}</div>
           </div>
-          <div class="sec-muted" style="margin-top: 4px;">次数累计计算，不会每天自动重置；用完后该终端的对话请求返回 429，需要清零或调高上限。调用失败的请求不计次。</div>
         </div>
+        <div class="dc-rule" :class="{ 'is-warn': callRule.warn }">
+          <i class="fa-solid" :class="callRule.warn ? 'fa-triangle-exclamation' : 'fa-circle-info'"></i>
+          <span>{{ callRule.text }}</span>
+        </div>
+        <div class="sec-muted" style="margin-top: 6px;">只统计对话接口，模型调用失败的那次不计。用完后返回 429：每日用完是 <code>daily_call_limit_exceeded</code>，总数用完是 <code>call_limit_exceeded</code>。</div>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" @click="controlsModal.open = false">取消</button>
-          <button type="submit" class="btn-create-agent" :disabled="controlsModal.saving">
+          <button type="submit" class="btn-create-agent" :disabled="controlsModal.saving || callRule.invalid">
             <i class="fa-solid fa-check"></i>
             <span>保存管控</span>
           </button>
@@ -1067,8 +1084,8 @@
         <div class="import-tips-box">
           <div class="import-tips-title"><i class="fa-solid fa-circle-info"></i> CSV 格式规范说明</div>
           <p>支持通过 Excel / 记事本导出的 <code>.csv</code> 文件或直接粘贴文本。首行为表头：</p>
-          <code class="sec-code">终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额,最大输入字符,允许调用时段,对话次数上限</code>
-          <p style="margin-top: 6px;">后三列是设备管控设置，可整列省略；留空表示不限，允许调用时段格式为 <code>HH:mm-HH:mm</code>。填写格式不对的行会导入失败并提示原因。</p>
+          <code class="sec-code">终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额,最大输入字符,允许调用时段,总对话次数上限,每日对话次数上限</code>
+          <p style="margin-top: 6px;">后四列是设备管控设置，可整列省略；留空表示不限，允许调用时段格式为 <code>HH:mm-HH:mm</code>，每日对话次数上限不能大于总对话次数上限。填写格式不对的行会导入失败并提示原因。</p>
           <p style="margin-top: 6px;">支持 <code>SN / MAC / IMEI / APP_ID / CUSTOM_KEY</code>，同时也完全兼容本平台导出的标准 CSV 表格。</p>
         </div>
 
@@ -1546,7 +1563,50 @@ const savingClient = ref(false)
 const clientForm = reactive({ id: '', clientType: 'SN', clientId: '', label: '', rateLimitRpm: null, dailyTokenQuota: null })
 // 设备管控弹窗：只对已启用（ACTIVE）的终端开放
 const controlsModal = reactive({ open: false, client: null, saving: false, resetting: false })
-const controlsForm = reactive({ rateLimitRpm: null, dailyTokenQuota: null, maxInputChars: null, allowedHours: '', chatCallLimit: null })
+const controlsForm = reactive({ rateLimitRpm: null, dailyTokenQuota: null, maxInputChars: null, allowedHours: '', chatCallLimit: null, chatDailyLimit: null })
+const positiveOrNull = v => (Number(v) > 0 ? Number(v) : null)
+// 每日 / 总次数两张卡片：输入框绑定 controlsForm，已用次数取自终端
+const callCards = computed(() => {
+  const c = controlsModal.client || {}
+  const card = (scope, field, used, extra) => {
+    const limit = positiveOrNull(controlsForm[field])
+    return {
+      scope, field, used, limit,
+      full: !!limit && used >= limit,
+      percent: limit ? Math.min(100, Math.round((used / limit) * 100)) : 0,
+      ...extra
+    }
+  }
+  return [
+    card('daily', 'chatDailyLimit', c.chatCallsToday || 0, {
+      title: '每日次数', tag: '每天 00:00 自动重置', placeholder: '留空不限，例如 50',
+      usedLabel: '今日已用', resetLabel: '清零今日',
+      note: '用完后当天拦截，第二天自动恢复'
+    }),
+    card('total', 'chatCallLimit', c.chatCallsUsed || 0, {
+      title: '总次数', tag: '累计，不自动重置', placeholder: '留空不限，例如 1000',
+      usedLabel: '累计已用', resetLabel: '清零总数',
+      note: c.chatCallsResetAt ? `上次清零 ${formatTime(c.chatCallsResetAt)}` : '用完后需管理员清零或调高上限'
+    })
+  ]
+})
+// 两个上限叠加时的实际效果，随输入实时提示；每日大于总数时不允许保存
+const callRule = computed(() => {
+  const daily = positiveOrNull(controlsForm.chatDailyLimit)
+  const total = positiveOrNull(controlsForm.chatCallLimit)
+  if (daily && total && daily > total) {
+    return { warn: true, invalid: true, text: `每日上限（${daily}）不能大于总次数上限（${total}），请调小每日上限或调大总次数。` }
+  }
+  const [dailyCard, totalCard] = callCards.value
+  const full = [dailyCard.full && '今日次数', totalCard.full && '总次数'].filter(Boolean)
+  const suffix = full.length ? `注意：${full.join('、')}已达到上限，保存后该终端会立即被拦截。` : ''
+  let text
+  if (daily && total) text = `每天最多 ${daily} 次，累计最多 ${total} 次，先达到哪个就先拦截。按每天用满计算，约 ${Math.ceil(total / daily)} 天用完总数。`
+  else if (daily) text = `每天最多 ${daily} 次，不限总数。`
+  else if (total) text = `累计最多 ${total} 次，不限每天的次数。`
+  else text = '不限对话次数，仍会统计已用次数。'
+  return { warn: !!suffix, invalid: false, text: suffix ? `${text} ${suffix}` : text }
+})
 
 const providerModalOpen = ref(false)
 const providerForm = reactive({
@@ -1693,10 +1753,10 @@ function handleCsvFileSelected(e) {
 }
 
 function downloadTemplateCsv() {
-  const template = '\uFEFF终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额,最大输入字符,允许调用时段,对话次数上限\n' +
-    'SN,DEV-SN-SAMPLE01,车间测试机1号,,120,50000,2000,08:00-22:00,100\n' +
-    'MAC,00:1A:2B:3C:4D:5E,前台迎宾屏,,60,20000,,,\n' +
-    'CUSTOM_KEY,dev_app_key_001,移动APP端,,120,,,,\n'
+  const template = '\uFEFF终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额,最大输入字符,允许调用时段,总对话次数上限,每日对话次数上限\n' +
+    'SN,DEV-SN-SAMPLE01,车间测试机1号,,120,50000,2000,08:00-22:00,1000,50\n' +
+    'MAC,00:1A:2B:3C:4D:5E,前台迎宾屏,,60,20000,,,,100\n' +
+    'CUSTOM_KEY,dev_app_key_001,移动APP端,,120,,,,,\n'
   const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -1963,7 +2023,7 @@ async function saveClient() {
 }
 
 function hasClientControls(c) {
-  return !!(c.rateLimitRpm || c.dailyTokenQuota || c.chatCallLimit || c.allowedHours || c.maxInputChars)
+  return !!(c.rateLimitRpm || c.dailyTokenQuota || c.chatCallLimit || c.chatDailyLimit || c.allowedHours || c.maxInputChars)
 }
 
 function openControls(c) {
@@ -1977,6 +2037,7 @@ function openControls(c) {
   controlsForm.maxInputChars = c.maxInputChars || null
   controlsForm.allowedHours = c.allowedHours || ''
   controlsForm.chatCallLimit = c.chatCallLimit || null
+  controlsForm.chatDailyLimit = c.chatDailyLimit || null
   controlsModal.open = true
 }
 
@@ -1995,7 +2056,12 @@ async function saveControls() {
     dailyTokenQuota: numOrNull(controlsForm.dailyTokenQuota),
     maxInputChars: numOrNull(controlsForm.maxInputChars),
     allowedHours: hours || null,
-    chatCallLimit: numOrNull(controlsForm.chatCallLimit)
+    chatCallLimit: numOrNull(controlsForm.chatCallLimit),
+    chatDailyLimit: numOrNull(controlsForm.chatDailyLimit)
+  }
+  if (callRule.value.invalid) {
+    showToast(callRule.value.text, 'warning')
+    return
   }
   controlsModal.saving = true
   try {
@@ -2010,14 +2076,19 @@ async function saveControls() {
   }
 }
 
-async function resetControlCalls() {
+// scope: daily 只清零今日次数，total 只清零总次数，两者互不影响
+async function resetControlCalls(scope) {
   if (controlsModal.resetting || !controlsModal.client) return
+  const daily = scope === 'daily'
+  if (!window.confirm(daily ? '确定清零该终端今日已用的对话次数吗？' : '确定清零该终端累计已用的对话次数吗？清零后无法恢复。')) return
   controlsModal.resetting = true
   try {
-    const res = await http.post(`/api/security/clients/${encodeURIComponent(controlsModal.client.id)}/controls/reset-calls`)
+    const res = await http.post(`/api/security/clients/${encodeURIComponent(controlsModal.client.id)}/controls/reset-calls?scope=${daily ? 'daily' : 'total'}`)
     if (res.success) {
-      controlsModal.client = { ...controlsModal.client, chatCallsUsed: 0, chatCallsResetAt: res.data?.chatCallsResetAt || new Date().toISOString() }
-      showToast('已用次数已清零', 'success')
+      controlsModal.client = daily
+        ? { ...controlsModal.client, chatCallsToday: 0 }
+        : { ...controlsModal.client, chatCallsUsed: 0, chatCallsResetAt: res.data?.chatCallsResetAt || new Date().toISOString() }
+      showToast(res.message || '已清零', 'success')
       await loadAll()
     } else showToast(res.message || '清零失败', 'error')
   } finally {
@@ -3913,6 +3984,135 @@ onMounted(() => {
   background: rgba(168, 85, 247, 0.12) !important;
   color: #c084fc !important;
   border: 1px solid rgba(168, 85, 247, 0.25);
+}
+
+/* 对话次数已用满 */
+.sec-chip-full {
+  background: rgba(244, 63, 94, 0.12) !important;
+  color: var(--accent-rose) !important;
+}
+
+/* 设备管控弹窗 */
+.dc-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 4px 0 10px;
+}
+
+.dc-call-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .dc-call-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dc-call-card {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.dc-call-card.is-full {
+  border-color: var(--accent-rose);
+}
+
+.dc-call-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dc-call-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.dc-call-tag {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--accent-blue);
+}
+
+.dc-call-usage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.dc-reset-btn {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dc-reset-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dc-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-color);
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.dc-bar-fill {
+  height: 100%;
+  background: var(--accent-blue);
+  transition: width 0.3s;
+}
+
+.dc-call-card.is-full .dc-bar-fill {
+  background: var(--accent-rose);
+}
+
+.dc-call-note {
+  margin-top: 6px;
+}
+
+.dc-rule {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  background: rgba(59, 130, 246, 0.08);
+  color: var(--text-secondary);
+}
+
+.dc-rule.is-warn {
+  background: rgba(244, 63, 94, 0.08);
+  color: var(--accent-rose);
+}
+
+.dc-rule i {
+  margin-top: 3px;
 }
 
 .sec-client-type-badge {

@@ -489,8 +489,14 @@
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat')">
                     <td><span class="status-badge-err">429</span></td>
+                    <td><code>daily_call_limit_exceeded</code></td>
+                    <td>该终端今日的智能体对话次数已达到每日上限</td>
+                    <td>次日 00:00 自动恢复，可按响应头 <code>Retry-After</code> 的秒数再试</td>
+                  </tr>
+                  <tr v-if="currentEndpoint.path.includes('chat')">
+                    <td><span class="status-badge-err">429</span></td>
                     <td><code>call_limit_exceeded</code></td>
-                    <td>该终端的智能体对话次数已用完（累计计算，不按天重置）</td>
+                    <td>该终端的智能体对话总次数已用完（累计计算，不按天重置）</td>
                     <td>重试无效，请联系管理员在「接入终端 → 设备管控」清零或调高上限</td>
                   </tr>
                 </tbody>
