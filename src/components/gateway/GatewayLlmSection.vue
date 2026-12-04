@@ -1,15 +1,30 @@
 <template>
   <div class="gateway-section-content">
-    <div class="gateway-toolbar">
-      <div>
-        <h3>通道调度</h3>
-        <p>{{ providers.length }} 个通道<template v-if="llmSearching"> · 匹配 {{ filteredProviders.length }} 个</template> · 默认通道：<strong>{{ defaultName }}</strong></p>
-      </div>
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <div class="gw-search-box">
-          <i class="fa-solid fa-magnifying-glass gw-search-icon"></i>
-          <input v-model="llmKeyword" type="search" autocomplete="off" class="gw-search-input" placeholder="搜索通道名称、厂商、模型或地址...">
+    <!-- 概览：通道数量、就绪数、当前生效的路由，右侧是操作 -->
+    <div class="gw-overview">
+      <div class="gw-stats">
+        <div class="gw-stat">
+          <span class="gw-stat-label">通道总数</span>
+          <span class="gw-stat-value">{{ providers.length }}</span>
         </div>
+        <div class="gw-stat">
+          <span class="gw-stat-label">就绪</span>
+          <span class="gw-stat-value" :class="readyProviders.length ? 'is-ok' : 'is-warn'">{{ readyProviders.length }}</span>
+        </div>
+        <div class="gw-stat gw-stat-wide">
+          <span class="gw-stat-label">默认通道</span>
+          <span class="gw-stat-text" :title="defaultName">{{ defaultName }}</span>
+        </div>
+        <div class="gw-stat gw-stat-wide">
+          <span class="gw-stat-label">降级备用</span>
+          <span class="gw-stat-text" :class="{ 'is-muted': !savedFallbackName }">{{ savedFallbackName || '未设置' }}</span>
+        </div>
+        <div class="gw-stat gw-stat-wide">
+          <span class="gw-stat-label">AI 助手</span>
+          <span class="gw-stat-text" :class="{ 'is-muted': !savedAssistantName }">{{ savedAssistantName || '跟随默认通道' }}</span>
+        </div>
+      </div>
+      <div class="gw-actions">
         <button type="button" class="btn-refresh" :disabled="loading" title="刷新网关配置" @click="refresh">
           <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
@@ -19,39 +34,67 @@
       </div>
     </div>
 
-    <div class="gateway-policy-bar">
-      <label>默认通道
-        <select v-model="policy.defaultProviderId" :disabled="!readyProviders.length">
-          <option v-if="!readyProviders.length" value="" disabled>暂无就绪通道</option>
-          <option v-for="p in readyProviders" :key="p.id" :value="p.id">{{ p.name }}</option>
-        </select>
-      </label>
-      <label>降级备用
-        <select v-model="policy.fallbackProviderId">
-          <option value="">不设置降级</option>
-          <option v-for="p in readyProviders" :key="'fb-' + p.id" :value="p.id">{{ p.name }}</option>
-        </select>
-      </label>
-      <label title="平台 AI 助手使用的通道与模型，可选更便宜、工具调用更稳定的模型；专用通道不可用时自动回到默认通道">AI 助手
-        <select v-model="policy.assistantProviderId" @change="policy.assistantModel = ''">
-          <option value="">跟随默认通道</option>
-          <option v-for="p in readyProviders" :key="'as-' + p.id" :value="p.id">{{ p.name }}</option>
-        </select>
-        <select v-if="policy.assistantProviderId" v-model="policy.assistantModel">
-          <option value="">通道默认模型{{ assistantProvider?.defaultModel ? '（' + assistantProvider.defaultModel + '）' : '' }}</option>
-          <option v-for="m in assistantModelOptions" :key="'am-' + m" :value="m">{{ m }}</option>
-        </select>
-      </label>
-      <label class="gateway-inline-switch">
-        <input v-model="policy.failoverEnabled" type="checkbox">
-        <span>自动故障转移 (Failover)</span>
-      </label>
-      <button v-if="routingDraft" class="btn-secondary" :disabled="savingPolicy" @click="cancelRoutingDraft">取消预填</button>
-      <button class="btn-secondary" :disabled="savingPolicy" @click="savePolicy">
-        {{ savingPolicy ? '保存中...' : '保存路由策略' }}
-      </button>
+    <!-- 路由策略：字段名在上、下拉在下，保存按钮靠右；有未保存改动时提示 -->
+    <div class="gateway-policy-bar gw-policy-card">
+      <div class="gw-policy-head">
+        <div class="gw-policy-title"><i class="fa-solid fa-route"></i> 路由策略</div>
+        <span class="gw-policy-sub">只能选择已就绪的通道；默认通道不可用时按降级备用和故障转移处理</span>
+      </div>
+      <div class="gw-policy-grid">
+        <label class="gw-policy-field">
+          <span>默认通道</span>
+          <select v-model="policy.defaultProviderId" :disabled="!readyProviders.length">
+            <option v-if="!readyProviders.length" value="" disabled>暂无就绪通道</option>
+            <option v-for="p in readyProviders" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+        </label>
+        <label class="gw-policy-field">
+          <span>降级备用</span>
+          <select v-model="policy.fallbackProviderId">
+            <option value="">不设置降级</option>
+            <option v-for="p in readyProviders" :key="'fb-' + p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+        </label>
+        <label class="gw-policy-field" title="平台 AI 助手使用的通道与模型，可选更便宜、工具调用更稳定的模型；专用通道不可用时自动回到默认通道">
+          <span>AI 助手通道</span>
+          <select v-model="policy.assistantProviderId" @change="policy.assistantModel = ''">
+            <option value="">跟随默认通道</option>
+            <option v-for="p in readyProviders" :key="'as-' + p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+        </label>
+        <label class="gw-policy-field">
+          <span>AI 助手模型</span>
+          <select v-model="policy.assistantModel" :disabled="!policy.assistantProviderId">
+            <option value="">通道默认模型{{ assistantProvider?.defaultModel ? '（' + assistantProvider.defaultModel + '）' : '' }}</option>
+            <option v-for="m in assistantModelOptions" :key="'am-' + m" :value="m">{{ m }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="gw-policy-foot">
+        <label class="gateway-inline-switch gw-policy-switch">
+          <input v-model="policy.failoverEnabled" type="checkbox">
+          <span>自动故障转移 (Failover)</span>
+          <i class="fa-regular fa-circle-question" title="默认通道调用失败时自动改用降级备用通道"></i>
+        </label>
+        <span v-if="policyDirty" class="gw-policy-dirty"><i class="fa-solid fa-circle-exclamation"></i> 有未保存的修改</span>
+        <div class="gw-policy-buttons">
+          <button v-if="routingDraft" class="btn-secondary" :disabled="savingPolicy" @click="cancelRoutingDraft">取消预填</button>
+          <button class="btn-create-agent" :disabled="savingPolicy || !policyDirty" @click="savePolicy">
+            <i class="fa-solid fa-check"></i><span>{{ savingPolicy ? '保存中...' : '保存路由策略' }}</span>
+          </button>
+        </div>
+      </div>
     </div>
 
+    <!-- 通道列表 -->
+    <div class="gw-list-toolbar">
+      <div class="gw-list-title">通道列表 <span class="gw-list-badge">{{ providers.length }}</span></div>
+      <div class="gw-search-box">
+        <i class="fa-solid fa-magnifying-glass gw-search-icon"></i>
+        <input v-model="llmKeyword" type="search" autocomplete="off" class="gw-search-input" placeholder="搜索通道名称、厂商、模型或地址...">
+      </div>
+      <span v-if="llmSearching" class="gw-list-count">匹配 {{ filteredProviders.length }} / {{ providers.length }}</span>
+    </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>
@@ -564,6 +607,22 @@ const readyProviders = computed(() =>
 const defaultName = computed(() => {
   const found = readyProviders.value.find((p) => p.id === policy.defaultProviderId)
   return found ? found.name : (readyProviders.value[0]?.name || '无')
+})
+// 顶部概览：按已保存的路由策略显示（编辑中未保存的下拉选择不算）
+const savedFallbackName = computed(() =>
+  providers.value.find(p => p.id === savedFallbackProviderId.value)?.name || '')
+const savedAssistantName = computed(() => {
+  const id = overview.value.policy?.assistantProviderId
+  return id ? (providers.value.find(p => p.id === id)?.name || '') : ''
+})
+// 路由策略下拉有没有改动（还没保存）
+const policyDirty = computed(() => {
+  const saved = overview.value.policy || {}
+  return (policy.defaultProviderId || '') !== (saved.defaultProviderId || '')
+    || (policy.fallbackProviderId || '') !== (saved.fallbackProviderId || '')
+    || (policy.assistantProviderId || '') !== (saved.assistantProviderId || '')
+    || (policy.assistantModel || '') !== (saved.assistantModel || '')
+    || !!policy.failoverEnabled !== !!saved.failoverEnabled
 })
 const suggestionModels = computed(() => {
   const preset = catalog.value.find((item) => item.vendor === form.vendor)

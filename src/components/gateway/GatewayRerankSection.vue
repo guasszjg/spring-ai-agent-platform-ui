@@ -9,7 +9,9 @@
           </div>
           <h3 v-if="activeConfig">{{ activeConfig.name }} <code class="hero-model-code">{{ activeConfig.modelName }}</code></h3>
           <h3 v-else class="hero-empty-title">暂无生效的 Rerank 模型（自建知识库只能使用权重设置）</h3>
-          <p v-if="activeConfig" class="hero-subtext">接口地址: <code>{{ activeConfig.baseUrl }}</code></p>
+          <div v-if="activeConfig" class="hero-meta">
+            <span class="hero-meta-item" :title="activeConfig.baseUrl"><i class="fa-solid fa-link"></i>{{ activeConfig.baseUrl }}</span>
+          </div>
         </div>
       </div>
       <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
@@ -22,6 +24,9 @@
       </div>
     </div>
 
+    <div class="gw-list-toolbar">
+      <div class="gw-list-title">Rerank 模型列表 <span class="gw-list-badge">{{ configs.length }}</span></div>
+    </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>

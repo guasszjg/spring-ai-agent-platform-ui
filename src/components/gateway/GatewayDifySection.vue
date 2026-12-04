@@ -10,9 +10,10 @@
           </div>
           <h3 v-if="activeDify">{{ activeDify.name }} <code class="hero-model-code">{{ activeDify.baseUrl }}</code></h3>
           <h3 v-else class="hero-empty-title">尚未配置或激活 Dify 实例（知识库将仅使用平台内置引擎）</h3>
-          <p v-if="activeDify" class="hero-subtext">
-            密钥脱敏: <code>{{ activeDify.apiKeyMasked }}</code> · 备注: {{ activeDify.description || '无备注' }}
-          </p>
+          <div v-if="activeDify" class="hero-meta">
+            <span class="hero-meta-item"><i class="fa-solid fa-key"></i>{{ activeDify.apiKeyMasked }}</span>
+            <span class="hero-meta-item" :class="{ 'is-muted': !activeDify.description }"><i class="fa-regular fa-note-sticky"></i>{{ activeDify.description || '无备注' }}</span>
+          </div>
         </div>
       </div>
       <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
@@ -26,6 +27,9 @@
     </div>
 
     <!-- Dify 实例列表 -->
+    <div class="gw-list-toolbar">
+      <div class="gw-list-title">Dify 实例列表 <span class="gw-list-badge">{{ difys.length }}</span></div>
+    </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>

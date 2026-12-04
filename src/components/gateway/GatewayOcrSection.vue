@@ -10,11 +10,11 @@
           </div>
           <h3 v-if="activeOcr">{{ activeOcr.name }} <code class="hero-model-code">{{ activeOcr.modelName || activeOcr.endpoint }}</code></h3>
           <h3 v-else class="hero-empty-title">尚未在网关激活 OCR（扫描件将降级为待识别，不阻断其他文档）</h3>
-          <p v-if="activeOcr" class="hero-subtext">
-            接口: <code>{{ activeOcr.endpoint }}</code>
-            <span v-if="activeOcr.modelName"> · 模型: <strong>{{ activeOcr.modelName }}</strong></span>
-            · 超时 {{ activeOcr.timeoutSeconds || 30 }}s
-          </p>
+          <div v-if="activeOcr" class="hero-meta">
+            <span class="hero-meta-item" :title="activeOcr.endpoint"><i class="fa-solid fa-link"></i>{{ activeOcr.endpoint }}</span>
+            <span v-if="activeOcr.modelName" class="hero-meta-item"><i class="fa-solid fa-cube"></i>{{ activeOcr.modelName }}</span>
+            <span class="hero-meta-item"><i class="fa-regular fa-clock"></i>超时 {{ activeOcr.timeoutSeconds || 30 }}s</span>
+          </div>
         </div>
       </div>
       <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
@@ -27,6 +27,9 @@
       </div>
     </div>
 
+    <div class="gw-list-toolbar">
+      <div class="gw-list-title">OCR 引擎列表 <span class="gw-list-badge">{{ ocrs.length }}</span></div>
+    </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>

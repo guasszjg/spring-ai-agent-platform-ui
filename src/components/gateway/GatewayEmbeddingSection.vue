@@ -11,9 +11,10 @@
           </div>
           <h3 v-if="activeEmbedding">{{ activeEmbedding.name }} <code class="hero-model-code">{{ activeEmbedding.modelName }}</code></h3>
           <h3 v-else class="hero-empty-title">暂无激活的外部向量模型（当前降级使用平台高维特征投影）</h3>
-          <p v-if="activeEmbedding" class="hero-subtext">
-            接口地址: <code>{{ activeEmbedding.baseUrl || 'https://api.openai.com/v1' }}</code> · 向量维度: <strong>{{ activeEmbedding.dimension || 1024 }} 维</strong>
-          </p>
+          <div v-if="activeEmbedding" class="hero-meta">
+            <span class="hero-meta-item" :title="activeEmbedding.baseUrl || 'https://api.openai.com/v1'"><i class="fa-solid fa-link"></i>{{ activeEmbedding.baseUrl || 'https://api.openai.com/v1' }}</span>
+            <span class="hero-meta-item"><i class="fa-solid fa-ruler-combined"></i>{{ activeEmbedding.dimension || 1024 }} 维</span>
+          </div>
         </div>
       </div>
       <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
@@ -28,11 +29,12 @@
 
     <!-- 向量模型列表 -->
     <div class="gw-list-toolbar">
+      <div class="gw-list-title">向量模型列表 <span class="gw-list-badge">{{ embeddings.length }}</span></div>
       <div class="gw-search-box">
         <i class="fa-solid fa-magnifying-glass gw-search-icon"></i>
         <input v-model="embKeyword" type="search" autocomplete="off" class="gw-search-input" placeholder="搜索名称、提供商、模型或地址...">
       </div>
-      <span class="gw-list-count">共 {{ embeddings.length }} 个<template v-if="embSearching"> · 匹配 {{ filteredEmbeddings.length }} 个</template></span>
+      <span v-if="embSearching" class="gw-list-count">匹配 {{ filteredEmbeddings.length }} / {{ embeddings.length }}</span>
     </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">

@@ -1,16 +1,22 @@
 <template>
   <div class="gateway-page">
-    <header class="gw-head">
+    <!-- 页头卡片：每个子页面一种主题色，右侧是淡化的大图标装饰 -->
+    <header class="gw-head" :class="'gw-tone-' + meta.key">
       <div class="gw-head-icon">
-        <component :is="meta.icon" :size="20" :stroke-width="1.75" />
+        <component :is="meta.icon" :size="22" :stroke-width="1.75" />
       </div>
       <div class="gw-head-text">
-        <div class="gw-crumb">模型网关<ChevronRight :size="12" :stroke-width="2" />{{ meta.title }}</div>
-        <h2>{{ meta.title }}</h2>
+        <div class="gw-crumb">模型网关<ChevronRight :size="12" :stroke-width="2" /><span>{{ meta.title }}</span></div>
+        <div class="gw-title-row">
+          <h2>{{ meta.title }}</h2>
+          <span v-if="status[section]" class="gw-head-status" :class="'is-' + status[section].state" :title="status[section].text">
+            <span class="gw-dot"></span>{{ status[section].text }}
+          </span>
+        </div>
         <p>{{ meta.desc }}</p>
       </div>
-      <div v-if="status[section]" class="gw-head-status" :class="'is-' + status[section].state">
-        <span class="gw-dot"></span>{{ status[section].text }}
+      <div class="gw-head-art" aria-hidden="true">
+        <component :is="meta.icon" :size="112" :stroke-width="1.1" />
       </div>
     </header>
 
@@ -79,26 +85,61 @@ defineExpose({ refreshSection, refreshAll, applyAssistantUiEffect })
 }
 
 .gw-head {
+  /* 主题色：默认用品牌色，各子页面在下面覆盖 */
+  --gw-tone: var(--brand-text, #c2410c);
+  --gw-tone-soft: color-mix(in srgb, var(--gw-tone) 10%, transparent);
+  --gw-tone-line: color-mix(in srgb, var(--gw-tone) 28%, transparent);
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg, 16px);
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--gw-tone-soft) 0%, transparent 55%),
+    var(--bg-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
 }
 
+/* 左侧主题色细条 */
+.gw-head::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--gw-tone);
+}
+
+.gw-tone-llm { --gw-tone: var(--brand-text, #c2410c); }
+.gw-tone-embedding { --gw-tone: var(--accent-purple, #8b5cf6); }
+.gw-tone-rerank { --gw-tone: var(--accent-cyan, #0891b2); }
+.gw-tone-ocr { --gw-tone: var(--accent-amber, #d97706); }
+.gw-tone-dify { --gw-tone: var(--accent-blue, #2563eb); }
+
 .gw-head-icon {
-  width: 40px;
-  height: 40px;
+  position: relative;
+  z-index: 1;
+  width: 52px;
+  height: 52px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  border: 1px solid var(--brand-line);
-  color: var(--brand-text);
-  margin-top: 2px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--gw-tone-soft), color-mix(in srgb, var(--gw-tone) 18%, transparent));
+  border: 1px solid var(--gw-tone-line);
+  color: var(--gw-tone);
+  box-shadow: 0 6px 16px -8px var(--gw-tone);
 }
 
 .gw-head-text {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
 }
@@ -109,41 +150,54 @@ defineExpose({ refreshSection, refreshAll, applyAssistantUiEffect })
   gap: 4px;
   font-size: 12px;
   color: var(--text-muted);
-  margin-bottom: 2px;
+  margin-bottom: 4px;
+}
+
+.gw-crumb span {
+  color: var(--gw-tone);
+  font-weight: 500;
+}
+
+.gw-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 6px;
 }
 
 .gw-head h2 {
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--text-primary);
-  margin: 0 0 4px;
+  margin: 0;
 }
 
 .gw-head p {
   font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-muted);
+  line-height: 1.65;
+  color: var(--text-secondary);
   margin: 0;
-  max-width: 760px;
+  max-width: 820px;
 }
 
 .gw-head-status {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  flex-shrink: 0;
+  gap: 6px;
   max-width: 340px;
-  padding: 6px 12px;
+  padding: 3px 11px;
   border-radius: 999px;
   border: 1px solid var(--border-color);
-  background: var(--surface-subtle);
-  font-size: 12.5px;
+  background: var(--surface-subtle, var(--bg-input));
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 6px;
 }
 
 .gw-dot {
@@ -154,12 +208,53 @@ defineExpose({ refreshSection, refreshAll, applyAssistantUiEffect })
   background: var(--text-muted);
 }
 
-.is-ok .gw-dot { background: var(--accent-emerald); }
+.gw-head-status.is-ok {
+  color: var(--accent-emerald);
+  border-color: color-mix(in srgb, var(--accent-emerald) 30%, transparent);
+  background: color-mix(in srgb, var(--accent-emerald) 8%, transparent);
+}
+
+.is-ok .gw-dot {
+  background: var(--accent-emerald);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-emerald) 20%, transparent);
+}
+
+.gw-head-status.is-warn {
+  color: var(--accent-amber);
+  border-color: color-mix(in srgb, var(--accent-amber) 35%, transparent);
+  background: color-mix(in srgb, var(--accent-amber) 8%, transparent);
+}
+
 .is-warn .gw-dot { background: var(--accent-amber); }
-.is-warn { color: var(--accent-amber); border-color: color-mix(in srgb, var(--accent-amber) 35%, transparent); }
+
+/* 右侧淡化的大图标装饰，不挡内容、不响应鼠标 */
+.gw-head-art {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-8deg);
+  color: var(--gw-tone);
+  opacity: 0.08;
+  pointer-events: none;
+}
 
 @media (max-width: 720px) {
-  .gw-head { flex-wrap: wrap; }
-  .gw-head-status { max-width: 100%; margin-top: 0; }
+  .gw-head {
+    align-items: flex-start;
+    padding: 16px 18px;
+  }
+
+  .gw-head-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gw-head-art {
+    display: none;
+  }
+
+  .gw-head-status {
+    max-width: 100%;
+  }
 }
 </style>
