@@ -3,9 +3,13 @@
     <div class="gateway-toolbar">
       <div>
         <h3>通道调度</h3>
-        <p>{{ providers.length }} 个通道 · 默认通道：<strong>{{ defaultName }}</strong></p>
+        <p>{{ providers.length }} 个通道<template v-if="llmSearching"> · 匹配 {{ filteredProviders.length }} 个</template> · 默认通道：<strong>{{ defaultName }}</strong></p>
       </div>
       <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="gw-search-box">
+          <i class="fa-solid fa-magnifying-glass gw-search-icon"></i>
+          <input v-model="llmKeyword" type="search" autocomplete="off" class="gw-search-input" placeholder="搜索通道名称、厂商、模型或地址...">
+        </div>
         <button type="button" class="btn-refresh" :disabled="loading" title="刷新网关配置" @click="refresh">
           <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
@@ -64,6 +68,12 @@
           <tr v-if="!providers.length">
             <td colspan="6" style="text-align:center; padding: 40px; color: var(--text-muted);">
               暂无模型通道，点击上方「添加模型通道」录入
+            </td>
+          </tr>
+          <tr v-else-if="!filteredProviders.length">
+            <td colspan="6" style="text-align:center; padding: 40px; color: var(--text-muted);">
+              没有匹配「{{ llmKeyword.trim() }}」的通道
+              <button type="button" class="btn-link-add" style="margin-left: 8px;" @click="llmKeyword = ''">清空搜索</button>
             </td>
           </tr>
           <tr v-for="p in pagedProviders" :key="p.id">
@@ -177,13 +187,17 @@
     <!-- MODAL 1: LLM 模型通道配置弹窗                              -->
     <!-- ======================================================== -->
     <div class="modal-backdrop" :class="{ open: modalOpen }">
-      <div class="modal-dialog" style="max-width: 640px;">
+      <div class="modal-dialog gw-modal">
         <div class="modal-header">
           <h3>{{ form.id ? '配置模型通道' : '添加模型通道' }}</h3>
           <button class="btn-modal-close" @click="modalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveProvider">
-          <div class="modal-body">
+          <div class="modal-body gw-modal-body">
+            <div class="gw-cols">
+            <!-- 左栏：连接配置（名称、协议、地址、鉴权、模型） -->
+            <section class="gw-col">
+            <div class="gw-col-title">连接配置</div>
             <div class="form-group">
               <label class="form-label">名称</label>
               <input v-model="form.name" class="form-control-styled" placeholder="通道显示名称" required>
@@ -296,37 +310,6 @@
                 <p class="gateway-field-hint">支持自由输入模型标识，或点击“测试连通性”自动拉取。</p>
               </div>
 
-              <label class="gateway-enable-row" style="margin-top: 10px; margin-bottom: 6px;">
-                <input v-model="form.openAiWebSearch" type="checkbox">
-                <span>启用服务端原生联网搜索 (Web Search)</span>
-              </label>
-
-              <label class="gateway-enable-row" style="margin-top: 4px; margin-bottom: 2px;">
-                <input v-model="form.supportsTools" type="checkbox">
-                <span>支持工具调用 (Function Calling)</span>
-              </label>
-              <p class="gateway-field-hint" style="margin-top: 0;">
-                不勾选时，平台不向这个通道发送工具定义，智能体勾选的工具在这里不生效。本地小模型通常不支持，确认模型能可靠调用工具后再勾选。
-              </p>
-
-              <template v-if="form.supportsTools">
-                <label class="gateway-enable-row" style="margin-top: 6px; margin-bottom: 2px;">
-                  <input v-model="form.supportsToolChoiceRequired" type="checkbox">
-                  <span>支持强制工具调用 (tool_choice=required)</span>
-                </label>
-                <p class="gateway-field-hint" style="margin-top: 0;">
-                  开启后，AI 助手遇到明确数据查询但模型首轮跳过调工具时，会自动带 tool_choice=required 重试一次以防编造（标准 OpenAI 协议默认支持，Ollama 需确认版本支持）。
-                </p>
-              </template>
-
-              <div class="form-group" style="margin-top: 10px;">
-                <label class="form-label">模型规模档位（用于 AI 助手执行模式分级）</label>
-                <select v-model="form.modelSizeTier" class="form-control-styled">
-                  <option value="STANDARD_7B_PLUS">7B 及以上（支持工具调用时开放执行模式）</option>
-                  <option value="SMALL_UNDER_7B">小于 7B（如 1.7B/3B 小模型，AI 助手仅开放问答模式）</option>
-                </select>
-                <p class="gateway-field-hint">Ollama 本地通道默认按「小于 7B」处理，确认部署了 7B 及以上支持工具调用的模型后可切为「7B 及以上」。</p>
-              </div>
             </template>
 
             <!-- 模式二：自定义 HTTP REST 接口 -->
@@ -391,6 +374,51 @@
                 </div>
               </div>
             </template>
+            </section>
+
+            <!-- 右栏：能力与高级设置 -->
+            <section class="gw-col">
+            <div class="gw-col-title">能力与高级设置</div>
+            <template v-if="form.protocol !== 'CUSTOM_HTTP'">
+              <label class="gateway-enable-row" style="margin-top: 10px; margin-bottom: 2px;">
+                <input v-model="form.openAiWebSearch" type="checkbox">
+                <span>启用服务端原生联网搜索 (Web Search)</span>
+              </label>
+              <!-- 没勾时一行简要说明；勾选后展开完整的费用与限制提醒 -->
+              <p v-if="!form.openAiWebSearch" class="gateway-field-hint" style="margin: 0 0 6px 24px;">
+                只对支持的通道有效（如阿里云百炼的千问），一般建议不勾，联网用工具区的联网搜索工具。
+              </p>
+              <p v-else class="gateway-field-hint gateway-websearch-warn" style="margin: 0 0 6px 24px;">
+                只对支持的通道有效，如阿里云百炼的千问；DeepSeek 官方、智谱、Kimi 等不支持，勾了也不会联网，个别接口还可能因多余参数报错。勾选后，使用这个通道的所有智能体在线上和调试中都会原生联网，由模型供应商按次计费，<b>不受设备管控的联网次数限制</b>，也不计入接口返回的 web_search_count。
+              </p>
+
+              <label class="gateway-enable-row" style="margin-top: 4px; margin-bottom: 2px;">
+                <input v-model="form.supportsTools" type="checkbox">
+                <span>支持工具调用 (Function Calling)</span>
+              </label>
+              <p class="gateway-field-hint" style="margin-top: 0;">
+                不勾选时，平台不向这个通道发送工具定义，智能体勾选的工具在这里不生效。本地小模型通常不支持，确认模型能可靠调用工具后再勾选。
+              </p>
+
+              <template v-if="form.supportsTools">
+                <label class="gateway-enable-row" style="margin-top: 6px; margin-bottom: 2px;">
+                  <input v-model="form.supportsToolChoiceRequired" type="checkbox">
+                  <span>支持强制工具调用 (tool_choice=required)</span>
+                </label>
+                <p class="gateway-field-hint" style="margin-top: 0;">
+                  开启后，AI 助手遇到明确数据查询但模型首轮跳过调工具时，会自动带 tool_choice=required 重试一次以防编造（标准 OpenAI 协议默认支持，Ollama 需确认版本支持）。
+                </p>
+              </template>
+
+              <div class="form-group" style="margin-top: 10px;">
+                <label class="form-label">模型规模档位（用于 AI 助手执行模式分级）</label>
+                <select v-model="form.modelSizeTier" class="form-control-styled">
+                  <option value="STANDARD_7B_PLUS">7B 及以上（支持工具调用时开放执行模式）</option>
+                  <option value="SMALL_UNDER_7B">小于 7B（如 1.7B/3B 小模型，AI 助手仅开放问答模式）</option>
+                </select>
+                <p class="gateway-field-hint">Ollama 本地通道默认按「小于 7B」处理，确认部署了 7B 及以上支持工具调用的模型后可切为「7B 及以上」。</p>
+              </div>
+            </template>
 
             <div class="form-group" style="margin-top: 10px;">
               <label class="form-label">上下文窗口 (tokens，可选)</label>
@@ -404,13 +432,16 @@
               <input v-model="form.enabled" type="checkbox">
               <span>启用该通道</span>
             </label>
-
-            <div v-if="testResult" class="gateway-test-result" :class="testResult.success ? 'is-ok' : 'is-fail'">
+            </section>
+            </div>
+          </div>
+          <div class="modal-footer gw-modal-footer">
+            <!-- 测试结果固定在底部，不用滚动就能看到 -->
+            <div v-if="testResult" class="gateway-test-result gw-test-status" :class="testResult.success ? 'is-ok' : 'is-fail'" :title="testResult.message">
               <i :class="testResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
               <span>{{ testResult.message }}</span>
             </div>
-          </div>
-          <div class="modal-footer">
+            <span v-else class="gw-test-status gw-test-idle">保存前建议先测试连通性，测试通过会自动拉取模型列表</span>
             <button type="button" class="btn-secondary" @click="modalOpen = false">取消</button>
             <button
               type="button"
@@ -440,6 +471,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
+import { useKeywordFilter } from '../../composables/useKeywordFilter'
 import GatewayPagination from './GatewayPagination.vue'
 import logoDeepseek from '../../assets/vendors/deepseek-color.svg'
 import logoQwen from '../../assets/vendors/qwen-color.svg'
@@ -492,6 +524,17 @@ const form = reactive({
 })
 
 const providers = computed(() => overview.value.providers || [])
+// 列表搜索：名称、厂商、协议、默认模型与可用模型、接口地址、状态
+const { keyword: llmKeyword, filtered: filteredProviders, searching: llmSearching } = useKeywordFilter(providers, p => [
+  p.name,
+  p.vendor,
+  vendorLabel(p.vendor),
+  p.protocol === 'CUSTOM_HTTP' ? '自定义 HTTP' : (p.vendor === 'CUSTOM' ? 'OpenAI 兼容' : ''),
+  p.defaultModel,
+  ...(p.modelList || []),
+  p.baseUrl,
+  statusLabel(p)
+])
 const {
   page: llmPage,
   pageSize: llmPageSize,
@@ -499,7 +542,9 @@ const {
   total: llmTotal,
   totalPages: llmTotalPages,
   pagedItems: pagedProviders
-} = useClientPagination(providers, { storageKey: 'gatewayLlmPageSize', defaultSize: 10 })
+} = useClientPagination(filteredProviders, { storageKey: 'gatewayLlmPageSize', defaultSize: 10 })
+// 换关键词时回到第一页
+watch(llmKeyword, () => { llmPage.value = 1 })
 const savedDefaultProviderId = computed(() => {
   const id = overview.value.policy?.defaultProviderId
   return providers.value.find(p => p.id === id && p.enabled && p.configured)?.id
@@ -1041,6 +1086,12 @@ onMounted(refresh)
 <style scoped src="../../assets/gateway.css"></style>
 
 <style scoped>
+/* 勾选原生联网后提示变成醒目的橙色：会产生供应商费用且不受设备管控限制 */
+.gateway-websearch-warn {
+  color: #d97706;
+  line-height: 1.6;
+}
+
 .gateway-channel-title {
   display: flex;
   align-items: center;

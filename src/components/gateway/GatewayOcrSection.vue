@@ -115,13 +115,16 @@
 
     <!-- MODAL: OCR 引擎配置 -->
     <div class="modal-backdrop" :class="{ open: ocrModalOpen }">
-      <div class="modal-dialog" style="max-width: 580px;">
+      <div class="modal-dialog gw-modal gw-modal-md">
         <div class="modal-header">
           <h3>{{ ocrForm.id ? '编辑 OCR 识图引擎' : '添加 OCR 识图引擎' }}</h3>
           <button class="btn-modal-close" @click="ocrModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveOcr">
-          <div class="modal-body">
+          <div class="modal-body gw-modal-body">
+            <div class="gw-cols">
+            <section class="gw-col">
+            <div class="gw-col-title">基本信息</div>
             <div class="form-group">
               <label class="form-label">常用预设</label>
               <div class="preset-pill-group">
@@ -150,6 +153,14 @@
               </div>
             </div>
 
+            <label class="gateway-enable-row">
+              <input v-model="ocrForm.isActive" type="checkbox">
+              <span>保存后直接设为系统全局生效的 OCR</span>
+            </label>
+            </section>
+
+            <section class="gw-col">
+            <div class="gw-col-title">连接与鉴权</div>
             <div class="form-group">
               <label class="form-label">接口地址 *</label>
               <input v-model="ocrForm.endpoint" class="form-control-styled" placeholder="本地如 http://192.x:8866/predict/ocr_system" required>
@@ -177,18 +188,15 @@
               <label class="form-label">视觉模型名称</label>
               <input v-model="ocrForm.modelName" class="form-control-styled" placeholder="如 qwen-vl-plus 或 gpt-4o-mini">
             </div>
-
-            <label class="gateway-enable-row">
-              <input v-model="ocrForm.isActive" type="checkbox">
-              <span>保存后直接设为系统全局生效的 OCR</span>
-            </label>
-
-            <div v-if="ocrTestResult" class="gateway-test-result" :class="ocrTestResult.success ? 'is-ok' : 'is-fail'">
+            </section>
+            </div>
+          </div>
+          <div class="modal-footer gw-modal-footer">
+            <div v-if="ocrTestResult" class="gateway-test-result gw-test-status" :class="ocrTestResult.success ? 'is-ok' : 'is-fail'" :title="ocrTestResult.message">
               <i :class="ocrTestResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
               <span>{{ ocrTestResult.message }}</span>
             </div>
-          </div>
-          <div class="modal-footer">
+            <span v-else class="gw-test-status gw-test-idle">保存前建议先测试连通性</span>
             <button type="button" class="btn-secondary" @click="ocrModalOpen = false">取消</button>
             <button
               type="button"

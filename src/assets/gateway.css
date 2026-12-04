@@ -452,3 +452,145 @@
   border-color: #bfdbfe;
   color: #2563eb;
 }
+
+/* 模型网关各类配置弹窗（大语言模型、向量、Rerank、OCR、Dify）共用：宽屏两栏，头部和底部固定，中间不够高时才滚动；测试结果固定在底部 */
+.gw-modal {
+  max-width: 1040px;
+  width: 94vw;
+}
+
+.gw-modal-body {
+  padding: 16px 24px;
+}
+
+.gw-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.gw-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gw-col + .gw-col {
+  border-left: 1px solid var(--border-color);
+  padding-left: 24px;
+}
+
+.gw-col-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.gw-col .form-group {
+  margin-bottom: 0;
+}
+
+.gw-modal-footer {
+  gap: 10px;
+}
+
+/* 测试结果占据底部左侧，超长时省略，鼠标悬停看完整信息 */
+.gw-test-status {
+  margin: 0 auto 0 0;
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gw-test-status span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gw-test-idle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 860px) {
+  .gw-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .gw-col + .gw-col {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--border-color);
+    padding-top: 16px;
+  }
+
+  .gw-test-status {
+    max-width: 100%;
+  }
+
+  .gw-modal-footer {
+    flex-wrap: wrap;
+  }
+}
+
+/* 字段较少的弹窗（向量、Rerank、OCR、Dify）用窄一些的两栏 */
+.gw-modal-md {
+  max-width: 900px;
+}
+
+/* 网关列表搜索框（大语言模型、向量模型） */
+.gw-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 280px;
+}
+
+.gw-search-box .gw-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.gw-search-input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gw-search-input:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+@media (max-width: 860px) {
+  .gw-search-box {
+    width: 100%;
+  }
+}
+
+/* 列表上方的搜索栏（向量模型等没有标题工具栏的列表） */
+.gw-list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.gw-list-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}

@@ -115,18 +115,34 @@
     <!-- MODAL 3: Dify 知识库引擎实例配置弹窗                        -->
     <!-- ======================================================== -->
     <div class="modal-backdrop" :class="{ open: difyModalOpen }">
-      <div class="modal-dialog" style="max-width: 580px;">
+      <div class="modal-dialog gw-modal gw-modal-md">
         <div class="modal-header">
           <h3>{{ difyForm.id ? '编辑 Dify 知识引擎实例' : '接入 Dify 知识引擎实例' }}</h3>
           <button class="btn-modal-close" @click="difyModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveDify">
-          <div class="modal-body">
+          <div class="modal-body gw-modal-body">
+            <div class="gw-cols">
+            <section class="gw-col">
+            <div class="gw-col-title">基本信息</div>
             <div class="form-group">
               <label class="form-label">实例名称 *</label>
               <input v-model="difyForm.name" class="form-control-styled" placeholder="如 阿里云生产 Dify 知识库" required>
             </div>
 
+            <div class="form-group">
+              <label class="form-label">描述备注 (可选)</label>
+              <input v-model="difyForm.description" class="form-control-styled" placeholder="用于区分环境，如 测试环境/专用客服知识库">
+            </div>
+
+            <label class="gateway-enable-row">
+              <input v-model="difyForm.isActive" type="checkbox">
+              <span>保存后直接设为系统全局生效的 Dify 实例</span>
+            </label>
+            </section>
+
+            <section class="gw-col">
+            <div class="gw-col-title">连接与鉴权</div>
             <div class="form-group">
               <label class="form-label">Dify 服务器 API 地址 (Base URL) *</label>
               <input v-model="difyForm.baseUrl" class="form-control-styled" placeholder="如 https://dify.example.com/v1" required>
@@ -150,23 +166,15 @@
               >
               <p class="gateway-field-hint">请在 Dify 控制台进入知识库创建「知识库 API 密钥 (Dataset API Key)」，以 <code>dataset-</code> 开头。</p>
             </div>
-
-            <div class="form-group">
-              <label class="form-label">描述备注 (可选)</label>
-              <input v-model="difyForm.description" class="form-control-styled" placeholder="用于区分环境，如 测试环境/专用客服知识库">
+            </section>
             </div>
-
-            <label class="gateway-enable-row">
-              <input v-model="difyForm.isActive" type="checkbox">
-              <span>保存后直接设为系统全局生效的 Dify 实例</span>
-            </label>
-
-            <div v-if="difyTestResult" class="gateway-test-result" :class="difyTestResult.success ? 'is-ok' : 'is-fail'">
+          </div>
+          <div class="modal-footer gw-modal-footer">
+            <div v-if="difyTestResult" class="gateway-test-result gw-test-status" :class="difyTestResult.success ? 'is-ok' : 'is-fail'" :title="difyTestResult.message">
               <i :class="difyTestResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
               <span>{{ difyTestResult.message }}</span>
             </div>
-          </div>
-          <div class="modal-footer">
+            <span v-else class="gw-test-status gw-test-idle">保存前建议先测试连通性</span>
             <button type="button" class="btn-secondary" @click="difyModalOpen = false">取消</button>
             <button
               type="button"

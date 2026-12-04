@@ -72,6 +72,9 @@ export function describeRoute(options, choice) {
     fallbackFollow,
     fallbackUnavailable,
     supportsTools: primary ? primary.supportsTools !== false : true,
+    // 通道在模型网关里勾选了「启用服务端原生联网搜索」：调试与线上都会原生联网，调试页开关关不掉
+    nativeWebSearch: !!primary?.nativeWebSearch,
+    fallbackNativeWebSearch: !!fallback?.nativeWebSearch,
     contextWindow: primary?.contextWindow || null
   }
 }

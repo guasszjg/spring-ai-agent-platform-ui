@@ -125,12 +125,15 @@
                 <span class="ms-flag">{{ settings.memoryCompression.enabled ? '自动摘要' : '已关闭' }}</span>
               </div>
               <div class="ms-row ms-row-choice">
-                <label class="switch ms-switch">
-                  <input v-model="settings.webSearch.enabled" type="checkbox">
+                <!-- 通道已开启原生联网时开关锁定为开：这时调试与线上都会原生联网，关开关也没用 -->
+                <label class="switch ms-switch" :class="{ 'ms-switch-locked': routedNativeWebSearch }" :title="routedNativeWebSearch ? nativeWebSearchLockedHint : ''">
+                  <input v-if="routedNativeWebSearch" type="checkbox" checked disabled>
+                  <input v-else v-model="settings.webSearch.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">原生联网 <i class="fa-regular fa-circle-question" title="只控制模型通道自带的原生联网搜索（需供应商支持，由供应商计费），只在本调试页生效，不保存到智能体，线上调用不受影响。线上是否原生联网看「模型网关」里通道的「启用服务端原生联网搜索」。这个开关不影响「工具」区的博查 / DeepSeek 联网搜索工具：工具打开就会联网，要关闭请在「工具」区关掉。"></i></div>
-                <span class="ms-flag"><span class="ms-debug-only" title="只在本调试页生效，不保存到智能体">仅调试</span> {{ settings.webSearch.enabled ? '已开启' : '已关闭' }}</span>
+                <div class="ms-label">原生联网 <i class="fa-regular fa-circle-question" :title="routedNativeWebSearch ? nativeWebSearchLockedHint : nativeWebSearchDebugHint"></i></div>
+                <span v-if="routedNativeWebSearch" class="ms-flag"><span class="ms-channel-on" :title="nativeWebSearchLockedHint">通道已开启</span> 已开启</span>
+                <span v-else class="ms-flag"><span class="ms-debug-only" title="只在本调试页临时生效，不保存到智能体，线上不受影响">仅调试</span> {{ settings.webSearch.enabled ? '已开启' : '已关闭' }}</span>
               </div>
               <div class="ms-row">
                 <span class="ms-switch-spacer"></span>
@@ -1727,6 +1730,12 @@ const publishedRouteInfo = computed(() => describeRoute(routeOptions.value, publ
 const routedChannel = computed(() => draftRouteInfo.value.primary?.name || '')
 const routedModel = computed(() => draftRouteInfo.value.model || '')
 const routedSupportsTools = computed(() => draftRouteInfo.value.supportsTools)
+// 原生联网：通道在模型网关里开启后，调试与线上都会联网，调试页开关锁定为开
+const routedNativeWebSearch = computed(() => draftRouteInfo.value.nativeWebSearch)
+const nativeWebSearchLockedHint = computed(() =>
+  `当前主通道「${routedChannel.value || '默认通道'}」在模型网关里开启了原生联网，调试和线上调用都会联网（由模型供应商按次计费），这个开关关不掉。要关闭请到「模型网关」编辑通道，取消「启用服务端原生联网搜索」。切换到备用通道时按备用通道的设置。`)
+const nativeWebSearchDebugHint = computed(() =>
+  `当前主通道没有开启原生联网。打开这个开关只在本调试页临时让模型原生联网，用来试效果，不保存到智能体，线上不受影响；需要供应商支持（如阿里云百炼的千问），不支持的通道打开也不会联网。${draftRouteInfo.value.fallbackNativeWebSearch ? '注意：备用通道开启了原生联网，切到备用通道时会联网。' : ''}这个开关不影响「工具」区的博查 / DeepSeek 联网搜索工具：工具打开就会联网，要关闭请在「工具」区关掉。`)
 const routedLabel = computed(() => {
   if (routedChannel.value && routedModel.value) return `${routedChannel.value} · ${routedModel.value}`
   return routedChannel.value || routedModel.value || '未配置网关'

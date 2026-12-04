@@ -777,6 +777,26 @@
   text-align: right;
 }
 
+/* 原生联网由通道开启、调试页无法关闭 */
+.ms-channel-on {
+  font-size: 11px;
+  font-weight: 400;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--accent-blue);
+  cursor: help;
+}
+
+.ms-switch-locked {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.ms-switch-locked input {
+  cursor: not-allowed;
+}
+
 /* 只在调试页生效、不保存到智能体的设置 */
 .ms-debug-only {
   font-size: 11px;

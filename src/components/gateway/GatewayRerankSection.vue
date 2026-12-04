@@ -101,13 +101,16 @@
     />
 
     <div class="modal-backdrop" :class="{ open: modalOpen }">
-      <div class="modal-dialog" style="max-width: 580px;">
+      <div class="modal-dialog gw-modal gw-modal-md">
         <div class="modal-header">
           <h3>{{ form.id ? '编辑 Rerank 模型' : '添加 Rerank 模型' }}</h3>
           <button class="btn-modal-close" @click="modalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="save">
-          <div class="modal-body">
+          <div class="modal-body gw-modal-body">
+            <div class="gw-cols">
+            <section class="gw-col">
+            <div class="gw-col-title">基本信息</div>
             <div class="form-group">
               <label class="form-label">常用厂商快速预设（可选）</label>
               <div class="preset-pill-group">
@@ -121,6 +124,19 @@
               <input v-model="form.name" class="form-control-styled" placeholder="如 通义千问 qwen3-rerank" required>
             </div>
 
+            <div class="form-group">
+              <label class="form-label">模型名称 (Model Identifier) *</label>
+              <input v-model="form.modelName" class="form-control-styled" placeholder="填写接口要求的模型名称" required @input="testResult = null">
+            </div>
+
+            <label class="gateway-enable-row">
+              <input v-model="form.isActive" type="checkbox">
+              <span>保存后直接设为系统全局生效的 Rerank 模型</span>
+            </label>
+            </section>
+
+            <section class="gw-col">
+            <div class="gw-col-title">连接与鉴权</div>
             <div class="form-group">
               <label class="form-label">接口地址 *</label>
               <input v-model="form.baseUrl" class="form-control-styled" placeholder="如 https://api.example.com/v1" required @input="testResult = null">
@@ -167,23 +183,15 @@
                 <i class="fa-solid fa-plus"></i> 添加请求头
               </button>
             </div>
-
-            <div class="form-group">
-              <label class="form-label">模型名称 (Model Identifier) *</label>
-              <input v-model="form.modelName" class="form-control-styled" placeholder="填写接口要求的模型名称" required @input="testResult = null">
+            </section>
             </div>
-
-            <label class="gateway-enable-row">
-              <input v-model="form.isActive" type="checkbox">
-              <span>保存后直接设为系统全局生效的 Rerank 模型</span>
-            </label>
-
-            <div v-if="testResult" class="gateway-test-result" :class="testResult.success ? 'is-ok' : 'is-fail'">
+          </div>
+          <div class="modal-footer gw-modal-footer">
+            <div v-if="testResult" class="gateway-test-result gw-test-status" :class="testResult.success ? 'is-ok' : 'is-fail'" :title="testResult.message">
               <i :class="testResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
               <span>{{ testResult.message }}</span>
             </div>
-          </div>
-          <div class="modal-footer">
+            <span v-else class="gw-test-status gw-test-idle">保存前建议先测试连通性</span>
             <button type="button" class="btn-secondary" @click="modalOpen = false">取消</button>
             <button
               type="button"

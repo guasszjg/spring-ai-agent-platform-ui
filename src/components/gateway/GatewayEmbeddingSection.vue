@@ -27,6 +27,13 @@
     </div>
 
     <!-- 向量模型列表 -->
+    <div class="gw-list-toolbar">
+      <div class="gw-search-box">
+        <i class="fa-solid fa-magnifying-glass gw-search-icon"></i>
+        <input v-model="embKeyword" type="search" autocomplete="off" class="gw-search-input" placeholder="搜索名称、提供商、模型或地址...">
+      </div>
+      <span class="gw-list-count">共 {{ embeddings.length }} 个<template v-if="embSearching"> · 匹配 {{ filteredEmbeddings.length }} 个</template></span>
+    </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>
@@ -45,6 +52,12 @@
             <td colspan="7" style="text-align:center; padding: 40px; color: var(--text-muted);">
               <i class="fa-solid fa-dna" style="font-size: 28px; margin-bottom: 8px; display:block; opacity:0.4;"></i>
               暂无 Embedding 向量模型配置，点击上方“添加向量模型”录入
+            </td>
+          </tr>
+          <tr v-else-if="!filteredEmbeddings.length">
+            <td colspan="7" style="text-align:center; padding: 40px; color: var(--text-muted);">
+              没有匹配「{{ embKeyword.trim() }}」的向量模型
+              <button type="button" class="btn-link-add" style="margin-left: 8px;" @click="embKeyword = ''">清空搜索</button>
             </td>
           </tr>
           <tr v-for="e in pagedEmbeddings" :key="e.id">
@@ -121,13 +134,17 @@
     <!-- MODAL 2: Embedding 向量模型配置弹窗                        -->
     <!-- ======================================================== -->
     <div class="modal-backdrop" :class="{ open: embModalOpen }">
-      <div class="modal-dialog" style="max-width: 580px;">
+      <div class="modal-dialog gw-modal gw-modal-md">
         <div class="modal-header">
           <h3>{{ embForm.id ? '编辑 Embedding 向量模型' : '添加 Embedding 向量模型' }}</h3>
           <button class="btn-modal-close" @click="embModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveEmbedding">
-          <div class="modal-body">
+          <div class="modal-body gw-modal-body">
+            <div class="gw-cols">
+            <!-- 左栏：基本信息（预设、名称、协议、维度、模型） -->
+            <section class="gw-col">
+            <div class="gw-col-title">基本信息</div>
             <div class="form-group">
               <label class="form-label">常用厂商快速预设</label>
               <div class="preset-pill-group">
@@ -161,6 +178,21 @@
               </div>
             </div>
 
+            <div class="form-group">
+              <label class="form-label">向量模型名称 (Model Identifier) *</label>
+              <input v-model="embForm.modelName" class="form-control-styled" placeholder="如 text-embedding-v3 或 bge-m3" required>
+            </div>
+
+            <label class="gateway-enable-row">
+              <input v-model="embForm.isActive" type="checkbox">
+              <span>保存后直接设为系统全局生效的向量模型</span>
+            </label>
+
+            </section>
+
+            <!-- 右栏：连接与鉴权（地址、API Key、自定义请求头） -->
+            <section class="gw-col">
+            <div class="gw-col-title">连接与鉴权</div>
             <div class="form-group">
               <label class="form-label">接口地址 (Base URL)</label>
               <input v-model="embForm.baseUrl" class="form-control-styled" placeholder="如 https://dashscope.aliyuncs.com/compatible-mode/v1">
@@ -215,22 +247,15 @@
               <p class="gateway-field-hint">用于不走 <code>Authorization: Bearer</code> 的中转服务，例如 <code>app_id</code> / <code>device_mac</code>。与 API Key 可同时使用，也可只用其一。</p>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">向量模型名称 (Model Identifier) *</label>
-              <input v-model="embForm.modelName" class="form-control-styled" placeholder="如 text-embedding-v3 或 bge-m3" required>
+            </section>
             </div>
-
-            <label class="gateway-enable-row">
-              <input v-model="embForm.isActive" type="checkbox">
-              <span>保存后直接设为系统全局生效的向量模型</span>
-            </label>
-
-            <div v-if="embTestResult" class="gateway-test-result" :class="embTestResult.success ? 'is-ok' : 'is-fail'">
+          </div>
+          <div class="modal-footer gw-modal-footer">
+            <div v-if="embTestResult" class="gateway-test-result gw-test-status" :class="embTestResult.success ? 'is-ok' : 'is-fail'" :title="embTestResult.message">
               <i :class="embTestResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
               <span>{{ embTestResult.message }}</span>
             </div>
-          </div>
-          <div class="modal-footer">
+            <span v-else class="gw-test-status gw-test-idle">保存前建议先测试连通性，测试通过会自动识别向量维度</span>
             <button type="button" class="btn-secondary" @click="embModalOpen = false">取消</button>
             <button
               type="button"
@@ -261,6 +286,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
+import { useKeywordFilter } from '../../composables/useKeywordFilter'
 import GatewayPagination from './GatewayPagination.vue'
 
 const emit = defineEmits(['status'])
@@ -270,6 +296,16 @@ const { showToast } = useToast()
 // 向量模型配置：列表、增改删、激活与连通性测试
 // ==========================================
 const embeddings = ref([])
+// 列表搜索：名称、提供商、模型、接口地址、维度、连通与生效状态
+const { keyword: embKeyword, filtered: filteredEmbeddings, searching: embSearching } = useKeywordFilter(embeddings, e => [
+  e.name,
+  e.provider,
+  e.modelName,
+  e.baseUrl,
+  (e.dimension || 1024) + ' 维',
+  e.lastProbeStatus === 'SUCCESS' ? '就绪' : (e.lastProbeStatus === 'FAILED' ? '异常' : '未测试'),
+  e.isActive ? '当前生效中' : ''
+])
 const {
   page: embPage,
   pageSize: embPageSize,
@@ -277,7 +313,9 @@ const {
   total: embTotal,
   totalPages: embTotalPages,
   pagedItems: pagedEmbeddings
-} = useClientPagination(embeddings, { storageKey: 'gatewayEmbeddingPageSize', defaultSize: 10 })
+} = useClientPagination(filteredEmbeddings, { storageKey: 'gatewayEmbeddingPageSize', defaultSize: 10 })
+// 换关键词时回到第一页
+watch(embKeyword, () => { embPage.value = 1 })
 const embModalOpen = ref(false)
 const savingEmb = ref(false)
 const probingEmb = ref('')
