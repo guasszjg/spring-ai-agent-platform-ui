@@ -129,8 +129,8 @@
                   <input v-model="settings.webSearch.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">联网搜索 <i class="fa-regular fa-circle-question" title="打开后允许模型检索网络（需供应商支持）"></i></div>
-                <span class="ms-flag">{{ settings.webSearch.enabled ? '已开启' : '已关闭' }}</span>
+                <div class="ms-label">原生联网 <i class="fa-regular fa-circle-question" title="只控制模型通道自带的原生联网搜索（需供应商支持，由供应商计费），只在本调试页生效，不保存到智能体，线上调用不受影响。线上是否原生联网看「模型网关」里通道的「启用服务端原生联网搜索」。这个开关不影响「工具」区的博查 / DeepSeek 联网搜索工具：工具打开就会联网，要关闭请在「工具」区关掉。"></i></div>
+                <span class="ms-flag"><span class="ms-debug-only" title="只在本调试页生效，不保存到智能体">仅调试</span> {{ settings.webSearch.enabled ? '已开启' : '已关闭' }}</span>
               </div>
               <div class="ms-row">
                 <span class="ms-switch-spacer"></span>

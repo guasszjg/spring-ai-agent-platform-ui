@@ -777,6 +777,16 @@
   text-align: right;
 }
 
+/* 只在调试页生效、不保存到智能体的设置 */
+.ms-debug-only {
+  font-size: 11px;
+  font-weight: 400;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
 .ms-footer {
   display: flex;
   justify-content: flex-end;
