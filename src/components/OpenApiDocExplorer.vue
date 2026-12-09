@@ -1036,6 +1036,9 @@ function resetBodyToDefault() {
       if (ep.id === 'chat-messages') {
         const targetId = selectedAgentForChat.value || (props.agents && props.agents.length ? props.agents[0].id : 'agent_sample_01')
         bodyObj.agent_id = targetId
+        // 文档示例里的变量和知识库 ID 需要按目标智能体填写。
+        delete bodyObj.inputs
+        delete bodyObj.knowledge_base_ids
         if (bodyObj.agentId !== undefined) {
           delete bodyObj.agentId
         }

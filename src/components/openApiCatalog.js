@@ -53,21 +53,24 @@ export const OPEN_API_GROUPS = [
         method: 'POST',
         path: '/chat-messages',
         scope: 'chat',
-        description: '向智能体提问。blocking 返回完整 JSON；streaming 以 SSE 边生成边推送，事件依次为 message（answer 为一段文本，依次拼接）、message_end（含 images、videos，metadata 里有 model、tokens_used、latency_ms、web_searched、web_search_count），输出命中护栏时为 guardrail，失败时为 error。平台会自动检索智能体绑定的知识库，并做输入 / 输出安全检查。回答命中带图或视频的 FAQ 时，images（最多 9 张）与 videos（最多 3 个）分别返回得分最高那条 FAQ 的完整媒体网址（无则为空数组），终端可直接显示或播放。',
+        description: '向智能体提问。blocking 返回完整 JSON；streaming 以 SSE 边生成边推送，事件依次为 message（answer 为一段文本，依次拼接）、message_end（含 images、videos，metadata 里有 model、tokens_used、latency_ms、web_searched、web_search_count），输出命中护栏时为 guardrail，失败时为 error。平台按本轮指定的知识库检索，省略该字段时使用智能体的默认绑定，并进行输入和输出安全检查。示例中的智能体 ID、知识库 ID 和变量名需替换为实际配置。回答命中带图或视频的 FAQ 时，images（最多 9 张）与 videos（最多 3 个）分别返回得分最高那条 FAQ 的完整媒体网址（无则为空数组），终端可直接显示或播放。',
         bodyFields: [
           { name: 'agent_id', type: 'string', required: false, default: 'agent-2e839a1c', description: '目标智能体 ID 或编码（兼容 agentId）。凭证范围只有一个智能体时可省略' },
           { name: 'message', type: 'string', required: true, default: '广告机怎么发布节目？', description: '用户问题（兼容 query、prompt、input、content、question）' },
           { name: 'response_mode', type: 'string', required: false, default: 'blocking', description: 'blocking：返回完整 JSON；streaming：SSE 流式输出（不传时默认 streaming）' },
           { name: 'conversation_id', type: 'string', required: false, default: '', description: '会话 ID。智能体开启上下文记忆 (memoryTurns > 0) 时，传入上一轮返回的 conversation_id 即可接着追问，平台自动带上最近 N 轮问答；同一会话须使用相同的 user。记忆关闭时只用于日志归档' },
           { name: 'user', type: 'string', required: false, default: 'device-SN001', description: '终端用户标识（兼容 end_user），用于审计、用量统计与会话归属；上下文记忆只读取同一 user 的会话' },
-          { name: 'inputs', type: 'object', required: false, default: '{}', description: '自定义提示词变量键值对（兼容 variables），如 {"store_name":"深圳南山店"}，自动替换系统提示词中的 {{store_name}}；未传或为空时自动回退变量默认值，完全向后兼容' }
+          { name: 'inputs', type: 'object', required: false, default: '{}', description: '自定义提示词变量键值对（兼容 variables），如 {"store_name":"深圳南山店"}，自动替换系统提示词中的 {{store_name}}；未传或为空时自动回退变量默认值，完全向后兼容' },
+          { name: 'knowledge_base_ids', type: 'array[string]', required: false, default: '智能体绑定', description: '仅为本次请求指定检索库。省略或 null 使用已绑定的知识库，[] 跳过本轮知识库检索。指定非空列表需要 kb:read 和对应知识库使用权限，一次最多 10 个，多个库须使用同一种知识源。也兼容 knowledgeBaseIds。' }
         ],
         exampleBody: body({
           agent_id: 'agent-2e839a1c',
           message: '广告机怎么发布节目？',
           response_mode: 'blocking',
           conversation_id: '',
-          user: 'device-SN001'
+          user: 'device-SN001',
+          inputs: { store_name: '深圳南山店' },
+          knowledge_base_ids: ['kb-7f3a91c2']
         }),
         exampleResponse: ok({
           conversation_id: 'conv-5f0c2a9e81d34b7a',
