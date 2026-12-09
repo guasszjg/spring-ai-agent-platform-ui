@@ -452,7 +452,7 @@ export const OPEN_API_GROUPS = [
         method: 'POST',
         path: '/knowledge-bases/{id}/faqs',
         scope: 'kb:write',
-        description: '录入固定问题的标准答案，比上传文档命中更准。',
+        description: '录入固定问题的标准答案，比上传文档命中更准。要同时上传本地图片或视频时，同一地址改用 multipart：表单字段 question、answer、category、image_urls / video_urls（可重复）和 file（可重复，最多 12 个），文件和链接合计图片 ≤ 9、视频 ≤ 3，超出、格式不支持或超大小时整条不创建（400 media_limit_reached / unsupported_media_type），文件也不保存。在线调试只演示 JSON，multipart 示例见接入指南第 7 节。',
         pathParams: [
           { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
         ],
@@ -460,7 +460,7 @@ export const OPEN_API_GROUPS = [
           { name: 'question', type: 'string', required: true, default: '开机黑屏怎么办？', description: '标准问题' },
           { name: 'answer', type: 'string', required: true, default: '请先检查电源适配器是否接好，再长按电源键 3 秒重启。', description: '标准答案' },
           { name: 'category', type: 'string', required: false, default: '故障排查', description: '分类（默认「通用问答」）' },
-          { name: 'image_urls', type: 'array[string]', required: false, default: '[]', description: '答案附图，最多 9 张。可填「上传问答附件」返回的 /uploads/... 地址，或外部 http(s):// 链接（也兼容 imageUrls）' },
+          { name: 'image_urls', type: 'array[string]', required: false, default: '[]', description: '答案附图，最多 9 张。可填平台上传的 /uploads/... 地址或外部 http(s):// 链接（也兼容 imageUrls）。本地文件建议录入后用「上传附件并关联 FAQ」' },
           { name: 'video_urls', type: 'array[string]', required: false, default: '[]', description: '答案视频，最多 3 个，地址规则同 image_urls（也兼容 videoUrls）。带图或视频时类型自动标为 MIXED' }
         ],
         exampleBody: body({
@@ -507,19 +507,32 @@ export const OPEN_API_GROUPS = [
       },
       {
         id: 'kb-upload-faq-media',
-        name: '上传问答附件 (Multipart)',
+        name: '上传附件并关联 FAQ (Multipart)',
         method: 'POST',
-        path: '/knowledge-bases/{id}/faqs/media',
+        path: '/knowledge-bases/{id}/faqs/{faqId}/media',
         scope: 'kb:write',
         isMultipart: true,
-        description: '上传一个 FAQ 附图或视频，按扩展名自动识别：图片 PNG、JPG、JPEG、GIF、WEBP、SVG，单张不超过 10 MB；视频 MP4、WEBM、MOV，单个不超过 500 MB。其他格式返回 400 unsupported_media_type。返回的 url 填入问答对的 image_urls 或 video_urls；只上传不引用的文件不会出现在回答里。',
+        description: '上传图片或视频，直接追加到这条 FAQ，不需要再调修改接口。表单字段 file 可重复，一次最多 12 个文件（在线调试一次传 1 个）。按扩展名识别：图片 PNG、JPG、JPEG、GIF、WEBP、SVG，单张不超过 10 MB；视频 MP4、WEBM、MOV，单个不超过 500 MB。每条 FAQ 最多 9 张图片、3 个视频，已有附件（含外部链接）算在内，图片视频分开算。按顺序处理，名额用完后的文件不保存，标为关联失败 media_limit_reached；至少成功 1 个返回 200，全部失败返回 400（名额已满时 code 为 media_limit_reached）。FAQ 不存在返回 404 faq_not_found。删除或调整附件用「修改问答对」传完整的 image_urls / video_urls。',
         pathParams: [
-          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID（用于校验写权限）' }
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' },
+          { name: 'faqId', type: 'string', required: true, default: 'faq-5d21', description: '要关联附件的问答对 ID' }
         ],
         bodyFields: [
-          { name: 'file', type: 'file', required: true, default: '', description: '图片或视频文件（表单字段名 file）' }
+          { name: 'file', type: 'file', required: true, default: '', description: '图片或视频文件，字段名 file，可重复传多个（也接受 files）' }
         ],
-        exampleResponse: ok({ url: '/uploads/knowledge/img_1793600000000_a1b2c3d4.png', type: 'image', filename: 'wifi.png', size: 204800 }, '上传成功')
+        exampleResponse: ok({
+          faq_id: 'faq-5d21',
+          attached: 1,
+          failed: 1,
+          image_count: 9,
+          video_count: 0,
+          image_remaining: 0,
+          video_remaining: 3,
+          results: [
+            { index: 0, filename: 'wifi.png', type: 'image', success: true, url: '/uploads/knowledge/img_1793600000000_a1b2c3d4.png' },
+            { index: 1, filename: 'router.jpg', type: 'image', success: false, code: 'media_limit_reached', error: '关联失败：该 FAQ 的图片已达上限 9 个' }
+          ]
+        }, '已关联 1 个附件，1 个失败')
       },
       {
         id: 'kb-update-faq',
