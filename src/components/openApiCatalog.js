@@ -459,14 +459,67 @@ export const OPEN_API_GROUPS = [
         bodyFields: [
           { name: 'question', type: 'string', required: true, default: '开机黑屏怎么办？', description: '标准问题' },
           { name: 'answer', type: 'string', required: true, default: '请先检查电源适配器是否接好，再长按电源键 3 秒重启。', description: '标准答案' },
-          { name: 'category', type: 'string', required: false, default: '故障排查', description: '分类（默认「通用问答」）' }
+          { name: 'category', type: 'string', required: false, default: '故障排查', description: '分类（默认「通用问答」）' },
+          { name: 'image_urls', type: 'array[string]', required: false, default: '[]', description: '答案附图，最多 9 张。可填「上传问答附件」返回的 /uploads/... 地址，或外部 http(s):// 链接（也兼容 imageUrls）' },
+          { name: 'video_urls', type: 'array[string]', required: false, default: '[]', description: '答案视频，最多 3 个，地址规则同 image_urls（也兼容 videoUrls）。带图或视频时类型自动标为 MIXED' }
         ],
         exampleBody: body({
           question: '开机黑屏怎么办？',
           answer: '请先检查电源适配器是否接好，再长按电源键 3 秒重启。',
-          category: '故障排查'
+          category: '故障排查',
+          image_urls: ['/uploads/knowledge/img_1793600000000_a1b2c3d4.png']
         }),
-        exampleResponse: ok({ id: 'faq-5d21', question: '开机黑屏怎么办？', answer: '请先检查电源适配器是否接好，再长按电源键 3 秒重启。', category: '故障排查', enabled: true }, '创建问答成功')
+        exampleResponse: ok({ id: 'faq-5d21', question: '开机黑屏怎么办？', answer: '请先检查电源适配器是否接好，再长按电源键 3 秒重启。', category: '故障排查', contentType: 'MIXED', imageUrls: '["/uploads/knowledge/img_1793600000000_a1b2c3d4.png"]', videoUrls: null, enabled: true }, '创建问答成功')
+      },
+      {
+        id: 'kb-batch-faqs',
+        name: '批量录入问答对 (FAQ)',
+        method: 'POST',
+        path: '/knowledge-bases/{id}/faqs/batch',
+        scope: 'kb:write',
+        description: '一次录入多条问答对，单次最多 100 条，超过返回 400 too_many_faqs。每条字段与「录入问答对」相同，可带 image_urls / video_urls。每条单独保存，某条失败不影响其他条目；HTTP 200 时看 data.failed 与 results 中每条的 success、action、code、error。按问题查重（规则同页面导入：去掉首尾空白、连续空白算一个空格、不区分大小写和全角半角），on_duplicate 决定已有相同问题时的处理：SKIP（默认）跳过并返回已有 faq_id，超时或失败后整批重提也不会重复；OVERWRITE 用本条替换答案、分类、图片和视频；ADD 不查重。同一请求里问题重复时，SKIP / OVERWRITE 只处理第一条，其余标为 duplicate_in_request。每条录入时同步建索引，index_status 为 FAILED 表示已保存但建索引失败，可在页面重试；100 条可能需要几十秒，客户端超时请设长一些。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
+        ],
+        bodyFields: [
+          { name: 'faqs', type: 'array[object]', required: true, default: '[]', description: '问答对数组（也兼容 items），每项含 question、answer，可选 category、image_urls、video_urls' },
+          { name: 'on_duplicate', type: 'string', required: false, default: 'SKIP', description: '知识库已有相同问题时：SKIP 跳过（默认）、OVERWRITE 覆盖答案分类图片视频、ADD 不查重直接新增（也兼容 onDuplicate）' }
+        ],
+        exampleBody: body({
+          on_duplicate: 'SKIP',
+          faqs: [
+            { question: '开机黑屏怎么办？', answer: '请先检查电源适配器是否接好，再长按电源键 3 秒重启。', category: '故障排查' },
+            { question: '怎么连接 Wi-Fi？', answer: '进入设置 > 网络，选择 Wi-Fi 并输入密码。', category: '网络', image_urls: ['https://cdn.example.com/wifi.png'] }
+          ]
+        }),
+        exampleResponse: ok({
+          on_duplicate: 'SKIP',
+          total: 2,
+          created: 1,
+          updated: 0,
+          skipped: 1,
+          failed: 0,
+          results: [
+            { index: 0, question: '开机黑屏怎么办？', success: true, action: 'skipped', faq_id: 'faq-5d21' },
+            { index: 1, question: '怎么连接 Wi-Fi？', success: true, action: 'created', faq_id: 'faq-5d22', index_status: 'INDEXED' }
+          ]
+        }, '批量录入成功')
+      },
+      {
+        id: 'kb-upload-faq-media',
+        name: '上传问答附件 (Multipart)',
+        method: 'POST',
+        path: '/knowledge-bases/{id}/faqs/media',
+        scope: 'kb:write',
+        isMultipart: true,
+        description: '上传一个 FAQ 附图或视频，按扩展名自动识别：图片 PNG、JPG、JPEG、GIF、WEBP、SVG，单张不超过 10 MB；视频 MP4、WEBM、MOV，单个不超过 500 MB。其他格式返回 400 unsupported_media_type。返回的 url 填入问答对的 image_urls 或 video_urls；只上传不引用的文件不会出现在回答里。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID（用于校验写权限）' }
+        ],
+        bodyFields: [
+          { name: 'file', type: 'file', required: true, default: '', description: '图片或视频文件（表单字段名 file）' }
+        ],
+        exampleResponse: ok({ url: '/uploads/knowledge/img_1793600000000_a1b2c3d4.png', type: 'image', filename: 'wifi.png', size: 204800 }, '上传成功')
       },
       {
         id: 'kb-update-faq',
@@ -483,6 +536,8 @@ export const OPEN_API_GROUPS = [
           { name: 'question', type: 'string', required: false, default: '', description: '标准问题' },
           { name: 'answer', type: 'string', required: false, default: '请检查电源适配器与电源线，仍不亮请联系售后。', description: '标准答案' },
           { name: 'category', type: 'string', required: false, default: '', description: '分类' },
+          { name: 'image_urls', type: 'array[string]', required: false, default: '', description: '传入即整体替换附图（最多 9 张），传 [] 清空；不传则保持原样（也兼容 imageUrls）' },
+          { name: 'video_urls', type: 'array[string]', required: false, default: '', description: '传入即整体替换视频（最多 3 个），传 [] 清空；不传则保持原样（也兼容 videoUrls）' },
           { name: 'enabled', type: 'boolean', required: false, default: 'true', description: '是否启用' }
         ],
         exampleBody: body({ answer: '请检查电源适配器与电源线，仍不亮请联系售后。' }),
