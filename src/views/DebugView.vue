@@ -328,6 +328,38 @@
             <template v-if="routedSupportsTools">模型判断需要时调用 search_knowledge 检索，每次回答最多查 3 次；寒暄闲聊不检索。</template>
             <template v-else><i class="fa-solid fa-circle-info"></i> 当前模型通道不支持工具调用，会自动按「先检索后回答」处理。</template>
           </p>
+          <div v-if="boundKnowledgeBases.length" class="faq-direct-box">
+            <label class="faq-direct-head" title="问题与 FAQ 匹配得足够准时直接返回 FAQ 标准答案，不调用模型；适合小模型容易漏答的场景">
+              <input type="checkbox" :checked="faqDirectEnabled" :disabled="savingFaqDirect" @change="saveFaqDirect({ faqDirectAnswer: $event.target.checked })">
+              <span>FAQ 优先直答</span>
+              <span class="faq-direct-state" :class="{ on: faqDirectEnabled }">{{ faqDirectEnabled ? '已开启' : '已关闭' }}</span>
+            </label>
+            <p class="section-hint">问题与 FAQ 问题相同，或向量相似度达到门槛且明显高于第二名时，直接返回 FAQ 标准答案（含附图视频），不调用模型；匹配不上照常由模型回答。</p>
+            <div v-if="faqDirectEnabled" class="faq-direct-opts">
+              <label class="faq-direct-opt">
+                <span>相似度门槛</span>
+                <input
+                  type="number"
+                  min="0.80"
+                  max="0.99"
+                  step="0.01"
+                  :value="faqDirectThreshold"
+                  :disabled="savingFaqDirect"
+                  @change="saveFaqDirect({ faqDirectThreshold: Number($event.target.value) })"
+                >
+                <span class="faq-direct-tip">0.80~0.99，默认 0.92；越高越不容易答错，命中越少</span>
+              </label>
+              <label class="faq-direct-opt">
+                <input
+                  type="checkbox"
+                  :checked="!!agent?.faqDirectSkipOnPrompt"
+                  :disabled="savingFaqDirect"
+                  @change="saveFaqDirect({ faqDirectSkipOnPrompt: $event.target.checked })"
+                >
+                <span>开放接口传了 system_prompt 时不直答</span>
+              </label>
+            </div>
+          </div>
           <div
             v-for="kb in boundKnowledgeBases"
             :key="kb.id"
@@ -637,6 +669,7 @@
             <div class="msg-content-wrapper">
               <div v-if="msg.searches && msg.searches.length" class="msg-tool-chip msg-search-chip" :title="msg.searches.join('\n')"><i class="fa-solid fa-book-open"></i> 检索知识库 ×{{ msg.searches.length }}：{{ msg.searches.join(' / ') }}</div>
               <div v-if="msg.skills && msg.skills.length" class="msg-tool-chip msg-skill-chip"><i class="fa-solid fa-wand-magic-sparkles"></i> 加载技能: {{ msg.skills.join('、') }}</div>
+              <div v-if="msg.meta && msg.meta.source === 'FAQ'" class="msg-tool-chip msg-faq-direct-chip" :title="'FAQ ID: ' + (msg.meta.faqId || '')"><i class="fa-solid fa-bolt"></i> FAQ 直答{{ msg.meta.faqMatch === 'exact' ? ' · 问题相同' : (msg.meta.faqSimilarity != null ? ' · 相似度 ' + Number(msg.meta.faqSimilarity).toFixed(2) : '') }}，未调用模型</div>
               <div v-if="toolTextWithoutSkills(msg.tool)" class="msg-tool-chip"><i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i> 工具调用: {{ toolTextWithoutSkills(msg.tool) }}</div>
               <div class="msg-bubble" :class="{ 'md-body': msg.role === 'assistant' }" v-html="msg.html"></div>
               <FaqMediaGallery
@@ -2179,6 +2212,45 @@ async function setKnowledgeMode(mode) {
   }
 }
 
+// FAQ 优先直答：开关、相似度门槛、传入提示词时是否跳过
+const faqDirectEnabled = computed(() => !!agent.value?.faqDirectAnswer)
+const faqDirectThreshold = computed(() => {
+  const v = Number(agent.value?.faqDirectThreshold)
+  return Number.isFinite(v) && v > 0 ? v : 0.92
+})
+const savingFaqDirect = ref(false)
+
+async function saveFaqDirect(patch) {
+  if (!agent.value?.id || savingFaqDirect.value) return
+  if (!canEditAgent.value) {
+    showToast('当前账号不能修改这个智能体，复制为自己的智能体后再设置', 'error', 4000)
+    return
+  }
+  if (patch.faqDirectThreshold != null) {
+    const v = patch.faqDirectThreshold
+    if (!Number.isFinite(v) || v < 0.8 || v > 0.99) {
+      showToast('相似度门槛需在 0.80~0.99 之间', 'error')
+      return
+    }
+  }
+  savingFaqDirect.value = true
+  try {
+    const res = await http.put(`/api/agents/${agent.value.id}`, { ...agent.value, ...patch })
+    if (res.success && res.data) {
+      agent.value = res.data
+      if (patch.faqDirectAnswer != null) {
+        showToast(patch.faqDirectAnswer ? '已开启 FAQ 优先直答' : '已关闭 FAQ 优先直答', 'success', 2000)
+      } else {
+        showToast('已保存', 'success', 1500)
+      }
+    } else {
+      showToast(res.message || '保存失败', 'error')
+    }
+  } finally {
+    savingFaqDirect.value = false
+  }
+}
+
 async function loadSkillOptions() {
   const res = await http.get('/api/skills')
   if (res.success && Array.isArray(res.data)) {
@@ -2480,7 +2552,7 @@ async function sendChat() {
       videos: res.data.videos || [],
       traceId: trace?.traceId || '',
       trace,
-      meta: { model: res.data.model || routedModel.value, latencyMs: res.data.latencyMs || 240, tokensUsed: res.data.tokensUsed || 150, cachedPromptTokens: res.data.cachedPromptTokens || 0, failoverFrom: res.data.failoverFrom || '', channel: res.data.channel || '', routeNotice: res.data.routeNotice || '' }
+      meta: { model: res.data.model || routedModel.value, latencyMs: res.data.latencyMs || 240, tokensUsed: res.data.tokensUsed || 150, cachedPromptTokens: res.data.cachedPromptTokens || 0, failoverFrom: res.data.failoverFrom || '', channel: res.data.channel || '', routeNotice: res.data.routeNotice || '', source: res.data.source || '', faqId: res.data.faqId || '', faqMatch: res.data.faqMatch || '', faqSimilarity: res.data.faqSimilarity ?? null }
     })
     if (trace?.traceId) selectedTraceTurnId.value = trace.traceId
     history.value.push({ role: 'assistant', content: reply })
@@ -2599,7 +2671,11 @@ async function sendStreaming(payload) {
           firstTokenMs,
           failoverFrom: data?.failoverFrom || '',
           channel: data?.channel || '',
-          routeNotice: data?.routeNotice || ''
+          routeNotice: data?.routeNotice || '',
+          source: data?.source || '',
+          faqId: data?.faqId || '',
+          faqMatch: data?.faqMatch || '',
+          faqSimilarity: data?.faqSimilarity ?? null
         }
         if (data?.conversationId) conversationId.value = data.conversationId
         history.value.push({ role: 'assistant', content: reply })

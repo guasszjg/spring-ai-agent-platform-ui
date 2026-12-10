@@ -2843,6 +2843,77 @@ input:checked + .slider-toggle:before {
   font-size: 12.5px;
 }
 
+/* FAQ 优先直答 */
+.faq-direct-box {
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-color, rgba(148, 163, 184, 0.35));
+  border-radius: 10px;
+}
+
+.faq-direct-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.faq-direct-state {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--text-muted);
+}
+
+.faq-direct-state.on {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--accent-emerald, #10b981);
+}
+
+.faq-direct-box .section-hint {
+  margin: 6px 0 0;
+}
+
+.faq-direct-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.faq-direct-opt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.faq-direct-opt input[type="number"] {
+  width: 72px;
+  padding: 3px 6px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+
+.faq-direct-tip {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.msg-faq-direct-chip {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #d97706;
+  margin-right: 6px;
+}
+
 .msg-search-chip {
   background: rgba(236, 72, 153, 0.1);
   border-color: rgba(236, 72, 153, 0.25);
