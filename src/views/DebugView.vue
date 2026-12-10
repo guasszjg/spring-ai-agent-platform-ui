@@ -162,7 +162,7 @@
           v-if="pageTab === 'orchestrate'"
           class="btn-publish"
           :disabled="!agent || !draftDirty"
-          :title="draftDirty ? '将当前草稿（提示词、模型通道）发布上线' : '没有未发布的更改'"
+          :title="draftDirty ? '将当前草稿（提示词、模型通道、FAQ 优先直答）发布上线' : '没有未发布的更改'"
           @click="openPublishDialog"
         >
           <span>发布上线</span>
@@ -328,24 +328,25 @@
             <template v-if="routedSupportsTools">模型判断需要时调用 search_knowledge 检索，每次回答最多查 3 次；寒暄闲聊不检索。</template>
             <template v-else><i class="fa-solid fa-circle-info"></i> 当前模型通道不支持工具调用，会自动按「先检索后回答」处理。</template>
           </p>
-          <div v-if="boundKnowledgeBases.length" class="faq-direct-box">
+          <div v-if="boundKnowledgeBases.length" class="faq-direct-box" :class="{ dirty: faqDirectDirty }">
             <label class="faq-direct-head" title="问题与 FAQ 匹配得足够准时直接返回 FAQ 标准答案，不调用模型；适合小模型容易漏答的场景">
-              <input type="checkbox" :checked="faqDirectEnabled" :disabled="savingFaqDirect" @change="saveFaqDirect({ faqDirectAnswer: $event.target.checked })">
+              <input v-model="faqDraft.faqDirectAnswer" type="checkbox">
               <span>FAQ 优先直答</span>
-              <span class="faq-direct-state" :class="{ on: faqDirectEnabled }">{{ faqDirectEnabled ? '已开启' : '已关闭' }}</span>
+              <span class="faq-direct-state" :class="{ on: faqDraft.faqDirectAnswer }">{{ faqDraft.faqDirectAnswer ? '已开启' : '已关闭' }}</span>
+              <span v-if="faqDirectDirty" class="faq-direct-dirty" title="只在本页调试生效，点「发布上线」后线上（开放接口、分享链接）才生效">未发布 · 仅调试生效</span>
+              <button v-if="faqDirectDirty" type="button" class="faq-direct-revert" title="恢复为已发布的设置" @click.prevent="revertFaqDraft">撤销</button>
             </label>
-            <p class="section-hint">问题与 FAQ 问题相同，或向量相似度达到门槛且明显高于第二名时，直接返回 FAQ 标准答案（含附图视频），不调用模型；没命中时按下方设置交给模型或返回固定回答。</p>
-            <div v-if="faqDirectEnabled" class="faq-direct-opts">
+            <p class="section-hint">问题与 FAQ 问题相同，或向量相似度达到门槛且明显高于第二名时，直接返回 FAQ 标准答案（含附图视频），不调用模型；没命中时按下方设置交给模型或返回固定回答。修改后先在本页调试，发布上线后线上才生效。</p>
+            <div v-if="faqDraft.faqDirectAnswer" class="faq-direct-opts">
               <label class="faq-direct-opt">
                 <span>相似度门槛</span>
                 <input
+                  v-model.number="faqDraft.faqDirectThreshold"
                   type="number"
                   min="0.80"
                   max="0.99"
                   step="0.01"
-                  :value="faqDirectThreshold"
-                  :disabled="savingFaqDirect"
-                  @change="saveFaqDirect({ faqDirectThreshold: Number($event.target.value) })"
+                  @change="clampFaqDraftThreshold"
                 >
                 <span class="faq-direct-tip">0.80~0.99，默认 0.92；越高越不容易答错，命中越少</span>
               </label>
@@ -355,41 +356,32 @@
                   <button
                     type="button"
                     class="kb-source-option"
-                    :class="{ active: faqMissMode === 'FALLBACK' }"
-                    :disabled="savingFaqDirect"
+                    :class="{ active: faqDraft.faqDirectMissMode !== 'FIXED' }"
                     title="照原来的流程：检索知识库后由模型回答"
-                    @click="saveFaqDirect({ faqDirectMissMode: 'FALLBACK' })"
+                    @click="faqDraft.faqDirectMissMode = 'FALLBACK'"
                   >交给模型回答</button>
                   <button
                     type="button"
                     class="kb-source-option"
-                    :class="{ active: faqMissMode === 'FIXED' }"
-                    :disabled="savingFaqDirect"
+                    :class="{ active: faqDraft.faqDirectMissMode === 'FIXED' }"
                     title="不调用模型，直接返回下面设置的固定回答"
-                    @click="saveFaqDirect({ faqDirectMissMode: 'FIXED' })"
+                    @click="faqDraft.faqDirectMissMode = 'FIXED'"
                   >固定回答</button>
                 </div>
               </div>
-              <div v-if="faqMissMode === 'FIXED'" class="faq-direct-miss-reply">
+              <div v-if="faqDraft.faqDirectMissMode === 'FIXED'" class="faq-direct-miss-reply">
                 <textarea
-                  v-model="faqMissReplyDraft"
+                  v-model="faqDraft.faqDirectMissReply"
                   rows="3"
                   maxlength="500"
                   :placeholder="FAQ_MISS_DEFAULT_REPLY"
-                  :disabled="savingFaqDirect"
-                  @blur="saveFaqMissReply"
                 ></textarea>
                 <div class="faq-direct-tip">
-                  最多 500 字，离开输入框自动保存；留空使用默认话术。只有 FAQ 确实没匹配上才用固定回答；没有向量模型、向量调用失败或首次计算 FAQ 向量时仍交给模型。寒暄、追问等不在 FAQ 里的问题也会得到这句固定回答。
+                  最多 500 字，留空使用默认话术。只有 FAQ 确实没匹配上才用固定回答；没有向量模型、向量调用失败或首次计算 FAQ 向量时仍交给模型。寒暄、追问等不在 FAQ 里的问题也会得到这句固定回答。
                 </div>
               </div>
               <label class="faq-direct-opt">
-                <input
-                  type="checkbox"
-                  :checked="!!agent?.faqDirectSkipOnPrompt"
-                  :disabled="savingFaqDirect"
-                  @change="saveFaqDirect({ faqDirectSkipOnPrompt: $event.target.checked })"
-                >
+                <input v-model="faqDraft.faqDirectSkipOnPrompt" type="checkbox">
                 <span>开放接口传了 system_prompt 时不直答</span>
               </label>
             </div>
@@ -1396,6 +1388,7 @@
             <template v-else>
               <template v-if="promptDirty">当前草稿将成为线上系统提示词，并记录为版本 v{{ nextVersionNo }}；工具与模型参数一并保存。</template>
               <template v-else>系统提示词没有变化，不生成新版本；工具与模型参数一并保存。</template>
+              <span v-if="faqDirectDirty" class="pv-route-change">FAQ 优先直答的设置一并发布，线上开放接口和分享链接随之生效。</span>
               <span v-if="routeDirty" class="pv-route-change">
                 模型通道改为：{{ routeSummary(draftRouteInfo) }}（原来：{{ routeSummary(publishedRouteInfo) }}）。
               </span>
@@ -1792,7 +1785,7 @@ const routeOptionsLoading = ref(false)
 const routeDraft = ref(emptyRouteChoice())
 const publishedRoute = ref(emptyRouteChoice())
 const routeDirty = computed(() => !sameRouteChoice(routeDraft.value, publishedRoute.value))
-const draftDirty = computed(() => promptDirty.value || routeDirty.value)
+const draftDirty = computed(() => promptDirty.value || routeDirty.value || faqDirectDirty.value)
 const draftRouteInfo = computed(() => describeRoute(routeOptions.value, routeDraft.value))
 const publishedRouteInfo = computed(() => describeRoute(routeOptions.value, publishedRoute.value))
 const routedChannel = computed(() => draftRouteInfo.value.primary?.name || '')
@@ -2247,58 +2240,55 @@ async function setKnowledgeMode(mode) {
   }
 }
 
-// FAQ 优先直答：开关、相似度门槛、传入提示词时是否跳过
-const faqDirectEnabled = computed(() => !!agent.value?.faqDirectAnswer)
-const faqDirectThreshold = computed(() => {
-  const v = Number(agent.value?.faqDirectThreshold)
-  return Number.isFinite(v) && v > 0 ? v : 0.92
-})
-const savingFaqDirect = ref(false)
-// 没命中时：FALLBACK 交给模型 / FIXED 固定回答（与后端默认话术一致）
+// FAQ 优先直答：和提示词、模型通道一样是草稿——在本页修改只随调试请求生效，「发布上线」后才写入智能体，线上才生效
 const FAQ_MISS_DEFAULT_REPLY = '抱歉，这个问题我暂时无法回答，您可以咨询现场服务台工作人员。'
-const faqMissMode = computed(() => agent.value?.faqDirectMissMode === 'FIXED' ? 'FIXED' : 'FALLBACK')
-const faqMissReplyDraft = ref('')
-watch(() => [agent.value?.id, agent.value?.faqDirectMissReply], () => {
-  faqMissReplyDraft.value = agent.value?.faqDirectMissReply || ''
+function faqSettingsFrom(a) {
+  const t = Number(a?.faqDirectThreshold)
+  return {
+    faqDirectAnswer: !!a?.faqDirectAnswer,
+    faqDirectThreshold: Number.isFinite(t) && t > 0 ? t : 0.92,
+    faqDirectSkipOnPrompt: !!a?.faqDirectSkipOnPrompt,
+    faqDirectMissMode: a?.faqDirectMissMode === 'FIXED' ? 'FIXED' : 'FALLBACK',
+    faqDirectMissReply: a?.faqDirectMissReply || ''
+  }
+}
+function sameFaqSettings(x, y) {
+  return x.faqDirectAnswer === y.faqDirectAnswer
+    && Number(x.faqDirectThreshold) === Number(y.faqDirectThreshold)
+    && x.faqDirectSkipOnPrompt === y.faqDirectSkipOnPrompt
+    && x.faqDirectMissMode === y.faqDirectMissMode
+    && (x.faqDirectMissReply || '').trim() === (y.faqDirectMissReply || '').trim()
+}
+const faqPublished = computed(() => faqSettingsFrom(agent.value))
+const faqDraft = reactive(faqSettingsFrom(null))
+const faqDirectDirty = computed(() => !sameFaqSettings(faqDraft, faqPublished.value))
+let faqDraftAgentId = null
+// 换了智能体，或草稿没改过时已发布的设置变了（发布、其他页面修改后），草稿跟着已发布的走；改过的草稿保留
+watch(faqPublished, (pub, old) => {
+  const id = agent.value?.id || null
+  if (id !== faqDraftAgentId || !old || sameFaqSettings(faqDraft, old)) {
+    Object.assign(faqDraft, pub)
+  }
+  faqDraftAgentId = id
 }, { immediate: true })
 
-function saveFaqMissReply() {
-  const next = (faqMissReplyDraft.value || '').trim()
-  if (next === (agent.value?.faqDirectMissReply || '')) return
-  // 传空字符串表示清空，后端改用默认话术
-  saveFaqDirect({ faqDirectMissReply: next })
+function revertFaqDraft() {
+  Object.assign(faqDraft, faqPublished.value)
 }
 
-async function saveFaqDirect(patch) {
-  if (!agent.value?.id || savingFaqDirect.value) return
-  if (!canEditAgent.value) {
-    showToast('当前账号不能修改这个智能体，复制为自己的智能体后再设置', 'error', 4000)
-    return
-  }
-  if (patch.faqDirectThreshold != null) {
-    const v = patch.faqDirectThreshold
-    if (!Number.isFinite(v) || v < 0.8 || v > 0.99) {
-      showToast('相似度门槛需在 0.80~0.99 之间', 'error')
-      return
-    }
-  }
-  savingFaqDirect.value = true
-  try {
-    const res = await http.put(`/api/agents/${agent.value.id}`, { ...agent.value, ...patch })
-    if (res.success && res.data) {
-      agent.value = res.data
-      if (patch.faqDirectAnswer != null) {
-        showToast(patch.faqDirectAnswer ? '已开启 FAQ 优先直答' : '已关闭 FAQ 优先直答', 'success', 2000)
-      } else if (patch.faqDirectMissMode) {
-        showToast(patch.faqDirectMissMode === 'FIXED' ? '没命中时将返回固定回答' : '没命中时交给模型回答', 'success', 2000)
-      } else {
-        showToast('已保存', 'success', 1500)
-      }
-    } else {
-      showToast(res.message || '保存失败', 'error')
-    }
-  } finally {
-    savingFaqDirect.value = false
+function clampFaqDraftThreshold() {
+  const v = Number(faqDraft.faqDirectThreshold)
+  faqDraft.faqDirectThreshold = Number.isFinite(v) ? Math.min(0.99, Math.max(0.8, Math.round(v * 100) / 100)) : 0.92
+}
+
+// 随调试请求发送的草稿；发布时写入智能体（固定回答传空字符串表示清空、用默认话术）
+function faqDraftPayload() {
+  return {
+    faqDirectAnswer: faqDraft.faqDirectAnswer,
+    faqDirectThreshold: Number(faqDraft.faqDirectThreshold),
+    faqDirectSkipOnPrompt: faqDraft.faqDirectSkipOnPrompt,
+    faqDirectMissMode: faqDraft.faqDirectMissMode,
+    faqDirectMissReply: (faqDraft.faqDirectMissReply || '').trim()
   }
 }
 
@@ -2569,6 +2559,7 @@ async function sendChat() {
     message: text,
     prompt: prompt.value,
     routeDraft: routeDraftPayload(),
+    faqDirectDraft: faqDraftPayload(),
     history: priorHistory,
     generation: buildGeneration(appliedSettings),
     conversationId: conversationId.value || undefined,
@@ -2802,10 +2793,12 @@ async function publish(note) {
     memoryCompression: memoryCompressionEnabled.value,
     thinkingMode: appliedSettings.thinking.value,
     toolsConfig: JSON.stringify(tools),
-    promptVariables: promptVariables.value
+    promptVariables: promptVariables.value,
+    ...faqDraftPayload()
   })
   if (res.success && res.data) {
     agent.value = res.data
+    Object.assign(faqDraft, faqSettingsFrom(res.data))
     publishedPrompt.value = res.data.systemPrompt || ''
     prompt.value = publishedPrompt.value
     aiPromptState.bannerVisible = false
