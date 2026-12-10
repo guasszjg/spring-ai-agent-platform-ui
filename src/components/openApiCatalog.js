@@ -61,7 +61,9 @@ export const OPEN_API_GROUPS = [
           { name: 'conversation_id', type: 'string', required: false, default: '', description: '会话 ID。智能体开启上下文记忆 (memoryTurns > 0) 时，传入上一轮返回的 conversation_id 即可接着追问，平台自动带上最近 N 轮问答；同一会话须使用相同的 user。记忆关闭时只用于日志归档' },
           { name: 'user', type: 'string', required: false, default: 'device-SN001', description: '终端用户标识（兼容 end_user），用于审计、用量统计与会话归属；上下文记忆只读取同一 user 的会话' },
           { name: 'inputs', type: 'object', required: false, default: '{}', description: '自定义提示词变量键值对（兼容 variables），如 {"store_name":"深圳南山店"}，自动替换系统提示词中的 {{store_name}}；未传或为空时自动回退变量默认值，完全向后兼容' },
-          { name: 'knowledge_base_ids', type: 'array[string]', required: false, default: '智能体绑定', description: '仅为本次请求指定检索库。省略或 null 使用已绑定的知识库，[] 跳过本轮知识库检索。指定非空列表需要 kb:read 和对应知识库使用权限，一次最多 10 个，多个库须使用同一种知识源。也兼容 knowledgeBaseIds。' }
+          { name: 'knowledge_base_ids', type: 'array[string]', required: false, default: '智能体绑定', description: '仅为本次请求指定检索库。省略或 null 使用已绑定的知识库，[] 跳过本轮知识库检索。指定非空列表需要 kb:read 和对应知识库使用权限，一次最多 10 个，多个库须使用同一种知识源。也兼容 knowledgeBaseIds。' },
+          { name: 'system_prompt', type: 'string', required: false, default: '智能体提示词', description: '仅为本次请求使用的提示词，最多 8000 字（也兼容 systemPrompt）。需要智能体在「访问入口 → 后端服务 API」打开「允许接口覆盖提示词」，否则 403 prompt_override_disabled。平台附加的知识库、工具、时间说明照常加上，{{变量}} 照常用 inputs 替换；提示词过敏感词检查，输出护栏照常。' },
+          { name: 'prompt_mode', type: 'string', required: false, default: 'replace', description: 'replace：用 system_prompt 替换智能体提示词（默认）；append：追加在智能体提示词之后（也兼容 promptMode）。只在传了 system_prompt 时生效' }
         ],
         exampleBody: body({
           agent_id: 'agent-2e839a1c',
@@ -70,7 +72,9 @@ export const OPEN_API_GROUPS = [
           conversation_id: '',
           user: 'device-SN001',
           inputs: { store_name: '深圳南山店' },
-          knowledge_base_ids: ['kb-7f3a91c2']
+          knowledge_base_ids: ['kb-7f3a91c2'],
+          system_prompt: '你是{{store_name}}的广告机售后助手，只回答设备操作和故障问题，回答分步骤，不超过 150 字。',
+          prompt_mode: 'replace'
         }),
         exampleResponse: ok({
           conversation_id: 'conv-5f0c2a9e81d34b7a',

@@ -499,6 +499,18 @@
                     <td>该终端的智能体对话总次数已用完（累计计算，不按天重置）</td>
                     <td>重试无效，请联系管理员在「接入终端 → 设备管控」清零或调高上限</td>
                   </tr>
+                  <tr v-if="currentEndpoint.path.includes('chat')">
+                    <td><span class="status-badge-err">403</span></td>
+                    <td><code>prompt_override_disabled</code></td>
+                    <td>传了 <code>system_prompt</code>，但该智能体没有打开「允许接口覆盖提示词」</td>
+                    <td>由智能体管理者在调试页「访问入口 → 后端服务 API」打开该开关，或去掉 <code>system_prompt</code></td>
+                  </tr>
+                  <tr v-if="currentEndpoint.path.includes('chat')">
+                    <td><span class="status-badge-err">400</span></td>
+                    <td><code>system_prompt_too_long</code></td>
+                    <td><code>system_prompt</code> 超过 8000 字（<code>prompt_mode</code> 写错时为 <code>invalid_prompt_mode</code>）</td>
+                    <td>精简提示词；<code>prompt_mode</code> 只能是 <code>replace</code> 或 <code>append</code></td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -1036,9 +1048,12 @@ function resetBodyToDefault() {
       if (ep.id === 'chat-messages') {
         const targetId = selectedAgentForChat.value || (props.agents && props.agents.length ? props.agents[0].id : 'agent_sample_01')
         bodyObj.agent_id = targetId
-        // 文档示例里的变量和知识库 ID 需要按目标智能体填写。
+        // 文档示例里的变量、知识库 ID 和提示词需要按目标智能体填写；
+        // system_prompt 还要求智能体打开「允许接口覆盖提示词」，带上示例会直接 403
         delete bodyObj.inputs
         delete bodyObj.knowledge_base_ids
+        delete bodyObj.system_prompt
+        delete bodyObj.prompt_mode
         if (bodyObj.agentId !== undefined) {
           delete bodyObj.agentId
         }

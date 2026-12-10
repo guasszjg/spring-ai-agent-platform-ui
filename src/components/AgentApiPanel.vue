@@ -157,6 +157,32 @@
       </table>
     </div>
 
+    <!-- 接口能力开关：允许调用方按次覆盖提示词 -->
+    <div class="api-capability-card">
+      <div class="cap-text">
+        <div class="cap-title">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>允许接口覆盖提示词</span>
+          <span class="cap-state" :class="{ on: promptOverrideEnabled }">{{ promptOverrideEnabled ? '已允许' : '未允许' }}</span>
+        </div>
+        <p class="cap-desc">
+          打开后，调用对话接口时可以传 <code>system_prompt</code>（最多 8000 字）只为本次请求更换提示词，
+          <code>prompt_mode</code> 为 <code>replace</code>（默认，替换）或 <code>append</code>（追加）。
+          一个智能体即可服务多个场景，智能体保存的提示词不受影响，调试页也不受影响。
+          关闭时传了该字段会返回 <code>403 prompt_override_disabled</code>。输出护栏、知识库与工具规则照常生效。
+        </p>
+      </div>
+      <label class="cap-switch" :class="{ busy: savingPromptOverride }" :title="promptOverrideEnabled ? '点击关闭' : '点击允许'">
+        <input
+          type="checkbox"
+          :checked="promptOverrideEnabled"
+          :disabled="savingPromptOverride"
+          @change="togglePromptOverride($event.target.checked)"
+        >
+        <span class="cap-slider"></span>
+      </label>
+    </div>
+
     <!-- Main Content Layout: Sidebar + Detail Pane -->
     <div class="api-main-layout">
       <!-- Left Sidebar: Endpoints Catalog -->
@@ -351,6 +377,33 @@
                     <td><span class="req-tag optional">可选</span></td>
                     <td><code>API-Caller</code></td>
                     <td>终端用户唯一标识（如用户 ID、用户名或系统工号），便于在日志和监测模块追溯与审计。</td>
+                  </tr>
+                  <tr>
+                    <td><code class="param-name">knowledge_base_ids</code></td>
+                    <td><span class="type-pill">array</span></td>
+                    <td><span class="req-tag optional">可选</span></td>
+                    <td>智能体绑定</td>
+                    <td>只为本次请求指定检索的知识库，<code>[]</code> 本轮不查知识库，最多 10 个；需要凭证有 <code>kb:read</code>。</td>
+                  </tr>
+                  <tr>
+                    <td><code class="param-name">system_prompt</code></td>
+                    <td><span class="type-pill">string</span></td>
+                    <td><span class="req-tag optional">可选</span></td>
+                    <td>智能体提示词</td>
+                    <td>
+                      只为本次请求使用的提示词，最多 8000 字。需要先打开上方的「允许接口覆盖提示词」，否则返回
+                      <code>403 prompt_override_disabled</code>。知识库、工具、时间等平台说明照常附加。
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><code class="param-name">prompt_mode</code></td>
+                    <td><span class="type-pill">string</span></td>
+                    <td><span class="req-tag optional">可选</span></td>
+                    <td><code>replace</code></td>
+                    <td>
+                      <code>replace</code>：用 <code>system_prompt</code> 替换智能体提示词；
+                      <code>append</code>：追加在智能体提示词之后，保留原有规则。
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -792,6 +845,28 @@ const props = defineProps({
 
 const emit = defineEmits(['agent-updated'])
 const { showToast } = useToast()
+
+// ==================== 允许接口覆盖提示词 ====================
+const promptOverrideEnabled = computed(() => !!props.agent?.apiPromptOverride)
+const savingPromptOverride = ref(false)
+
+async function togglePromptOverride(enabled) {
+  if (!props.agent?.id || savingPromptOverride.value) return
+  savingPromptOverride.value = true
+  try {
+    const res = await http.patch(`/api/agents/${props.agent.id}/api-prompt-override`, { enabled })
+    if (res?.success) {
+      emit('agent-updated', { apiPromptOverride: !!res.data?.apiPromptOverride })
+      showToast(res.message || (enabled ? '已允许接口覆盖提示词' : '已关闭接口覆盖提示词'), 'success')
+    } else {
+      showToast(res?.message || '保存失败', 'error')
+    }
+  } catch (e) {
+    showToast(e?.message || '保存失败', 'error')
+  } finally {
+    savingPromptOverride.value = false
+  }
+}
 
 const localGatewayRoute = ref({ channel: '', model: '', label: '' })
 
@@ -1291,6 +1366,70 @@ async function executePlaygroundRequest() {
 </script>
 
 <style scoped>
+.api-capability-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.25));
+  border-radius: 12px;
+  background: var(--bg-card, rgba(255, 255, 255, 0.03));
+}
+.cap-text { flex: 1; min-width: 0; }
+.cap-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.cap-title i { color: var(--accent-purple, #a78bfa); }
+.cap-state {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--text-secondary, #94a3b8);
+}
+.cap-state.on { background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald, #10b981); }
+.cap-desc {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--text-secondary, #94a3b8);
+}
+.cap-desc code { font-size: 12px; }
+.cap-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+}
+.cap-switch input { opacity: 0; width: 0; height: 0; }
+.cap-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.35);
+  transition: background 0.2s;
+}
+.cap-slider::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.cap-switch input:checked + .cap-slider { background: var(--accent-emerald, #10b981); }
+.cap-switch input:checked + .cap-slider::before { transform: translateX(20px); }
+.cap-switch.busy { opacity: 0.6; cursor: progress; }
 .api-workspace {
   display: flex;
   flex-direction: column;
