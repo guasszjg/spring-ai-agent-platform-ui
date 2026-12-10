@@ -2907,6 +2907,30 @@ input:checked + .slider-toggle:before {
   color: var(--text-muted);
 }
 
+.faq-direct-miss .kb-mode-switch .kb-source-option {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.faq-direct-miss-reply textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.faq-direct-miss-reply .faq-direct-tip {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.6;
+}
+
 .msg-faq-direct-chip {
   background: rgba(245, 158, 11, 0.12);
   border-color: rgba(245, 158, 11, 0.3);

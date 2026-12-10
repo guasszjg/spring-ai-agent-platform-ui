@@ -334,7 +334,7 @@
               <span>FAQ 优先直答</span>
               <span class="faq-direct-state" :class="{ on: faqDirectEnabled }">{{ faqDirectEnabled ? '已开启' : '已关闭' }}</span>
             </label>
-            <p class="section-hint">问题与 FAQ 问题相同，或向量相似度达到门槛且明显高于第二名时，直接返回 FAQ 标准答案（含附图视频），不调用模型；匹配不上照常由模型回答。</p>
+            <p class="section-hint">问题与 FAQ 问题相同，或向量相似度达到门槛且明显高于第二名时，直接返回 FAQ 标准答案（含附图视频），不调用模型；没命中时按下方设置交给模型或返回固定回答。</p>
             <div v-if="faqDirectEnabled" class="faq-direct-opts">
               <label class="faq-direct-opt">
                 <span>相似度门槛</span>
@@ -349,6 +349,40 @@
                 >
                 <span class="faq-direct-tip">0.80~0.99，默认 0.92；越高越不容易答错，命中越少</span>
               </label>
+              <div class="faq-direct-opt faq-direct-miss">
+                <span>没命中时</span>
+                <div class="kb-source-switch kb-mode-switch">
+                  <button
+                    type="button"
+                    class="kb-source-option"
+                    :class="{ active: faqMissMode === 'FALLBACK' }"
+                    :disabled="savingFaqDirect"
+                    title="照原来的流程：检索知识库后由模型回答"
+                    @click="saveFaqDirect({ faqDirectMissMode: 'FALLBACK' })"
+                  >交给模型回答</button>
+                  <button
+                    type="button"
+                    class="kb-source-option"
+                    :class="{ active: faqMissMode === 'FIXED' }"
+                    :disabled="savingFaqDirect"
+                    title="不调用模型，直接返回下面设置的固定回答"
+                    @click="saveFaqDirect({ faqDirectMissMode: 'FIXED' })"
+                  >固定回答</button>
+                </div>
+              </div>
+              <div v-if="faqMissMode === 'FIXED'" class="faq-direct-miss-reply">
+                <textarea
+                  v-model="faqMissReplyDraft"
+                  rows="3"
+                  maxlength="500"
+                  :placeholder="FAQ_MISS_DEFAULT_REPLY"
+                  :disabled="savingFaqDirect"
+                  @blur="saveFaqMissReply"
+                ></textarea>
+                <div class="faq-direct-tip">
+                  最多 500 字，离开输入框自动保存；留空使用默认话术。只有 FAQ 确实没匹配上才用固定回答；没有向量模型、向量调用失败或首次计算 FAQ 向量时仍交给模型。寒暄、追问等不在 FAQ 里的问题也会得到这句固定回答。
+                </div>
+              </div>
               <label class="faq-direct-opt">
                 <input
                   type="checkbox"
@@ -670,6 +704,7 @@
               <div v-if="msg.searches && msg.searches.length" class="msg-tool-chip msg-search-chip" :title="msg.searches.join('\n')"><i class="fa-solid fa-book-open"></i> 检索知识库 ×{{ msg.searches.length }}：{{ msg.searches.join(' / ') }}</div>
               <div v-if="msg.skills && msg.skills.length" class="msg-tool-chip msg-skill-chip"><i class="fa-solid fa-wand-magic-sparkles"></i> 加载技能: {{ msg.skills.join('、') }}</div>
               <div v-if="msg.meta && msg.meta.source === 'FAQ'" class="msg-tool-chip msg-faq-direct-chip" :title="'FAQ ID: ' + (msg.meta.faqId || '')"><i class="fa-solid fa-bolt"></i> FAQ 直答{{ msg.meta.faqMatch === 'exact' ? ' · 问题相同' : (msg.meta.faqSimilarity != null ? ' · 相似度 ' + Number(msg.meta.faqSimilarity).toFixed(2) : '') }}，未调用模型</div>
+              <div v-if="msg.meta && msg.meta.source === 'FAQ_MISS'" class="msg-tool-chip msg-faq-direct-chip"><i class="fa-solid fa-circle-minus"></i> FAQ 未命中 · 固定回答，未调用模型</div>
               <div v-if="toolTextWithoutSkills(msg.tool)" class="msg-tool-chip"><i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i> 工具调用: {{ toolTextWithoutSkills(msg.tool) }}</div>
               <div class="msg-bubble" :class="{ 'md-body': msg.role === 'assistant' }" v-html="msg.html"></div>
               <FaqMediaGallery
@@ -2219,6 +2254,20 @@ const faqDirectThreshold = computed(() => {
   return Number.isFinite(v) && v > 0 ? v : 0.92
 })
 const savingFaqDirect = ref(false)
+// 没命中时：FALLBACK 交给模型 / FIXED 固定回答（与后端默认话术一致）
+const FAQ_MISS_DEFAULT_REPLY = '抱歉，这个问题我暂时无法回答，您可以咨询现场服务台工作人员。'
+const faqMissMode = computed(() => agent.value?.faqDirectMissMode === 'FIXED' ? 'FIXED' : 'FALLBACK')
+const faqMissReplyDraft = ref('')
+watch(() => [agent.value?.id, agent.value?.faqDirectMissReply], () => {
+  faqMissReplyDraft.value = agent.value?.faqDirectMissReply || ''
+}, { immediate: true })
+
+function saveFaqMissReply() {
+  const next = (faqMissReplyDraft.value || '').trim()
+  if (next === (agent.value?.faqDirectMissReply || '')) return
+  // 传空字符串表示清空，后端改用默认话术
+  saveFaqDirect({ faqDirectMissReply: next })
+}
 
 async function saveFaqDirect(patch) {
   if (!agent.value?.id || savingFaqDirect.value) return
@@ -2240,6 +2289,8 @@ async function saveFaqDirect(patch) {
       agent.value = res.data
       if (patch.faqDirectAnswer != null) {
         showToast(patch.faqDirectAnswer ? '已开启 FAQ 优先直答' : '已关闭 FAQ 优先直答', 'success', 2000)
+      } else if (patch.faqDirectMissMode) {
+        showToast(patch.faqDirectMissMode === 'FIXED' ? '没命中时将返回固定回答' : '没命中时交给模型回答', 'success', 2000)
       } else {
         showToast('已保存', 'success', 1500)
       }
