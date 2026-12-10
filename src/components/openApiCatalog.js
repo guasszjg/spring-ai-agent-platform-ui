@@ -379,7 +379,7 @@ export const OPEN_API_GROUPS = [
         ],
         queryParams: [
           { name: 'page', type: 'integer', required: false, default: '1', description: '页码' },
-          { name: 'size', type: 'integer', required: false, default: '20', description: '每页条数' }
+          { name: 'size', type: 'integer', required: false, default: '20', description: '每页条数，最多 100' }
         ],
         exampleResponse: ok({
           total: 1,
@@ -436,11 +436,14 @@ export const OPEN_API_GROUPS = [
         method: 'GET',
         path: '/knowledge-bases/{id}/faqs',
         scope: 'kb:read',
-        description: '分页查询知识库中的问答对。',
+        description: '分页查询或搜索知识库中的问答对。带 keyword 时按相关度排序（综合搜索时问题命中的排前，问题与关键词完全相同的排最前），不带时按创建时间倒序。',
         pathParams: [
           { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
         ],
         queryParams: [
+          { name: 'keyword', type: 'string', required: false, default: '', description: '关键词，多个词用空格隔开、需同时包含；不区分大小写和全角半角' },
+          { name: 'scope', type: 'string', required: false, default: 'all', description: 'all：问题和答案都搜（默认）；question：只搜问题；answer：只搜答案' },
+          { name: 'category', type: 'string', required: false, default: '', description: '只看某个分类' },
           { name: 'page', type: 'integer', required: false, default: '1', description: '页码' },
           { name: 'size', type: 'integer', required: false, default: '20', description: '每页条数' }
         ],

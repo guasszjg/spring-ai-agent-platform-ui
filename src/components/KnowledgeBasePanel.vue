@@ -766,13 +766,31 @@
             </button>
           </div>
           <div class="faq-toolbar-right">
-            <div class="faq-search-box">
-              <i class="fa-solid fa-magnifying-glass"></i>
-              <input
-                v-model="faqSearchKeyword"
-                placeholder="搜索问题或回答内容..."
-                @input="debounceFaqSearch"
-              >
+            <div class="faq-search-group">
+              <div class="faq-scope-switch" role="group" aria-label="搜索范围">
+                <button
+                  v-for="opt in FAQ_SEARCH_SCOPES"
+                  :key="opt.value"
+                  type="button"
+                  :class="{ active: faqSearchScope === opt.value }"
+                  :title="opt.tip"
+                  @click="setFaqSearchScope(opt.value)"
+                >{{ opt.label }}</button>
+              </div>
+              <div class="faq-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input
+                  v-model="faqSearchKeyword"
+                  :placeholder="faqSearchPlaceholder"
+                  title="多个关键词用空格隔开，需同时包含；不区分大小写和全角半角"
+                  @input="debounceFaqSearch"
+                  @keydown.enter.prevent="searchFaqsNow"
+                  @keydown.esc="clearFaqSearch"
+                >
+                <button v-if="faqSearchKeyword" type="button" class="faq-search-clear" title="清空搜索" @click="clearFaqSearch">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
             </div>
             <template v-if="faqBatchEnabled">
               <button type="button" class="btn-secondary faq-tool-btn" title="从 Excel / CSV 批量导入" @click="faqImportOpen = true">
@@ -786,6 +804,12 @@
               <i class="fa-solid fa-plus"></i> <span>新增问答 (FAQ)</span>
             </button>
           </div>
+        </div>
+
+        <div v-if="faqSearchTerms.length && !loadingFaqs" class="faq-search-summary">
+          <i class="fa-solid fa-filter"></i>
+          在<strong>{{ faqSearchScopeLabel }}</strong>中搜索「{{ faqSearchKeyword.trim() }}」<template v-if="selectedFaqCategory && selectedFaqCategory !== '全部'">（分类：{{ selectedFaqCategory }}）</template>，找到 <strong>{{ faqTotalCount }}</strong> 条<template v-if="faqSearchScope === 'all' && faqTotalCount"> · 问题命中的排在前面</template>
+          <button type="button" class="faq-banner-btn" @click="clearFaqSearch">清空</button>
         </div>
 
         <div v-if="faqIndexStatus && (faqIndexStatus.pending > 0 || faqIndexStatus.failed > 0)" class="faq-index-banner" :class="{ failed: faqIndexStatus.pending === 0 }">
@@ -827,9 +851,15 @@
 
         <div v-else-if="faqList.length === 0" class="kb-empty-state" style="padding: 40px;">
           <div class="empty-icon-wrap"><i class="fa-solid fa-comments"></i></div>
-          <h3>暂无相关问答 (FAQ)</h3>
-          <p>录入高频业务问答对，系统会自动完成向量化并写入知识库引擎，提升智能体回答的准确度。</p>
-          <button v-if="canManageKb(selectedKb)" class="btn-create-agent" @click="openCreateFaq">
+          <template v-if="faqSearchTerms.length">
+            <h3>没有找到匹配的问答</h3>
+            <p>在{{ faqSearchScopeLabel }}中没有同时包含这些关键词的 FAQ。<template v-if="faqSearchScope !== 'all'">可以切换到「综合」，或</template>减少关键词再试。</p>
+          </template>
+          <template v-else>
+            <h3>暂无相关问答 (FAQ)</h3>
+            <p>录入高频业务问答对，系统会自动完成向量化并写入知识库引擎，提升智能体回答的准确度。</p>
+          </template>
+          <button v-if="canManageKb(selectedKb) && !faqSearchTerms.length" class="btn-create-agent" @click="openCreateFaq">
             <i class="fa-solid fa-plus"></i><span>立即添加第一条问答</span>
           </button>
         </div>
@@ -847,7 +877,7 @@
                   @change="toggleFaqSelect(faq.id)"
                 >
                 <span class="badge-q">问</span>
-                <h4 class="faq-q-text">{{ faq.question }}</h4>
+                <h4 class="faq-q-text" v-html="highlightFaq(faq.question, faqSearchScope !== 'answer')"></h4>
               </div>
               <div class="faq-meta-badges">
                 <span class="faq-category-pill">{{ faq.category || '通用问答' }}</span>
@@ -881,7 +911,7 @@
             <div class="faq-answer-block">
               <span class="badge-a">答</span>
               <div class="faq-answer-content">
-                <div class="faq-text-body">{{ faq.answer }}</div>
+                <div class="faq-text-body" v-html="highlightFaq(faq.answer, faqSearchScope !== 'question')"></div>
                 <!-- 图片预览区 -->
                 <div v-if="getFaqImages(faq).length > 0" class="faq-images-gallery">
                   <div
@@ -2969,6 +2999,23 @@ const loadingFaqs = ref(false)
 const faqCategories = ref(['全部'])
 const selectedFaqCategory = ref('全部')
 const faqSearchKeyword = ref('')
+// FAQ 搜索范围：综合（问题和答案）/ 只搜问题 / 只搜答案，记住上次的选择
+const FAQ_SEARCH_SCOPES = [
+  { value: 'all', label: '综合', tip: '问题和答案都搜，问题里命中的排在前面' },
+  { value: 'question', label: '问题', tip: '只在问题里搜' },
+  { value: 'answer', label: '答案', tip: '只在答案里搜' }
+]
+const FAQ_SCOPE_KEY = 'kb.faqSearchScope'
+const faqSearchScope = ref(['all', 'question', 'answer'].includes(localStorage.getItem(FAQ_SCOPE_KEY))
+  ? localStorage.getItem(FAQ_SCOPE_KEY) : 'all')
+const faqSearchScopeLabel = computed(() => ({ all: '问题和答案', question: '问题', answer: '答案' })[faqSearchScope.value])
+const faqSearchPlaceholder = computed(() => ({
+  all: '搜索问题或答案，多个词用空格隔开',
+  question: '只搜问题，多个词用空格隔开',
+  answer: '只搜答案，多个词用空格隔开'
+})[faqSearchScope.value])
+// 与后端一致：按空白拆词，最多 10 个
+const faqSearchTerms = computed(() => (faqSearchKeyword.value || '').trim().split(/\s+/).filter(Boolean).slice(0, 10))
 const faqPage = ref(1)
 const faqPageSize = ref(10)
 // FAQ 批量导入 / 导出 / 批量操作（只支持自建知识库）
@@ -3788,7 +3835,8 @@ async function loadFaqs() {
   if (!selectedKb.value) return
   loadingFaqs.value = true
   const res = await http.get(`/api/knowledge-bases/${selectedKb.value.id}/faqs`, {
-    keyword: faqSearchKeyword.value,
+    keyword: faqSearchKeyword.value.trim(),
+    scope: faqSearchScope.value,
     category: selectedFaqCategory.value,
     page: faqPage.value,
     size: faqPageSize.value
@@ -3798,7 +3846,8 @@ async function loadFaqs() {
     faqList.value = res.data.records || []
     faqTotalCount.value = res.data.total || 0
     faqTotalPages.value = Math.max(1, Math.ceil(res.data.total / faqPageSize.value))
-    if (selectedKb.value) {
+    // 搜索结果的条数不是知识库的 FAQ 总数，只在没有搜索和分类筛选时回写
+    if (selectedKb.value && !faqSearchTerms.value.length && (!selectedFaqCategory.value || selectedFaqCategory.value === '全部')) {
       selectedKb.value.faqCount = res.data.total
     }
   }
@@ -3851,7 +3900,10 @@ async function exportFaqs(indexStatus) {
   if (!selectedKb.value) return
   exportingFaqs.value = true
   const params = new URLSearchParams()
-  if (faqSearchKeyword.value) params.set('keyword', faqSearchKeyword.value)
+  if (faqSearchKeyword.value.trim()) {
+    params.set('keyword', faqSearchKeyword.value.trim())
+    params.set('scope', faqSearchScope.value)
+  }
   if (selectedFaqCategory.value && selectedFaqCategory.value !== '全部') params.set('category', selectedFaqCategory.value)
   if (indexStatus) params.set('indexStatus', indexStatus)
   const qs = params.toString()
@@ -3928,6 +3980,40 @@ function debounceFaqSearch() {
     faqPage.value = 1
     loadFaqs()
   }, 300)
+}
+
+function searchFaqsNow() {
+  clearTimeout(faqSearchTimer)
+  faqPage.value = 1
+  loadFaqs()
+}
+
+function clearFaqSearch() {
+  if (!faqSearchKeyword.value) return
+  faqSearchKeyword.value = ''
+  searchFaqsNow()
+}
+
+function setFaqSearchScope(scope) {
+  if (faqSearchScope.value === scope) return
+  faqSearchScope.value = scope
+  localStorage.setItem(FAQ_SCOPE_KEY, scope)
+  if (faqSearchTerms.value.length) searchFaqsNow()
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+}
+
+// 高亮搜索词：先转义再包 <mark>，不信任 FAQ 内容里的 HTML；不在搜索范围内的字段不高亮
+function highlightFaq(text, inScope) {
+  const safe = escapeHtml(text)
+  if (!inScope || !faqSearchTerms.value.length) return safe
+  const pattern = faqSearchTerms.value
+    .map(t => escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .sort((a, b) => b.length - a.length)
+    .join('|')
+  return safe.replace(new RegExp(pattern, 'gi'), m => `<mark class="faq-hit">${m}</mark>`)
 }
 
 function changeFaqPage(delta) {
