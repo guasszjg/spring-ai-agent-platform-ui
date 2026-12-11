@@ -10,7 +10,12 @@
           <h2 class="header-agent-title">
             <AgentAvatar v-if="agent" :name="agent.name" :size="28" />
             <span>{{ agent ? agent.name : '智能体加载中...' }}</span>
-            <span v-if="pageTab === 'orchestrate'" class="header-tag-pill" :class="draftDirty ? 'draft' : 'published'">
+            <span
+              v-if="pageTab === 'orchestrate'"
+              class="header-tag-pill"
+              :class="draftDirty ? 'draft' : 'published'"
+              :title="draftDirty ? '待发布草稿：' + dirtyItems.join('、') : '所有配置与线上一致'"
+            >
               {{ draftDirty ? '未发布' : '已发布' }}
             </span>
           </h2>
@@ -37,14 +42,21 @@
           @reset="resetRouteDraft"
         />
         <div v-if="pageTab === 'orchestrate'" class="model-settings-wrap" ref="settingsWrap">
-          <button class="btn-model-settings" type="button" title="模型设置" @click="toggleSettings">
+          <button
+            class="btn-model-settings"
+            :class="{ 'is-dirty': modelSettingsDirty }"
+            type="button"
+            :title="modelSettingsDirty ? '模型设置（有未发布草稿）' : '模型设置'"
+            @click="toggleSettings"
+          >
             <i class="fa-solid fa-sliders"></i>
+            <span v-if="modelSettingsDirty" class="ms-dirty-dot"></span>
           </button>
           <div v-if="settingsOpen" class="model-settings-panel">
             <div class="ms-header">
               <span>模型设置</span>
               <div class="ms-header-actions">
-                <button type="button" class="ms-save" @click="saveModelSettings">保存</button>
+                <button type="button" class="ms-save" @click="saveModelSettings">应用</button>
                 <button type="button" class="ms-close" @click="discardAndClose">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -153,16 +165,28 @@
               </div>
             </div>
             <div class="ms-footer">
-              <button type="button" class="ms-cancel" @click="discardAndClose">取消</button>
-              <button type="button" class="ms-save" @click="saveModelSettings">保存</button>
+              <span class="ms-draft-tip">修改仅草稿生效，发布上线后线上生效</span>
+              <div class="ms-footer-btns">
+                <button type="button" class="ms-cancel" @click="discardAndClose">取消</button>
+                <button type="button" class="ms-save" @click="saveModelSettings">应用</button>
+              </div>
             </div>
           </div>
         </div>
         <button
+          v-if="pageTab === 'orchestrate' && draftDirty"
+          type="button"
+          class="btn-discard-draft"
+          :title="'放弃所有未发布草稿（' + dirtyItems.join('、') + '），恢复为线上配置'"
+          @click="discardAllDrafts"
+        >
+          <span>放弃草稿</span>
+        </button>
+        <button
           v-if="pageTab === 'orchestrate'"
           class="btn-publish"
-          :disabled="!agent || !draftDirty"
-          :title="draftDirty ? '将当前草稿（提示词、模型通道、FAQ 优先直答）发布上线' : '没有未发布的更改'"
+          :disabled="!agent || !draftDirty || !canEditAgent"
+          :title="!canEditAgent ? '只读智能体无法直接发布，请点击「复制为我的智能体」' : (draftDirty ? '发布未发布草稿：' + dirtyItems.join('、') : '没有未发布的更改')"
           @click="openPublishDialog"
         >
           <span>发布上线</span>
@@ -216,7 +240,10 @@
         </div>
         <div class="config-card-section" data-copilot-section="variables">
           <div class="section-header-row">
-            <div class="section-title"><span>变量</span></div>
+            <div class="section-title">
+              <span>变量</span>
+              <span v-if="variablesDirty" class="pv-dirty-chip" title="变量改动仅本页调试生效，点「发布上线」后线上生效">未发布</span>
+            </div>
             <div class="section-tools-header-right">
               <span v-if="promptVariables.length" class="tools-count-badge">{{ promptVariables.length }} 个自定义</span>
               <span v-if="promptVariables.length" class="tools-header-divider">|</span>
@@ -285,6 +312,7 @@
             <div class="section-title">
               <span>知识库</span>
               <span v-if="boundSource" class="kb-source-chip" :class="boundSource === 'DIFY' ? 'dify' : 'native'">{{ kbSourceLabel(boundSource) }}</span>
+              <span v-if="kbDirty || kbModeDirty" class="pv-dirty-chip" title="知识库或检索方式改动仅本页调试生效，点「发布上线」后线上生效">未发布</span>
             </div>
             <div class="section-tools-header-right">
               <span class="tools-count-badge">{{ boundKnowledgeBases.length }} 已关联</span>
@@ -331,7 +359,7 @@
           </div>
 
           <!-- 检索与 FAQ 直答策略面板 -->
-          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty }">
+          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty || kbModeDirty }">
             <!-- Row 1: 检索方式 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
@@ -476,6 +504,7 @@
           <div class="section-header-row">
             <div class="section-title">
               <span>技能</span>
+              <span v-if="skillsDirty" class="pv-dirty-chip" title="技能改动仅本页调试生效，点「发布上线」后线上生效">未发布</span>
             </div>
             <div class="section-tools-header-right">
               <span class="tools-count-badge">{{ boundSkills.length }} 已关联</span>
@@ -520,7 +549,8 @@
           <div class="section-header-row">
             <div class="section-title">
               <span>工具</span>
-              <i class="fa-regular fa-circle-question section-title-help" title="从平台工具管理中选择，配置一次即可被全部智能体使用"></i>
+              <i class="fa-regular fa-circle-question section-title-help" title="从平台工具管理中选择，配置一次即可被全部智能体使用；本页改动仅草稿生效，发布上线后线上生效"></i>
+              <span v-if="toolsDirty" class="pv-dirty-chip" title="工具改动仅本页调试生效，点「发布上线」后线上生效">未发布</span>
             </div>
             <div class="section-tools-header-right">
               <span class="tools-count-badge">{{ enabledToolsCount }}/{{ tools.length }} 启用</span>
@@ -640,7 +670,9 @@
                 <span v-else-if="traceTurns.length" class="subtab-count">{{ traceTurns.length }}</span>
               </button>
             </div>
-            <p class="preview-hint">{{ promptDirty ? '正在使用未发布的草稿提示词' : '正在使用已发布的系统提示词' }}</p>
+            <p class="preview-hint">
+              {{ draftDirty ? ('当前使用草稿调试（未发布：' + dirtyItems.join('、') + '）') : '正在使用已发布的线上配置' }}
+            </p>
           </div>
           <div class="preview-header-actions">
             <button
@@ -1449,9 +1481,12 @@
               <span v-if="promptDirty" class="pv-warn">当前草稿中未发布的修改会被替换。</span>
             </template>
             <template v-else>
-              <template v-if="promptDirty">当前草稿将成为线上系统提示词，并记录为版本 v{{ nextVersionNo }}；工具与模型参数一并保存。</template>
-              <template v-else>系统提示词没有变化，不生成新版本；工具与模型参数一并保存。</template>
-              <span v-if="faqDirectDirty" class="pv-route-change">FAQ 优先直答的设置一并发布，线上开放接口和分享链接随之生效。</span>
+              <template v-if="promptDirty">当前草稿将成为线上配置，系统提示词记录为新版本 v{{ nextVersionNo }}，开放接口与分享链接随之生效。</template>
+              <template v-else>本次草稿改动将立即生效于线上开放接口与分享链接（系统提示词未变更，不生成新版本）。</template>
+              <div v-if="dirtyItems.length" class="pv-publish-changes">
+                <span class="pv-publish-changes-label">本次发布变更：</span>
+                <span v-for="item in dirtyItems" :key="item" class="pv-change-pill">{{ item }}</span>
+              </div>
               <span v-if="routeDirty" class="pv-route-change">
                 模型通道改为：{{ routeSummary(draftRouteInfo) }}（原来：{{ routeSummary(publishedRouteInfo) }}）。
               </span>
@@ -1695,31 +1730,9 @@ function openEditVariableModal(v, idx) {
 }
 
 async function persistPromptVariables(nextList) {
-  if (!agent.value?.id) return true
-  if (!canEditAgent.value) {
-    promptVariables.value = nextList
-    syncVariableValuesFromDefs(nextList, true)
-    showToast('只读智能体：变量调整仅在本次调试窗口生效', 'info', 2200)
-    return true
-  }
-  savingVariables.value = true
-  try {
-    const res = await http.put(`/api/agents/${agent.value.id}`, {
-      ...agent.value,
-      promptVariables: nextList
-    })
-    if (res.success && res.data) {
-      agent.value = res.data
-      const savedList = Array.isArray(res.data.promptVariables) ? res.data.promptVariables : nextList
-      promptVariables.value = savedList
-      syncVariableValuesFromDefs(savedList, true)
-      return true
-    }
-    showToast(res.message || '保存变量失败', 'error')
-    return false
-  } finally {
-    savingVariables.value = false
-  }
+  promptVariables.value = nextList
+  syncVariableValuesFromDefs(nextList, true)
+  return true
 }
 
 async function saveVariableForm() {
@@ -1778,7 +1791,7 @@ async function saveVariableForm() {
   if (ok) {
     variableModalOpen.value = false
     debugVarsOpen.value = true
-    showToast(isEdit ? `已更新变量 {{${key}}}` : `已添加变量 {{${key}}}`, 'success', 2000)
+    showToast(isEdit ? `已更新变量 {{${key}}}（草稿，发布上线后生效）` : `已添加变量 {{${key}}}（草稿，发布上线后生效）`, 'success', 2200)
   }
 }
 
@@ -1788,7 +1801,7 @@ async function deleteVariable(idx) {
   const nextList = promptVariables.value.filter((_, i) => i !== idx)
   const ok = await persistPromptVariables(nextList)
   if (ok) {
-    showToast(`已删除变量 {{${target.key}}}`, 'info', 1800)
+    showToast(`已删除变量 {{${target.key}}}（草稿，发布上线后生效）`, 'info', 2200)
   }
 }
 const pageTab = ref('orchestrate')
@@ -1821,8 +1834,27 @@ async function copyToMyAgent() {
       showToast(res.message || '复制智能体失败', 'error')
       return
     }
-    // 把当前页面上调整过的工具带到副本上
-    await http.put(`/api/agents/${res.data.id}`, { ...res.data, toolsConfig: JSON.stringify(tools) })
+    // 把当前页面上的所有草稿配置一并带到副本上
+    const draft = routeDraft.value
+    await http.put(`/api/agents/${res.data.id}`, {
+      ...res.data,
+      primaryProviderId: draft.primaryProviderId || '',
+      fallbackProviderId: draft.fallbackProviderId || '',
+      modelName: draft.primaryProviderId ? draft.modelName : res.data.modelName,
+      systemPrompt: prompt.value,
+      temperature: Number(appliedSettings.temperature.value),
+      topP: Number(appliedSettings.topP.value),
+      maxTokens: Number(appliedSettings.maxTokens.value),
+      memoryTurns: memoryTurns.value,
+      memoryCompression: memoryCompressionEnabled.value,
+      thinkingMode: appliedSettings.thinking.value,
+      toolsConfig: JSON.stringify(tools),
+      promptVariables: promptVariables.value,
+      knowledgeBaseIds: [...boundKbIds.value],
+      knowledgeMode: knowledgeMode.value,
+      skillIds: [...boundSkillIds.value],
+      ...faqDraftPayload()
+    })
     showToast(`已复制为「${res.data.name}」，正在打开…`, 'success', 1800)
     window.location.assign(`/debug/${res.data.id}`)
   } finally {
@@ -1848,7 +1880,135 @@ const routeOptionsLoading = ref(false)
 const routeDraft = ref(emptyRouteChoice())
 const publishedRoute = ref(emptyRouteChoice())
 const routeDirty = computed(() => !sameRouteChoice(routeDraft.value, publishedRoute.value))
-const draftDirty = computed(() => promptDirty.value || routeDirty.value || faqDirectDirty.value)
+
+// ==================== 统一草稿基线与脏检测 ====================
+// 调试页全部编排配置（提示词、模型通道、模型设置、变量、知识库、检索方式、FAQ 优先直答、技能、工具）
+// 均为草稿态：修改仅在本页调试生效，点击「发布上线」后统一持久化并对线上生效。
+function normalizeVariablesSnapshot(list) {
+  const arr = Array.isArray(list) ? list : []
+  return JSON.stringify(arr.map(v => ({
+    key: String(v?.key || '').trim(),
+    label: String(v?.label || '').trim(),
+    type: String(v?.type || 'text').trim(),
+    required: !!v?.required,
+    defaultValue: String(v?.defaultValue ?? '').trim(),
+    options: Array.isArray(v?.options) ? v.options.map(o => String(o ?? '').trim()).filter(Boolean) : [],
+    placeholder: String(v?.placeholder || '').trim()
+  })))
+}
+
+function serializeToolsSnapshot(list) {
+  const arr = Array.isArray(list) ? list : []
+  return JSON.stringify(arr.map(t => ({
+    id: t?.id || '',
+    code: t?.code || '',
+    name: t?.name || '',
+    enabled: !!t?.enabled,
+    description: t?.description || '',
+    config: t?.config ? {
+      count: t.config.count ?? 5,
+      freshness: t.config.freshness || 'noLimit',
+      summary: t.config.summary ?? true,
+      timezone: t.config.timezone || 'Asia/Shanghai',
+      format: t.config.format || 'yyyy-MM-dd HH:mm:ss'
+    } : null
+  })))
+}
+
+function modelSettingsFromAgent(data) {
+  const turns = data?.memoryTurns ?? 0
+  return {
+    temperature: Number(data?.temperature ?? 1),
+    topP: Number(data?.topP ?? 1),
+    maxTokens: Number(data?.maxTokens ?? 4096),
+    memoryTurns: turns,
+    memoryCompression: turns > 0 && !!data?.memoryCompression,
+    thinkingMode: data?.thinkingMode || 'OFF'
+  }
+}
+
+const publishedPromptVariables = ref([])
+const publishedKbIds = ref([])
+const publishedKnowledgeMode = ref('PRE_RETRIEVE')
+const knowledgeMode = ref('PRE_RETRIEVE')
+const publishedSkillIds = ref([])
+const publishedToolsSnapshot = ref('')
+const publishedModelSettings = ref(null)
+const pendingBochaApiKey = ref(null)
+const pendingBochaApiKeyCleared = ref(false)
+
+const variablesDirty = computed(() =>
+  normalizeVariablesSnapshot(promptVariables.value) !== normalizeVariablesSnapshot(publishedPromptVariables.value)
+)
+const kbDirty = computed(() => JSON.stringify(boundKbIds.value) !== JSON.stringify(publishedKbIds.value))
+const kbModeDirty = computed(() => knowledgeMode.value !== publishedKnowledgeMode.value)
+const skillsDirty = computed(() => JSON.stringify(boundSkillIds.value) !== JSON.stringify(publishedSkillIds.value))
+const toolsDirty = computed(() => {
+  if (pendingBochaApiKey.value !== null || pendingBochaApiKeyCleared.value) return true
+  return !!publishedToolsSnapshot.value && serializeToolsSnapshot(tools) !== publishedToolsSnapshot.value
+})
+const modelSettingsDirty = computed(() => {
+  if (!publishedModelSettings.value) return false
+  const current = {
+    temperature: Number(appliedSettings.temperature.value),
+    topP: Number(appliedSettings.topP.value),
+    maxTokens: Number(appliedSettings.maxTokens.value),
+    memoryTurns: memoryTurns.value,
+    memoryCompression: memoryCompressionEnabled.value,
+    thinkingMode: appliedSettings.thinking.value || 'OFF'
+  }
+  return JSON.stringify(current) !== JSON.stringify(publishedModelSettings.value)
+})
+const dirtyItems = computed(() => {
+  const items = []
+  if (promptDirty.value) items.push('系统提示词')
+  if (routeDirty.value) items.push('模型通道')
+  if (modelSettingsDirty.value) items.push('模型设置')
+  if (variablesDirty.value) items.push('自定义变量')
+  if (kbDirty.value) items.push('知识库关联')
+  if (kbModeDirty.value) items.push('检索方式')
+  if (faqDirectDirty.value) items.push('FAQ 优先直答')
+  if (skillsDirty.value) items.push('技能')
+  if (toolsDirty.value) items.push('工具')
+  return items
+})
+const draftDirty = computed(() => dirtyItems.value.length > 0)
+
+function syncAllPublishedSnapshots(data, { syncDrafts = true } = {}) {
+  if (!data) return
+  publishedPrompt.value = data.systemPrompt || ''
+  publishedPromptVariables.value = Array.isArray(data.promptVariables)
+    ? data.promptVariables.map(v => ({ ...v, options: Array.isArray(v.options) ? [...v.options] : [] }))
+    : []
+  publishedKbIds.value = Array.isArray(data.knowledgeBaseIds) ? [...data.knowledgeBaseIds] : []
+  publishedKnowledgeMode.value = data.knowledgeMode === 'AGENTIC' ? 'AGENTIC' : 'PRE_RETRIEVE'
+  publishedSkillIds.value = Array.isArray(data.skillIds) ? [...data.skillIds] : []
+  publishedModelSettings.value = modelSettingsFromAgent(data)
+  if (syncDrafts) {
+    prompt.value = publishedPrompt.value
+    syncRouteFromAgent(data)
+    Object.assign(faqDraft, faqSettingsFrom(data))
+    promptVariables.value = publishedPromptVariables.value.map(v => ({ ...v, options: [...v.options] }))
+    syncVariableValuesFromDefs(promptVariables.value, true)
+    boundKbIds.value = [...publishedKbIds.value]
+    knowledgeMode.value = publishedKnowledgeMode.value
+    boundSkillIds.value = [...publishedSkillIds.value]
+    applyAgentSettings(data)
+    loadPersistedTools(data)
+    publishedToolsSnapshot.value = serializeToolsSnapshot(tools)
+    pendingBochaApiKey.value = null
+    pendingBochaApiKeyCleared.value = false
+    aiPromptState.bannerVisible = false
+    aiPromptState.prevDraft = null
+  }
+}
+
+function discardAllDrafts() {
+  if (!agent.value || !draftDirty.value) return
+  if (!confirm(`确定放弃当前未发布的草稿修改（${dirtyItems.value.join('、')}），恢复为线上已发布配置吗？`)) return
+  syncAllPublishedSnapshots(agent.value, { syncDrafts: true })
+  showToast('已放弃全部草稿修改，恢复为线上配置', 'info', 2200)
+}
 const draftRouteInfo = computed(() => describeRoute(routeOptions.value, routeDraft.value))
 const publishedRouteInfo = computed(() => describeRoute(routeOptions.value, publishedRoute.value))
 const routedChannel = computed(() => draftRouteInfo.value.primary?.name || '')
@@ -2082,26 +2242,18 @@ function saveToolSettings() {
     }
     editingTool.value.description = editingToolConfig.description
 
-    // 1. If Bocha key filled, persist globally to localStorage and backend secret store
+    // Bocha Key 先暂存到草稿与本地缓存，供本页调试立即可用；点「发布上线」时再写入后端加密存储
     if (editingTool.value.customIcon === 'bocha') {
       if (editingToolConfig.apiKey && editingToolConfig.apiKey.trim()) {
         const trimmedKey = editingToolConfig.apiKey.trim()
         localStorage.setItem(GLOBAL_BOCHA_KEY, trimmedKey)
-        if (agent.value?.id) {
-          http.put(`/api/agents/${agent.value.id}/tool-secrets/bocha`, { apiKey: trimmedKey })
-            .then(() => {
-              bochaDbConfigured.value = true
-              bochaDbInherited.value = false
-            })
-            .catch(err => console.warn('Sync bocha secret failed:', err))
-        }
+        pendingBochaApiKey.value = trimmedKey
+        pendingBochaApiKeyCleared.value = false
       }
     }
 
-    // 2. Persist this agent's tools configuration (localStorage + backend)
     syncToolsConfig()
-
-    showToast(`工具 [${editingTool.value.prefix} ${editingTool.value.title}] 配置已持久化保存`, 'success', 2000)
+    showToast(`工具 [${editingTool.value.prefix} ${editingTool.value.title}] 已更新（草稿，发布上线后生效）`, 'success', 2200)
   }
   toolSettingsModalOpen.value = false
 }
@@ -2112,62 +2264,30 @@ function resetToolSettings() {
     editingToolConfig.count = 5
     editingToolConfig.freshness = 'noLimit'
     editingToolConfig.summary = true
-    if (agent.value?.id) {
-      http.delete(`/api/agents/${agent.value.id}/tool-secrets/bocha`)
-        .then(() => {
-          http.get(`/api/agents/${agent.value.id}/tool-secrets/bocha`).then(res => {
-            if (res.success && res.data?.configured) {
-              bochaDbConfigured.value = true
-              bochaDbInherited.value = !!res.data.inherited
-            } else {
-              bochaDbConfigured.value = false
-              bochaDbInherited.value = false
-            }
-          }).catch(() => {
-            bochaDbConfigured.value = false
-            bochaDbInherited.value = false
-          })
-        })
-        .catch(() => {})
-    }
+    pendingBochaApiKey.value = null
+    pendingBochaApiKeyCleared.value = true
   } else {
     editingToolConfig.timezone = 'Asia/Shanghai'
     editingToolConfig.format = 'yyyy-MM-dd HH:mm:ss'
   }
   editingToolConfig.description = editingTool.value?.description || ''
-  showToast('已恢复默认配置', 'info', 1500)
+  showToast('已恢复默认配置（草稿，发布上线后生效）', 'info', 1800)
 }
 
-// 工具列表变化后保存到智能体，同时更新页面持有的智能体数据：
-// 其它保存（模型设置、知识库、模型名同步等）都会带上 agent.value 的全部字段，若这里不更新，会把旧的工具列表写回去
+// 工具配置统一走草稿态：本页修改只影响当前调试，点击「发布上线」才写入智能体
 function syncToolsConfig() {
-  if (!agent.value?.id) return
-  const toolsConfig = JSON.stringify(tools)
-  agent.value.toolsConfig = toolsConfig
-  if (!canEditAgent.value) return // 只读智能体：改动只在本次调试中生效（页面顶部有提示）
-  http.put(`/api/agents/${agent.value.id}`, {
-    ...agent.value,
-    toolsConfig
-  }).then(res => {
-    if (res && res.success === false) showToast(res.message || '工具配置保存失败', 'error', 4000)
-  }).catch(err => console.warn('Auto sync toolsConfig failed:', err))
+  // no-op: reactive tools array drives both draft preview and publish payload
 }
 
 function toggleToolEnabled(tool) {
-  if (agent.value?.id) {
-    syncToolsConfig()
-  }
-  showToast(`工具 [${tool.prefix} ${tool.title}] 已${tool.enabled ? '启用' : '禁用'}`, 'info', 1500)
+  showToast(`工具 [${tool.prefix} ${tool.title}] 已${tool.enabled ? '启用' : '禁用'}（草稿，发布上线后生效）`, 'info', 1800)
 }
 
 function deleteTool(tool) {
   const idx = tools.findIndex(t => t.name === tool.name)
   if (idx !== -1) {
     tools.splice(idx, 1)
-    if (agent.value?.id) {
-      syncToolsConfig()
-    }
-    showToast(`已移除工具 [${tool.prefix} ${tool.title}]，可在「+ 添加」中重新添加`, 'info', 2500)
+    showToast(`已移除工具 [${tool.prefix} ${tool.title}]（草稿，发布上线后生效）`, 'info', 2500)
   }
 }
 
@@ -2237,70 +2357,28 @@ async function loadKnowledgeCatalog() {
   }
 }
 
-async function persistKnowledgeBaseIds() {
-  if (!agent.value?.id) return false
-  const ids = [...boundKbIds.value]
-  agent.value = { ...agent.value, knowledgeBaseIds: ids }
-  const res = await http.put(`/api/agents/${agent.value.id}`, {
-    ...agent.value,
-    knowledgeBaseIds: ids
-  })
-  if (res.success && res.data) {
-    agent.value = res.data
-    if (Array.isArray(res.data.knowledgeBaseIds)) {
-      boundKbIds.value = [...res.data.knowledgeBaseIds]
-    }
-    return true
-  }
-  showToast(res.message || '知识库关联保存失败', 'error')
-  return false
-}
-
 async function openAddKnowledgeModal() {
   await loadKnowledgeCatalog()
   kbSource.value = boundSource.value || 'SPRING_AI'
   addKnowledgeModalOpen.value = true
 }
 
-async function bindKnowledgeBase(kb) {
+function bindKnowledgeBase(kb) {
   if (!kb?.id || boundKbIds.value.includes(kb.id)) return
-  const prev = [...boundKbIds.value]
-  boundKbIds.value = [...prev, kb.id]
-  const ok = await persistKnowledgeBaseIds()
-  if (!ok) {
-    boundKbIds.value = prev
-    return
-  }
-  showToast(`已关联知识库 [${kb.name}]`, 'success', 2000)
+  boundKbIds.value = [...boundKbIds.value, kb.id]
+  showToast(`已关联知识库 [${kb.name}]（草稿，发布上线后生效）`, 'success', 2200)
 }
 
-async function unbindKnowledgeBase(kb) {
-  const prev = [...boundKbIds.value]
-  boundKbIds.value = prev.filter(id => id !== kb.id)
-  const ok = await persistKnowledgeBaseIds()
-  if (!ok) {
-    boundKbIds.value = prev
-    return
-  }
-  showToast(`已取消关联 [${kb.name}]`, 'info', 2000)
+function unbindKnowledgeBase(kb) {
+  boundKbIds.value = boundKbIds.value.filter(id => id !== kb.id)
+  showToast(`已取消关联 [${kb.name}]（草稿，发布上线后生效）`, 'info', 2200)
 }
 
-// 知识库使用方式：先检索后回答（默认）/ 模型自主检索
-const knowledgeMode = computed(() => agent.value?.knowledgeMode === 'AGENTIC' ? 'AGENTIC' : 'PRE_RETRIEVE')
-
-async function setKnowledgeMode(mode) {
+// 知识库使用方式（草稿态）：先检索后回答（默认）/ 模型自主检索
+function setKnowledgeMode(mode) {
   if (!agent.value?.id || knowledgeMode.value === mode) return
-  if (!canEditAgent.value) {
-    showToast('当前账号不能修改这个智能体，复制为自己的智能体后再切换', 'error', 4000)
-    return
-  }
-  const res = await http.put(`/api/agents/${agent.value.id}`, { ...agent.value, knowledgeMode: mode })
-  if (res.success && res.data) {
-    agent.value = res.data
-    showToast(mode === 'AGENTIC' ? '已切换为模型自主检索' : '已切换为先检索后回答', 'success', 2000)
-  } else {
-    showToast(res.message || '切换失败', 'error')
-  }
+  knowledgeMode.value = mode
+  showToast((mode === 'AGENTIC' ? '已切换为模型自主检索' : '已切换为先检索后回答') + '（草稿，发布上线后生效）', 'success', 2200)
 }
 
 // FAQ 优先直答：和提示词、模型通道一样是草稿——在本页修改只随调试请求生效，「发布上线」后才写入智能体，线上才生效
@@ -2378,41 +2456,24 @@ function toolTextWithoutSkills(text) {
   return text.split(' | ').filter(part => !part.startsWith('加载技能') && !part.startsWith('检索知识库')).join(' | ')
 }
 
-async function persistSkillIds(prev) {
-  if (!agent.value?.id) return false
-  if (!canEditAgent.value) {
-    boundSkillIds.value = prev
-    showToast('当前账号不能修改这个智能体的技能，复制为自己的智能体后再关联', 'error', 4000)
-    return false
-  }
-  const ids = [...boundSkillIds.value]
-  const res = await http.put(`/api/agents/${agent.value.id}`, { ...agent.value, skillIds: ids })
-  if (res.success && res.data) {
-    agent.value = res.data
-    boundSkillIds.value = Array.isArray(res.data.skillIds) ? [...res.data.skillIds] : ids
-    return true
-  }
-  boundSkillIds.value = prev
-  showToast(res.message || '技能关联保存失败', 'error')
-  return false
-}
-
 async function openAddSkillModal() {
   await loadSkillOptions()
   addSkillModalOpen.value = true
 }
 
-async function bindSkill(skill) {
+function bindSkill(skill) {
   if (!skill?.id || boundSkillIds.value.includes(skill.id)) return
-  const prev = [...boundSkillIds.value]
-  boundSkillIds.value = [...prev, skill.id]
-  if (await persistSkillIds(prev)) showToast(`已关联技能 [${skill.name}]`, 'success', 2000)
+  if (boundSkillIds.value.length >= MAX_AGENT_SKILLS) {
+    showToast(`一个智能体最多关联 ${MAX_AGENT_SKILLS} 个技能`, 'warning', 2200)
+    return
+  }
+  boundSkillIds.value = [...boundSkillIds.value, skill.id]
+  showToast(`已关联技能 [${skill.name}]（草稿，发布上线后生效）`, 'success', 2200)
 }
 
-async function unbindSkill(skill) {
-  const prev = [...boundSkillIds.value]
-  boundSkillIds.value = prev.filter(id => id !== skill.id)
-  if (await persistSkillIds(prev)) showToast(`已取消关联 [${skill.name}]`, 'info', 2000)
+function unbindSkill(skill) {
+  boundSkillIds.value = boundSkillIds.value.filter(id => id !== skill.id)
+  showToast(`已取消关联 [${skill.name}]（草稿，发布上线后生效）`, 'info', 2200)
 }
 
 async function openAddToolModal() {
@@ -2436,10 +2497,7 @@ function addToolFromCatalog(toolItem) {
     }
   }
   tools.push(newTool)
-  if (agent.value?.id) {
-    syncToolsConfig()
-  }
-  showToast(`已成功添加工具 [${toolItem.prefix} ${toolItem.title}]`, 'success', 2000)
+  showToast(`已添加工具 [${toolItem.prefix} ${toolItem.title}]（草稿，发布上线后生效）`, 'success', 2200)
 }
 
 function escapeHtml(str) {
@@ -2623,6 +2681,12 @@ async function sendChat() {
     prompt: prompt.value,
     routeDraft: routeDraftPayload(),
     faqDirectDraft: faqDraftPayload(),
+    knowledgeBaseIdsDraft: [...boundKbIds.value],
+    knowledgeModeDraft: knowledgeMode.value,
+    skillIdsDraft: [...boundSkillIds.value],
+    promptVariablesDraft: promptVariables.value,
+    memoryTurnsDraft: memoryTurns.value,
+    memoryCompressionDraft: memoryCompressionEnabled.value,
     history: priorHistory,
     generation: buildGeneration(appliedSettings),
     conversationId: conversationId.value || undefined,
@@ -2857,17 +2921,28 @@ async function publish(note) {
     thinkingMode: appliedSettings.thinking.value,
     toolsConfig: JSON.stringify(tools),
     promptVariables: promptVariables.value,
+    knowledgeBaseIds: [...boundKbIds.value],
+    knowledgeMode: knowledgeMode.value,
+    skillIds: [...boundSkillIds.value],
     ...faqDraftPayload()
   })
   if (res.success && res.data) {
+    // 同步待发布的 Bocha 密钥草稿
+    if (pendingBochaApiKey.value) {
+      await http.put(`/api/agents/${agent.value.id}/tool-secrets/bocha`, { apiKey: pendingBochaApiKey.value })
+        .then(() => {
+          bochaDbConfigured.value = true
+          bochaDbInherited.value = false
+        })
+        .catch(err => console.warn('Sync bocha secret on publish failed:', err))
+    } else if (pendingBochaApiKeyCleared.value) {
+      await http.delete(`/api/agents/${agent.value.id}/tool-secrets/bocha`).catch(() => {})
+      bochaDbConfigured.value = false
+      bochaDbInherited.value = false
+    }
     agent.value = res.data
-    Object.assign(faqDraft, faqSettingsFrom(res.data))
-    publishedPrompt.value = res.data.systemPrompt || ''
-    prompt.value = publishedPrompt.value
-    aiPromptState.bannerVisible = false
-    aiPromptState.prevDraft = null
-    syncRouteFromAgent(res.data)
-    showToast('已发布上线，草稿提示词与工具配置已持久化保存', 'success', 2500)
+    syncAllPublishedSnapshots(res.data, { syncDrafts: true })
+    showToast('已发布上线，全部草稿配置已持久化并对线上生效', 'success', 2500)
     loadPromptVersions()
     return true
   }
@@ -3097,15 +3172,33 @@ function applyAgentSettings(data) {
   appliedSettings.memoryCompression.enabled = settings.memoryCompression.enabled
   settings.thinking.value = data.thinkingMode || 'OFF'
   appliedSettings.thinking.value = settings.thinking.value
+  publishedModelSettings.value = modelSettingsFromAgent(data)
 }
 
 function loadPersistedSettings(agentId) {
   try {
     const raw = localStorage.getItem(settingsKey(agentId))
     if (!raw) return
-    const { memory, memoryCompression, thinking, ...parsed } = JSON.parse(raw)
-    copySettings(parsed, appliedSettings)
-    copySettings(parsed, settings)
+    const parsed = JSON.parse(raw)
+    // 仅恢复纯调试开关与未落库的高级参数；会随「发布上线」落库的字段一律以服务端线上值为准，避免刚进页面就标为草稿
+    if (parsed.temperature) {
+      appliedSettings.temperature.enabled = !!parsed.temperature.enabled
+      settings.temperature.enabled = appliedSettings.temperature.enabled
+    }
+    if (parsed.maxTokens) {
+      appliedSettings.maxTokens.enabled = !!parsed.maxTokens.enabled
+      settings.maxTokens.enabled = appliedSettings.maxTokens.enabled
+    }
+    if (parsed.topP) {
+      appliedSettings.topP.enabled = !!parsed.topP.enabled
+      settings.topP.enabled = appliedSettings.topP.enabled
+    }
+    ;['n', 'frequencyPenalty', 'responseFormat', 'webSearch', 'extraHeaders'].forEach((key) => {
+      if (parsed[key]) {
+        Object.assign(appliedSettings[key], parsed[key])
+        Object.assign(settings[key], parsed[key])
+      }
+    })
   } catch {
     // ignore broken local cache
   }
@@ -3153,23 +3246,17 @@ function discardAndClose() {
   settingsOpen.value = false
 }
 
-async function saveModelSettings() {
+function saveModelSettings() {
   copySettings(settings, appliedSettings)
   if (agent.value?.id) {
     localStorage.setItem(settingsKey(agent.value.id), JSON.stringify(appliedSettings))
-    const res = await http.put(`/api/agents/${agent.value.id}`, {
-      ...agent.value,
-      temperature: Number(appliedSettings.temperature.value),
-      topP: Number(appliedSettings.topP.value),
-      maxTokens: Number(appliedSettings.maxTokens.value),
-      memoryTurns: memoryTurns.value,
-      memoryCompression: memoryCompressionEnabled.value,
-      thinkingMode: appliedSettings.thinking.value
-    })
-    if (res?.success && res.data) agent.value = res.data
   }
   settingsOpen.value = false
-  showToast('模型设置已保存', 'success', 2200)
+  showToast(
+    modelSettingsDirty.value ? '模型设置已应用（草稿，发布上线后生效）' : '调试参数已应用',
+    'success',
+    2200
+  )
 }
 
 function loadPersistedTools(agentData) {
@@ -3298,7 +3385,9 @@ async function runVariableModalChoreography(effect) {
     const res = await http.get(`/api/agents/${agent.value.id}`)
     if (res?.success && res.data) {
       agent.value = res.data
-      promptVariables.value = Array.isArray(res.data.promptVariables) ? res.data.promptVariables : []
+      const savedVars = Array.isArray(res.data.promptVariables) ? res.data.promptVariables : []
+      publishedPromptVariables.value = savedVars.map(item => ({ ...item, options: Array.isArray(item.options) ? [...item.options] : [] }))
+      promptVariables.value = savedVars.map(item => ({ ...item, options: Array.isArray(item.options) ? [...item.options] : [] }))
       syncVariableValuesFromDefs(promptVariables.value, true)
     }
     finishCopilotHud(key ? `已移除自定义变量 {{${key}}}` : '已移除自定义变量')
@@ -3405,7 +3494,9 @@ async function runVariableModalChoreography(effect) {
   const res = await http.get(`/api/agents/${agent.value.id}`)
   if (res?.success && res.data) {
     agent.value = res.data
-    promptVariables.value = Array.isArray(res.data.promptVariables) ? res.data.promptVariables : []
+    const savedVars = Array.isArray(res.data.promptVariables) ? res.data.promptVariables : []
+    publishedPromptVariables.value = savedVars.map(item => ({ ...item, options: Array.isArray(item.options) ? [...item.options] : [] }))
+    promptVariables.value = savedVars.map(item => ({ ...item, options: Array.isArray(item.options) ? [...item.options] : [] }))
     syncVariableValuesFromDefs(promptVariables.value, true)
   }
   debugVarsOpen.value = true
@@ -3678,8 +3769,12 @@ async function handleAssistantUiEffect(effect) {
     applyAgentSettings(res.data)
     syncRouteFromAgent(res.data)
     if (routeWasEdited) routeDraft.value = unsavedRoute
-    boundSkillIds.value = Array.isArray(res.data.skillIds) ? [...res.data.skillIds] : []
+    publishedSkillIds.value = Array.isArray(res.data.skillIds) ? [...res.data.skillIds] : []
+    boundSkillIds.value = [...publishedSkillIds.value]
+    publishedKnowledgeMode.value = res.data.knowledgeMode === 'AGENTIC' ? 'AGENTIC' : 'PRE_RETRIEVE'
+    knowledgeMode.value = publishedKnowledgeMode.value
     loadPersistedTools(res.data)
+    publishedToolsSnapshot.value = serializeToolsSnapshot(tools)
     await nextTick()
     if (effect.toolsChanged) {
       if (effect.toolChanges?.length) spotlightToolChanges(effect.toolChanges)
@@ -3717,6 +3812,7 @@ async function handleAssistantUiEffect(effect) {
       if (kb?.success && kb.data) knowledgeCatalog.value = [...knowledgeCatalog.value, kb.data]
     }
     agent.value = res.data
+    publishedKbIds.value = [...ids]
     boundKbIds.value = [...ids]
     pageTab.value = 'orchestrate'
     await nextTick()
@@ -3782,17 +3878,10 @@ onMounted(async () => {
   if (res.success && res.data) {
     agent.value = res.data
     setAssistantResource('AGENT', res.data.id, res.data.name)
-    prompt.value = res.data.systemPrompt || ''
-    publishedPrompt.value = prompt.value
-    syncRouteFromAgent(res.data)
     loadPromptVersions()
-    applyAgentSettings(res.data)
-    loadPersistedSettings(res.data.id)
     await loadPlatformCatalog()
-    loadPersistedTools(res.data)
-    boundKbIds.value = Array.isArray(res.data.knowledgeBaseIds) ? [...res.data.knowledgeBaseIds] : []
-    boundSkillIds.value = Array.isArray(res.data.skillIds) ? [...res.data.skillIds] : []
-    promptVariables.value = Array.isArray(res.data.promptVariables) ? res.data.promptVariables : []
+    syncAllPublishedSnapshots(res.data, { syncDrafts: true })
+    loadPersistedSettings(res.data.id)
     syncVariableValuesFromDefs(promptVariables.value, false)
     await loadKnowledgeCatalog()
     if (boundSkillIds.value.length) loadSkillOptions()
@@ -4502,5 +4591,83 @@ onUnmounted(() => {
   padding-left: 16px;
   border-left: 2px solid rgba(59, 130, 246, 0.28);
   margin-left: 8px;
+}
+
+.btn-model-settings {
+  position: relative;
+}
+
+.btn-model-settings.is-dirty {
+  border-color: rgba(217, 119, 6, 0.55);
+  color: #d97706;
+}
+
+.ms-dirty-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d97706;
+}
+
+.ms-footer {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ms-draft-tip {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ms-footer-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-discard-draft {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.btn-discard-draft:hover {
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #d97706;
+  background: rgba(217, 119, 6, 0.06);
+}
+
+.pv-publish-changes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.pv-publish-changes-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pv-change-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #d97706;
+  background: rgba(217, 119, 6, 0.1);
+  border: 1px solid rgba(217, 119, 6, 0.28);
 }
 </style>
