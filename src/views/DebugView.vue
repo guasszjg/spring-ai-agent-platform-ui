@@ -305,107 +305,170 @@
             </button>
           </div>
           <p v-if="!boundKnowledgeBases.length" class="section-hint">尚未关联知识库。对话前会按这里绑定的库做检索并注入提示词。</p>
-          <div v-else class="kb-mode-row">
-            <span class="kb-mode-label">使用方式</span>
-            <div class="kb-source-switch kb-mode-switch">
-              <button
-                type="button"
-                class="kb-source-option"
-                :class="{ active: knowledgeMode === 'PRE_RETRIEVE' }"
-                title="每次提问前先检索一次，把结果和问题一起交给模型"
-                @click="setKnowledgeMode('PRE_RETRIEVE')"
-              >先检索后回答</button>
-              <button
-                type="button"
-                class="kb-source-option"
-                :class="{ active: knowledgeMode === 'AGENTIC' }"
-                title="模型自己判断要不要查、查什么，没查到可以换个说法再查"
-                @click="setKnowledgeMode('AGENTIC')"
-              >模型自主检索</button>
+          <div v-else class="kb-bound-list">
+            <div
+              v-for="kb in boundKnowledgeBases"
+              :key="kb.id"
+              class="knowledge-item-card"
+              :data-copilot-kb="kb.id"
+            >
+              <div class="knowledge-meta">
+                <i class="fa-solid fa-book" style="color: #ec4899;"></i>
+                <span>{{ kb.name }}</span>
+              </div>
+              <div class="tool-right">
+                <span class="knowledge-badge">{{ knowledgeBadge(kb) }}</span>
+                <button
+                  type="button"
+                  class="btn-tool-action btn-tool-delete"
+                  title="取消关联"
+                  @click.stop="unbindKnowledgeBase(kb)"
+                >
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </div>
             </div>
           </div>
-          <p v-if="boundKnowledgeBases.length && knowledgeMode === 'AGENTIC'" class="section-hint" :class="{ 'tools-channel-hint': !routedSupportsTools }">
-            <template v-if="routedSupportsTools">模型判断需要时调用 search_knowledge 检索，每次回答最多查 3 次；寒暄闲聊不检索。</template>
-            <template v-else><i class="fa-solid fa-circle-info"></i> 当前模型通道不支持工具调用，会自动按「先检索后回答」处理。</template>
-          </p>
-          <div v-if="boundKnowledgeBases.length" class="faq-direct-box" :class="{ dirty: faqDirectDirty }">
-            <label class="faq-direct-head" title="问题与 FAQ 匹配得足够准时直接返回 FAQ 标准答案，不调用模型；适合小模型容易漏答的场景">
-              <input v-model="faqDraft.faqDirectAnswer" type="checkbox">
-              <span>FAQ 优先直答</span>
-              <span class="faq-direct-state" :class="{ on: faqDraft.faqDirectAnswer }">{{ faqDraft.faqDirectAnswer ? '已开启' : '已关闭' }}</span>
-              <span v-if="faqDirectDirty" class="faq-direct-dirty" title="只在本页调试生效，点「发布上线」后线上（开放接口、分享链接）才生效">未发布 · 仅调试生效</span>
-              <button v-if="faqDirectDirty" type="button" class="faq-direct-revert" title="恢复为已发布的设置" @click.prevent="revertFaqDraft">撤销</button>
-            </label>
-            <p class="section-hint">问题与 FAQ 问题相同，或向量相似度达到门槛且明显高于第二名时，直接返回 FAQ 标准答案（含附图视频），不调用模型；没命中时按下方设置交给模型或返回固定回答。修改后先在本页调试，发布上线后线上才生效。</p>
-            <div v-if="faqDraft.faqDirectAnswer" class="faq-direct-opts">
-              <label class="faq-direct-opt">
-                <span>相似度门槛</span>
-                <input
-                  v-model.number="faqDraft.faqDirectThreshold"
-                  type="number"
-                  min="0.80"
-                  max="0.99"
-                  step="0.01"
-                  @change="clampFaqDraftThreshold"
-                >
-                <span class="faq-direct-tip">0.80~0.99，默认 0.92；越高越不容易答错，命中越少</span>
+
+          <!-- 检索与 FAQ 直答策略面板 -->
+          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty }">
+            <!-- Row 1: 检索方式 -->
+            <div class="kb-strategy-row">
+              <div class="kb-strategy-label-group">
+                <span class="kb-strategy-label">检索方式</span>
+              </div>
+              <div class="kb-seg-control">
+                <button
+                  type="button"
+                  class="kb-seg-btn"
+                  :class="{ active: knowledgeMode === 'PRE_RETRIEVE' }"
+                  title="每次提问前先检索一次，把结果和问题一起交给模型"
+                  @click="setKnowledgeMode('PRE_RETRIEVE')"
+                >先检索后回答</button>
+                <button
+                  type="button"
+                  class="kb-seg-btn"
+                  :class="{ active: knowledgeMode === 'AGENTIC' }"
+                  title="模型自己判断要不要查、查什么，没查到可以换个说法再查"
+                  @click="setKnowledgeMode('AGENTIC')"
+                >模型自主检索</button>
+              </div>
+            </div>
+            <p v-if="knowledgeMode === 'AGENTIC'" class="kb-strategy-note" :class="{ 'is-warn': !routedSupportsTools }">
+              <template v-if="routedSupportsTools">模型按需调用知识检索，每次最多 3 次；寒暄不检索。</template>
+              <template v-else><i class="fa-solid fa-circle-info"></i> 当前通道不支持工具调用，将自动按「先检索后回答」处理。</template>
+            </p>
+
+            <div class="kb-strategy-divider"></div>
+
+            <!-- Row 2: FAQ 优先直答 -->
+            <div class="kb-strategy-row">
+              <div class="kb-strategy-label-group">
+                <span class="kb-strategy-label is-strong">FAQ 优先直答</span>
+                <i
+                  class="fa-regular fa-circle-question kb-help-icon"
+                  title="问题与 FAQ 高度匹配时直接返回标准答案（含附图视频），不调用模型；修改后仅本页调试生效，发布上线后线上生效。"
+                ></i>
+                <span
+                  v-if="faqDirectDirty"
+                  class="faq-draft-pill"
+                  title="只在本页调试生效，点「发布上线」后线上才生效"
+                >未发布</span>
+                <button
+                  v-if="faqDirectDirty"
+                  type="button"
+                  class="faq-draft-revert"
+                  title="恢复为已发布的设置"
+                  @click.prevent="revertFaqDraft"
+                >撤销</button>
+              </div>
+              <label class="switch switch-sm">
+                <input v-model="faqDraft.faqDirectAnswer" type="checkbox">
+                <span class="slider-toggle"></span>
               </label>
-              <div class="faq-direct-opt faq-direct-miss">
-                <span>没命中时</span>
-                <div class="kb-source-switch kb-mode-switch">
+            </div>
+
+            <!-- Expanded FAQ Sub-options -->
+            <div v-if="faqDraft.faqDirectAnswer" class="faq-sub-settings">
+              <div class="faq-sub-row">
+                <div class="kb-strategy-label-group">
+                  <span class="faq-sub-label">相似度门槛</span>
+                  <i
+                    class="fa-regular fa-circle-question kb-help-icon"
+                    title="范围 0.80～0.99，默认 0.92；越高越严格，越不容易答错但命中更少"
+                  ></i>
+                </div>
+                <div class="faq-threshold-control">
+                  <input
+                    v-model.number="faqDraft.faqDirectThreshold"
+                    type="range"
+                    min="0.80"
+                    max="0.99"
+                    step="0.01"
+                    class="faq-threshold-slider"
+                    @change="clampFaqDraftThreshold"
+                  >
+                  <input
+                    v-model.number="faqDraft.faqDirectThreshold"
+                    type="number"
+                    min="0.80"
+                    max="0.99"
+                    step="0.01"
+                    class="faq-threshold-input"
+                    @change="clampFaqDraftThreshold"
+                  >
+                </div>
+              </div>
+
+              <div class="faq-sub-row">
+                <div class="kb-strategy-label-group">
+                  <span class="faq-sub-label">未命中时</span>
+                </div>
+                <div class="kb-seg-control is-compact">
                   <button
                     type="button"
-                    class="kb-source-option"
+                    class="kb-seg-btn"
                     :class="{ active: faqDraft.faqDirectMissMode !== 'FIXED' }"
-                    title="照原来的流程：检索知识库后由模型回答"
+                    title="未命中 FAQ 时按常规流程检索知识库并交给模型回答"
                     @click="faqDraft.faqDirectMissMode = 'FALLBACK'"
-                  >交给模型回答</button>
+                  >交给模型</button>
                   <button
                     type="button"
-                    class="kb-source-option"
+                    class="kb-seg-btn"
                     :class="{ active: faqDraft.faqDirectMissMode === 'FIXED' }"
-                    title="不调用模型，直接返回下面设置的固定回答"
+                    title="不调用模型，直接返回下方固定话术"
                     @click="faqDraft.faqDirectMissMode = 'FIXED'"
                   >固定回答</button>
                 </div>
               </div>
-              <div v-if="faqDraft.faqDirectMissMode === 'FIXED'" class="faq-direct-miss-reply">
+
+              <div v-if="faqDraft.faqDirectMissMode === 'FIXED'" class="faq-miss-reply-box">
                 <textarea
                   v-model="faqDraft.faqDirectMissReply"
-                  rows="3"
+                  rows="2"
                   maxlength="500"
+                  class="faq-miss-textarea"
                   :placeholder="FAQ_MISS_DEFAULT_REPLY"
                 ></textarea>
-                <div class="faq-direct-tip">
-                  最多 500 字，留空使用默认话术。只有 FAQ 确实没匹配上才用固定回答；没有向量模型、向量调用失败或首次计算 FAQ 向量时仍交给模型。寒暄、追问等不在 FAQ 里的问题也会得到这句固定回答。
+                <div class="faq-miss-footer">
+                  <span title="仅在 FAQ 明确未命中时返回；寒暄与追问同样适用">留空使用默认话术</span>
+                  <span class="faq-miss-count">{{ (faqDraft.faqDirectMissReply || '').length }}/500</span>
                 </div>
               </div>
-              <label class="faq-direct-opt">
-                <input v-model="faqDraft.faqDirectSkipOnPrompt" type="checkbox">
-                <span>开放接口传了 system_prompt 时不直答</span>
-              </label>
-            </div>
-          </div>
-          <div
-            v-for="kb in boundKnowledgeBases"
-            :key="kb.id"
-            class="knowledge-item-card"
-            :data-copilot-kb="kb.id"
-          >
-            <div class="knowledge-meta">
-              <i class="fa-solid fa-book" style="color: #ec4899;"></i>
-              <span>{{ kb.name }}</span>
-            </div>
-            <div class="tool-right">
-              <span class="knowledge-badge">{{ knowledgeBadge(kb) }}</span>
-              <button
-                type="button"
-                class="btn-tool-action btn-tool-delete"
-                title="取消关联"
-                @click.stop="unbindKnowledgeBase(kb)"
-              >
-                <i class="fa-regular fa-trash-can"></i>
-              </button>
+
+              <div class="faq-sub-row">
+                <div class="kb-strategy-label-group">
+                  <span class="faq-sub-label">接口自定义提示词时跳过</span>
+                  <i
+                    class="fa-regular fa-circle-question kb-help-icon"
+                    title="开放接口调用传入 system_prompt 时跳过 FAQ 直答，交由模型按新提示词回答"
+                  ></i>
+                </div>
+                <label class="switch switch-sm">
+                  <input v-model="faqDraft.faqDirectSkipOnPrompt" type="checkbox">
+                  <span class="slider-toggle"></span>
+                </label>
+              </div>
             </div>
           </div>
         </div>
