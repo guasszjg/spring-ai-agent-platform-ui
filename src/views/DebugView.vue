@@ -794,6 +794,7 @@
               <div v-if="msg.meta && msg.meta.source === 'FAQ_MISS'" class="msg-tool-chip msg-faq-direct-chip"><i class="fa-solid fa-circle-minus"></i> FAQ 未命中 · 固定回答，未调用模型</div>
               <div v-if="toolTextWithoutSkills(msg.tool)" class="msg-tool-chip"><i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i> 工具调用: {{ toolTextWithoutSkills(msg.tool) }}</div>
               <div class="msg-bubble" :class="{ 'md-body': msg.role === 'assistant' }" v-html="msg.html"></div>
+              <NavigationMap v-if="msg.navigation" :route="msg.navigation" @loaded="scrollToBottom" />
               <FaqMediaGallery
                 v-if="(msg.images && msg.images.length) || (msg.videos && msg.videos.length)"
                 :images="msg.images"
@@ -1532,6 +1533,7 @@ import AgentMascot from '../components/AgentMascot.vue'
 import AgentAvatar from '../components/AgentAvatar.vue'
 import ModelRoutePicker from '../components/ModelRoutePicker.vue'
 import ShareLinksPanel from '../components/ShareLinksPanel.vue'
+import NavigationMap from '../components/NavigationMap.vue'
 import FaqMediaGallery from '../components/FaqMediaGallery.vue'
 import CallTracePanel from '../components/CallTracePanel.vue'
 import { describeRoute, modelOn, routeChoiceFromAgent, sameRouteChoice, emptyRouteChoice } from '../utils/chatRoute'
@@ -2717,6 +2719,7 @@ async function sendChat() {
       tool,
       skills: res.data.skillsLoaded || [],
       searches: res.data.knowledgeSearches || [],
+      navigation: res.data.navigation,
       images: res.data.images || [],
       videos: res.data.videos || [],
       traceId: trace?.traceId || '',
@@ -2825,6 +2828,7 @@ async function sendStreaming(payload) {
         m.tool = data?.toolCalled || null
         m.skills = data?.skillsLoaded || []
         m.searches = data?.knowledgeSearches || []
+        m.navigation = data?.navigation
         m.images = data?.images || []
         m.videos = data?.videos || []
         if (data?.trace) {
