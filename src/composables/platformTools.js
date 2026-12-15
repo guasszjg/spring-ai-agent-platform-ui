@@ -37,6 +37,18 @@ export function mcpToDebugTool(view) {
     serverName: view.serverName
   }
 }
+// MCP 工具的参数列表（名称、类型、说明），供「参数绑定变量」选择
+export function mcpToolParams(view) {
+  const props = view?.inputSchema?.properties
+  if (!props || typeof props !== 'object') return []
+  const required = Array.isArray(view.inputSchema.required) ? view.inputSchema.required : []
+  return Object.entries(props).map(([name, def]) => ({
+    name,
+    type: def?.type || 'string',
+    description: def?.description || '',
+    required: required.includes(name)
+  }))
+}
 
 export function matchSavedTool(saved, catalog) {
   if (!saved || !catalog?.length) return null

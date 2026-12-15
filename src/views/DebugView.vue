@@ -604,6 +604,7 @@
                 <div class="tool-info-text">
                   <span class="tool-prefix">{{ tool.prefix }}</span>
                   <span class="tool-title">{{ tool.title }}</span>
+                  <span v-if="boundParamCount(tool)" class="tool-bound-tag" :title="boundParamTitle(tool)">变量 {{ boundParamCount(tool) }}</span>
                   <span v-if="tool.unavailable" class="tool-unavailable-tag">不可用</span>
                   <i v-else-if="tool.help" class="fa-regular fa-circle-question tool-help-icon" :title="tool.help"></i>
                 </div>
@@ -611,10 +612,10 @@
               <div class="tool-right">
                 <div class="tool-hover-actions">
                   <button
-                    v-if="tool.category !== 'MCP'"
+                    v-if="tool.category !== 'MCP' || !tool.unavailable"
                     type="button"
                     class="btn-tool-action btn-tool-sliders"
-                    title="参数配置"
+                    :title="tool.category === 'MCP' ? '参数绑定变量' : '参数配置'"
                     @click.stop="openToolSettings(tool)"
                   >
                     <i class="fa-solid fa-sliders"></i>
@@ -1071,7 +1072,30 @@
             </div>
           </template>
 
-          <div class="tool-form-group">
+          <template v-if="editingTool?.category === 'MCP'">
+            <div class="tool-form-group">
+              <label class="tool-form-label">
+                <span>参数绑定变量</span>
+                <span class="label-sub">绑定后该参数不再交给模型填写，调用时用本次请求的变量值（开放接口 inputs 传入）</span>
+              </label>
+              <div v-if="!editingToolParams.length" class="section-hint">该工具没有参数</div>
+              <div v-for="param in editingToolParams" :key="param.name" class="param-binding-row">
+                <div>
+                  <span class="param-binding-name">{{ param.name }}</span>
+                  <span v-if="param.required" class="label-sub"> 必填</span>
+                  <span class="param-binding-desc" :title="param.description">{{ param.description || param.type }}</span>
+                </div>
+                <select v-model="editingParamBindings[param.name]" class="tool-form-select">
+                  <option value="">由模型填写</option>
+                  <option v-for="v in promptVariables" :key="v.key" :value="v.key">{{ v.label || v.key }}（{{ v.key }}）</option>
+                </select>
+              </div>
+              <div v-if="!promptVariables.length" class="param-binding-warn">还没有自定义变量，请先在「变量」里添加</div>
+              <div v-for="key in missingBoundVariables" :key="key" class="param-binding-warn">变量「{{ key }}」已不存在，请重新选择</div>
+            </div>
+          </template>
+
+          <div v-if="editingTool?.category !== 'MCP'" class="tool-form-group">
             <label class="tool-form-label">
               <span>工具提示词描述 (LLM Prompt)</span>
               <span class="label-sub">指引模型何时及如何调用本工具</span>
@@ -1554,7 +1578,7 @@ import {
 } from '../composables/useAssistantUiBridge'
 import { copyToClipboard } from '../utils/clipboard'
 import { Check, Copy, User } from 'lucide-vue-next'
-import { FALLBACK_PLATFORM_TOOLS, matchSavedTool, mcpToDebugTool, toDebugTool } from '../composables/platformTools'
+import { FALLBACK_PLATFORM_TOOLS, matchSavedTool, mcpToDebugTool, mcpToolParams, toDebugTool } from '../composables/platformTools'
 import logoDeepseek from '../assets/vendors/deepseek-color.svg'
 
 const route = useRoute()
@@ -2229,10 +2253,44 @@ function openToolSettings(tool) {
   editingToolConfig.timezone = tool.config?.timezone || 'Asia/Shanghai'
   editingToolConfig.format = tool.config?.format || 'yyyy-MM-dd HH:mm:ss'
   editingToolConfig.description = tool.description || ''
+  const saved = tool.config?.paramBindings || {}
+  editingParamBindings.value = Object.fromEntries(editingToolParamsOf(tool).map(p => [p.name, saved[p.name] || '']))
   toolSettingsModalOpen.value = true
+}
+// MCP 工具「参数绑定变量」：{ 参数名: 变量 key }，空字符串表示由模型填写
+const mcpToolParamMap = ref({})
+const editingParamBindings = ref({})
+function editingToolParamsOf(tool) {
+  return tool?.category === 'MCP' ? (mcpToolParamMap.value[tool.name] || []) : []
+}
+const editingToolParams = computed(() => editingToolParamsOf(editingTool.value))
+const missingBoundVariables = computed(() => {
+  const keys = new Set(promptVariables.value.map(v => v.key))
+  return [...new Set(Object.values(editingParamBindings.value).filter(k => k && !keys.has(k)))]
+})
+function boundParamCount(tool) {
+  return Object.keys(tool?.config?.paramBindings || {}).length
+}
+function boundParamTitle(tool) {
+  return Object.entries(tool?.config?.paramBindings || {}).map(([p, v]) => `${p} ← 变量 ${v}`).join('\n')
+}
+function toolParamBindingsPayload() {
+  const result = {}
+  tools.filter(t => t.enabled && boundParamCount(t)).forEach(t => { result[t.name] = { ...t.config.paramBindings } })
+  return result
 }
 
 function saveToolSettings() {
+  if (editingTool.value?.category === 'MCP') {
+    const bindings = Object.fromEntries(Object.entries(editingParamBindings.value).filter(([, v]) => v))
+    const config = { ...(editingTool.value.config || {}) }
+    if (Object.keys(bindings).length) config.paramBindings = bindings
+    else delete config.paramBindings
+    editingTool.value.config = config
+    showToast(`工具 [${editingTool.value.prefix} ${editingTool.value.title}] 已更新（草稿，发布上线后生效）`, 'success', 2200)
+    toolSettingsModalOpen.value = false
+    return
+  }
   if (editingTool.value) {
     editingTool.value.config = {
       apiKey: editingToolConfig.apiKey,
@@ -2261,6 +2319,11 @@ function saveToolSettings() {
 }
 
 function resetToolSettings() {
+  if (editingTool.value?.category === 'MCP') {
+    editingParamBindings.value = Object.fromEntries(Object.keys(editingParamBindings.value).map(k => [k, '']))
+    showToast('已恢复为全部由模型填写（保存后生效）', 'info', 1800)
+    return
+  }
   if (editingTool.value?.customIcon === 'bocha') {
     editingToolConfig.apiKey = ''
     editingToolConfig.count = 5
@@ -2323,6 +2386,10 @@ async function loadPlatformCatalog() {
   const rows = Array.isArray(res?.data) ? res.data : (res?.data?.records || [])
   const catalog = res?.success ? rows : FALLBACK_PLATFORM_TOOLS
   const mcpTools = (mcpRes?.success && Array.isArray(mcpRes.data)) ? mcpRes.data.map(mcpToDebugTool) : []
+  // 参数定义单独存放，不写进智能体的工具配置
+  mcpToolParamMap.value = (mcpRes?.success && Array.isArray(mcpRes.data))
+    ? Object.fromEntries(mcpRes.data.map(v => [v.functionName, mcpToolParams(v)]))
+    : {}
   standardToolCatalog.value = catalog
     .filter(t => t.enabled !== false)
     .map(toDebugTool)
@@ -2687,6 +2754,7 @@ async function sendChat() {
     knowledgeModeDraft: knowledgeMode.value,
     skillIdsDraft: [...boundSkillIds.value],
     promptVariablesDraft: promptVariables.value,
+    toolParamBindingsDraft: toolParamBindingsPayload(),
     memoryTurnsDraft: memoryTurns.value,
     memoryCompressionDraft: memoryCompressionEnabled.value,
     history: priorHistory,

@@ -1030,6 +1030,45 @@
   flex-shrink: 0;
 }
 
+.tool-bound-tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--accent-blue, #3b82f6);
+  font-size: 11px;
+  line-height: 18px;
+  flex-shrink: 0;
+}
+
+.param-binding-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.param-binding-name {
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+}
+
+.param-binding-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.param-binding-warn {
+  font-size: 12px;
+  color: var(--accent-amber);
+  margin-top: 4px;
+}
+
 .tools-channel-hint {
   color: var(--accent-amber);
   background: rgba(245, 158, 11, 0.08);
