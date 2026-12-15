@@ -56,7 +56,7 @@
     </div>
 
     <div class="skill-grid">
-      <article v-for="skill in filtered" :data-skill-id="skill.id" :key="skill.id" class="skill-card" :class="{ off: !skill.enabled }">
+      <article v-for="skill in pagedSkills" :data-skill-id="skill.id" :key="skill.id" class="skill-card" :class="{ off: !skill.enabled }">
         <header class="skill-card-head">
           <div class="skill-card-title">
             <i class="fa-solid fa-wand-magic-sparkles skill-icon"></i>
@@ -97,6 +97,14 @@
         </footer>
       </article>
     </div>
+    <GatewayPagination
+      v-model:page="skillPage"
+      v-model:page-size="skillPageSize"
+      :total="skillTotal"
+      :total-pages="skillTotalPages"
+      :size-options="skillSizeOptions"
+      unit="个技能"
+    />
 
     <!-- 新建 / 编辑 -->
     <div v-if="editorOpen" class="tool-modal-backdrop" @click.self="closeEditor">
@@ -288,6 +296,8 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import { renderMarkdown } from '../utils/markdown'
+import { useClientPagination } from '../composables/useClientPagination'
+import GatewayPagination from './gateway/GatewayPagination.vue'
 import {
   animateFieldType,
   animateTextInput,
@@ -329,6 +339,23 @@ const filtered = computed(() => {
     return s.name.toLowerCase().includes(kw) || (s.description || '').toLowerCase().includes(kw)
   })
 })
+
+// 分页：每页条数记在本机；换搜索词或范围时回到第一页
+const {
+  page: skillPage,
+  pageSize: skillPageSize,
+  sizeOptions: skillSizeOptions,
+  total: skillTotal,
+  totalPages: skillTotalPages,
+  pagedItems: pagedSkills
+} = useClientPagination(filtered, { storageKey: 'skillLibraryPageSize', defaultSize: 12, sizeOptions: [6, 12, 24, 48] })
+watch([keyword, scope], () => { skillPage.value = 1 })
+
+/** 翻到某个技能所在的页，AI 助手定位卡片时用 */
+function showSkillPage(skill) {
+  const index = filtered.value.findIndex(s => s.id === skill.id)
+  if (index >= 0) skillPage.value = Math.floor(index / skillPageSize.value) + 1
+}
 
 async function load() {
   loading.value = true
@@ -609,6 +636,8 @@ async function applyAssistantUiEffect(effect) {
       if (operation === 'skill_focus') {
         scope.value = 'all'
         keyword.value = ''
+        await nextTick()
+        showSkillPage(skill)
         await nextTick()
         return !!spotlightElement(`[data-skill-id="${CSS.escape(String(skill.id))}"]`)
       }

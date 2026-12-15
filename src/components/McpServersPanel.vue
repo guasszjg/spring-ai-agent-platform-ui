@@ -25,7 +25,7 @@
       <span>还没有 MCP 服务。只支持远程地址（Streamable HTTP 或 SSE），不支持本地命令方式。</span>
     </div>
 
-    <article v-for="server in servers" :data-mcp-id="server.id" :key="server.id" class="mcp-server" :class="{ disabled: !server.enabled }">
+    <article v-for="server in pagedServers" :data-mcp-id="server.id" :key="server.id" class="mcp-server" :class="{ disabled: !server.enabled }">
       <header class="mcp-server-head" @click="toggleExpand(server.id)">
         <i class="fa-solid mcp-chevron" :class="expanded[server.id] ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
         <div class="mcp-server-main">
@@ -98,6 +98,14 @@
         </div>
       </div>
     </article>
+    <GatewayPagination
+      v-model:page="serverPage"
+      v-model:page-size="serverPageSize"
+      :total="serverTotal"
+      :total-pages="serverTotalPages"
+      :size-options="serverSizeOptions"
+      unit="个服务"
+    />
 
     <div v-if="editorOpen" class="tool-modal-backdrop" @click.self="editorOpen = false">
       <div class="tool-modal-dialog">
@@ -214,6 +222,8 @@
 <script setup>
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { nextTick, onMounted, reactive, ref } from 'vue'
+import { useClientPagination } from '../composables/useClientPagination'
+import GatewayPagination from './gateway/GatewayPagination.vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import {
@@ -238,6 +248,21 @@ const categories = [
 ]
 
 const servers = ref([])
+// 分页：每页条数记在本机
+const {
+  page: serverPage,
+  pageSize: serverPageSize,
+  sizeOptions: serverSizeOptions,
+  total: serverTotal,
+  totalPages: serverTotalPages,
+  pagedItems: pagedServers
+} = useClientPagination(servers, { storageKey: 'mcpServersPageSize', defaultSize: 10, sizeOptions: [5, 10, 20, 50] })
+
+/** 翻到某个服务所在的页，AI 助手定位时用 */
+function showServerPage(server) {
+  const index = servers.value.findIndex(s => s.id === server.id)
+  if (index >= 0) serverPage.value = Math.floor(index / serverPageSize.value) + 1
+}
 const loading = ref(false)
 const busy = ref('')
 const busyTool = ref('')
@@ -271,7 +296,11 @@ async function load() {
 function replaceServer(view) {
   const index = servers.value.findIndex(s => s.id === view.id)
   if (index >= 0) servers.value.splice(index, 1, view)
-  else servers.value.push(view)
+  else {
+    servers.value.push(view)
+    // 新加的服务排在最后，翻到它所在的页
+    showServerPage(view)
+  }
   emit('changed', servers.value)
 }
 
@@ -458,6 +487,7 @@ async function applyAssistantUiEffect(effect) {
       const server = findAssistantResource(servers.value, resourceRef)
       if (!server) return false
       if (operation === 'mcp_focus') {
+        showServerPage(server)
         await nextTick()
         return !!spotlightElement(`[data-mcp-id="${CSS.escape(String(server.id))}"]`)
       }

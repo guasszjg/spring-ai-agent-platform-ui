@@ -272,32 +272,16 @@
       </table>
     </div>
 
-    <section v-if="pageResult.total > 0" class="pagination-container">
-      <div class="page-summary">
-        共 {{ pageResult.total || 0 }} 个工具 · 第 {{ page }} / {{ totalPages }} 页
-        <select v-model.number="pageSize" class="status-select tools-page-size" @change="onPageSizeChange">
-          <option :value="6">6 条/页</option>
-          <option :value="12">12 条/页</option>
-          <option :value="24">24 条/页</option>
-        </select>
-      </div>
-      <div class="pagination-controls">
-        <button type="button" class="btn-page" :disabled="page <= 1" @click="changePage(-1)">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-        <button
-          v-for="n in totalPages"
-          :key="n"
-          type="button"
-          class="btn-page"
-          :class="{ active: n === page }"
-          @click="goPage(n)"
-        >{{ n }}</button>
-        <button type="button" class="btn-page" :disabled="page >= totalPages" @click="changePage(1)">
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
-      </div>
-    </section>
+    <GatewayPagination
+      :page="page"
+      :page-size="pageSize"
+      :total="pageResult.total || 0"
+      :total-pages="totalPages"
+      :size-options="TOOL_PAGE_SIZES"
+      unit="个工具"
+      @update:page="goPage"
+      @update:page-size="setPageSize"
+    />
     </div>
 
     <div v-if="usageOpen" class="tool-modal-backdrop" @click.self="usageOpen = false">
@@ -631,6 +615,7 @@ import {
 } from '../composables/useAssistantUiBridge'
 import ToolGlyph from './ToolGlyph.vue'
 import McpServersPanel from './McpServersPanel.vue'
+import GatewayPagination from './gateway/GatewayPagination.vue'
 
 const props = defineProps({
   canManage: { type: Boolean, default: true },
@@ -652,7 +637,13 @@ const loading = ref(false)
 const keyword = ref('')
 const category = ref('ALL')
 const page = ref(1)
-const pageSize = ref(6)
+// 每页条数记在本机，和其他列表一致
+const TOOL_PAGE_SIZES = [6, 12, 24, 48]
+const TOOL_PAGE_SIZE_KEY = 'toolsPageSize'
+const pageSize = ref((() => {
+  const saved = Number(localStorage.getItem(TOOL_PAGE_SIZE_KEY))
+  return TOOL_PAGE_SIZES.includes(saved) ? saved : 6
+})())
 const pageResult = ref({ total: 0, page: 1, size: 6, totalPages: 1 })
 const viewMode = ref(localStorage.getItem(VIEW_MODE_KEY) === 'list' ? 'list' : 'card')
 const toggling = ref('')
@@ -930,13 +921,6 @@ async function reloadAll() {
   await Promise.all([loadTools(), loadStats(), loadUsage(), loadSettings()])
 }
 
-function changePage(delta) {
-  const next = page.value + delta
-  if (next < 1 || next > totalPages.value) return
-  page.value = next
-  loadTools()
-}
-
 function goPage(n) {
   page.value = n
   loadTools()
@@ -945,6 +929,11 @@ function goPage(n) {
 function onPageSizeChange() {
   page.value = 1
   loadTools()
+}
+function setPageSize(size) {
+  pageSize.value = size
+  try { localStorage.setItem(TOOL_PAGE_SIZE_KEY, String(size)) } catch { /* ignore */ }
+  onPageSizeChange()
 }
 
 async function toggleEnabled(tool, enabled) {
