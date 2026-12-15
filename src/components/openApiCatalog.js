@@ -53,7 +53,7 @@ export const OPEN_API_GROUPS = [
         method: 'POST',
         path: '/chat-messages',
         scope: 'chat',
-        description: '向智能体提问。blocking 返回完整 JSON；streaming 以 SSE 边生成边推送，事件依次为 message（answer 为一段文本，依次拼接）、message_end（含 images、videos，metadata 里有 model、tokens_used、latency_ms、web_searched、web_search_count），输出命中护栏时为 guardrail，失败时为 error。平台按本轮指定的知识库检索，省略该字段时使用智能体的默认绑定，并进行输入和输出安全检查。示例中的智能体 ID、知识库 ID 和变量名需替换为实际配置。回答命中带图或视频的 FAQ 时，images（最多 9 张）与 videos（最多 3 个）分别返回得分最高那条 FAQ 的完整媒体网址（无则为空数组），终端可直接显示或播放。智能体开启「FAQ 优先直答」且本次命中 FAQ 时，平台直接返回 FAQ 标准答案、不调用模型：answer_source 为 faq 并带 faq_id，model 为 faq-direct，tokens_used 为 0；设置了「没命中时固定回答」且没命中 FAQ 时 answer_source 为 faq_miss（返回固定回答，model 为 faq-miss）；其他情况 answer_source 为 model。',
+        description: '向智能体提问。导航成功时，data.navigation（阻塞）或 message_end.navigation（流式顶层）包含 device_id、poi_id、destination、summary、map_url。直接加载地图地址，无该字段时不要展示旧地图。blocking 返回完整 JSON；streaming 以 SSE 边生成边推送，事件依次为 message（answer 为一段文本，依次拼接）、message_end（含 images、videos，metadata 里有 model、tokens_used、latency_ms、web_searched、web_search_count），输出命中护栏时为 guardrail，失败时为 error。平台按本轮指定的知识库检索，省略该字段时使用智能体的默认绑定，并进行输入和输出安全检查。示例中的智能体 ID、知识库 ID 和变量名需替换为实际配置。回答命中带图或视频的 FAQ 时，images（最多 9 张）与 videos（最多 3 个）分别返回得分最高那条 FAQ 的完整媒体网址（无则为空数组），终端可直接显示或播放。智能体开启「FAQ 优先直答」且本次命中 FAQ 时，平台直接返回 FAQ 标准答案、不调用模型：answer_source 为 faq 并带 faq_id，model 为 faq-direct，tokens_used 为 0；设置了「没命中时固定回答」且没命中 FAQ 时 answer_source 为 faq_miss（返回固定回答，model 为 faq-miss）；其他情况 answer_source 为 model。',
         bodyFields: [
           { name: 'agent_id', type: 'string', required: false, default: 'agent-2e839a1c', description: '目标智能体 ID 或编码（兼容 agentId）。凭证范围只有一个智能体时可省略' },
           { name: 'message', type: 'string', required: true, default: '广告机怎么发布节目？', description: '用户问题（兼容 query、prompt、input、content、question）' },
@@ -61,6 +61,7 @@ export const OPEN_API_GROUPS = [
           { name: 'conversation_id', type: 'string', required: false, default: '', description: '会话 ID。智能体开启上下文记忆 (memoryTurns > 0) 时，传入上一轮返回的 conversation_id 即可接着追问，平台自动带上最近 N 轮问答；同一会话须使用相同的 user。记忆关闭时只用于日志归档' },
           { name: 'user', type: 'string', required: false, default: 'device-SN001', description: '终端用户标识（兼容 end_user），用于审计、用量统计与会话归属；上下文记忆只读取同一 user 的会话' },
           { name: 'inputs', type: 'object', required: false, default: '{}', description: '自定义提示词变量键值对（兼容 variables），如 {"store_name":"深圳南山店"}，自动替换系统提示词中的 {{store_name}}；未传或为空时自动回退变量默认值，完全向后兼容' },
+          { name: 'device_id', type: 'string', required: false, default: '凭证绑定', description: '导航起点校验值，例如 D01。每台设备使用独立凭证。省略时使用绑定值，未绑定却指定或与绑定不符返回 403 navigation_device_mismatch。续问须保持凭证、user 和 conversation_id，409 navigation_session_mismatch 时请重新发起会话。' },
           { name: 'knowledge_base_ids', type: 'array[string]', required: false, default: '智能体绑定', description: '仅为本次请求指定检索库。省略或 null 使用已绑定的知识库，[] 跳过本轮知识库检索。指定非空列表需要 kb:read 和对应知识库使用权限，一次最多 10 个，多个库须使用同一种知识源。也兼容 knowledgeBaseIds。' },
           { name: 'system_prompt', type: 'string', required: false, default: '智能体提示词', description: '仅为本次请求使用的提示词，最多 8000 字（也兼容 systemPrompt）。需要智能体在「访问入口 → 后端服务 API」打开「允许接口覆盖提示词」，否则 403 prompt_override_disabled。平台附加的知识库、工具、时间说明照常加上，{{变量}} 照常用 inputs 替换；提示词过敏感词检查，输出护栏照常。' },
           { name: 'prompt_mode', type: 'string', required: false, default: 'replace', description: 'replace：用 system_prompt 替换智能体提示词（默认）；append：追加在智能体提示词之后（也兼容 promptMode）。只在传了 system_prompt 时生效' }

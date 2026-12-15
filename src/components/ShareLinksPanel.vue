@@ -190,6 +190,11 @@
           <label class="slp-check">
             <input v-model="form.showRecordNotice" type="checkbox"> 在聊天页提示「对话会被记录」
           </label>
+          <label v-if="isSuperAdmin" class="slp-field">
+            <span class="slp-label">导航起点</span>
+            <input v-model="form.navigationDeviceId" class="slp-input" maxlength="64" placeholder="导航设备 ID，例如 KIOSK-A1；留空则这个链接不能导航">
+            <span class="slp-hint">智能体接了商场导航 MCP 时，访客问路会从这台设备出发规划路线，并在聊天里显示路线图。只有超级管理员可以设置。</span>
+          </label>
         </div>
         <div class="slp-modal-foot">
           <button type="button" class="slp-btn" @click="form.open = false">取消</button>
@@ -355,9 +360,20 @@ function resetForm(l) {
     title: l?.title || '',
     welcomeMessage: l?.welcomeMessage || '',
     examplesText: (l?.exampleQuestions || []).join('\n'),
-    showRecordNotice: l ? l.showRecordNotice !== false : true
+    showRecordNotice: l ? l.showRecordNotice !== false : true,
+    navigationDeviceId: l?.navigationDeviceId || ''
   })
 }
+
+// 导航起点只有超级管理员能设置（与开放凭证的「绑定导航起点」一致）
+const isSuperAdmin = computed(() => {
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}')
+    return u.role === 'SUPER_ADMIN'
+  } catch {
+    return false
+  }
+})
 function openCreate() { resetForm(null) }
 function openEdit(l) { resetForm(l) }
 
@@ -373,6 +389,13 @@ function buildRequest() {
     welcomeMessage: form.welcomeMessage,
     exampleQuestions: form.examplesText.split('\n').map(s => s.trim()).filter(Boolean),
     showRecordNotice: form.showRecordNotice
+  }
+  if (isSuperAdmin.value) {
+    const device = (form.navigationDeviceId || '').trim()
+    if (device && !/^[A-Za-z0-9_-]{1,64}$/.test(device)) {
+      throw new Error('导航起点只能是 1~64 位字母、数字、下划线或短横线')
+    }
+    req.navigationDeviceId = device
   }
   if (form.accessMode === 'ACCESS_CODE' && (!form.id || !form.hasAccessCode || form.changeCode)) {
     req.accessCode = form.accessCode.trim()
@@ -390,7 +413,13 @@ async function save() {
   if (form.expiryMode === 'custom' && !form.expiresAt) { showToast('请选择到期时间', 'error'); return }
   saving.value = true
   try {
-    const req = buildRequest()
+    let req
+    try {
+      req = buildRequest()
+    } catch (e) {
+      showToast(e.message, 'error')
+      return
+    }
     const res = form.id ? await http.put(`${base.value}/${form.id}`, req) : await http.post(base.value, req)
     if (!res.success) { showToast(res.message || '保存失败', 'error'); return }
     const creating = !form.id

@@ -1,10 +1,10 @@
 <template>
   <figure class="nav-card">
     <figcaption>
-      <strong><i class="fa-solid fa-route"></i> {{ route.deviceId }} → {{ route.destination }}</strong>
+      <strong><i class="fa-solid fa-route"></i> {{ visitor ? '前往 ' + route.destination : route.deviceId + ' → ' + route.destination }}</strong>
       <span>{{ route.summary }}</span>
     </figcaption>
-    <p v-if="failed">路线图加载失败，请确认本机可访问导航服务。<button @click="failed = false">重新加载</button></p>
+    <p v-if="failed">{{ visitor ? '路线图暂时加载不出来。' : '路线图加载失败，请确认本机可访问导航服务。' }}<button @click="failed = false">重新加载</button></p>
     <button v-else class="nav-image" title="放大路线图" @click="openMap">
       <img :src="route.mapUrl" :alt="route.destination + '路线图'" referrerpolicy="no-referrer"
            @load="$emit('loaded')" @error="failed = true" />
@@ -19,7 +19,8 @@
 
 <script setup>
 import { ref } from 'vue'
-defineProps({ route: { type: Object, required: true } })
+// visitor：给访客看的分享页，不显示设备编号等内部信息
+defineProps({ route: { type: Object, required: true }, visitor: { type: Boolean, default: false } })
 defineEmits(['loaded'])
 const viewer = ref(null)
 const failed = ref(false)

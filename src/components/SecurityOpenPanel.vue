@@ -139,6 +139,7 @@
             <tr v-for="k in pagedKeys" :key="k.id">
               <td>
                 <div class="sec-name">{{ k.name }}</div>
+                <span v-if="k.navigationDeviceId" class="sec-chip">导航起点 {{ k.navigationDeviceId }}</span>
                 <div class="sec-muted">{{ k.migrated ? '由智能体 Key 迁入' : '开发者凭证' }}</div>
               </td>
               <td>{{ accountLabel(k) }}</td>
@@ -157,6 +158,9 @@
               <td>{{ k.lastUsedAt ? formatTime(k.lastUsedAt) : '—' }}</td>
               <td style="text-align:right;">
                 <div v-if="!isViewer" class="agent-actions sec-row-actions">
+                  <button v-if="isSuperAdmin && k.status === 'ACTIVE' && k.scopes?.includes('chat')"
+                          class="btn-card-action btn-action-icon" title="绑定导航起点" aria-label="绑定导航起点"
+                          @click="openNavigation(k)"><i class="fa-solid fa-location-dot"></i></button>
                   <button v-if="k.status === 'ACTIVE'" class="btn-card-action btn-action-icon" title="平滑轮换凭证 (旧Key进入24h宽限期)" @click="openRotateModal(k)"><i class="fa-solid fa-arrows-rotate"></i></button>
                   <button v-if="k.status === 'ACTIVE'" class="btn-card-action btn-action-icon" title="停用" @click="setKeyStatus(k, 'DISABLED')"><i class="fa-solid fa-pause"></i></button>
                   <button v-else-if="k.status === 'DISABLED'" class="btn-card-action btn-action-icon" title="启用" @click="setKeyStatus(k, 'ACTIVE')"><i class="fa-solid fa-play"></i></button>
@@ -860,6 +864,29 @@
         </div>
       </section>
     </section>
+  </div>
+
+  <div v-if="navKey" class="modal-backdrop open" @click.self="navKey = null">
+    <div class="modal-dialog" style="max-width: 460px">
+      <form @submit.prevent="saveNavigation">
+        <div class="modal-header">
+          <h3>绑定导航起点</h3>
+          <button type="button" class="btn-modal-close" @click="navKey = null"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label" for="nav-origin">{{ navKey.name }} · 导航设备 ID</label>
+          <input id="nav-origin" v-model.trim="navDevice" class="modal-input" maxlength="64"
+                 placeholder="例如 D01，留空解除绑定" autocomplete="off" />
+          <p>每台广告机使用独立凭证。请填导航服务登记的起点编号，区分大小写。绑定或变更后，客户端应新建会话。</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" @click="navKey = null">取消</button>
+          <button type="submit" class="btn-create-agent" :disabled="navSaving || navDevice === (navKey.navigationDeviceId || '')">
+            {{ navDevice ? '保存起点' : '解除绑定' }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Create Key Modal -->
@@ -1994,6 +2021,29 @@ async function createKey() {
     } else showToast(res.message || '签发失败', 'error')
   } finally {
     savingKey.value = false
+  }
+}
+
+const navKey = ref(null)
+const navDevice = ref('')
+const navSaving = ref(false)
+function openNavigation(key) {
+  navKey.value = key
+  navDevice.value = key.navigationDeviceId || ''
+}
+async function saveNavigation() {
+  if (navSaving.value || !navKey.value) return
+  navSaving.value = true
+  try {
+    const res = await http.put(`/api/open-api-keys/${navKey.value.id}/navigation`, { deviceId: navDevice.value })
+    if (!res.success) return showToast(res.message || '起点保存失败', 'error')
+    navKey.value = null
+    showToast('导航起点已更新', 'success')
+    await loadAll()
+  } catch {
+    showToast('无法确认保存结果，请刷新后检查', 'error')
+  } finally {
+    navSaving.value = false
   }
 }
 

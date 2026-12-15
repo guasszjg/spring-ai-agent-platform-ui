@@ -379,6 +379,13 @@
                     <td>终端用户唯一标识（如用户 ID、用户名或系统工号），便于在日志和监测模块追溯与审计。</td>
                   </tr>
                   <tr>
+                    <td><code class="param-name">device_id</code></td>
+                    <td><span class="type-pill">string</span></td>
+                    <td><span class="req-tag optional">可选</span></td>
+                    <td>凭证绑定</td>
+                    <td>例 D01。管理员在开放凭证中绑定起点，客户端可省略。传入不同起点会返回 403。导航成功时读取阻塞响应的 <code>data.navigation</code> 或流式 <code>message_end.navigation</code>，使用 <code>map_url</code> 展示地图。字段还包括 device_id、poi_id、destination、summary。无路线时不返回此字段。续问沿用同一凭证、用户与会话，409 时清空会话并重新查询。</td>
+                  </tr>
+                  <tr>
                     <td><code class="param-name">knowledge_base_ids</code></td>
                     <td><span class="type-pill">array</span></td>
                     <td><span class="req-tag optional">可选</span></td>

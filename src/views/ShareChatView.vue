@@ -137,6 +137,7 @@
                   :images="m.images"
                   :videos="m.videos"
                 />
+                <NavigationMap v-if="m.navigation" :route="m.navigation" visitor @loaded="scrollToBottom" />
                 <div v-if="m.notice" class="sc-msg-notice">{{ m.notice }}</div>
               </div>
             </div>
@@ -177,6 +178,19 @@ import { useRoute } from 'vue-router'
 import { shareApi, shareStore } from '../api/share'
 import { renderMarkdown } from '../utils/markdown'
 import FaqMediaGallery from '../components/FaqMediaGallery.vue'
+import NavigationMap from '../components/NavigationMap.vue'
+
+// 开放接口返回的导航卡片（下划线写法）转成地图组件用的字段；字段不全时不显示
+function toNavigation(n) {
+  if (!n || !n.map_url) return null
+  return {
+    deviceId: n.device_id || '',
+    poiId: n.poi_id || '',
+    destination: n.destination || '',
+    summary: n.summary || '',
+    mapUrl: n.map_url
+  }
+}
 
 const route = useRoute()
 const code = String(route.params.code || '')
@@ -345,7 +359,13 @@ async function openConversation(c) {
   conversationId.value = c.id
   messages.value = (res.data || []).map(m => m.role === 'user'
     ? { role: 'user', content: m.content }
-    : { role: 'assistant', html: renderMarkdown(m.content || '') })
+    : {
+        role: 'assistant',
+        html: renderMarkdown(m.content || ''),
+        images: m.images || [],
+        videos: m.videos || [],
+        navigation: toNavigation(m.navigation)
+      })
   inlineError.value = ''
   scrollToBottom()
 }
@@ -393,7 +413,7 @@ async function send(text) {
   input.value = ''
   autoGrow()
   messages.value.push({ role: 'user', content })
-  const reply = { role: 'assistant', html: '', pending: true, notice: '', images: [], videos: [] }
+  const reply = { role: 'assistant', html: '', pending: true, notice: '', images: [], videos: [], navigation: null }
   messages.value.push(reply)
   const replyIndex = messages.value.length - 1
   sending.value = true
@@ -418,6 +438,8 @@ async function send(text) {
         if (data?.conversation_id) conversationId.value = data.conversation_id
         if (Array.isArray(data?.images)) msg.images = data.images
         if (Array.isArray(data?.videos)) msg.videos = data.videos
+        msg.navigation = toNavigation(data?.navigation)
+        if (msg.images?.length || msg.videos?.length || msg.navigation) scrollToBottom()
       } else if (event === 'guardrail') {
         msg.notice = data?.message || '回答中包含不合适的内容，已停止输出'
       } else if (event === 'error') {
