@@ -384,10 +384,12 @@ async function openConversation(c) {
   if (!res.success) { await handleFailure(res); return }
   conversationId.value = c.id
   messages.value = (res.data || []).map(m => m.role === 'user'
-    ? { role: 'user', content: m.content }
+    ? { role: 'user', content: m.content, createdAt: m.createdAt }
     : {
         role: 'assistant',
         html: renderMarkdown(m.content || ''),
+        text: m.content || '',
+        createdAt: m.createdAt,
         images: m.images || [],
         videos: m.videos || [],
         navigation: toNavigation(m.navigation)
@@ -478,6 +480,7 @@ async function send(text) {
   sending.value = false
   const msg = messages.value[replyIndex]
   msg.pending = false
+  msg.createdAt = new Date().toISOString()
 
   if (res.aborted) {
     if (!answer) messages.value.splice(replyIndex, 1)
@@ -502,6 +505,19 @@ async function send(text) {
 
 function stop() {
   controller?.abort()
+}
+
+// 复制：问题复制原文，回答复制模型输出的文字（Markdown 原文）；没有内容时不显示按钮
+const copiedIndex = ref(-1)
+let copiedTimer = null
+function copyTextOf(m) {
+  return (m.role === 'user' ? m.content : m.text) || ''
+}
+async function copyMessage(m, index) {
+  if (!(await copyToClipboard(copyTextOf(m)))) return
+  copiedIndex.value = index
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => { copiedIndex.value = -1 }, 1500)
 }
 
 function scrollToBottom() {
@@ -650,6 +666,14 @@ onUnmounted(() => {
 .sc-example:hover:not(:disabled) { border-color: var(--accent-blue); color: var(--accent-blue); }
 .sc-row { display: flex; }
 .sc-row-user { justify-content: flex-end; }
+.sc-msg-col { display: flex; flex-direction: column; max-width: 85%; min-width: 0; }
+.sc-row-user .sc-msg-col { align-items: flex-end; }
+.sc-row-bot .sc-msg-col { align-items: flex-start; }
+.sc-msg-col .sc-bubble { max-width: 100%; }
+.sc-msg-footer { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 0 4px; font-size: 12px; color: var(--text-muted); }
+.sc-copy-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border: none; border-radius: 6px; background: transparent; color: inherit; font-size: 12px; cursor: pointer; opacity: 0.75; }
+.sc-copy-btn:hover { opacity: 1; background: var(--bg-input); }
+.sc-copy-btn.copied { color: var(--accent-emerald, #10b981); opacity: 1; }
 .sc-bubble { max-width: 85%; padding: 10px 14px; font-size: 14px; line-height: 1.7; border-radius: 14px; word-break: break-word; }
 .sc-bubble-user { color: #fff; background: var(--accent-blue); border-bottom-right-radius: 4px; white-space: pre-wrap; }
 .sc-bubble-bot { background: var(--bg-card); border: 1px solid var(--border-color); border-bottom-left-radius: 4px; }
