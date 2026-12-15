@@ -894,7 +894,7 @@
       </div>
     </div>
     <section v-if="pageTab === 'api' && agent && accessTab === 'web'" class="debug-workspace access-web-workspace">
-      <ShareLinksPanel ref="shareLinksPanel" :agent="agent" :can-manage="canEditAgent" />
+      <ShareLinksPanel ref="shareLinksPanel" :agent="agent" :can-manage="canEditAgent" :debug-inputs="debugVariableInputs" />
     </section>
     <AgentApiPanel
       v-if="pageTab === 'api' && agent && accessTab === 'api'"
@@ -1707,6 +1707,9 @@ function buildVariableInputsPayload() {
   })
   return out
 }
+
+// 分享链接按调试页当前填写的变量值固定
+const debugVariableInputs = computed(() => buildVariableInputsPayload() || {})
 
 function insertVariableToPrompt(key) {
   const token = `{{${key}}}`

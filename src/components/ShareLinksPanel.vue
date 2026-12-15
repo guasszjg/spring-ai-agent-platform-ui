@@ -63,6 +63,7 @@
           <span title="已用对话次数 / 上限"><i class="fa-regular fa-message"></i> {{ l.messageCount }}{{ l.maxMessages ? ' / ' + l.maxMessages : '' }}</span>
           <span title="已用 token / 上限"><i class="fa-solid fa-ticket"></i> {{ formatNum(l.tokenCount) }}{{ l.maxTokens ? ' / ' + formatNum(l.maxTokens) : '' }}</span>
           <span title="访客数 / 上限"><i class="fa-regular fa-user"></i> {{ l.visitorCount }}{{ l.maxVisitors ? ' / ' + l.maxVisitors : '' }}</span>
+          <span v-if="Object.keys(l.fixedInputs || {}).length" title="固定变量值，访客不可改"><i class="fa-solid fa-thumbtack"></i> {{ describeInputs(l.fixedInputs) }}</span>
         </div>
         <div class="slp-times">
           <span :title="l.expiresAt ? '到期时间' : ''"><i class="fa-regular fa-clock"></i> {{ l.expiresAt ? formatTime(l.expiresAt) : '永不过期' }}</span>
@@ -190,11 +191,14 @@
           <label class="slp-check">
             <input v-model="form.showRecordNotice" type="checkbox"> 在聊天页提示「对话会被记录」
           </label>
-          <label v-if="isSuperAdmin" class="slp-field">
-            <span class="slp-label">导航起点</span>
-            <input v-model="form.navigationDeviceId" class="slp-input" maxlength="64" placeholder="导航设备 ID，例如 KIOSK-A1；留空则这个链接不能导航">
-            <span class="slp-hint">智能体接了商场导航 MCP 时，访客问路会从这台设备出发规划路线，并在聊天里显示路线图。只有超级管理员可以设置。</span>
-          </label>
+          <div v-if="publishedVariables.length" class="slp-field">
+            <label class="slp-check">
+              <input v-model="form.useDebugInputs" type="checkbox"> 按调试页当前填写的变量值固定
+            </label>
+            <span v-if="form.id" class="slp-hint">链接当前固定：{{ describeInputs(form.currentFixedInputs) }}</span>
+            <span v-if="form.useDebugInputs" class="slp-hint">{{ form.id ? '保存后固定为' : '固定为' }}：{{ describeInputs(debugFixedInputs) }}。访客看不到这些变量，也改不了；没填的变量仍由访客填写。要换值，先在调试页右侧「变量」里改好。</span>
+            <span v-else-if="form.id" class="slp-hint">不勾选时保持链接当前的固定值。</span>
+          </div>
         </div>
         <div class="slp-modal-foot">
           <button type="button" class="slp-btn" @click="form.open = false">取消</button>
@@ -274,8 +278,28 @@ import { copyToClipboard } from '../utils/clipboard'
 
 const props = defineProps({
   agent: { type: Object, required: true },
-  canManage: { type: Boolean, default: false }
+  canManage: { type: Boolean, default: false },
+  // 调试页当前填写的变量值，新建 / 保存链接时作为固定变量值
+  debugInputs: { type: Object, default: () => ({}) }
 })
+// 只取已发布的变量；链接固定的变量访客看不到、也改不了
+const publishedVariables = computed(() => Array.isArray(props.agent?.promptVariables) ? props.agent.promptVariables : [])
+const debugFixedInputs = computed(() => {
+  const out = {}
+  publishedVariables.value.forEach(v => {
+    const val = props.debugInputs?.[v.key]
+    if (val !== undefined && val !== null && String(val).trim() !== '') out[v.key] = String(val).trim()
+  })
+  return out
+})
+function variableLabel(key) {
+  const v = publishedVariables.value.find(p => p.key === key)
+  return v?.label || key
+}
+function describeInputs(map) {
+  const entries = Object.entries(map || {})
+  return entries.length ? entries.map(([k, v]) => `${variableLabel(k)}=${v}`).join('，') : '无'
+}
 
 const { showToast } = useToast()
 const links = ref([])
@@ -361,19 +385,10 @@ function resetForm(l) {
     welcomeMessage: l?.welcomeMessage || '',
     examplesText: (l?.exampleQuestions || []).join('\n'),
     showRecordNotice: l ? l.showRecordNotice !== false : true,
-    navigationDeviceId: l?.navigationDeviceId || ''
+    currentFixedInputs: l?.fixedInputs || {},
+    useDebugInputs: !l
   })
 }
-
-// 导航起点只有超级管理员能设置（与开放凭证的「绑定导航起点」一致）
-const isSuperAdmin = computed(() => {
-  try {
-    const u = JSON.parse(localStorage.getItem('user') || '{}')
-    return u.role === 'SUPER_ADMIN'
-  } catch {
-    return false
-  }
-})
 function openCreate() { resetForm(null) }
 function openEdit(l) { resetForm(l) }
 
@@ -390,12 +405,8 @@ function buildRequest() {
     exampleQuestions: form.examplesText.split('\n').map(s => s.trim()).filter(Boolean),
     showRecordNotice: form.showRecordNotice
   }
-  if (isSuperAdmin.value) {
-    const device = (form.navigationDeviceId || '').trim()
-    if (device && !/^[A-Za-z0-9_-]{1,64}$/.test(device)) {
-      throw new Error('导航起点只能是 1~64 位字母、数字、下划线或短横线')
-    }
-    req.navigationDeviceId = device
+  if (form.useDebugInputs) {
+    req.fixedInputs = { ...debugFixedInputs.value }
   }
   if (form.accessMode === 'ACCESS_CODE' && (!form.id || !form.hasAccessCode || form.changeCode)) {
     req.accessCode = form.accessCode.trim()
