@@ -468,6 +468,9 @@
               <i :class="rebuildRunning ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i>
               <span>{{ rebuildRunning ? `重建中 ${rebuildStatus.done}/${rebuildStatus.total}` : '重建索引' }}</span>
             </button>
+            <button v-if="canManageKb(selectedKb) && !selectedKb?.isSystem" class="btn-secondary" title="授权其他成员使用或查看这个知识库" @click="grantDialogOpen = true">
+              <i class="fa-solid fa-user-shield"></i> <span>授权</span>
+            </button>
             <button v-if="canManageKb(selectedKb)" class="btn-secondary" title="编辑知识库信息" @click="openEditKb(selectedKb)">
               <i class="fa-solid fa-pen-to-square"></i> <span>编辑信息</span>
             </button>
@@ -1714,6 +1717,7 @@
       </div>
     </div>
 
+    <KnowledgeGrantDialog :open="grantDialogOpen && !!selectedKb" :kb="selectedKb" @close="grantDialogOpen = false" />
     <!-- 模态框 1: 创建/编辑知识库 -->
     <div class="modal-backdrop" :class="{ open: kbModalOpen }">
       <div class="modal-dialog" style="max-width: 680px;">
@@ -2387,6 +2391,7 @@ import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import KbAvatar from './KbAvatar.vue'
 import KnowledgeEvalPanel from './KnowledgeEvalPanel.vue'
+import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
 import { downloadFile } from '../utils/download'
 import { accountLabel } from '../composables/useAccountOptions'
@@ -2946,6 +2951,9 @@ let searchTimer = null
 const allKbCount = computed(() => totalKbCount.value || kbList.value.length)
 const myKbCount = computed(() => kbList.value.filter(k => !k.isSystem && (k.ownerId === effectiveUser.value?.id || k.ownerUsername === effectiveUser.value?.username)).length)
 const systemKbCount = computed(() => kbList.value.filter(k => k.isSystem).length)
+
+// 知识库授权弹窗（所有者和超级管理员可用）
+const grantDialogOpen = ref(false)
 
 function canManageKb(kb) {
   if (!kb) return false
