@@ -128,6 +128,7 @@
               </div>
             </div>
             <div v-for="(m, i) in messages" :key="i" class="sc-row" :class="m.role === 'user' ? 'sc-row-user' : 'sc-row-bot'">
+              <div class="sc-msg-col">
               <div v-if="m.role === 'user'" class="sc-bubble sc-bubble-user">{{ m.content }}</div>
               <div v-else class="sc-bubble sc-bubble-bot">
                 <div v-if="m.html" class="sc-md" v-html="m.html"></div>
@@ -139,6 +140,22 @@
                 />
                 <NavigationMap v-if="m.navigation" :route="m.navigation" visitor @loaded="scrollToBottom" />
                 <div v-if="m.notice" class="sc-msg-notice">{{ m.notice }}</div>
+              </div>
+              <div v-if="!m.pending && (m.createdAt || copyTextOf(m))" class="sc-msg-footer">
+                <time v-if="m.createdAt" :datetime="m.createdAt">{{ formatLocalTime(m.createdAt) }}</time>
+                <button
+                  v-if="copyTextOf(m)"
+                  type="button"
+                  class="sc-copy-btn"
+                  :class="{ copied: copiedIndex === i }"
+                  :title="m.role === 'user' ? '复制问题' : '复制回答'"
+                  :aria-label="m.role === 'user' ? '复制问题' : '复制回答'"
+                  @click="copyMessage(m, i)"
+                >
+                  <i :class="copiedIndex === i ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                  <span v-if="copiedIndex === i">已复制</span>
+                </button>
+              </div>
               </div>
             </div>
           </div>
@@ -179,6 +196,15 @@ import { shareApi, shareStore } from '../api/share'
 import { renderMarkdown } from '../utils/markdown'
 import FaqMediaGallery from '../components/FaqMediaGallery.vue'
 import NavigationMap from '../components/NavigationMap.vue'
+import { copyToClipboard } from '../utils/clipboard'
+
+function formatLocalTime(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return String(value)
+  const pad = (x) => String(x).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 
 // 开放接口返回的导航卡片（下划线写法）转成地图组件用的字段；字段不全时不显示
 function toNavigation(n) {
@@ -412,8 +438,8 @@ async function send(text) {
   inlineError.value = ''
   input.value = ''
   autoGrow()
-  messages.value.push({ role: 'user', content })
-  const reply = { role: 'assistant', html: '', pending: true, notice: '', images: [], videos: [], navigation: null }
+  messages.value.push({ role: 'user', content, createdAt: new Date().toISOString() })
+  const reply = { role: 'assistant', html: '', text: '', pending: true, notice: '', images: [], videos: [], navigation: null, createdAt: '' }
   messages.value.push(reply)
   const replyIndex = messages.value.length - 1
   sending.value = true
@@ -430,6 +456,7 @@ async function send(text) {
       const msg = messages.value[replyIndex]
       if (event === 'message') {
         answer += data?.answer || ''
+        msg.text = answer
         msg.pending = false
         msg.html = renderMarkdown(answer)
         scrollToBottom()
