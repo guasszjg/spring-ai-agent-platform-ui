@@ -532,7 +532,14 @@
       </div>
 
       <!-- TAB 1: 文件文档库 -->
-      <div v-show="activeSubTab === 'documents'" class="kb-tab-content">
+      <KnowledgeDocumentDetail
+        v-if="activeSubTab === 'documents' && docDetailId"
+        :kb-id="selectedKb.id"
+        :doc-id="docDetailId"
+        @back="closeDocDetail"
+        @changed="loadDocuments"
+      />
+      <div v-show="activeSubTab === 'documents' && !docDetailId" class="kb-tab-content">
         <!-- 上传区域 -->
         <div v-if="canManageKb(selectedKb)" class="kb-upload-card">
           <div class="upload-guide-header">
@@ -673,7 +680,7 @@
             <div class="doc-status-filter">
               <select v-model="docStatusFilter" class="status-select" @change="loadDocuments">
                 <option value="">全部状态</option>
-                <option value="completed">索引就绪 (Completed)</option>
+                <option value="completed">已就绪</option>
                 <option value="indexing">索引中 (Indexing)</option>
                 <option value="waiting">排队中 (Waiting)</option>
                 <option value="error">异常失败 (Error)</option>
@@ -688,8 +695,8 @@
                 <th>格式</th>
                 <th>文件大小</th>
                 <th>字数统计</th>
-                <th>预估 Tokens</th>
-                <th>索引状态</th>
+                <th title="切片数量；有停用切片时显示 启用 / 全部">分块数</th>
+                <th>状态</th>
                 <th>入库时间</th>
                 <th style="text-align: right;">操作</th>
               </tr>
@@ -709,7 +716,8 @@
                 <td>
                   <div class="doc-name-cell">
                     <i :class="getFileIconClass(doc.extension)"></i>
-                    <span class="doc-filename" :title="doc.name">{{ doc.name }}</span>
+                    <a v-if="!isDifyPage" href="#" class="doc-filename doc-filename-link" :title="'查看分块与元数据：' + doc.name" @click.prevent="openDocDetail(doc)">{{ doc.name }}</a>
+                    <span v-else class="doc-filename" :title="doc.name">{{ doc.name }}</span>
                     <span v-if="doc.chunkSettings" class="chunk-doc-tag" :title="'上传时使用自定义分块，重建索引沿用'">
                       <i class="fa-solid fa-scissors"></i> {{ chunkSettingsLabel(doc.chunkSettings) }}
                     </span>
@@ -720,7 +728,12 @@
                 </td>
                 <td>{{ formatFileSize(doc.fileSize) }}</td>
                 <td>{{ doc.wordCount ? doc.wordCount.toLocaleString() : '-' }}</td>
-                <td>{{ doc.tokenCount ? doc.tokenCount.toLocaleString() : '-' }}</td>
+                <td>
+                  <a v-if="!isDifyPage && doc.chunkCount != null" href="#" class="doc-filename-link" @click.prevent="openDocDetail(doc)">
+                    {{ doc.enabledChunkCount != null && doc.enabledChunkCount !== doc.chunkCount ? doc.enabledChunkCount + ' / ' + doc.chunkCount : doc.chunkCount }}
+                  </a>
+                  <span v-else>-</span>
+                </td>
                 <td>
                   <span class="badge-status" :class="getDocStatusBadge(doc.indexingStatus)">
                     <span class="status-dot"></span>
@@ -2476,6 +2489,7 @@ import { useToast } from '../composables/useToast'
 import KbAvatar from './KbAvatar.vue'
 import KnowledgeEvalPanel from './KnowledgeEvalPanel.vue'
 import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
+import KnowledgeDocumentDetail from './KnowledgeDocumentDetail.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
 import { downloadFile } from '../utils/download'
 import { accountLabel } from '../composables/useAccountOptions'
@@ -3038,6 +3052,15 @@ const systemKbCount = computed(() => kbList.value.filter(k => k.isSystem).length
 
 // 知识库授权弹窗（所有者和超级管理员可用）
 const grantDialogOpen = ref(false)
+// 文档详情（分块与元数据）
+const docDetailId = ref('')
+function openDocDetail(doc) {
+  if (doc?.id) docDetailId.value = doc.id
+}
+function closeDocDetail() {
+  docDetailId.value = ''
+}
+watch(() => selectedKb.value?.id, () => { docDetailId.value = '' })
 
 function canManageKb(kb) {
   if (!kb) return false
@@ -4608,7 +4631,7 @@ function getDocStatusBadge(status) {
 
 function getDocStatusLabel(status) {
   const s = (status || '').toLowerCase()
-  if (s === 'completed') return '索引完成'
+  if (s === 'completed') return '已就绪'
   if (s === 'indexing') return '正在切片'
   if (s === 'waiting' || s === 'queuing') return '排队中'
   if (s === 'paused') return '已暂停'
@@ -4636,6 +4659,8 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.doc-filename-link { color: var(--accent-blue, #3b82f6); text-decoration: none; cursor: pointer; }
+.doc-filename-link:hover { text-decoration: underline; }
 .chunk-settings-box {
   margin: 10px 0 4px;
   padding: 10px 12px;
