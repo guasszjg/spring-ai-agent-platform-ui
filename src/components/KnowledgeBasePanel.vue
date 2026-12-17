@@ -545,7 +545,7 @@
             <div class="upload-steps-indicator">
               <span class="step-badge active"><i class="fa-solid fa-1"></i> 选择文件</span>
               <span class="step-arrow">→</span>
-              <span class="step-badge active"><i class="fa-solid fa-2"></i> Dify 自动清洗与切片</span>
+              <span class="step-badge active"><i class="fa-solid fa-2"></i> {{ isDifyPage ? 'Dify 自动清洗与切片' : '解析与分块（可预览）' }}</span>
               <span class="step-arrow">→</span>
               <span class="step-badge active"><i class="fa-solid fa-3"></i> 向量构建就绪</span>
             </div>
