@@ -53,7 +53,7 @@
 }
 
 [data-theme="light"] {
-  /* 浅色：奶油白基底 */
+  /* 浅色：中性白基底（不偏黄），保留陶土橙品牌色 */
   --brand: #d97757;
   --brand-strong: #c15f3c;
   --brand-strong-hover: #ad5232;
@@ -62,32 +62,32 @@
   --brand-soft-2: rgba(217, 119, 87, 0.13);
   --brand-line: rgba(217, 119, 87, 0.42);
 
-  --bg-primary: #faf9f5;
-  --bg-secondary: #f4f2eb;
+  --bg-primary: #f7f8fa;
+  --bg-secondary: #f2f4f7;
   --bg-card: #ffffff;
-  --bg-card-hover: #fdfcf9;
+  --bg-card-hover: #fafbfc;
   --bg-input: #ffffff;
   --bg-panel: #ffffff;
-  --border-color: #e8e4da;
-  --border-hover: #d8d1c3;
+  --border-color: #e5e7eb;
+  --border-hover: #d1d5db;
   --border-glow: var(--brand-line);
-  --text-primary: #1f1e1d;
-  --text-secondary: #5e5a53;
-  --text-muted: #8e897f;
+  --text-primary: #1f2329;
+  --text-secondary: #4b5563;
+  --text-muted: #8a919c;
   --accent-blue: var(--brand);
   --accent-blue-hover: var(--brand-strong-hover);
   --accent-emerald: #2f8a63;
   --accent-amber: #b7791f;
   --accent-rose: #c8453e;
-  --glass-bg: rgba(250, 249, 245, 0.88);
-  --glass-border: #e8e4da;
+  --glass-bg: rgba(247, 248, 250, 0.9);
+  --glass-border: #e5e7eb;
   --btn-primary-bg: var(--brand-strong);
   --btn-primary-fg: #ffffff;
   --btn-primary-hover: var(--brand-strong-hover);
-  --surface-subtle: rgba(120, 100, 70, 0.04);
+  --surface-subtle: rgba(15, 23, 42, 0.035);
   --surface-active: var(--brand-soft-2);
   --active-fg: var(--brand-text);
-  --topbar-bg: rgba(250, 249, 245, 0.88);
+  --topbar-bg: rgba(247, 248, 250, 0.9);
 }
 
 body {
@@ -667,6 +667,30 @@ body {
 .badge-success .status-dot {
   box-shadow: none;
 }
+
+.badge-status.badge-success,
+.badge-status.badge-info,
+.badge-status.badge-warning,
+.badge-status.badge-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  line-height: 20px;
+}
+.badge-status.badge-success { background: rgba(16, 185, 129, 0.12); color: #059669; }
+.badge-status.badge-info { background: rgba(59, 130, 246, 0.12); color: #2563eb; }
+.badge-status.badge-warning { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+.badge-status.badge-danger { background: rgba(239, 68, 68, 0.12); color: #dc2626; }
+.badge-status.badge-success .status-dot { background: #10b981; }
+.badge-status.badge-info .status-dot { background: #3b82f6; }
+.badge-status.badge-warning .status-dot { background: #f59e0b; }
+.badge-status.badge-danger .status-dot { background: #ef4444; }
+:root:not([data-theme="light"]) .badge-status.badge-success { color: #34d399; }
+:root:not([data-theme="light"]) .badge-status.badge-info { color: #60a5fa; }
+:root:not([data-theme="light"]) .badge-status.badge-warning { color: #fbbf24; }
+:root:not([data-theme="light"]) .badge-status.badge-danger { color: #f87171; }
 
 /* ---------- 弹窗 ---------- */
 .modal-backdrop {
@@ -2007,7 +2031,7 @@ input[type="range"] {
   font-size: 11px !important;
   font-weight: 600 !important;
   font-variant-numeric: tabular-nums;
-  background: rgba(120, 100, 70, 0.08) !important;
+  background: rgba(15, 23, 42, 0.06) !important;
   color: var(--text-secondary) !important;
   border: none !important;
 }

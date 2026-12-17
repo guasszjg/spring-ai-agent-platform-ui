@@ -2870,7 +2870,7 @@ input:checked + .slider-toggle:before {
   margin-top: 10px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--surface-subtle, rgba(120, 100, 70, 0.035));
+  background: var(--surface-subtle, rgba(15, 23, 42, 0.035));
   border: 1px solid var(--border-color, rgba(148, 163, 184, 0.25));
   display: flex;
   flex-direction: column;
@@ -2945,7 +2945,7 @@ input:checked + .slider-toggle:before {
   align-items: center;
   padding: 2px;
   border-radius: 8px;
-  background: var(--bg-secondary, rgba(120, 100, 70, 0.06));
+  background: var(--bg-secondary, rgba(15, 23, 42, 0.05));
   border: 1px solid var(--border-color, rgba(148, 163, 184, 0.22));
   gap: 2px;
 }
