@@ -513,6 +513,16 @@
         <button
           v-if="!isDifyPage"
           class="kb-subtab-btn"
+          :class="{ active: activeSubTab === 'qa-review' }"
+          @click="activeSubTab = 'qa-review'"
+        >
+          <i class="fa-solid fa-list-check"></i>
+          <span>问答对审核</span>
+          <span v-if="qaPendingCount > 0" class="qa-pending-badge">{{ qaPendingCount }}</span>
+        </button>
+        <button
+          v-if="!isDifyPage"
+          class="kb-subtab-btn"
           :class="{ active: activeSubTab === 'evaluation' }"
           @click="activeSubTab = 'evaluation'"
         >
@@ -538,6 +548,8 @@
         :doc-id="docDetailId"
         @back="closeDocDetail"
         @changed="loadDocuments"
+        @qa-changed="loadQaPendingCount"
+        @open-review="activeSubTab = 'qa-review'"
       />
       <div v-show="activeSubTab === 'documents' && !docDetailId" class="kb-tab-content">
         <!-- 上传区域 -->
@@ -652,6 +664,10 @@
               <p v-if="chunkForm.custom" class="chunk-settings-hint">
                 子块越小检索越准、给模型的上下文越碎；问答类、条目类资料建议普通分块并按条目长度设大小。设置不确定时先点「预览分块」看效果。
               </p>
+              <label class="chunk-radio chunk-qa-auto">
+                <input v-model="autoExtractQa" type="checkbox">
+                上传后自动提取问答对（用 AI 助手通道在后台运行，结果进「问答对审核」，确认后才写入 FAQ；会产生模型调用费用）
+              </label>
             </div>
             <div class="pending-submit-row">
               <button v-if="!isDifyPage" class="btn-secondary" :disabled="uploading || previewLoading" @click="openChunkPreview(pendingFiles[0])">
@@ -1672,6 +1688,15 @@
       </div>
 
       <!-- TAB 4: 知识库成本与治理看板 -->
+      <div v-if="activeSubTab === 'qa-review' && selectedKb" class="kb-tab-content">
+        <KnowledgeQaReview
+          :key="selectedKb.id"
+          :kb-id="selectedKb.id"
+          :can-manage="canManageKb(selectedKb)"
+          @changed="onQaReviewChanged"
+        />
+      </div>
+
       <div v-if="activeSubTab === 'evaluation' && selectedKb" class="kb-tab-content">
         <KnowledgeEvalPanel
           ref="knowledgeEvalPanel"
@@ -2490,6 +2515,7 @@ import KbAvatar from './KbAvatar.vue'
 import KnowledgeEvalPanel from './KnowledgeEvalPanel.vue'
 import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
 import KnowledgeDocumentDetail from './KnowledgeDocumentDetail.vue'
+import KnowledgeQaReview from './KnowledgeQaReview.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
 import { downloadFile } from '../utils/download'
 import { accountLabel } from '../composables/useAccountOptions'
@@ -3060,7 +3086,28 @@ function openDocDetail(doc) {
 function closeDocDetail() {
   docDetailId.value = ''
 }
-watch(() => selectedKb.value?.id, () => { docDetailId.value = '' })
+// 问答对审核：待审核数显示在页签上
+const qaPendingCount = ref(0)
+async function loadQaPendingCount() {
+  const kb = selectedKb.value
+  if (!kb?.id || kb.provider === 'DIFY') {
+    qaPendingCount.value = 0
+    return
+  }
+  const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/qa-candidates/pending-count`)
+  if (selectedKb.value?.id === kb.id) qaPendingCount.value = res.success ? (res.data || 0) : 0
+}
+async function onQaReviewChanged() {
+  await loadQaPendingCount()
+  if (selectedKb.value?.id) {
+    const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(selectedKb.value.id)}`)
+    if (res.success && res.data) selectedKb.value = { ...selectedKb.value, faqCount: res.data.faqCount }
+  }
+}
+watch(() => selectedKb.value?.id, () => {
+  docDetailId.value = ''
+  loadQaPendingCount()
+})
 
 function canManageKb(kb) {
   if (!kb) return false
@@ -3883,6 +3930,7 @@ function removePendingFile(idx) {
 // ==================== 分块设置与预览 ====================
 const CHUNK_DEFAULTS = { mode: 'PARENT_CHILD', splitThreshold: 450, childSize: 350, childOverlap: 60, parentSize: 1200, parentOverlap: 150 }
 const chunkForm = reactive({ custom: false, ...CHUNK_DEFAULTS })
+const autoExtractQa = ref(false)
 const previewLoading = ref(false)
 const chunkPreview = ref(null)
 function chunkSettingsPayload() {
@@ -3951,6 +3999,16 @@ async function executeUpload() {
       return
     }
     showToast('文件已提交，可在文档列表查看索引状态', 'success')
+    if (autoExtractQa.value && !isDifyPage.value) {
+      const docs = Array.isArray(res.data) ? res.data : []
+      let started = 0
+      for (const d of docs) {
+        const r = await http.post(`/api/knowledge-bases/${encodeURIComponent(targetId)}/documents/${encodeURIComponent(d.id)}/qa-extract`, {})
+        if (r.success) started++
+        else showToast(`「${d.name}」提取问答对没有启动：${r.message || '未知原因'}`, 'error', 6000)
+      }
+      if (started) showToast(`已在后台提取 ${started} 个文档的问答对，完成后到「问答对审核」确认`, 'info', 5000)
+    }
     if (selectedKb.value?.id === targetId) {
       pendingFiles.value = []
       docPage.value = 1
@@ -4659,6 +4717,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.qa-pending-badge { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--accent-rose, #e11d48); color: #fff; font-size: 11px; line-height: 16px; }
 .doc-filename-link { color: var(--accent-blue, #3b82f6); text-decoration: none; cursor: pointer; }
 .doc-filename-link:hover { text-decoration: underline; }
 .chunk-settings-box {
@@ -4673,6 +4732,7 @@ onMounted(() => {
 .chunk-radio { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .chunk-settings-hint { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; line-height: 1.5; }
 .chunk-settings-head .chunk-settings-hint { margin: 0; }
+.chunk-qa-auto { margin-top: 8px; font-size: 12px; color: var(--text-secondary); align-items: flex-start; }
 .chunk-settings-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));

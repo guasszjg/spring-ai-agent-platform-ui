@@ -9,12 +9,24 @@
             <button type="button" class="btn-secondary" :disabled="!detail || exporting" @click="exportChunks">
               <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-export'"></i> 导出分块
             </button>
+            <button v-if="detail?.canManage && isSpringAi" type="button" class="btn-secondary" :disabled="!!activeJob" @click="openQa">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> 提取问答对
+            </button>
             <button v-if="detail?.canManage && isSpringAi" type="button" class="btn-secondary"
                     :disabled="!detail.originalAvailable" :title="detail.originalAvailable ? '' : '找不到上传时保存的原件，无法重新解析'"
                     @click="openReparse">
               <i class="fa-solid fa-scissors"></i> 修改分块参数
             </button>
           </div>
+        </div>
+        <div v-if="latestJob" class="kdd-job" :class="latestJob.status.toLowerCase()">
+          <i :class="activeJob ? 'fa-solid fa-spinner fa-spin' : (latestJob.status === 'DONE' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-info')"></i>
+          <span v-if="activeJob">{{ latestJob.status === 'QUEUED' ? '问答对提取排队中…' : `正在提取问答对 ${latestJob.doneUnits}/${latestJob.totalUnits} 段，已得 ${latestJob.extracted} 条` }}</span>
+          <span v-else-if="latestJob.status === 'DONE'">上次提取完成：{{ latestJob.extracted }} 条问答待审核（{{ latestJob.providerName }} · {{ latestJob.model }}，{{ (latestJob.promptTokens + latestJob.completionTokens).toLocaleString() }} tokens）</span>
+          <span v-else>上次提取{{ latestJob.status === 'CANCELLED' ? '已停止' : '失败' }}：{{ latestJob.errorMessage || '' }}</span>
+          <span v-if="!activeJob && latestJob.errorMessage && latestJob.status === 'DONE'" class="kdd-muted">{{ latestJob.errorMessage }}</span>
+          <button type="button" class="kdd-link" @click="$emit('open-review')">去审核</button>
+          <button v-if="activeJob && detail?.canManage" type="button" class="kdd-link danger" @click="cancelJob">停止</button>
         </div>
         <div class="kdd-toolbar">
           <span class="kdd-summary">
@@ -93,6 +105,46 @@
       <div v-else class="kdd-empty"><i class="fa-solid fa-spinner fa-spin"></i></div>
     </aside>
 
+    <!-- 提取问答对 -->
+    <div class="modal-backdrop" :class="{ open: qaOpen }" @click.self="qaOpen = false">
+      <div class="modal-dialog" style="max-width: 560px;">
+        <div class="modal-header">
+          <h3>提取问答对 - {{ doc?.name }}</h3>
+          <button class="btn-modal-close" @click="qaOpen = false"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <p class="kdd-hint" style="margin-top:0">用大模型从这个文档的每个父块里整理出顾客可能问的问题和答案，答案只来自原文。结果先进「问答对审核」，确认后才写入 FAQ。在后台运行，可以离开页面。</p>
+          <div class="kdd-grid">
+            <label><span>模型通道</span>
+              <select v-model="qaForm.providerId" @change="qaForm.model = ''">
+                <option value="">默认（AI 助手通道）</option>
+                <option v-for="c in channels" :key="c.id" :value="c.id" :disabled="!c.selectable">{{ c.name }}{{ c.selectable ? '' : '（' + (c.unavailableReason || '不可用') + '）' }}</option>
+              </select>
+            </label>
+            <label><span>模型</span>
+              <select v-model="qaForm.model" :disabled="!qaForm.providerId">
+                <option value="">通道默认模型</option>
+                <option v-for="m in channelModels" :key="m" :value="m">{{ m }}</option>
+              </select>
+            </label>
+            <label><span>每段最多提取（条）</span><input v-model.number="qaForm.maxPerUnit" type="number" min="1" max="10"></label>
+          </div>
+          <p v-if="estimate" class="kdd-hint">
+            共 {{ estimate.units }} 段（{{ estimate.chars.toLocaleString() }} 字），预计调用 {{ estimate.units }} 次，
+            约 {{ (estimate.estimatedPromptTokens + estimate.estimatedCompletionTokens).toLocaleString() }} tokens，按所选通道计费。
+            <template v-if="estimate.units > 100">段数较多，建议选便宜、稳定的在线模型。</template>
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" @click="qaOpen = false">取消</button>
+          <button type="button" class="btn-create-agent" :disabled="qaStarting || !estimate || estimate.running" @click="startQa">
+            <i :class="qaStarting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i>
+            <span>{{ estimate?.running ? '正在提取中' : '开始提取' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- 修改分块参数 -->
     <div class="modal-backdrop" :class="{ open: reparseOpen }" @click.self="reparseOpen = false">
       <div class="modal-dialog" style="max-width: 560px;">
@@ -132,7 +184,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import { downloadFile } from '../utils/download'
@@ -141,7 +193,7 @@ const props = defineProps({
   kbId: { type: String, required: true },
   docId: { type: String, required: true }
 })
-const emit = defineEmits(['back', 'changed'])
+const emit = defineEmits(['back', 'changed', 'qa-changed', 'open-review'])
 const { showToast } = useToast()
 
 const detail = ref(null)
@@ -185,7 +237,72 @@ watch(() => props.docId, () => {
   status.value = ''
   loadDetail()
   loadChunks()
+  loadJobs()
 }, { immediate: true })
+
+// ==================== 问答对提取 ====================
+const jobs = ref([])
+const qaOpen = ref(false)
+const qaStarting = ref(false)
+const estimate = ref(null)
+const channels = ref([])
+const qaForm = reactive({ providerId: '', model: '', maxPerUnit: 5 })
+let jobTimer = null
+const latestJob = computed(() => jobs.value[0] || null)
+const activeJob = computed(() => latestJob.value && ['QUEUED', 'RUNNING'].includes(latestJob.value.status) ? latestJob.value : null)
+const channelModels = computed(() => channels.value.find(c => c.id === qaForm.providerId)?.models || [])
+onBeforeUnmount(() => clearTimeout(jobTimer))
+
+async function loadJobs() {
+  clearTimeout(jobTimer)
+  const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/qa-jobs`, { documentId: props.docId })
+  if (!res.success) return
+  const wasActive = !!activeJob.value
+  jobs.value = res.data || []
+  if (activeJob.value) {
+    jobTimer = setTimeout(loadJobs, 4000)
+    emit('qa-changed')
+  } else if (wasActive) {
+    emit('qa-changed')
+  }
+}
+
+async function openQa() {
+  qaOpen.value = true
+  estimate.value = null
+  const [est, opts] = await Promise.all([
+    http.get(`${base.value}/qa-extract/estimate`),
+    channels.value.length ? Promise.resolve(null) : http.get('/api/model-gateway/chat-route-options')
+  ])
+  if (est.success) estimate.value = est.data
+  else showToast(est.message || '估算失败', 'error')
+  if (opts?.success) channels.value = opts.data?.channels || []
+}
+
+async function startQa() {
+  qaStarting.value = true
+  try {
+    const res = await http.post(`${base.value}/qa-extract`, {
+      providerId: qaForm.providerId || null, model: qaForm.model || null, maxPerUnit: qaForm.maxPerUnit
+    })
+    if (!res.success) {
+      showToast(res.message || '启动失败', 'error', 6000)
+      return
+    }
+    showToast('已开始提取，完成后到「问答对审核」查看', 'success')
+    qaOpen.value = false
+    loadJobs()
+  } finally {
+    qaStarting.value = false
+  }
+}
+
+async function cancelJob() {
+  if (!activeJob.value) return
+  const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/qa-jobs/${encodeURIComponent(activeJob.value.id)}/cancel`)
+  showToast(res.success ? '已停止提取' : (res.message || '操作失败'), res.success ? 'info' : 'error')
+  loadJobs()
+}
 
 async function loadDetail() {
   const res = await http.get(`${base.value}/detail`)
@@ -344,6 +461,12 @@ dd .kdd-state { margin-left: 0; }
 .kdd-side dd { margin: 2px 0 0; word-break: break-all; }
 .mono { font-family: var(--font-mono, monospace); }
 .kdd-form { display: flex; gap: 16px; font-size: 13px; }
+.kdd-job { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; margin-bottom: 10px; border-radius: 8px; font-size: 13px; background: rgba(59, 130, 246, 0.08); }
+.kdd-job.done { background: rgba(16, 185, 129, 0.1); }
+.kdd-job.failed, .kdd-job.cancelled { background: rgba(245, 158, 11, 0.12); }
+.kdd-link { border: none; background: none; color: var(--accent-blue, #3b82f6); cursor: pointer; font-size: 13px; padding: 0; }
+.kdd-link.danger { color: var(--accent-rose, #e11d48); }
+.kdd-muted { color: var(--text-muted); font-size: 12px; }
 .kdd-radio { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .kdd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 12px; }
 .kdd-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
