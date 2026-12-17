@@ -214,12 +214,12 @@
           <div class="token-stat-card token-card-purple">
             <div class="token-card-header"><span class="token-card-title">输入 Token</span><div class="token-card-icon icon-purple"><i class="fa-solid fa-arrow-down-long"></i></div></div>
             <div class="token-card-val">{{ formatToken(stats.promptTokens) }}</div>
-            <div class="token-card-footer"><span>占比 {{ promptShare }}%</span></div>
+            <div class="token-card-footer"><span>占比 {{ promptShare }}%</span><span class="token-share" aria-hidden="true"><span :style="{ width: promptShare + '%' }"></span></span></div>
           </div>
           <div class="token-stat-card token-card-emerald">
             <div class="token-card-header"><span class="token-card-title">输出 Token</span><div class="token-card-icon icon-emerald"><i class="fa-solid fa-arrow-up-long"></i></div></div>
             <div class="token-card-val">{{ formatToken(stats.completionTokens) }}</div>
-            <div class="token-card-footer"><span>占比 {{ completionShare }}%</span></div>
+            <div class="token-card-footer"><span>占比 {{ completionShare }}%</span><span class="token-share" aria-hidden="true"><span :style="{ width: completionShare + '%' }"></span></span></div>
           </div>
             <div class="token-stat-card token-card-amber">
             <div class="token-card-header"><span class="token-card-title">预估成本</span><div class="token-card-icon icon-amber"><i class="fa-solid fa-coins"></i></div></div>
@@ -240,7 +240,7 @@
         <div class="charts-grid-row-equal">
           <div class="chart-card-box">
             <div class="chart-header">
-              <div class="chart-title-group"><h3><i class="fa-solid fa-ranking-star" style="color: #f59e0b;"></i> 调用排行</h3><p>所选时间内的调用次数</p></div>
+              <div class="chart-title-group"><h3><i class="fa-solid fa-ranking-star" style="color: var(--brand);"></i> 调用排行</h3><p>所选时间内的调用次数</p></div>
               <button class="btn-filter-pill" @click="currentTab = 'agents'">查看全部 →</button>
             </div>
             <div class="ranking-list-card">
@@ -1860,17 +1860,17 @@ async function copyAgent(agent) {
 function chartTheme() {
   const isDark = document.documentElement.getAttribute('data-theme') !== 'light'
   return {
-    text: isDark ? '#b5b0a6' : '#6b655c',
-    grid: isDark ? 'rgba(240,230,215,0.06)' : 'rgba(60,45,30,0.06)',
-    input: isDark ? '#efaa8c' : '#ba583a',
-    inputFill: isDark ? 'rgba(239,170,140,0.15)' : 'rgba(186,88,58,0.12)',
-    output: isDark ? '#8caff5' : '#426bb6',
+    text: isDark ? '#b5c3d5' : '#5b6f86',
+    grid: isDark ? 'rgba(189, 211, 240,0.06)' : 'rgba(43, 68, 100,0.06)',
+    input: isDark ? '#87afff' : '#4173f1',
+    inputFill: isDark ? 'rgba(135, 175, 255,0.15)' : 'rgba(65, 115, 241,0.12)',
+    output: isDark ? '#72cec1' : '#31877f',
     latency: isDark ? '#69c1a9' : '#2d8876',
-    surface: isDark ? '#262624' : '#ffffff',
-    empty: isDark ? 'rgba(240,230,215,0.07)' : 'rgba(60,45,30,0.07)',
+    surface: isDark ? '#1e2938' : '#ffffff',
+    empty: isDark ? 'rgba(189, 211, 240,0.07)' : 'rgba(43, 68, 100,0.07)',
     modelColors: isDark
-      ? ['#83a9ef', '#68bfa8', '#eda07e', '#b7a0e8', '#e0b772', '#db8fb2', '#72b8cb', '#a8b877']
-      : ['#557ec7', '#3d9b87', '#ce7857', '#8a6bbe', '#b78734', '#b95e8b', '#388ba5', '#728746']
+      ? ['#83a9ef', '#68bfa8', '#b59af2', '#ffad89', '#e0b772', '#db8fb2', '#72b8cb', '#a8b877']
+      : ['#4777f5', '#3d9b87', '#9075d5', '#d38a64', '#b78734', '#b95e8b', '#388ba5', '#728746']
   }
 }
 

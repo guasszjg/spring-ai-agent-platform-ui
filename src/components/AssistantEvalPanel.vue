@@ -425,10 +425,10 @@ defineExpose({ refresh, applyAssistantUiEffect })
 .ev-rate { font-size: 17px; font-weight: 700; }
 .ev-run-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .ev-status { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-subtle); color: var(--text-secondary); }
-.ev-status.running { color: var(--brand, #d97757); }
+.ev-status.running { color: var(--brand, #4173f1); }
 .ev-status.failed { color: var(--danger, #c0392b); }
 .ev-progress { height: 3px; border-radius: 3px; background: var(--surface-subtle); margin-top: 6px; overflow: hidden; }
-.ev-progress i { display: block; height: 100%; background: var(--brand, #d97757); transition: width 0.3s; }
+.ev-progress i { display: block; height: 100%; background: var(--progress-fill); transition: width 0.3s; }
 
 .good { color: var(--success, #3f8f5a); }
 .warn { color: var(--warning, #b7791f); }

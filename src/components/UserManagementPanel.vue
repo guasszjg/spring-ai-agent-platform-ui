@@ -1756,8 +1756,8 @@ onMounted(() => {
 }
 
 .seg-btn.active {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+  background: var(--surface-active);
+  color: var(--brand-text);
   font-weight: 600;
 }
 

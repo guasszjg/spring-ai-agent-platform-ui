@@ -75,7 +75,7 @@
     <div v-if="progress.show" class="qar-mask">
       <div class="qar-progress">
         <h4 class="qar-title">{{ progress.title }}</h4>
-        <div class="qar-bar"><div class="qar-bar-fill" :class="{ done: progress.finished }" :style="{ width: progressPercent + '%' }"></div></div>
+        <div class="qar-bar"><div class="qar-bar-fill" :style="{ width: progressPercent + '%' }"></div></div>
         <div class="qar-progress-line">
           <span>{{ progress.done }} / {{ progress.total }}</span>
           <span>{{ progressPercent }}%</span>
@@ -545,7 +545,7 @@ async function cancelJob(j) {
 .qar-dialog, .qar-progress { width: 440px; max-width: calc(100vw - 32px); background: var(--bg-card, #fff); border: 1px solid var(--border-color); border-radius: 14px; padding: 22px 24px 18px; box-shadow: 0 20px 50px rgba(15, 23, 42, .22); animation: qar-pop .18s ease-out; }
 .qar-dialog-head { display: flex; gap: 14px; align-items: flex-start; }
 .qar-dialog-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-.qar-dialog-icon.ok { background: var(--brand-soft-2, rgba(224,138,109,.16)); color: var(--brand-strong, #c96442); }
+.qar-dialog-icon.ok { background: var(--brand-soft-2, rgba(135, 175, 255,.16)); color: var(--brand-strong, #4777f5); }
 .qar-dialog-icon.danger { background: rgba(225, 29, 72, 0.1); color: #e11d48; }
 .qar-dialog-title { margin: 2px 0 4px; font-size: 16px; font-weight: 600; color: var(--text-primary, inherit); }
 .qar-dialog-desc { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary, var(--text-muted)); }
@@ -560,8 +560,8 @@ async function cancelJob(j) {
 @keyframes qar-fade { from { opacity: 0; } }
 @keyframes qar-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 .qar-bar { height: 8px; border-radius: 999px; background: var(--surface-subtle, rgba(0,0,0,.06)); overflow: hidden; margin-top: 12px; }
-.qar-bar-fill { height: 100%; background: var(--accent-blue, #3b82f6); transition: width .3s ease; }
-.qar-bar-fill.done { background: #10b981; }
+.qar-bar-fill { height: 100%; background: var(--progress-fill); transition: width .3s ease; }
+
 .qar-progress-line { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
 .qar-progress-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
 .qar-progress-msg { margin: 10px 0 0; font-size: 12px; line-height: 1.6; }

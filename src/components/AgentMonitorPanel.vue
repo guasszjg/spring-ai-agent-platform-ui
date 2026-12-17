@@ -74,7 +74,7 @@
         <div class="token-stat-card">
           <div class="token-card-header"><span class="token-card-title">Completion 输出</span></div>
           <div class="token-card-val">{{ formatToken(stats.completionTokens) }}</div>
-          <div class="monitor-bar monitor-bar-green"><span :style="{ width: completionShare + '%' }"></span></div>
+          <div class="monitor-bar"><span :style="{ width: completionShare + '%' }"></span></div>
           <div class="token-card-footer"><span>占总用量 {{ completionShare }}%</span></div>
         </div>
       </div>

@@ -1,32 +1,33 @@
 /* ==========================================================
-   Refine layer — 陶土橙主调的克制视觉系统
+   Refine layer — 晴蓝主调的克制视觉系统
    最后加载，覆盖 common / dashboard 中的装饰性样式。
    原则：单一品牌色（--brand）+ 语义色；带品牌色调的灰承载层级；去渐变、去发光、去位移。
    换主色只需改 :root 与 [data-theme="light"] 中的 --brand* 变量。
    ========================================================== */
 
 :root {
-  /* 暗色：暖炭灰基底 + 陶土橙品牌色 */
-  --brand: #e08a6d;
-  --brand-strong: #c96442;
-  --brand-strong-hover: #d4714f;
-  --brand-text: #eba084;
-  --brand-soft: rgba(224, 138, 109, 0.10);
-  --brand-soft-2: rgba(224, 138, 109, 0.16);
-  --brand-line: rgba(224, 138, 109, 0.40);
+  /* 暗色：深灰蓝基底 + 晴蓝品牌色 */
+  --brand: #87afff;
+  --progress-fill: var(--brand);
+  --brand-strong: #4777f5;
+  --brand-strong-hover: #3969e8;
+  --brand-text: #aac6ff;
+  --brand-soft: rgba(135, 175, 255, 0.10);
+  --brand-soft-2: rgba(135, 175, 255, 0.16);
+  --brand-line: rgba(135, 175, 255, 0.40);
 
-  --bg-primary: #1f1e1d;
-  --bg-secondary: #1a1918;
-  --bg-card: #262624;
-  --bg-card-hover: #2b2a28;
-  --bg-input: #1a1918;
-  --bg-panel: #262624;
-  --border-color: rgba(240, 230, 215, 0.09);
-  --border-hover: rgba(240, 230, 215, 0.17);
+  --bg-primary: #171f2b;
+  --bg-secondary: #111823;
+  --bg-card: #1e2938;
+  --bg-card-hover: #263346;
+  --bg-input: #111823;
+  --bg-panel: #1e2938;
+  --border-color: rgba(189, 211, 240, 0.09);
+  --border-hover: rgba(189, 211, 240, 0.17);
   --border-glow: var(--brand-line);
-  --text-primary: #ece9e2;
-  --text-secondary: #b5b0a6;
-  --text-muted: #8a857c;
+  --text-primary: #e6edf7;
+  --text-secondary: #b5c3d5;
+  --text-muted: #93a4bb;
   --accent-blue: var(--brand);
   --accent-blue-hover: var(--brand-strong-hover);
   --accent-cyan: var(--brand);
@@ -34,8 +35,8 @@
   --accent-emerald: #5fb38a;
   --accent-amber: #e0a93b;
   --accent-rose: #e5645e;
-  --glass-bg: rgba(31, 30, 29, 0.88);
-  --glass-border: rgba(240, 230, 215, 0.09);
+  --glass-bg: rgba(23, 31, 43, 0.88);
+  --glass-border: rgba(189, 211, 240, 0.09);
   --shadow-glow: none;
   --shadow-card: none;
   --radius-sm: 6px;
@@ -46,48 +47,48 @@
   --btn-primary-bg: var(--brand-strong);
   --btn-primary-fg: #ffffff;
   --btn-primary-hover: var(--brand-strong-hover);
-  --surface-subtle: rgba(240, 230, 215, 0.04);
+  --surface-subtle: rgba(189, 211, 240, 0.04);
   --surface-active: var(--brand-soft-2);
   --active-fg: var(--brand-text);
-  --topbar-bg: rgba(31, 30, 29, 0.88);
+  --topbar-bg: rgba(23, 31, 43, 0.88);
 }
 
 [data-theme="light"] {
-  /* 浅色：中性白基底（不偏黄），保留陶土橙品牌色 */
-  --brand: #d97757;
-  --brand-strong: #c15f3c;
-  --brand-strong-hover: #ad5232;
-  --brand-text: #b5542f;
-  --brand-soft: rgba(217, 119, 87, 0.07);
-  --brand-soft-2: rgba(217, 119, 87, 0.13);
-  --brand-line: rgba(217, 119, 87, 0.42);
+  /* 浅色：中性白基底（不偏黄），保留晴蓝品牌色 */
+  --brand: #4173f1;
+  --brand-strong: #4777f5;
+  --brand-strong-hover: #3364e3;
+  --brand-text: #2d5ed9;
+  --brand-soft: rgba(65, 115, 241, 0.07);
+  --brand-soft-2: rgba(65, 115, 241, 0.13);
+  --brand-line: rgba(65, 115, 241, 0.42);
 
-  --bg-primary: #f7f8fa;
-  --bg-secondary: #f2f4f7;
+  --bg-primary: #f4f7fb;
+  --bg-secondary: #edf2f8;
   --bg-card: #ffffff;
   --bg-card-hover: #fafbfc;
   --bg-input: #ffffff;
   --bg-panel: #ffffff;
-  --border-color: #e5e7eb;
+  --border-color: #dfe6ef;
   --border-hover: #d1d5db;
   --border-glow: var(--brand-line);
-  --text-primary: #1f2329;
+  --text-primary: #1c2c42;
   --text-secondary: #4b5563;
-  --text-muted: #8a919c;
+  --text-muted: #68788d;
   --accent-blue: var(--brand);
   --accent-blue-hover: var(--brand-strong-hover);
   --accent-emerald: #2f8a63;
   --accent-amber: #b7791f;
   --accent-rose: #c8453e;
-  --glass-bg: rgba(247, 248, 250, 0.9);
-  --glass-border: #e5e7eb;
+  --glass-bg: rgba(244, 247, 251, 0.9);
+  --glass-border: #dfe6ef;
   --btn-primary-bg: var(--brand-strong);
   --btn-primary-fg: #ffffff;
   --btn-primary-hover: var(--brand-strong-hover);
   --surface-subtle: rgba(15, 23, 42, 0.035);
   --surface-active: var(--brand-soft-2);
   --active-fg: var(--brand-text);
-  --topbar-bg: rgba(247, 248, 250, 0.9);
+  --topbar-bg: rgba(244, 247, 251, 0.9);
 }
 
 body {
@@ -278,19 +279,35 @@ body {
 }
 
 /* ---------- 时间范围 / 筛选胶囊 ---------- */
+.overview-hero-row {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.overview-heading h2 {
+  font-size: 24px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
 .overview-date-filter {
-  background: var(--surface-subtle);
+  background: var(--bg-card);
   border-color: var(--border-color);
 }
 
 .btn-time-range {
+  padding: 7px 15px;
   font-weight: 500;
 }
 
+.btn-time-range:hover {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
 .btn-time-range.active {
-  background: var(--surface-active);
-  color: var(--active-fg);
-  box-shadow: inset 0 0 0 1px var(--border-hover);
+  background: var(--brand-strong);
+  color: var(--btn-primary-fg);
 }
 
 .btn-filter-pill {
@@ -348,7 +365,7 @@ body {
   display: none;
 }
 
-/* ---------- 指标卡：图标单色，数字比例字体 ---------- */
+/* ---------- 概览指标 ---------- */
 .stats-grid,
 .token-stats-grid {
   gap: 12px;
@@ -359,8 +376,7 @@ body {
   padding: 18px 20px;
 }
 
-.stat-label,
-.token-card-title {
+.stat-label {
   font-size: 12.5px;
   font-weight: 450;
   color: var(--text-muted);
@@ -383,17 +399,61 @@ body {
   height: 32px;
   border-radius: 8px;
   font-size: 13px;
+  background: var(--brand-soft-2);
+  color: var(--brand-text);
 }
 
-.icon-blue,
-.icon-emerald,
-.icon-purple,
-.icon-amber {
-  background: var(--surface-subtle);
-  color: var(--text-muted);
+.token-card-header {
+  margin-bottom: 6px;
+}
+
+.token-card-title {
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.token-card-blue {
+  background: linear-gradient(115deg, #3866df, var(--brand-strong));
+  border-color: transparent;
+}
+
+.token-card-blue .token-card-val,
+.token-card-blue .token-card-title,
+.token-card-blue .token-card-footer,
+.token-card-blue .token-card-footer span {
+  color: white;
+}
+
+.token-card-blue .token-card-icon {
+  color: white;
+  background: rgb(255 255 255 / 15%);
+}
+
+.token-share {
+  width: 36%;
+  max-width: 112px;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--brand-soft-2);
+  overflow: hidden;
+  margin-left: 6px;
+}
+
+.token-share > span {
+  display: block;
+  height: 100%;
+  background: var(--progress-fill);
+  border-radius: inherit;
+}
+
+.overview-hero-row ~ .token-stats-grid .token-stat-card {
+  justify-content: flex-start;
 }
 
 .token-card-footer {
+  margin-top: 12px;
+  min-height: 18px;
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -404,12 +464,12 @@ body {
 }
 
 .chart-title-group h3 {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .chart-title-group h3 i {
-  display: none;
+  color: var(--brand) !important;
 }
 
 .chart-title-group p {
@@ -882,12 +942,6 @@ table th {
   box-shadow: none;
 }
 
-/* ---------- 指标卡：去掉装饰图标，让数字成为主角 ---------- */
-.stat-icon-wrapper,
-.token-card-icon {
-  display: none !important;
-}
-
 /* ---------- 品牌字标 ---------- */
 .brand-title {
   font-size: 15px;
@@ -1179,15 +1233,6 @@ input:checked + .slider-toggle:before {
   box-shadow: none !important;
 }
 
-.toggle-switch-btn.active,
-.toggle-switch-btn.active.switch-purple,
-.toggle-switch-btn.active.switch-blue,
-.switch-green.active {
-  background: var(--text-primary) !important;
-  border-color: var(--active-fg) !important;
-  color: var(--bg-primary) !important;
-}
-
 /* C. 装饰性徽标：细描边 + 灰字 */
 .builtin-badge,
 .custom-badge,
@@ -1268,10 +1313,7 @@ input:checked + .slider-toggle:before {
 .card-emerald .cost-card-icon,
 .card-purple .cost-card-icon,
 .placeholder-icon,
-.api-stat-icon,
-.icon-blue,
-.icon-emerald,
-.icon-purple {
+.api-stat-icon {
   background: var(--surface-active) !important;
   color: var(--text-secondary) !important;
   border: none !important;
@@ -1425,7 +1467,7 @@ input:checked + .slider-toggle:before {
 }
 
 /* ==========================================================
-   雾蓝主调：让品牌色在关键位置"淡淡地"出现
+   晴蓝主调：让品牌色在关键位置"淡淡地"出现
    ========================================================== */
 .sidebar-nav-item.active .nav-item-icon-wrap svg {
   color: var(--active-fg);
@@ -1569,7 +1611,7 @@ input[type="range"] {
 }
 
 .mode-tab-btn.active {
-  background: var(--bg-card) !important;
+  background: var(--surface-active) !important;
   color: var(--active-fg) !important;
   box-shadow: 0 0 0 1px var(--border-hover) !important;
 }
@@ -1994,7 +2036,7 @@ input[type="range"] {
   background: var(--surface-active);
   color: var(--active-fg);
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(217, 119, 87, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(65, 115, 241, 0.16);
 }
 
 .sidebar-nav .sidebar-nav-item:not(.nav-child).active::before {
@@ -2037,11 +2079,11 @@ input[type="range"] {
 }
 
 :root:not([data-theme="light"]) .sidebar-nav .nav-count-pill {
-  background: rgba(240, 230, 215, 0.08) !important;
+  background: rgba(189, 211, 240, 0.08) !important;
 }
 
 .sidebar-nav .sidebar-nav-item.active .nav-count-pill {
-  background: rgba(217, 119, 87, 0.18) !important;
+  background: rgba(65, 115, 241, 0.18) !important;
   color: var(--active-fg) !important;
 }
 
@@ -2063,4 +2105,16 @@ input[type="range"] {
   color: var(--active-fg);
   font-weight: 550;
   background: var(--brand-soft);
+}
+
+
+@media (max-width: 760px) {
+  .token-stats-grid, .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .token-stats-grid, .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -1906,7 +1906,7 @@ async function sendFeedback(m, rating) {
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--brand, #d97757);
+  color: var(--brand, #4173f1);
 }
 
 .ad-section-label {
@@ -1947,8 +1947,8 @@ async function sendFeedback(m, rating) {
   align-items: center;
   justify-content: center;
   border-radius: 7px;
-  color: var(--brand, #d97757);
-  background: var(--brand-soft, rgba(217, 119, 87, 0.1));
+  color: var(--brand, #4173f1);
+  background: var(--brand-soft, rgba(65, 115, 241, 0.1));
 }
 
 .ad-examples {
@@ -1975,7 +1975,7 @@ async function sendFeedback(m, rating) {
 
 .ad-examples button span {
   margin-right: 5px;
-  color: var(--brand, #d97757);
+  color: var(--brand, #4173f1);
   font-weight: 600;
 }
 
@@ -1998,7 +1998,7 @@ async function sendFeedback(m, rating) {
   align-items: center;
   justify-content: center;
   border-radius: 9px;
-  background: var(--brand-soft, rgba(217, 119, 87, 0.1));
+  background: var(--brand-soft, rgba(65, 115, 241, 0.1));
 }
 
 .ad-msg-main {
@@ -2025,7 +2025,7 @@ async function sendFeedback(m, rating) {
 }
 
 .is-user .ad-bubble {
-  background: var(--brand-strong, #c15f3c);
+  background: var(--brand-strong, #4777f5);
   border-color: transparent;
   color: #ffffff;
   border-bottom-right-radius: 4px;
@@ -2094,7 +2094,7 @@ async function sendFeedback(m, rating) {
 
 .ad-input.focused {
   border-color: var(--brand-line, var(--border-hover));
-  box-shadow: 0 0 0 3px var(--brand-soft-2, rgba(217, 119, 87, 0.12));
+  box-shadow: 0 0 0 3px var(--brand-soft-2, rgba(65, 115, 241, 0.12));
 }
 
 .ad-input textarea {
@@ -2120,13 +2120,13 @@ async function sendFeedback(m, rating) {
   justify-content: center;
   border: none;
   border-radius: 10px;
-  background: var(--brand-strong, #c15f3c);
+  background: var(--brand-strong, #4777f5);
   color: #ffffff;
   cursor: pointer;
 }
 
 .ad-send:hover:not(:disabled) {
-  background: var(--brand-strong-hover, #ad5232);
+  background: var(--brand-strong-hover, #3364e3);
 }
 
 .ad-send:disabled {
@@ -2269,8 +2269,8 @@ async function sendFeedback(m, rating) {
 }
 
 .ad-feedback button.on {
-  color: var(--brand, #d97757);
-  background: var(--brand-soft, rgba(217, 119, 87, 0.1));
+  color: var(--brand, #4173f1);
+  background: var(--brand-soft, rgba(65, 115, 241, 0.1));
 }
 
 /* ---------- 操作卡片 ---------- */
@@ -2313,8 +2313,8 @@ async function sendFeedback(m, rating) {
   align-items: center;
   justify-content: center;
   border-radius: 7px;
-  color: var(--brand, #d97757);
-  background: var(--brand-soft, rgba(217, 119, 87, 0.1));
+  color: var(--brand, #4173f1);
+  background: var(--brand-soft, rgba(65, 115, 241, 0.1));
 }
 
 .ad-card-title {
@@ -2530,7 +2530,7 @@ async function sendFeedback(m, rating) {
   padding: 0;
   border: none;
   background: none;
-  color: var(--brand, #d97757);
+  color: var(--brand, #4173f1);
   font-size: 12px;
   cursor: pointer;
 }
@@ -2631,12 +2631,12 @@ async function sendFeedback(m, rating) {
 
 .ad-card-actions .btn-confirm {
   border: none;
-  background: var(--brand-strong, #c15f3c);
+  background: var(--brand-strong, #4777f5);
   color: #ffffff;
 }
 
 .ad-card-actions .btn-confirm:hover:not(:disabled) {
-  background: var(--brand-strong-hover, #ad5232);
+  background: var(--brand-strong-hover, #3364e3);
 }
 
 .ad-card-actions button:disabled {
@@ -2880,8 +2880,8 @@ async function sendFeedback(m, rating) {
 .ad-memory-bar {
   margin: 2px 0 10px;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--brand, #c96442) 28%, var(--border-color));
-  background: color-mix(in srgb, var(--brand, #c96442) 6%, var(--surface-subtle, transparent));
+  border: 1px solid color-mix(in srgb, var(--brand, #4777f5) 28%, var(--border-color));
+  background: color-mix(in srgb, var(--brand, #4777f5) 6%, var(--surface-subtle, transparent));
   overflow: hidden;
 }
 

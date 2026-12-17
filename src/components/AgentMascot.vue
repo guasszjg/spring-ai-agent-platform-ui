@@ -43,26 +43,26 @@ defineProps({
 }
 
 .am-body {
-  fill: var(--am-tone, var(--brand-strong, #c15f3c));
+  fill: var(--am-tone, var(--brand-strong, #4777f5));
 }
 
 .am-eye {
-  fill: #fff8f2;
+  fill: #f4f8ff;
 }
 
 .am-antenna {
-  stroke: var(--am-tone, var(--brand-strong, #c15f3c));
+  stroke: var(--am-tone, var(--brand-strong, #4777f5));
   stroke-width: 2.6;
   stroke-linecap: round;
 }
 
 .am-signal {
-  fill: var(--am-tone, var(--brand, #d97757));
+  fill: var(--am-tone, var(--brand, #4173f1));
   opacity: 0.28;
 }
 
 .am-signal-core {
-  fill: var(--am-tone, var(--brand, #d97757));
+  fill: var(--am-tone, var(--brand, #4173f1));
 }
 
 /* 反色：放在品牌色背景上 */
@@ -81,7 +81,7 @@ defineProps({
 }
 
 .inverse .am-eye {
-  fill: var(--brand-strong, #c15f3c);
+  fill: var(--brand-strong, #4777f5);
 }
 
 /* 动画：偶尔眨眼 + 天线信号呼吸 */

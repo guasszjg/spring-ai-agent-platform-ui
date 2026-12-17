@@ -42,7 +42,7 @@ defineProps({
 }
 
 .mark-bg {
-  fill: var(--brand-strong, #c15f3c);
+  fill: var(--brand-strong, #4777f5);
 }
 
 .mark-fill {
@@ -56,7 +56,7 @@ defineProps({
 }
 
 .mark-eye {
-  fill: var(--brand-strong, #c15f3c);
+  fill: var(--brand-strong, #4777f5);
 }
 
 .inverse .mark-bg {
@@ -64,11 +64,11 @@ defineProps({
 }
 
 .inverse .mark-fill {
-  fill: var(--brand-strong, #c15f3c);
+  fill: var(--brand-strong, #4777f5);
 }
 
 .inverse .mark-antenna {
-  stroke: var(--brand-strong, #c15f3c);
+  stroke: var(--brand-strong, #4777f5);
 }
 
 .inverse .mark-eye {

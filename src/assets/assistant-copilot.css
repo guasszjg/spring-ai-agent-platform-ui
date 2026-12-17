@@ -176,7 +176,7 @@
   left: 0;
   bottom: 0;
   height: 2px;
-  background: var(--accent-blue, #3b82f6);
+  background: var(--progress-fill);
   transition: width 0.08s linear;
 }
 

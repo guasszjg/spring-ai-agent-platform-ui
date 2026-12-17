@@ -500,8 +500,8 @@ function formatAgo(value) {
   border-color: var(--accent-purple);
 }
 .mrp-item.selected {
-  background: rgba(139, 92, 246, 0.08);
-  border-color: rgba(139, 92, 246, 0.35);
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
 }
 .mrp-item.disabled {
   opacity: 0.5;

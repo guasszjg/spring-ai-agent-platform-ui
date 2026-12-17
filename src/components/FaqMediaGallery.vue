@@ -767,7 +767,7 @@ onUnmounted(() => {
   height: 3px;
   width: 0;
   z-index: 4;
-  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+  background: var(--progress-fill);
   animation-name: fmg-progress-fill;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
@@ -877,8 +877,8 @@ onUnmounted(() => {
 }
 
 .fmg-thumb-item.thumb-video.active {
-  border-color: #8b5cf6;
-  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.22);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand-soft-2);
 }
 
 .fmg-thumb-item img,

@@ -4216,7 +4216,7 @@ onMounted(() => {
 
 .dc-bar-fill {
   height: 100%;
-  background: var(--accent-blue);
+  background: var(--progress-fill);
   transition: width 0.3s;
 }
 

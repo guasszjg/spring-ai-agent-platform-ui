@@ -1434,7 +1434,7 @@ async function executePlaygroundRequest() {
   background: #fff;
   transition: transform 0.2s;
 }
-.cap-switch input:checked + .cap-slider { background: var(--accent-emerald, #10b981); }
+.cap-switch input:checked + .cap-slider { background: var(--brand-strong); }
 .cap-switch input:checked + .cap-slider::before { transform: translateX(20px); }
 .cap-switch.busy { opacity: 0.6; cursor: progress; }
 .api-workspace {

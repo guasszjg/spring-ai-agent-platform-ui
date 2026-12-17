@@ -1254,7 +1254,7 @@
                 <button
                   type="button"
                   class="toggle-switch-btn"
-                  :class="{ active: testParams.expandParent, 'switch-purple': testParams.expandParent }"
+                  :class="{ active: testParams.expandParent }"
                   @click="testParams.expandParent = !testParams.expandParent"
                 >
                   <span class="switch-ball"></span>
@@ -1275,7 +1275,7 @@
                 <button
                   type="button"
                   class="toggle-switch-btn"
-                  :class="{ active: testParams.rewriteEnabled, 'switch-blue': testParams.rewriteEnabled }"
+                  :class="{ active: testParams.rewriteEnabled }"
                   @click="testParams.rewriteEnabled = !testParams.rewriteEnabled"
                 >
                   <span class="switch-ball"></span>
@@ -1313,7 +1313,7 @@
                 <button
                   type="button"
                   class="toggle-switch-btn"
-                  :class="{ active: testParams.cacheEnabled, 'switch-green': testParams.cacheEnabled }"
+                  :class="{ active: testParams.cacheEnabled }"
                   @click="testParams.cacheEnabled = !testParams.cacheEnabled"
                 >
                   <span class="switch-ball"></span>
@@ -1370,7 +1370,7 @@
                 <button
                   type="button"
                   class="toggle-switch-btn"
-                  :class="{ active: testParams.injectImagesToLlm, 'switch-purple': testParams.injectImagesToLlm }"
+                  :class="{ active: testParams.injectImagesToLlm }"
                   @click="testParams.injectImagesToLlm = !testParams.injectImagesToLlm"
                 >
                   <span class="switch-ball"></span>
@@ -1401,7 +1401,7 @@
                 <button
                   type="button"
                   class="toggle-switch-btn"
-                  :class="{ active: testParams.graphSearchEnabled, 'switch-cyan': testParams.graphSearchEnabled }"
+                  :class="{ active: testParams.graphSearchEnabled }"
                   @click="testParams.graphSearchEnabled = !testParams.graphSearchEnabled"
                 >
                   <span class="switch-ball"></span>
@@ -5072,15 +5072,7 @@ onMounted(() => {
 }
 
 .toggle-switch-btn.active {
-  background: var(--accent-emerald, #10b981);
-}
-
-.toggle-switch-btn.active.switch-purple {
-  background: var(--accent-purple, #a855f7);
-}
-
-.toggle-switch-btn.active.switch-blue {
-  background: var(--accent-blue, #3b82f6);
+  background: var(--brand-strong);
 }
 
 .child-toggle-bar {
@@ -5945,18 +5937,6 @@ onMounted(() => {
 .btn-offline-badge:hover {
   background: rgba(16, 185, 129, 0.2) !important;
   border-color: rgba(16, 185, 129, 0.5) !important;
-}
-
-.switch-green.active {
-  background: #10b981 !important;
-}
-
-.switch-cyan.active {
-  background: #06b6d4 !important;
-}
-
-.switch-purple.active {
-  background: #8b5cf6 !important;
 }
 
 .btn-clear-cache-small {
@@ -6876,7 +6856,7 @@ onMounted(() => {
 
 .faq-video-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+  background: var(--progress-fill);
   transition: width 0.2s ease;
 }
 

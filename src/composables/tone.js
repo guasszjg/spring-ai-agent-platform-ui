@@ -1,6 +1,5 @@
-// 资源配色：6 种低饱和大地色，按字符串稳定映射（同一名称永远同一颜色）
-// 陶土、赭黄、灰绿、雾蓝、灰紫、青灰
-export const TONES = ['#c15f3c', '#b0823a', '#6f8f6a', '#5f7f9a', '#8d6a8f', '#4f8a8b']
+// 同名资源保持相同色调，在晴蓝、青蓝和灰蓝间区分。
+export const TONES = ['#4777f5', '#4289e8', '#5675e3', '#4384db', '#607cf1', '#3b8dd8']
 
 export function toneOf(key) {
   const s = String(key || '')
