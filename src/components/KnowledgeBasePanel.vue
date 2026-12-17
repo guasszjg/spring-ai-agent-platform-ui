@@ -604,7 +604,53 @@
                 </button>
               </span>
             </div>
+            <div v-if="!isDifyPage" class="chunk-settings-box">
+              <div class="chunk-settings-head">
+                <span class="chunk-settings-title">分块设置</span>
+                <label class="chunk-radio"><input v-model="chunkForm.custom" type="radio" :value="false"> 默认</label>
+                <label class="chunk-radio"><input v-model="chunkForm.custom" type="radio" :value="true"> 自定义</label>
+                <span class="chunk-settings-hint">{{ chunkForm.custom ? '只对本批文件生效，重建索引时沿用' : '父子分块：子块 350 字检索，父块 1200 字交给模型；原文不超过 450 字整篇一块' }}</span>
+              </div>
+              <div v-if="chunkForm.custom" class="chunk-settings-grid">
+                <label>
+                  <span>分块方式</span>
+                  <select v-model="chunkForm.mode">
+                    <option value="PARENT_CHILD">父子分块（推荐）</option>
+                    <option value="FLAT">普通分块</option>
+                  </select>
+                </label>
+                <label>
+                  <span>原文长度大于多少才分块</span>
+                  <input v-model.number="chunkForm.splitThreshold" type="number" min="0" max="5000">
+                </label>
+                <label>
+                  <span>{{ chunkForm.mode === 'FLAT' ? '分块大小（字）' : '子块大小（字）' }}</span>
+                  <input v-model.number="chunkForm.childSize" type="number" min="100" max="2000">
+                </label>
+                <label>
+                  <span>{{ chunkForm.mode === 'FLAT' ? '重叠长度（字）' : '子块重叠（字）' }}</span>
+                  <input v-model.number="chunkForm.childOverlap" type="number" min="0">
+                </label>
+                <template v-if="chunkForm.mode !== 'FLAT'">
+                  <label>
+                    <span>父块大小（字）</span>
+                    <input v-model.number="chunkForm.parentSize" type="number" min="300" max="6000">
+                  </label>
+                  <label>
+                    <span>父块重叠（字）</span>
+                    <input v-model.number="chunkForm.parentOverlap" type="number" min="0">
+                  </label>
+                </template>
+              </div>
+              <p v-if="chunkForm.custom" class="chunk-settings-hint">
+                子块越小检索越准、给模型的上下文越碎；问答类、条目类资料建议普通分块并按条目长度设大小。设置不确定时先点「预览分块」看效果。
+              </p>
+            </div>
             <div class="pending-submit-row">
+              <button v-if="!isDifyPage" class="btn-secondary" :disabled="uploading || previewLoading" @click="openChunkPreview(pendingFiles[0])">
+                <i :class="previewLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-eye'"></i>
+                <span>预览分块{{ pendingFiles.length > 1 ? '（第 1 个文件）' : '' }}</span>
+              </button>
               <button class="btn-create-agent" :disabled="uploading" @click="executeUpload">
                 <i :class="uploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-arrow-up-from-bracket'"></i>
                 <span>{{ uploading ? '上传处理中...' : '立即确认上传' }}</span>
@@ -664,6 +710,9 @@
                   <div class="doc-name-cell">
                     <i :class="getFileIconClass(doc.extension)"></i>
                     <span class="doc-filename" :title="doc.name">{{ doc.name }}</span>
+                    <span v-if="doc.chunkSettings" class="chunk-doc-tag" :title="'上传时使用自定义分块，重建索引沿用'">
+                      <i class="fa-solid fa-scissors"></i> {{ chunkSettingsLabel(doc.chunkSettings) }}
+                    </span>
                   </div>
                 </td>
                 <td>
@@ -1718,6 +1767,41 @@
     </div>
 
     <KnowledgeGrantDialog :open="grantDialogOpen && !!selectedKb" :kb="selectedKb" @close="grantDialogOpen = false" />
+    <!-- 分块预览 -->
+    <div class="modal-backdrop" :class="{ open: !!chunkPreview }" @click.self="chunkPreview = null">
+      <div class="modal-dialog" style="max-width: 860px;">
+        <div class="modal-header">
+          <h3>分块预览 - {{ chunkPreview?.fileName }}</h3>
+          <button class="btn-modal-close" @click="chunkPreview = null"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div v-if="chunkPreview" class="modal-body chunk-preview-body">
+          <div class="chunk-preview-stats">
+            <span>{{ chunkPreview.customized ? '自定义分块' : '默认分块' }}</span>
+            <span>原文 {{ chunkPreview.textChars }} 字</span>
+            <span>共 <strong>{{ chunkPreview.chunkCount }}</strong> 块</span>
+            <span v-if="chunkPreview.parentCount">父块 {{ chunkPreview.parentCount }} 个</span>
+            <span>平均 {{ chunkPreview.avgChars }} 字，最长 {{ chunkPreview.maxChars }} 字</span>
+            <span v-if="chunkPreview.scanned">扫描件，已走 OCR</span>
+          </div>
+          <p class="chunk-settings-hint">只解析和切片，没有入库。{{ chunkPreview.truncated ? `下面显示前 ${chunkPreview.chunks.length} 块。` : '' }}检索时用「上下文标题 + 内容」，父子分块命中后把整个父块交给模型。</p>
+          <div v-for="c in chunkPreview.chunks" :key="c.index" class="chunk-preview-item">
+            <div class="chunk-preview-meta">
+              <span>#{{ c.index }}</span>
+              <span>{{ c.charCount }} 字</span>
+              <span v-if="c.parentNo">父块 {{ c.parentNo }}（{{ c.parentCharCount }} 字）</span>
+              <span v-if="c.contextTitle" class="chunk-preview-title">{{ c.contextTitle }}</span>
+            </div>
+            <pre class="chunk-preview-content">{{ c.content }}</pre>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" @click="chunkPreview = null">关闭</button>
+          <button type="button" class="btn-create-agent" :disabled="uploading" @click="chunkPreview = null; executeUpload()">
+            <i class="fa-solid fa-arrow-up-from-bracket"></i> <span>按这个设置上传</span>
+          </button>
+        </div>
+      </div>
+    </div>
     <!-- 模态框 1: 创建/编辑知识库 -->
     <div class="modal-backdrop" :class="{ open: kbModalOpen }">
       <div class="modal-dialog" style="max-width: 680px;">
@@ -3773,6 +3857,45 @@ function removePendingFile(idx) {
   pendingFiles.value.splice(idx, 1)
 }
 
+// ==================== 分块设置与预览 ====================
+const CHUNK_DEFAULTS = { mode: 'PARENT_CHILD', splitThreshold: 450, childSize: 350, childOverlap: 60, parentSize: 1200, parentOverlap: 150 }
+const chunkForm = reactive({ custom: false, ...CHUNK_DEFAULTS })
+const previewLoading = ref(false)
+const chunkPreview = ref(null)
+function chunkSettingsPayload() {
+  if (isDifyPage.value || !chunkForm.custom) return null
+  const { custom, ...settings } = chunkForm
+  return JSON.stringify(settings)
+}
+async function openChunkPreview(file) {
+  const targetId = selectedKb.value?.id
+  if (!targetId || !file || previewLoading.value) return
+  previewLoading.value = true
+  const formData = new FormData()
+  formData.append('file', file)
+  const chunkSettings = chunkSettingsPayload()
+  if (chunkSettings) formData.append('chunkSettings', chunkSettings)
+  try {
+    const res = await http.upload('/api/knowledge-bases/' + encodeURIComponent(targetId) + '/documents/preview', formData)
+    if (!res.success) {
+      showToast(res.message || '预览失败', 'error', 5000)
+      return
+    }
+    chunkPreview.value = res.data
+  } finally {
+    previewLoading.value = false
+  }
+}
+function chunkSettingsLabel(json) {
+  if (!json) return ''
+  try {
+    const s = JSON.parse(json)
+    return s.mode === 'FLAT' ? `普通分块 ${s.childSize} 字` : `父子分块 子块 ${s.childSize} / 父块 ${s.parentSize} 字`
+  } catch {
+    return '自定义分块'
+  }
+}
+
 let uploadIndexTimer = null
 
 function followUploadedDocuments(kbId, documentIds, remaining = 20) {
@@ -3796,6 +3919,8 @@ async function executeUpload() {
   uploading.value = true
   const formData = new FormData()
   pendingFiles.value.forEach(file => formData.append('files', file))
+  const chunkSettings = chunkSettingsPayload()
+  if (chunkSettings) formData.append('chunkSettings', chunkSettings)
   try {
     const res = await http.upload('/api/knowledge-bases/' + encodeURIComponent(targetId) + '/documents/upload', formData)
     if (!res.success) {
@@ -4511,6 +4636,58 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.chunk-settings-box {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-input, transparent);
+}
+.chunk-settings-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.chunk-settings-title { font-weight: 600; }
+.chunk-radio { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.chunk-settings-hint { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; line-height: 1.5; }
+.chunk-settings-head .chunk-settings-hint { margin: 0; }
+.chunk-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.chunk-settings-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.chunk-settings-grid input, .chunk-settings-grid select {
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-card, #fff);
+  color: var(--text-primary, inherit);
+  font-size: 13px;
+}
+.pending-submit-row { gap: 8px; }
+.chunk-doc-tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--accent-blue, #3b82f6);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.chunk-preview-body { max-height: 65vh; overflow-y: auto; }
+.chunk-preview-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.chunk-preview-item { margin-top: 10px; border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px; }
+.chunk-preview-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-muted); }
+.chunk-preview-title { color: var(--accent-blue, #3b82f6); }
+.chunk-preview-content {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  max-height: 220px;
+  overflow-y: auto;
+}
 .rerank-locked-hint {
   margin: 0 0 12px;
   font-size: 12.5px;
