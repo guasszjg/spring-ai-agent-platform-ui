@@ -47,6 +47,31 @@
       <button type="button" class="btn-secondary" :disabled="busy" @click="rejectAll">全部丢弃</button>
     </div>
 
+    <div v-if="confirmBox.show" class="qar-mask" @click.self="answerConfirm(false)" @keydown.esc="answerConfirm(false)">
+      <div class="qar-dialog" role="dialog" aria-modal="true">
+        <div class="qar-dialog-head">
+          <span class="qar-dialog-icon" :class="confirmBox.danger ? 'danger' : 'ok'">
+            <i :class="confirmBox.danger ? 'fa-regular fa-trash-can' : 'fa-solid fa-check-double'"></i>
+          </span>
+          <div>
+            <h4 class="qar-dialog-title">{{ confirmBox.title }}</h4>
+            <p class="qar-dialog-desc">{{ confirmBox.desc }}</p>
+          </div>
+        </div>
+        <dl v-if="confirmBox.rows.length" class="qar-dialog-rows">
+          <template v-for="row in confirmBox.rows" :key="row[0]">
+            <dt>{{ row[0] }}</dt>
+            <dd>{{ row[1] }}</dd>
+          </template>
+        </dl>
+        <p v-if="confirmBox.note" class="qar-dialog-note"><i class="fa-solid fa-circle-info"></i> {{ confirmBox.note }}</p>
+        <div class="qar-dialog-actions">
+          <button type="button" class="btn-secondary" @click="answerConfirm(false)">取消</button>
+          <button ref="confirmBtn" type="button" :class="confirmBox.danger ? 'qar-btn-danger' : 'btn-create-agent'" @click="answerConfirm(true)">{{ confirmBox.okText }}</button>
+        </div>
+      </div>
+    </div>
+
     <div v-if="progress.show" class="qar-mask">
       <div class="qar-progress">
         <h4 class="qar-title">{{ progress.title }}</h4>
@@ -133,7 +158,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 
@@ -180,6 +205,7 @@ onMounted(() => {
   loadJobs()
 })
 onBeforeUnmount(() => {
+  if (confirmBox.show) answerConfirm(false)
   clearTimeout(timer)
   clearTimeout(pollTimer)
 })
@@ -403,27 +429,61 @@ async function fetchPendingIds() {
   return ids.length ? ids : null
 }
 
+const confirmBox = reactive({ show: false, danger: false, title: '', desc: '', rows: [], note: '', okText: '确定' })
+const confirmBtn = ref(null)
+let confirmResolve = null
+
+function askConfirm(opts) {
+  Object.assign(confirmBox, { danger: false, rows: [], note: '', okText: '确定', ...opts, show: true })
+  nextTick(() => confirmBtn.value?.focus())
+  return new Promise(resolve => { confirmResolve = resolve })
+}
+
+function answerConfirm(ok) {
+  confirmBox.show = false
+  confirmResolve?.(ok)
+  confirmResolve = null
+}
+
 function scopeText() {
-  return keyword.value.trim() ? `当前搜索「${keyword.value.trim()}」下的` : '全部'
+  return keyword.value.trim() ? `搜索「${keyword.value.trim()}」的结果` : '全部待审核问答'
+}
+
+function limitNote(n) {
+  return n >= 5000 ? '一次最多处理 5000 条，剩下的处理完再点一次。' : ''
 }
 
 async function approveAll() {
   if (busy.value) return
   const ids = await fetchPendingIds()
   if (!ids) return
-  const dup = onDuplicate.value === 'OVERWRITE' ? '覆盖已有答案' : '跳过'
-  const more = ids.length >= 5000 ? '\n（一次最多处理 5000 条，剩下的处理完再点一次）' : ''
-  if (!window.confirm(`确定通过${scopeText()} ${ids.length} 条待审核问答并写入 FAQ？\n分类：${category.value.trim() || '文档提取'}；已有同问题 FAQ：${dup}${more}`)) return
-  await runBatches('approve', ids)
+  const ok = await askConfirm({
+    title: `全部通过 ${ids.length} 条问答？`,
+    desc: '通过后写入 FAQ，FAQ 优先直答和检索立即可用。',
+    rows: [
+      ['范围', scopeText()],
+      ['分类', category.value.trim() || '文档提取'],
+      ['已有同问题 FAQ', onDuplicate.value === 'OVERWRITE' ? '覆盖已有答案' : '跳过，保留原答案']
+    ],
+    note: limitNote(ids.length) || '会分批写入并显示进度，中途可以停止。',
+    okText: `通过 ${ids.length} 条`
+  })
+  if (ok) await runBatches('approve', ids)
 }
 
 async function rejectAll() {
   if (busy.value) return
   const ids = await fetchPendingIds()
   if (!ids) return
-  const more = ids.length >= 5000 ? '\n（一次最多处理 5000 条，剩下的处理完再点一次）' : ''
-  if (!window.confirm(`确定丢弃${scopeText()} ${ids.length} 条待审核问答？丢弃后可在「已丢弃」里查看。${more}`)) return
-  await runBatches('reject', ids)
+  const ok = await askConfirm({
+    danger: true,
+    title: `全部丢弃 ${ids.length} 条问答？`,
+    desc: '丢弃的问答不会写入 FAQ，可以在「已丢弃」里查看；重新提取时也不会再出现。',
+    rows: [['范围', scopeText()]],
+    note: limitNote(ids.length),
+    okText: `丢弃 ${ids.length} 条`
+  })
+  if (ok) await runBatches('reject', ids)
 }
 
 async function cancelJob(j) {
@@ -481,8 +541,24 @@ async function cancelJob(j) {
 .qar-source summary { cursor: pointer; }
 .qar-source pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; max-height: 200px; overflow-y: auto; background: var(--surface-subtle, rgba(0,0,0,.03)); padding: 8px; border-radius: 6px; }
 .qar-empty { padding: 30px; text-align: center; color: var(--text-muted); font-size: 13px; }
-.qar-mask { position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center; justify-content: center; }
-.qar-progress { width: 420px; max-width: calc(100vw - 32px); background: var(--bg-card, #fff); border-radius: 12px; padding: 20px 22px; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.qar-mask { position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, 0.42); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; animation: qar-fade .15s ease-out; }
+.qar-dialog, .qar-progress { width: 440px; max-width: calc(100vw - 32px); background: var(--bg-card, #fff); border: 1px solid var(--border-color); border-radius: 14px; padding: 22px 24px 18px; box-shadow: 0 20px 50px rgba(15, 23, 42, .22); animation: qar-pop .18s ease-out; }
+.qar-dialog-head { display: flex; gap: 14px; align-items: flex-start; }
+.qar-dialog-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.qar-dialog-icon.ok { background: var(--brand-soft-2, rgba(224,138,109,.16)); color: var(--brand-strong, #c96442); }
+.qar-dialog-icon.danger { background: rgba(225, 29, 72, 0.1); color: #e11d48; }
+.qar-dialog-title { margin: 2px 0 4px; font-size: 16px; font-weight: 600; color: var(--text-primary, inherit); }
+.qar-dialog-desc { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary, var(--text-muted)); }
+.qar-dialog-rows { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 16px 0 0 54px; padding: 12px 14px; border-radius: 10px; background: var(--surface-subtle, rgba(0,0,0,.03)); font-size: 13px; }
+.qar-dialog-rows dt { color: var(--text-muted); }
+.qar-dialog-rows dd { margin: 0; color: var(--text-primary, inherit); font-weight: 500; word-break: break-all; }
+.qar-dialog-note { margin: 12px 0 0 54px; font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+.qar-dialog-note i { margin-right: 4px; }
+.qar-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.qar-btn-danger { border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 500; background: #e11d48; color: #fff; cursor: pointer; }
+.qar-btn-danger:hover { background: #be123c; }
+@keyframes qar-fade { from { opacity: 0; } }
+@keyframes qar-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 .qar-bar { height: 8px; border-radius: 999px; background: var(--surface-subtle, rgba(0,0,0,.06)); overflow: hidden; margin-top: 12px; }
 .qar-bar-fill { height: 100%; background: var(--accent-blue, #3b82f6); transition: width .3s ease; }
 .qar-bar-fill.done { background: #10b981; }
