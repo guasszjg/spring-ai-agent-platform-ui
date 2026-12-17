@@ -40,6 +40,35 @@
         <i class="fa-solid fa-check"></i> 通过所选
       </button>
       <button type="button" class="btn-secondary" :disabled="!selected.size || busy" @click="reject([...selected])">丢弃所选</button>
+      <span class="qar-spacer"></span>
+      <button type="button" class="btn-create-agent" :disabled="busy" :title="keyword.trim() ? '通过当前搜索结果里的全部待审核问答' : '通过全部待审核问答（不止本页）'" @click="approveAll">
+        <i class="fa-solid fa-check-double"></i> 全部通过（{{ total }}）
+      </button>
+      <button type="button" class="btn-secondary" :disabled="busy" @click="rejectAll">全部丢弃</button>
+    </div>
+
+    <div v-if="progress.show" class="qar-mask">
+      <div class="qar-progress">
+        <h4 class="qar-title">{{ progress.title }}</h4>
+        <div class="qar-bar"><div class="qar-bar-fill" :class="{ done: progress.finished }" :style="{ width: progressPercent + '%' }"></div></div>
+        <div class="qar-progress-line">
+          <span>{{ progress.done }} / {{ progress.total }}</span>
+          <span>{{ progressPercent }}%</span>
+        </div>
+        <div v-if="progress.kind === 'approve'" class="qar-progress-stats">
+          <span>新增 <b>{{ progress.created }}</b></span>
+          <span>覆盖 <b>{{ progress.updated }}</b></span>
+          <span>同问题跳过 <b>{{ progress.skipped }}</b></span>
+          <span :class="{ 'qar-bad': progress.failed }">失败 <b>{{ progress.failed }}</b></span>
+        </div>
+        <p v-if="progress.error" class="qar-bad qar-progress-msg">{{ progress.error }}</p>
+        <p v-else-if="!progress.finished" class="qar-muted qar-progress-msg">请不要关闭页面。点「停止」会在当前这一批完成后停下，已处理的不受影响。</p>
+        <p v-else class="qar-progress-msg">{{ progress.stopped ? '已停止。' : '已完成。' }}{{ progress.summary }}</p>
+        <div class="qar-edit-actions">
+          <button v-if="!progress.finished" type="button" class="btn-secondary" :disabled="progress.stopping" @click="progress.stopping = true">{{ progress.stopping ? '正在停止…' : '停止' }}</button>
+          <button v-else type="button" class="btn-create-agent" @click="closeProgress">知道了</button>
+        </div>
+      </div>
     </div>
 
     <div class="qar-list">
@@ -259,43 +288,142 @@ async function saveEdit(r) {
   }
 }
 
-async function approve(ids) {
-  if (!ids.length) return
+// 写 FAQ 每条要算向量，分小批提交才能看到进度；丢弃只改状态，批次可以大一些
+const APPROVE_BATCH = 20
+const REJECT_BATCH = 200
+const progress = reactive({
+  show: false, kind: 'approve', title: '', total: 0, done: 0,
+  created: 0, updated: 0, skipped: 0, failed: 0,
+  finished: false, stopping: false, stopped: false, error: '', summary: ''
+})
+const progressPercent = computed(() => progress.total ? Math.floor(progress.done * 100 / progress.total) : 0)
+
+function approveSummary() {
+  const parts = [`新增 ${progress.created} 条`]
+  if (progress.updated) parts.push(`覆盖 ${progress.updated} 条`)
+  if (progress.skipped) parts.push(`已有同问题跳过 ${progress.skipped} 条`)
+  if (progress.failed) parts.push(`失败 ${progress.failed} 条`)
+  return '已写入 FAQ：' + parts.join('，')
+}
+
+async function runBatches(kind, ids) {
+  Object.assign(progress, {
+    show: true, kind, title: kind === 'approve' ? '正在写入 FAQ' : '正在丢弃',
+    total: ids.length, done: 0, created: 0, updated: 0, skipped: 0, failed: 0,
+    finished: false, stopping: false, stopped: false, error: '', summary: ''
+  })
   busy.value = true
+  const step = kind === 'approve' ? APPROVE_BATCH : REJECT_BATCH
   try {
-    const res = await http.post(`${base.value}/qa-candidates/approve`, { ids, onDuplicate: onDuplicate.value, category: category.value })
-    if (!res.success) {
-      showToast(res.message || '操作失败', 'error')
-      return
+    for (let i = 0; i < ids.length; i += step) {
+      if (progress.stopping) { progress.stopped = true; break }
+      const chunk = ids.slice(i, i + step)
+      const res = kind === 'approve'
+        ? await http.post(`${base.value}/qa-candidates/approve`, { ids: chunk, onDuplicate: onDuplicate.value, category: category.value })
+        : await http.post(`${base.value}/qa-candidates/reject`, { ids: chunk })
+      if (!res.success) {
+        progress.error = `第 ${Math.floor(i / step) + 1} 批失败：${res.message || '未知原因'}。已处理的 ${progress.done} 条不受影响，可以稍后重试剩下的。`
+        break
+      }
+      if (kind === 'approve') {
+        const d = res.data || {}
+        progress.created += d.created || 0
+        progress.updated += d.updated || 0
+        progress.skipped += d.skipped || 0
+        progress.failed += d.failed || 0
+      }
+      progress.done += chunk.length
     }
-    const d = res.data || {}
-    const parts = [`新增 ${d.created || 0} 条`]
-    if (d.updated) parts.push(`覆盖 ${d.updated} 条`)
-    if (d.skipped) parts.push(`已有同问题跳过 ${d.skipped} 条`)
-    if (d.failed) parts.push(`失败 ${d.failed} 条`)
-    showToast('已写入 FAQ：' + parts.join('，'), d.failed ? 'warning' : 'success', 5000)
+  } finally {
+    progress.title = kind === 'approve' ? '写入 FAQ' : '丢弃问答'
+    progress.summary = kind === 'approve' ? approveSummary() : `已丢弃 ${progress.done} 条`
+    progress.finished = true
+    busy.value = false
     await load()
     emit('changed')
-  } finally {
-    busy.value = false
   }
+}
+
+function closeProgress() {
+  progress.show = false
+}
+
+async function approve(ids) {
+  if (!ids.length) return
+  if (ids.length === 1) {
+    busy.value = true
+    try {
+      const res = await http.post(`${base.value}/qa-candidates/approve`, { ids, onDuplicate: onDuplicate.value, category: category.value })
+      if (!res.success) {
+        showToast(res.message || '操作失败', 'error')
+        return
+      }
+      const d = res.data || {}
+      Object.assign(progress, { created: d.created || 0, updated: d.updated || 0, skipped: d.skipped || 0, failed: d.failed || 0 })
+      showToast(approveSummary(), d.failed ? 'warning' : 'success', 4000)
+      await load()
+      emit('changed')
+    } finally {
+      busy.value = false
+    }
+    return
+  }
+  await runBatches('approve', ids)
 }
 
 async function reject(ids) {
   if (!ids.length) return
-  busy.value = true
-  try {
-    const res = await http.post(`${base.value}/qa-candidates/reject`, { ids })
-    if (!res.success) {
-      showToast(res.message || '操作失败', 'error')
-      return
+  if (ids.length === 1) {
+    busy.value = true
+    try {
+      const res = await http.post(`${base.value}/qa-candidates/reject`, { ids })
+      if (!res.success) {
+        showToast(res.message || '操作失败', 'error')
+        return
+      }
+      showToast(`已丢弃 ${res.data || 0} 条`, 'info')
+      await load()
+      emit('changed')
+    } finally {
+      busy.value = false
     }
-    showToast(`已丢弃 ${res.data || 0} 条`, 'info')
-    await load()
-    emit('changed')
-  } finally {
-    busy.value = false
+    return
   }
+  await runBatches('reject', ids)
+}
+
+async function fetchPendingIds() {
+  const res = await http.get(`${base.value}/qa-candidates/pending-ids`, { keyword: keyword.value.trim() || undefined })
+  if (!res.success) {
+    showToast(res.message || '获取待审核列表失败', 'error')
+    return null
+  }
+  const ids = res.data || []
+  if (!ids.length) showToast('没有待审核的问答', 'info')
+  return ids.length ? ids : null
+}
+
+function scopeText() {
+  return keyword.value.trim() ? `当前搜索「${keyword.value.trim()}」下的` : '全部'
+}
+
+async function approveAll() {
+  if (busy.value) return
+  const ids = await fetchPendingIds()
+  if (!ids) return
+  const dup = onDuplicate.value === 'OVERWRITE' ? '覆盖已有答案' : '跳过'
+  const more = ids.length >= 5000 ? '\n（一次最多处理 5000 条，剩下的处理完再点一次）' : ''
+  if (!window.confirm(`确定通过${scopeText()} ${ids.length} 条待审核问答并写入 FAQ？\n分类：${category.value.trim() || '文档提取'}；已有同问题 FAQ：${dup}${more}`)) return
+  await runBatches('approve', ids)
+}
+
+async function rejectAll() {
+  if (busy.value) return
+  const ids = await fetchPendingIds()
+  if (!ids) return
+  const more = ids.length >= 5000 ? '\n（一次最多处理 5000 条，剩下的处理完再点一次）' : ''
+  if (!window.confirm(`确定丢弃${scopeText()} ${ids.length} 条待审核问答？丢弃后可在「已丢弃」里查看。${more}`)) return
+  await runBatches('reject', ids)
 }
 
 async function cancelJob(j) {
@@ -353,5 +481,14 @@ async function cancelJob(j) {
 .qar-source summary { cursor: pointer; }
 .qar-source pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; max-height: 200px; overflow-y: auto; background: var(--surface-subtle, rgba(0,0,0,.03)); padding: 8px; border-radius: 6px; }
 .qar-empty { padding: 30px; text-align: center; color: var(--text-muted); font-size: 13px; }
+.qar-mask { position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center; justify-content: center; }
+.qar-progress { width: 420px; max-width: calc(100vw - 32px); background: var(--bg-card, #fff); border-radius: 12px; padding: 20px 22px; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.qar-bar { height: 8px; border-radius: 999px; background: var(--surface-subtle, rgba(0,0,0,.06)); overflow: hidden; margin-top: 12px; }
+.qar-bar-fill { height: 100%; background: var(--accent-blue, #3b82f6); transition: width .3s ease; }
+.qar-bar-fill.done { background: #10b981; }
+.qar-progress-line { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+.qar-progress-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+.qar-progress-msg { margin: 10px 0 0; font-size: 12px; line-height: 1.6; }
+.qar-bad { color: var(--accent-rose, #e11d48); }
 .qar-pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; }
 </style>
