@@ -62,6 +62,18 @@
         <template v-if="editing === r.id">
           <textarea v-model="draft.question" class="qar-input" rows="1" maxlength="200" placeholder="问题"></textarea>
           <textarea v-model="draft.answer" class="qar-input" rows="4" maxlength="2000" placeholder="答案"></textarea>
+          <div class="qar-images">
+            <div v-for="(u, i) in draft.imageUrls" :key="u" class="qar-thumb">
+              <img :src="u" alt="配图" referrerpolicy="no-referrer">
+              <button type="button" class="qar-thumb-del" title="移除" @click="draft.imageUrls.splice(i, 1)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <label v-if="draft.imageUrls.length < MAX_IMAGES" class="qar-thumb qar-thumb-add" :class="{ busy: uploading }">
+              <input type="file" accept="image/*" multiple hidden :disabled="uploading" @change="uploadImages">
+              <i :class="uploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-plus'"></i>
+              <span>{{ uploading ? '上传中' : '添加图片' }}</span>
+            </label>
+          </div>
+          <p class="qar-muted">最多 {{ MAX_IMAGES }} 张，通过时和文字一起写入 FAQ</p>
           <div class="qar-edit-actions">
             <button type="button" class="btn-secondary" @click="editing = ''">取消</button>
             <button type="button" class="btn-create-agent" :disabled="busy" @click="saveEdit(r)">保存</button>
@@ -70,6 +82,11 @@
         <template v-else>
           <div class="qar-q">Q：{{ r.question }}</div>
           <div class="qar-a">A：{{ r.answer }}</div>
+          <div v-if="r.imageUrls && r.imageUrls.length" class="qar-images">
+            <a v-for="u in r.imageUrls" :key="u" class="qar-thumb" :href="u" target="_blank" rel="noopener noreferrer">
+              <img :src="u" alt="配图" referrerpolicy="no-referrer">
+            </a>
+          </div>
         </template>
         <details class="qar-source">
           <summary>查看原文片段</summary>
@@ -116,7 +133,9 @@ const selected = ref(new Set())
 const category = ref('文档提取')
 const onDuplicate = ref('SKIP')
 const editing = ref('')
-const draft = reactive({ question: '', answer: '' })
+const MAX_IMAGES = 9
+const draft = reactive({ question: '', answer: '', imageUrls: [] })
+const uploading = ref(false)
 const jobs = ref([])
 let timer = null
 let pollTimer = null
@@ -202,17 +221,38 @@ function startEdit(r) {
   editing.value = r.id
   draft.question = r.question
   draft.answer = r.answer
+  draft.imageUrls = [...(r.imageUrls || [])]
+}
+
+async function uploadImages(e) {
+  const files = Array.from(e.target.files || [])
+  e.target.value = ''
+  if (!files.length) return
+  const room = MAX_IMAGES - draft.imageUrls.length
+  if (files.length > room) showToast(`每条最多 ${MAX_IMAGES} 张，只上传前 ${room} 张`, 'warning')
+  uploading.value = true
+  try {
+    for (const file of files.slice(0, room)) {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await http.upload('/api/knowledge-bases/upload-image', fd)
+      if (res.success && res.data?.url) draft.imageUrls.push(res.data.url)
+      else showToast(`「${file.name}」上传失败：${res.message || '未知原因'}`, 'error')
+    }
+  } finally {
+    uploading.value = false
+  }
 }
 
 async function saveEdit(r) {
   busy.value = true
   try {
-    const res = await http.put(`${base.value}/qa-candidates/${encodeURIComponent(r.id)}`, { question: draft.question, answer: draft.answer })
+    const res = await http.put(`${base.value}/qa-candidates/${encodeURIComponent(r.id)}`, { question: draft.question, answer: draft.answer, imageUrls: draft.imageUrls })
     if (!res.success) {
       showToast(res.message || '保存失败', 'error')
       return
     }
-    Object.assign(r, { question: res.data.question, answer: res.data.answer, duplicateFaqId: res.data.duplicateFaqId })
+    Object.assign(r, { question: res.data.question, answer: res.data.answer, duplicateFaqId: res.data.duplicateFaqId, imageUrls: [...draft.imageUrls] })
     editing.value = ''
   } finally {
     busy.value = false
@@ -302,6 +342,12 @@ async function cancelJob(j) {
 .qar-q { margin-top: 6px; font-weight: 600; font-size: 13px; }
 .qar-a { margin-top: 4px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
 .qar-input { width: 100%; margin-top: 6px; resize: vertical; font-family: inherit; }
+.qar-images { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.qar-thumb { position: relative; width: 72px; height: 72px; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--surface-subtle, rgba(0,0,0,.03)); }
+.qar-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.qar-thumb-del { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border: none; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 10px; cursor: pointer; }
+.qar-thumb-add { flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-muted); cursor: pointer; border-style: dashed; }
+.qar-thumb-add.busy { cursor: default; }
 .qar-edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .qar-source { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
 .qar-source summary { cursor: pointer; }
