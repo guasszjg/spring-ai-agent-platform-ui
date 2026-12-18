@@ -3342,7 +3342,8 @@ function loadPersistedTools(agentData) {
         saved = JSON.parse(agentData.toolsConfig)
       } catch {}
     }
-    if (Array.isArray(saved) && saved.length) {
+    // 保存过的配置（包括全部删掉后的空列表）按原样加载；只有从没保存过才默认带上内置工具
+    if (Array.isArray(saved)) {
       const hasCatalog = standardToolCatalog.value.length > 0
       const loadedList = []
       saved.forEach(st => {
