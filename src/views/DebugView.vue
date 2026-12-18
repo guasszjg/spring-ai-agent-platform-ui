@@ -791,7 +791,7 @@
             <div class="msg-content-wrapper">
               <div v-if="msg.searches && msg.searches.length" class="msg-tool-chip msg-search-chip" :title="msg.searches.join('\n')"><i class="fa-solid fa-book-open"></i> 检索知识库 ×{{ msg.searches.length }}：{{ msg.searches.join(' / ') }}</div>
               <div v-if="msg.skills && msg.skills.length" class="msg-tool-chip msg-skill-chip"><i class="fa-solid fa-wand-magic-sparkles"></i> 加载技能: {{ msg.skills.join('、') }}</div>
-              <div v-if="msg.meta && msg.meta.source === 'FAQ'" class="msg-tool-chip msg-faq-direct-chip" :title="'FAQ ID: ' + (msg.meta.faqId || '')"><i class="fa-solid fa-bolt"></i> FAQ 直答{{ msg.meta.faqMatch === 'exact' ? ' · 问题相同' : (msg.meta.faqSimilarity != null ? ' · 相似度 ' + Number(msg.meta.faqSimilarity).toFixed(2) : '') }}，未调用模型</div>
+              <div v-if="msg.meta && msg.meta.source === 'FAQ'" class="msg-tool-chip msg-faq-direct-chip" :title="'FAQ ID: ' + (msg.meta.faqId || '')"><i class="fa-solid fa-bolt"></i> FAQ 直答{{ msg.meta.faqMatch === 'exact' ? ' · 问题相同' : ((msg.meta.faqMatch === 'lexical' ? ' · 文字匹配' : '') + (msg.meta.faqSimilarity != null ? ' · 相似度 ' + Number(msg.meta.faqSimilarity).toFixed(2) : '')) }}，未调用模型</div>
               <div v-if="msg.meta && msg.meta.source === 'FAQ_MISS'" class="msg-tool-chip msg-faq-direct-chip"><i class="fa-solid fa-circle-minus"></i> FAQ 未命中 · 固定回答，未调用模型</div>
               <div v-if="toolTextWithoutSkills(msg.tool)" class="msg-tool-chip"><i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i> 工具调用: {{ toolTextWithoutSkills(msg.tool) }}</div>
               <div class="msg-bubble" :class="{ 'md-body': msg.role === 'assistant' }" v-html="msg.html"></div>
