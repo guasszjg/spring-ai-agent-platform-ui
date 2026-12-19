@@ -864,6 +864,91 @@
         </div>
       </section>
     </section>
+
+    <!-- Alert Rules Section -->
+    <section v-show="innerTab === 'alerts'" class="sec-block">
+      <div class="sec-card-head" style="margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.15rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-bell" style="color: var(--accent-amber);"></i> 实时告警与通知规则
+          </h3>
+          <p class="sec-help" style="margin: 4px 0 0 0;">监控高危调用拦截、拒绝率激增与配额熔断，通过 Webhook 实时通知运营与安全团队</p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button v-if="!isViewer" class="btn-create-agent" @click="openCreateAlertModal">
+            <i class="fa-solid fa-plus"></i> 新建告警规则
+          </button>
+          <button class="btn-filter-pill" @click="loadAlertRules">
+            <i class="fa-solid fa-rotate"></i> 刷新
+          </button>
+        </div>
+      </div>
+
+      <div class="table-view-card users-table-card">
+        <div v-if="!alertRules.length" class="users-empty-state">
+          <div class="empty-icon-wrap"><i class="fa-regular fa-bell-slash"></i></div>
+          <h4>暂无告警规则</h4>
+          <p>点击上方「新建告警规则」添加基于指标阈值的 Webhook 监控规则</p>
+        </div>
+        <table v-else class="agent-table">
+          <thead>
+            <tr>
+              <th>规则名称</th>
+              <th>监控指标</th>
+              <th>触发阈值</th>
+              <th>统计窗口</th>
+              <th>Webhook 地址</th>
+              <th>静默期</th>
+              <th>上次触发</th>
+              <th>启用状态</th>
+              <th style="text-align: right;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in alertRules" :key="r.id">
+              <td style="font-weight: 600; color: var(--text-primary);">{{ r.name }}</td>
+              <td>
+                <span class="badge-tag-mono" style="font-size: 11px;">{{ alertMetricLabel(r.metric) }}</span>
+              </td>
+              <td>
+                <span style="font-weight: 600; color: var(--accent-rose);">
+                  {{ r.metric === 'CALL_DENIED_RATE' ? (r.threshold * 100).toFixed(0) + '%' : r.threshold }}
+                </span>
+              </td>
+              <td>{{ r.timeWindowMinutes }} 分钟</td>
+              <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" :title="r.webhookUrl">
+                <code style="font-size: 11px;">{{ r.webhookUrl }}</code>
+              </td>
+              <td>{{ r.silenceMinutes }} 分钟</td>
+              <td>{{ formatTime(r.lastTriggeredAt) }}</td>
+              <td>
+                <span class="sec-status" :class="r.enabled ? 'st-active' : 'st-disabled'">
+                  {{ r.enabled ? '已启用' : '已停用' }}
+                </span>
+              </td>
+              <td style="text-align: right;">
+                <div v-if="!isViewer" class="agent-actions sec-row-actions">
+                  <button class="btn-card-action btn-action-icon" title="测试 Webhook 发送" @click="testAlertWebhook(r)">
+                    <i class="fa-solid fa-paper-plane"></i>
+                  </button>
+                  <button class="btn-card-action btn-action-icon" title="编辑" @click="editAlertRule(r)">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <button class="btn-card-action btn-action-icon btn-action-danger" title="删除" @click="deleteAlertRule(r)">
+                    <i class="fa-regular fa-trash-can"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- About (Super Admin Only) -->
+    <section v-if="isSuperAdmin" v-show="innerTab === 'about'" class="sec-block">
+      <AboutPanel ref="aboutPanelRef" />
+    </section>
   </div>
 
   <div v-if="navKey" class="modal-backdrop open" @click.self="navKey = null">
@@ -1275,91 +1360,6 @@
       </div>
     </div>
   </div>
-
-    <!-- Alert Rules Section -->
-    <section v-show="innerTab === 'alerts'" class="sec-block">
-      <div class="sec-card-head" style="margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-        <div>
-          <h3 style="margin: 0; font-size: 1.15rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-bell" style="color: var(--accent-amber);"></i> 实时告警与通知规则
-          </h3>
-          <p class="sec-help" style="margin: 4px 0 0 0;">监控高危调用拦截、拒绝率激增与配额熔断，通过 Webhook 实时通知运营与安全团队</p>
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <button v-if="!isViewer" class="btn-create-agent" @click="openCreateAlertModal">
-            <i class="fa-solid fa-plus"></i> 新建告警规则
-          </button>
-          <button class="btn-filter-pill" @click="loadAlertRules">
-            <i class="fa-solid fa-rotate"></i> 刷新
-          </button>
-        </div>
-      </div>
-
-      <div class="table-view-card users-table-card">
-        <div v-if="!alertRules.length" class="users-empty-state">
-          <div class="empty-icon-wrap"><i class="fa-regular fa-bell-slash"></i></div>
-          <h4>暂无告警规则</h4>
-          <p>点击上方「新建告警规则」添加基于指标阈值的 Webhook 监控规则</p>
-        </div>
-        <table v-else class="agent-table">
-          <thead>
-            <tr>
-              <th>规则名称</th>
-              <th>监控指标</th>
-              <th>触发阈值</th>
-              <th>统计窗口</th>
-              <th>Webhook 地址</th>
-              <th>静默期</th>
-              <th>上次触发</th>
-              <th>启用状态</th>
-              <th style="text-align: right;">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in alertRules" :key="r.id">
-              <td style="font-weight: 600; color: var(--text-primary);">{{ r.name }}</td>
-              <td>
-                <span class="badge-tag-mono" style="font-size: 11px;">{{ alertMetricLabel(r.metric) }}</span>
-              </td>
-              <td>
-                <span style="font-weight: 600; color: var(--accent-rose);">
-                  {{ r.metric === 'CALL_DENIED_RATE' ? (r.threshold * 100).toFixed(0) + '%' : r.threshold }}
-                </span>
-              </td>
-              <td>{{ r.timeWindowMinutes }} 分钟</td>
-              <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" :title="r.webhookUrl">
-                <code style="font-size: 11px;">{{ r.webhookUrl }}</code>
-              </td>
-              <td>{{ r.silenceMinutes }} 分钟</td>
-              <td>{{ formatTime(r.lastTriggeredAt) }}</td>
-              <td>
-                <span class="sec-status" :class="r.enabled ? 'st-active' : 'st-disabled'">
-                  {{ r.enabled ? '已启用' : '已停用' }}
-                </span>
-              </td>
-              <td style="text-align: right;">
-                <div v-if="!isViewer" class="agent-actions sec-row-actions">
-                  <button class="btn-card-action btn-action-icon" title="测试 Webhook 发送" @click="testAlertWebhook(r)">
-                    <i class="fa-solid fa-paper-plane"></i>
-                  </button>
-                  <button class="btn-card-action btn-action-icon" title="编辑" @click="editAlertRule(r)">
-                    <i class="fa-solid fa-pen"></i>
-                  </button>
-                  <button class="btn-card-action btn-action-icon btn-action-danger" title="删除" @click="deleteAlertRule(r)">
-                    <i class="fa-regular fa-trash-can"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- About (Super Admin Only) -->
-    <section v-if="isSuperAdmin" v-show="innerTab === 'about'" class="sec-block">
-      <AboutPanel ref="aboutPanelRef" />
-    </section>
 
     <!-- Rotate Key Modal -->
     <div v-if="rotateModal.open" class="modal-backdrop open" @click.self="rotateModal.open = false">

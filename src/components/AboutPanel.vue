@@ -3,9 +3,7 @@
     <!-- 品牌与版本头卡 -->
     <div class="about-hero-card">
       <div class="about-hero-left">
-        <div class="about-logo-box">
-          <AgentLogo :size="44" />
-        </div>
+        <AgentLogo :size="52" />
         <div class="about-brand-meta">
           <div class="about-brand-row">
             <h2>{{ systemVersion.name || 'AgentMatrix' }}</h2>
@@ -24,8 +22,9 @@
           <span>刷新</span>
         </button>
         <button type="button" class="about-btn about-btn-primary" @click="copySummary">
-          <Copy :size="14" />
-          <span>复制版本信息</span>
+          <Check v-if="copied" :size="14" />
+          <Copy v-else :size="14" />
+          <span>{{ copied ? '已复制' : '复制版本信息' }}</span>
         </button>
       </div>
     </div>
@@ -34,39 +33,44 @@
     <div class="about-section-block">
       <div class="about-section-head">
         <h3>版本与构建信息</h3>
-        <span class="about-section-hint">用于核对当前部署的 JAR 包版本、前后端编译同步状态与服务启动时间</span>
       </div>
       <div class="about-metrics-grid">
         <div class="about-metric-card">
-          <div class="about-metric-head">
+          <span class="about-metric-icon icon-blue"><Tag :size="18" /></span>
+          <div class="about-metric-body">
             <span class="about-metric-label">当前版本</span>
-            <span class="about-metric-icon icon-blue"><Tag :size="15" /></span>
+            <span class="about-metric-value about-mono">{{ versionLabel() || 'dev' }}</span>
           </div>
-          <div class="about-metric-value about-mono">{{ versionLabel() || 'dev' }}</div>
         </div>
 
         <div class="about-metric-card">
-          <div class="about-metric-head">
+          <span class="about-metric-icon icon-brand"><Package :size="18" /></span>
+          <div class="about-metric-body">
             <span class="about-metric-label">后端编译时间</span>
-            <span class="about-metric-icon icon-purple"><Package :size="15" /></span>
+            <span class="about-metric-value about-mono" :title="systemVersion.buildTimeFormatted || ''">
+              {{ systemVersion.buildTimeFormatted || '加载中...' }}
+            </span>
           </div>
-          <div class="about-metric-value about-mono">{{ systemVersion.buildTimeFormatted || '加载中...' }}</div>
         </div>
 
         <div class="about-metric-card">
-          <div class="about-metric-head">
+          <span class="about-metric-icon icon-emerald"><Layers :size="18" /></span>
+          <div class="about-metric-body">
             <span class="about-metric-label">前端构建时间</span>
-            <span class="about-metric-icon icon-emerald"><Layers :size="15" /></span>
+            <span class="about-metric-value about-mono" :title="systemVersion.frontendBuildTime || ''">
+              {{ systemVersion.frontendBuildTime || '开发模式' }}
+            </span>
           </div>
-          <div class="about-metric-value about-mono">{{ systemVersion.frontendBuildTime || '开发模式' }}</div>
         </div>
 
         <div class="about-metric-card">
-          <div class="about-metric-head">
+          <span class="about-metric-icon icon-amber"><Clock :size="18" /></span>
+          <div class="about-metric-body">
             <span class="about-metric-label">服务启动时间</span>
-            <span class="about-metric-icon icon-amber"><Clock :size="15" /></span>
+            <span class="about-metric-value about-mono" :title="systemVersion.startedAtFormatted || ''">
+              {{ systemVersion.startedAtFormatted || '加载中...' }}
+            </span>
           </div>
-          <div class="about-metric-value about-mono">{{ systemVersion.startedAtFormatted || '加载中...' }}</div>
         </div>
       </div>
     </div>
@@ -74,16 +78,19 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
-import { Clock, Copy, Layers, Package, RefreshCw, Tag } from 'lucide-vue-next'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { Check, Clock, Copy, Layers, Package, RefreshCw, Tag } from 'lucide-vue-next'
 import AgentLogo from './AgentLogo.vue'
 import { useToast } from '../composables/useToast'
 import { useSystemVersion } from '../composables/useSystemVersion'
+import { copyToClipboard } from '../utils/clipboard'
 
 const { showToast } = useToast()
 const { systemVersion, loadSystemVersion, versionLabel, formatCopySummary } = useSystemVersion()
 
 const refreshing = ref(false)
+const copied = ref(false)
+let copiedTimer = null
 
 async function refresh() {
   if (refreshing.value) return
@@ -95,17 +102,30 @@ async function refresh() {
   }
 }
 
-function copySummary() {
-  const text = formatCopySummary()
-  navigator.clipboard.writeText(text).then(() => {
+async function copySummary() {
+  const ok = await copyToClipboard(formatCopySummary())
+  if (ok) {
+    copied.value = true
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
+      copied.value = false
+      copiedTimer = null
+    }, 1800)
     showToast('版本信息已复制到剪贴板', 'success')
-  }).catch(() => {
+  } else {
     showToast('复制失败', 'error')
-  })
+  }
 }
 
 onMounted(() => {
   loadSystemVersion(true)
+})
+
+onUnmounted(() => {
+  if (copiedTimer) {
+    clearTimeout(copiedTimer)
+    copiedTimer = null
+  }
 })
 
 defineExpose({ refresh })
@@ -115,8 +135,8 @@ defineExpose({ refresh })
 .about-page {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  max-width: 1120px;
+  gap: 20px;
+  width: 100%;
 }
 
 .about-hero-card {
@@ -126,34 +146,23 @@ defineExpose({ refresh })
   gap: 20px;
   flex-wrap: wrap;
   padding: 24px 28px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg, 12px);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-sm, 0 2px 10px rgba(0, 0, 0, 0.04));
 }
 
 .about-hero-left {
   display: flex;
   align-items: center;
   gap: 18px;
-}
-
-.about-logo-box {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .about-brand-meta {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .about-brand-row {
@@ -168,31 +177,33 @@ defineExpose({ refresh })
   font-size: 22px;
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .about-version-badge {
-  padding: 3px 10px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent-blue);
-  background: rgba(59, 130, 246, 0.12);
-  border: 1px solid rgba(59, 130, 246, 0.28);
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-text, var(--brand));
+  background: var(--brand-soft, rgba(65, 115, 241, 0.08));
+  border: 1px solid var(--brand-line, rgba(65, 115, 241, 0.32));
 }
 
 .about-status-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--accent-emerald, #10b981);
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--accent-emerald, #2f8a63);
+  background: rgba(47, 138, 99, 0.1);
+  border: 1px solid rgba(47, 138, 99, 0.24);
 }
 
 .about-status-dot {
@@ -206,25 +217,29 @@ defineExpose({ refresh })
   margin: 0;
   font-size: 13.5px;
   color: var(--text-secondary);
+  line-height: 1.45;
 }
 
 .about-hero-actions {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .about-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  border-radius: 9px;
+  border-radius: var(--radius-md, 8px);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
 }
 
 .about-btn:disabled {
@@ -233,24 +248,25 @@ defineExpose({ refresh })
 }
 
 .about-btn-ghost {
-  background: var(--bg-input);
-  color: var(--text-primary);
+  background: var(--bg-card);
+  color: var(--text-secondary);
   border: 1px solid var(--border-color);
 }
 
 .about-btn-ghost:hover:not(:disabled) {
-  border-color: var(--accent-blue);
-  color: var(--accent-blue);
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+  background: var(--surface-subtle);
 }
 
 .about-btn-primary {
-  background: var(--btn-primary-bg, var(--accent-blue));
+  background: var(--btn-primary-bg, var(--brand-strong));
   color: var(--btn-primary-fg, #fff);
   border: 1px solid transparent;
 }
 
 .about-btn-primary:hover {
-  opacity: 0.92;
+  background: var(--btn-primary-hover, var(--brand-strong-hover));
 }
 
 .about-spin {
@@ -269,10 +285,8 @@ defineExpose({ refresh })
 
 .about-section-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  align-items: center;
+  padding: 0 2px;
 }
 
 .about-section-head h3 {
@@ -282,85 +296,100 @@ defineExpose({ refresh })
   color: var(--text-primary);
 }
 
-.about-section-hint {
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
-
 .about-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .about-metric-card {
-  padding: 18px 20px;
-  border-radius: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.about-metric-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  transition: border-color 0.16s ease;
 }
 
-.about-metric-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
+.about-metric-card:hover {
+  border-color: var(--border-hover);
 }
 
 .about-metric-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .about-metric-icon.icon-blue {
-  background: rgba(59, 130, 246, 0.12);
-  color: var(--accent-blue, #3b82f6);
+  background: var(--brand-soft, rgba(65, 115, 241, 0.08));
+  color: var(--brand-text, var(--brand));
 }
 
-.about-metric-icon.icon-purple {
-  background: rgba(139, 92, 246, 0.12);
-  color: var(--accent-purple, #8b5cf6);
+.about-metric-icon.icon-brand {
+  background: rgba(99, 102, 241, 0.1);
+  color: #6366f1;
 }
 
 .about-metric-icon.icon-emerald {
-  background: rgba(16, 185, 129, 0.12);
-  color: var(--accent-emerald, #10b981);
+  background: rgba(47, 138, 99, 0.1);
+  color: var(--accent-emerald, #2f8a63);
 }
 
 .about-metric-icon.icon-amber {
-  background: rgba(245, 158, 11, 0.12);
-  color: #f59e0b;
+  background: rgba(183, 121, 31, 0.1);
+  color: var(--accent-amber, #b7791f);
 }
 
-.about-metric-value {
-  font-size: 19px;
-  font-weight: 700;
-  color: var(--text-primary);
+.about-metric-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.about-metric-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
   line-height: 1.3;
 }
 
-.about-metric-sub {
-  font-size: 12px;
-  color: var(--text-muted);
+.about-metric-value {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .about-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1520px) {
+  .about-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .about-hero-card {
+    padding: 20px;
+  }
+
   .about-metrics-grid {
     grid-template-columns: 1fr;
   }
