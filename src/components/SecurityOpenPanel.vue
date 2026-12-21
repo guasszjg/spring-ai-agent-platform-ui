@@ -131,6 +131,7 @@
               <th>权限</th>
               <th>智能体范围</th>
               <th>状态</th>
+              <th title="按浏览器本地时间显示">到期时间</th>
               <th>最近使用</th>
               <th style="text-align:right;">操作</th>
             </tr>
@@ -150,14 +151,24 @@
               </td>
               <td>{{ (k.agentScope || []).length ? k.agentScope.length + ' 个' : '全部可运行' }}</td>
               <td>
-                <span v-if="k.status === 'ROTATING'" class="sec-status" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);" :title="'宽限截至: ' + formatTime(k.graceExpiresAt)">
-                  <i class="fa-solid fa-clock-rotate-left"></i> 轮换中 (24h)
+                <span v-if="expired(k) && ['ACTIVE','ROTATING'].includes(k.status)" class="sec-status expiry-red">已过期</span>
+                <span v-else-if="k.status === 'ROTATING'" class="sec-status" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">
+                  <i class="fa-solid fa-clock-rotate-left"></i> 轮换中
                 </span>
                 <span v-else class="sec-status" :class="'st-' + (k.status || '').toLowerCase()">{{ statusLabel(k.status) }}</span>
+              </td>
+              <td class="expiry-cell" :class="expiryTone(k)">
+                <template v-if="k.effectiveExpiryMs">
+                  <time :title="expiryText(k.effectiveExpiryMs)">{{ expiryText(k.effectiveExpiryMs).slice(0,10) }}<br>{{ expiryText(k.effectiveExpiryMs).slice(11) }}</time>
+                  <small v-if="expiryTone(k) === 'expiry-amber'">7 天内到期</small>
+                </template>
+                <span v-else>{{ k.status === 'REVOKED' ? '—' : '永久有效' }}</span>
               </td>
               <td>{{ k.lastUsedAt ? formatTime(k.lastUsedAt) : '—' }}</td>
               <td style="text-align:right;">
                 <div v-if="!isViewer" class="agent-actions sec-row-actions">
+                  <button v-if="['ACTIVE','DISABLED'].includes(k.status)" class="btn-card-action btn-action-icon"
+                          title="续期 / 修改有效期" aria-label="续期 / 修改有效期" @click="openExpiry(k)"><i class="fa-regular fa-calendar-days"></i></button>
                   <button v-if="k.status === 'ACTIVE'" class="btn-card-action btn-action-icon" title="平滑轮换凭证 (旧Key进入24h宽限期)" @click="openRotateModal(k)"><i class="fa-solid fa-arrows-rotate"></i></button>
                   <button v-if="k.status === 'ACTIVE'" class="btn-card-action btn-action-icon" title="停用" @click="setKeyStatus(k, 'DISABLED')"><i class="fa-solid fa-pause"></i></button>
                   <button v-else-if="k.status === 'DISABLED'" class="btn-card-action btn-action-icon" title="启用" @click="setKeyStatus(k, 'ACTIVE')"><i class="fa-solid fa-play"></i></button>
@@ -948,6 +959,33 @@
     </section>
   </div>
 
+  <div v-if="expiryKey" class="modal-backdrop open" @click.self="closeExpiry">
+    <div class="modal-dialog" style="max-width:460px">
+      <form @submit.prevent="saveExpiry">
+        <div class="modal-header"><h3>修改凭证有效期</h3><button type="button" class="btn-modal-close" @click="closeExpiry"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="modal-body">
+          <strong>{{ expiryKey.name }}</strong>
+          <p>当前有效期 · {{ expiryText(expiryKey.effectiveExpiryMs) }}</p>
+          <div class="form-item">
+            <label class="form-label" for="expiry-choice">有效期</label>
+            <select id="expiry-choice" v-model="expiryChoice" class="modal-input" required>
+              <option value="permanent">永久有效</option>
+              <option v-for="days in [7,30,90]" :key="days" :value="String(days)">{{ expiryKey?.effectiveExpiryMs > clockNow ? '顺延 ' : '' }}{{ days }} 天</option>
+              <option value="custom">自定义到期时间</option>
+            </select>
+            <input v-if="expiryChoice === 'custom'" v-model="expiryLocal" required type="datetime-local" step="1" class="modal-input" aria-label="自定义到期时间" style="margin-top:8px">
+            <div class="sec-muted" v-if="expiryChoice !== 'permanent'">本地时间 · {{ expiryEnd ? expiryText(expiryEnd) : '请选择未来的日期和时间' }}</div>
+          </div>
+          <p class="sec-muted">保留原 Key，终端无需更新。{{ expiryKey.status === 'DISABLED' ? '保存后仍为停用状态。' : expired(expiryKey) ? '保存后原 Key 将恢复使用。' : '' }}</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" @click="closeExpiry">取消</button>
+          <button class="btn-create-agent" type="submit" :disabled="expirySaving">保存有效期</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Create Key Modal -->
   <div v-if="keyModalOpen" class="modal-backdrop open" @click.self="keyModalOpen = false">
     <div class="modal-dialog" style="max-width: 680px;">
@@ -960,6 +998,16 @@
           <div class="form-item">
             <label class="form-label">名称</label>
             <input v-model="keyForm.name" class="modal-input" required placeholder="例如：生产-设备网关">
+          </div>
+          <div class="form-item">
+            <label class="form-label" for="expiry-choice">有效期</label>
+            <select id="expiry-choice" v-model="expiryChoice" class="modal-input" required>
+              <option value="permanent">永久有效</option>
+              <option v-for="days in [7,30,90]" :key="days" :value="String(days)">{{ expiryKey?.effectiveExpiryMs > clockNow ? '顺延 ' : '' }}{{ days }} 天</option>
+              <option value="custom">自定义到期时间</option>
+            </select>
+            <input v-if="expiryChoice === 'custom'" v-model="expiryLocal" required type="datetime-local" step="1" class="modal-input" aria-label="自定义到期时间" style="margin-top:8px">
+            <div class="sec-muted" v-if="expiryChoice !== 'permanent'">本地时间 · {{ expiryEnd ? expiryText(expiryEnd) : '请选择未来的日期和时间' }}</div>
           </div>
           <div class="form-item">
             <label class="form-label">权限范围</label>
@@ -1428,7 +1476,7 @@
 
 <script setup>
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import { accountLabel } from '../composables/useAccountOptions'
@@ -1952,7 +2000,68 @@ async function savePolicy() {
   }
 }
 
+const expiryKey = ref(null)
+const expirySaving = ref(false)
+const expiryChoice = ref('permanent')
+const expiryLocal = ref('')
+const clockNow = ref(Date.now())
+const dayMs = 86400000
+let expiryTimer
+onMounted(() => { expiryTimer = setInterval(() => { clockNow.value = Date.now() }, 15000) })
+onBeforeUnmount(() => clearInterval(expiryTimer))
+const expired = k => k.effectiveExpiryMs != null && k.effectiveExpiryMs <= clockNow.value
+function expiryTone(k) {
+  if (!k.effectiveExpiryMs || k.status === 'REVOKED') return ''
+  if (expired(k)) return 'expiry-red'
+  return k.effectiveExpiryMs - clockNow.value <= 7 * dayMs ? 'expiry-amber' : ''
+}
+function expiryText(ms) {
+  if (!ms) return '永久有效'
+  const d = new Date(ms)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,19).replace('T',' ')
+}
+const expiryEnd = computed(() => {
+  if (expiryChoice.value === 'permanent') return null
+  if (expiryChoice.value === 'custom') return Date.parse(expiryLocal.value)
+  return Math.max(clockNow.value, expiryKey.value?.effectiveExpiryMs || 0) + Number(expiryChoice.value) * dayMs
+})
+function expiryPayload() {
+  if (expiryChoice.value === 'permanent') return null
+  if (!Number.isFinite(expiryEnd.value) || expiryEnd.value <= Date.now()) {
+    showToast('请选择晚于当前时间的到期时间', 'warning')
+    return false
+  }
+  return new Date(expiryEnd.value).toISOString()
+}
+function openExpiry(k) {
+  clockNow.value = Date.now()
+  expiryKey.value = k
+  expiryChoice.value = k.effectiveExpiryMs ? '30' : 'permanent'
+  expiryLocal.value = k.effectiveExpiryMs && !expired(k) ? expiryText(k.effectiveExpiryMs).replace(' ', 'T') : ''
+}
+function closeExpiry() {
+  if (!expirySaving.value) expiryKey.value = null
+}
+async function saveExpiry() {
+  if (!expiryKey.value || expirySaving.value) return
+  const expiresAt = expiryPayload()
+  if (expiresAt === false) return
+  expirySaving.value = true
+  try {
+    const res = await http.put('/api/open-api-keys/' + expiryKey.value.id + '/expiry', { expiresAt: expiresAt ?? 'permanent' })
+    if (!res.success) return showToast(res.message || '修改失败', 'error')
+    expiryKey.value = null
+    showToast('有效期已更新，原 Key 保持不变', 'success')
+    await loadAll()
+  } catch (e) {
+    showToast(e.message || '修改失败', 'error')
+  } finally { expirySaving.value = false }
+}
+
 function openCreateKey() {
+  clockNow.value = Date.now()
+  expiryChoice.value = 'permanent'
+  expiryLocal.value = ''
   keyForm.name = ''
   keyForm.scopes = ['chat']
   keyForm.agentScope = []
@@ -1972,12 +2081,15 @@ async function createKey() {
     showToast('超级管理员凭证必须限定智能体范围', 'warning')
     return
   }
+  const expiresAt = expiryPayload()
+  if (expiresAt === false) return
   savingKey.value = true
   try {
     const res = await http.post('/api/open-api-keys', {
       name: keyForm.name,
       scopes: keyForm.scopes,
-      agentScope: keyForm.agentScope
+      agentScope: keyForm.agentScope,
+      expiresAt
     })
     if (res.success) {
       keyModalOpen.value = false
@@ -2767,6 +2879,11 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.expiry-cell { white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.5; }
+.expiry-cell small { display: block; }
+.sec-page .expiry-red { color: #dc2626; }
+.sec-page .expiry-amber { color: #c26a08; }
+
 .sec-page {
   display: flex;
   flex-direction: column;
