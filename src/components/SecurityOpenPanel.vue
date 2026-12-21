@@ -106,7 +106,11 @@
           <i class="fa-solid fa-plus"></i><span>签发凭证</span>
         </button>
       </div>
-      <div class="table-view-card users-table-card">
+      <div v-if="keys.length" class="quota-note sec-muted">
+        <span>今日 Token 用量按凭证汇总，{{ expiryText(keys[0].quotaResetAtMs) }} 重置（本地时间）</span>
+        <button type="button" class="btn-secondary" :disabled="quotaRefreshing" @click="refreshQuota">刷新用量</button>
+      </div>
+      <div class="table-view-card users-table-card" style="overflow-x:auto">
         <div v-if="loading && !keys.length" class="users-loading-state">
           <i class="fa-solid fa-circle-notch fa-spin"></i>
           <span>加载开放凭证...</span>
@@ -122,58 +126,70 @@
             </button>
           </div>
         </div>
-        <table v-else class="agent-table">
+        <table v-else class="agent-table key-grid">
           <thead>
             <tr>
-              <th>名称</th>
+              <th>凭证名称 / 前缀</th>
               <th>所属账号</th>
-              <th>前缀</th>
-              <th>权限</th>
-              <th>智能体范围</th>
-              <th>状态</th>
-              <th title="按浏览器本地时间显示">到期时间</th>
+              <th>权限 / 智能体范围</th>
+              <th>状态 / 有效期</th>
+              <th>今日 Token / 日配额</th>
               <th>最近使用</th>
-              <th style="text-align:right;">操作</th>
+              <th v-if="!isViewer" class="key-end">操作</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="k in pagedKeys" :key="k.id">
               <td>
-                <div class="sec-name">{{ k.name }}</div>
-
-                <div class="sec-muted">{{ k.migrated ? '由智能体 Key 迁入' : '开发者凭证' }}</div>
+                <div class="sec-name" :title="k.name">{{ k.name }}</div>
+                <div class="key-sub"><code>{{ k.keyPrefix }}…</code> {{ k.migrated ? '智能体迁入' : '开发者凭证' }}</div>
               </td>
-              <td>{{ accountLabel(k) }}</td>
-              <td><code class="sec-code">{{ k.keyPrefix }}…</code></td>
+              <td><div class="key-owner" :title="accountLabel(k)">{{ accountLabel(k) }}</div></td>
               <td>
-                <span v-for="s in (k.scopes || []).slice(0, 3)" :key="s" class="sec-chip">{{ scopeName(s) }}</span>
-                <span v-if="(k.scopes || []).length > 3" class="sec-muted">+{{ k.scopes.length - 3 }}</span>
+                <div class="key-scopes" :title="(k.scopes || []).map(scopeName).join('、')">
+                  {{ (k.scopes || []).slice(0, 2).map(scopeName).join('、') || '—' }}
+                  <span v-if="k.scopes?.length > 2" class="key-count">+{{ k.scopes.length - 2 }}</span>
+                </div>
+                <div class="key-sub">{{ k.agentScope?.length ? k.agentScope.length + ' 个智能体' : '全部可运行' }}</div>
               </td>
-              <td>{{ (k.agentScope || []).length ? k.agentScope.length + ' 个' : '全部可运行' }}</td>
               <td>
-                <span v-if="expired(k) && ['ACTIVE','ROTATING'].includes(k.status)" class="sec-status expiry-red">已过期</span>
-                <span v-else-if="k.status === 'ROTATING'" class="sec-status" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">
-                  <i class="fa-solid fa-clock-rotate-left"></i> 轮换中
+                <span class="key-state" :class="expired(k) && ['ACTIVE','ROTATING'].includes(k.status) ? 'expiry-red' : 'st-' + k.status?.toLowerCase()">
+                  {{ expired(k) && ['ACTIVE','ROTATING'].includes(k.status) ? '已过期' : k.status === 'ROTATING' ? '轮换中' : statusLabel(k.status) }}
                 </span>
-                <span v-else class="sec-status" :class="'st-' + (k.status || '').toLowerCase()">{{ statusLabel(k.status) }}</span>
+                <div class="key-sub" :class="expiryTone(k)" :title="k.effectiveExpiryMs ? expiryText(k.effectiveExpiryMs) : ''">
+                  {{ k.effectiveExpiryMs ? expiryText(k.effectiveExpiryMs).slice(0,16) : k.status === 'REVOKED' ? '—' : '永久有效' }}
+                  <span v-if="expiryTone(k) === 'expiry-amber'"> · 7 天内到期</span>
+                </div>
               </td>
-              <td class="expiry-cell" :class="expiryTone(k)">
-                <template v-if="k.effectiveExpiryMs">
-                  <time :title="expiryText(k.effectiveExpiryMs)">{{ expiryText(k.effectiveExpiryMs).slice(0,10) }}<br>{{ expiryText(k.effectiveExpiryMs).slice(11) }}</time>
-                  <small v-if="expiryTone(k) === 'expiry-amber'">7 天内到期</small>
+              <td class="quota-cell" :class="quotaTone(k)">
+                <div><b>{{ tokenCount(k.todayTokens) }}</b><span class="key-limit"> / {{ k.dailyTokenQuota > 0 ? tokenCount(k.dailyTokenQuota) : '不限' }}</span></div>
+                <div v-if="k.dailyTokenQuota > 0" class="quota-line">
+                  <progress :value="Math.min(k.todayTokens || 0, k.dailyTokenQuota)" :max="k.dailyTokenQuota" aria-label="今日用量"></progress>
+                  <span>{{ quotaPercent(k) }}</span>
+                  <strong v-if="k.todayTokens >= k.dailyTokenQuota">{{ k.todayTokens > k.dailyTokenQuota ? '已超额' : '已用完' }}</strong>
+                </div>
+              </td>
+              <td>
+                <template v-if="k.lastUsedAt">
+                  <time>{{ keyTime(k.lastUsedAt).slice(0,10) }}</time>
+                  <div class="key-sub">{{ keyTime(k.lastUsedAt).slice(11) }}</div>
                 </template>
-                <span v-else>{{ k.status === 'REVOKED' ? '—' : '永久有效' }}</span>
+                <span v-else class="key-limit">未使用</span>
               </td>
-              <td>{{ k.lastUsedAt ? formatTime(k.lastUsedAt) : '—' }}</td>
-              <td style="text-align:right;">
-                <div v-if="!isViewer" class="agent-actions sec-row-actions">
-                  <button v-if="['ACTIVE','DISABLED'].includes(k.status)" class="btn-card-action btn-action-icon"
-                          title="续期 / 修改有效期" aria-label="续期 / 修改有效期" @click="openExpiry(k)"><i class="fa-regular fa-calendar-days"></i></button>
-                  <button v-if="k.status === 'ACTIVE'" class="btn-card-action btn-action-icon" title="平滑轮换凭证 (旧Key进入24h宽限期)" @click="openRotateModal(k)"><i class="fa-solid fa-arrows-rotate"></i></button>
-                  <button v-if="k.status === 'ACTIVE'" class="btn-card-action btn-action-icon" title="停用" @click="setKeyStatus(k, 'DISABLED')"><i class="fa-solid fa-pause"></i></button>
-                  <button v-else-if="k.status === 'DISABLED'" class="btn-card-action btn-action-icon" title="启用" @click="setKeyStatus(k, 'ACTIVE')"><i class="fa-solid fa-play"></i></button>
-                  <button v-if="k.status !== 'REVOKED'" class="btn-card-action btn-action-icon btn-action-danger" title="吊销" @click="setKeyStatus(k, 'REVOKED')"><i class="fa-solid fa-ban"></i></button>
-                  <button class="btn-card-action btn-action-icon btn-action-danger" title="删除凭证" @click="askDelete('key', k)"><i class="fa-regular fa-trash-can"></i></button>
+              <td v-if="!isViewer" class="key-end">
+                <div class="key-actions">
+                  <template v-if="['ACTIVE','DISABLED'].includes(k.status)">
+                    <button type="button" class="quota-edit" :aria-label="'修改配额 ' + k.name" @click="openQuota(k)">调额</button>
+                    <button type="button" title="续期 / 修改有效期" @click="openExpiry(k)">有效期</button>
+                  </template>
+                  <button type="button" class="key-more" :popovertarget="'key-actions-' + k.id" aria-label="更多操作" title="更多操作" @click="positionKeyMenu"><i class="fa-solid fa-ellipsis"></i></button>
+                  <div :id="'key-actions-' + k.id" class="key-menu" popover @click="$event.currentTarget.hidePopover()">
+                    <button v-if="k.status === 'ACTIVE'" @click="openRotateModal(k)">轮换凭证</button>
+                    <button v-if="k.status === 'ACTIVE'" @click="setKeyStatus(k, 'DISABLED')">停用</button>
+                    <button v-else-if="k.status === 'DISABLED'" @click="setKeyStatus(k, 'ACTIVE')">启用</button>
+                    <button v-if="k.status !== 'REVOKED'" class="expiry-red" @click="setKeyStatus(k, 'REVOKED')">吊销</button>
+                    <button class="expiry-red" @click="askDelete('key', k)">删除凭证</button>
+                  </div>
                 </div>
               </td>
             </tr>
@@ -959,6 +975,32 @@
     </section>
   </div>
 
+  <div v-if="quotaKey" class="modal-backdrop open" @click.self="closeQuota">
+    <div class="modal-dialog" style="max-width:480px">
+      <form @submit.prevent="saveQuota">
+        <div class="modal-header">
+          <h3>修改每日 Token 配额</h3>
+          <button type="button" class="btn-modal-close" aria-label="关闭" @click="closeQuota"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <strong>{{ quotaKey.name }} · {{ quotaKey.keyPrefix }}…</strong>
+          <p>今日已用 {{ tokenCount(quotaKey.todayTokens) }} Token，{{ expiryText(quotaKey.quotaResetAtMs) }} 重置。</p>
+          <label class="form-label"><input type="checkbox" v-model="quotaUnlimited"> 不限制此凭证的每日用量</label>
+          <div v-if="!quotaUnlimited" class="form-item">
+            <label class="form-label" for="edit-quota">每日 Token 上限</label>
+            <input id="edit-quota" v-model.number="quotaDraft" class="modal-input" type="number" min="1" step="1" max="9007199254740991" required>
+            <p v-if="quotaDraft > 0 && quotaDraft <= quotaKey.todayTokens" class="expiry-red">新额度已用完，保存后该凭证会被限额，直至提额或重置。</p>
+          </div>
+          <p class="sec-muted">保存后原 Key 继续使用，今日用量不清零。账号和终端的独立限额仍然生效。</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" @click="closeQuota">取消</button>
+          <button class="btn-create-agent" type="submit" :disabled="quotaSaving">{{ quotaSaving ? '保存中…' : '保存配额' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div v-if="expiryKey" class="modal-backdrop open" @click.self="closeExpiry">
     <div class="modal-dialog" style="max-width:460px">
       <form @submit.prevent="saveExpiry">
@@ -1008,6 +1050,10 @@
             </select>
             <input v-if="expiryChoice === 'custom'" v-model="expiryLocal" required type="datetime-local" step="1" class="modal-input" aria-label="自定义到期时间" style="margin-top:8px">
             <div class="sec-muted" v-if="expiryChoice !== 'permanent'">本地时间 · {{ expiryEnd ? expiryText(expiryEnd) : '请选择未来的日期和时间' }}</div>
+          </div>
+          <div class="form-item">
+            <label class="form-label" for="issue-quota">每日 Token 配额</label>
+            <input id="issue-quota" v-model.number="issueQuota" class="modal-input" type="number" min="1" step="1" max="9007199254740991" placeholder="留空不限制此凭证的用量">
           </div>
           <div class="form-item">
             <label class="form-label">权限范围</label>
@@ -1611,6 +1657,21 @@ const scopeOptions = [
   { id: 'account:write', name: '写账号对接', desc: '入站登记与绑定外部第三方系统账号。' }
 ]
 
+function keyTime(value) {
+  const ms = new Date(value).getTime()
+  return Number.isFinite(ms) ? expiryText(ms) : formatTime(value)
+}
+
+function positionKeyMenu(event) {
+  const button = event.currentTarget
+  const rect = button.getBoundingClientRect()
+  const menu = document.getElementById(button.getAttribute('popovertarget'))
+  menu.style.right = Math.max(8, window.innerWidth - rect.right) + 'px'
+  const above = window.innerHeight - rect.bottom < 190
+  menu.style.top = above ? 'auto' : (rect.bottom + 4) + 'px'
+  menu.style.bottom = above ? (window.innerHeight - rect.top + 4) + 'px' : 'auto'
+}
+
 function scopeName(id) {
   return scopeOptions.find(s => s.id === id)?.name || id
 }
@@ -2000,6 +2061,56 @@ async function savePolicy() {
   }
 }
 
+const issueQuota = ref('')
+const quotaKey = ref(null)
+const quotaSaving = ref(false)
+const quotaRefreshing = ref(false)
+const quotaDraft = ref('')
+const quotaUnlimited = ref(false)
+const tokenCount = n => Number(n || 0).toLocaleString('zh-CN')
+function quotaTone(k) {
+  if (!(k.dailyTokenQuota > 0)) return ''
+  if (k.todayTokens >= k.dailyTokenQuota) return 'expiry-red'
+  return k.todayTokens >= k.dailyTokenQuota * 0.8 ? 'expiry-amber' : ''
+}
+function quotaPercent(k) {
+  const n = (k.todayTokens || 0) / k.dailyTokenQuota * 100
+  return (n > 0 && n < 0.1 ? '<0.1' : Math.floor(n * 10) / 10) + '%'
+}
+async function refreshQuota() {
+  if (quotaRefreshing.value) return
+  quotaRefreshing.value = true
+  try {
+    const res = await http.get('/api/open-api-keys')
+    if (res.success) keys.value = res.data || []
+    else showToast(res.message || '刷新用量失败', 'error')
+  } catch (e) { showToast(e.message || '刷新用量失败', 'error') }
+  finally { quotaRefreshing.value = false }
+}
+function openQuota(k) {
+  quotaKey.value = k
+  quotaUnlimited.value = !(k.dailyTokenQuota > 0)
+  quotaDraft.value = k.dailyTokenQuota || ''
+}
+function closeQuota() {
+  if (!quotaSaving.value) quotaKey.value = null
+}
+async function saveQuota() {
+  if (quotaSaving.value || !quotaKey.value) return
+  const dailyTokenQuota = quotaUnlimited.value ? 0 : quotaDraft.value
+  if (!quotaUnlimited.value && (!Number.isSafeInteger(dailyTokenQuota) || dailyTokenQuota < 1))
+    return showToast('请输入正整数配额', 'warning')
+  quotaSaving.value = true
+  try {
+    const res = await http.put('/api/open-api-keys/' + quotaKey.value.id + '/quota', { dailyTokenQuota })
+    if (!res.success) return showToast(res.message || '修改失败', 'error')
+    quotaKey.value = null
+    showToast('配额已更新，原 Key 保持不变', 'success')
+    await refreshQuota()
+  } catch (e) { showToast(e.message || '修改失败', 'error') }
+  finally { quotaSaving.value = false }
+}
+
 const expiryKey = ref(null)
 const expirySaving = ref(false)
 const expiryChoice = ref('permanent')
@@ -2059,6 +2170,7 @@ async function saveExpiry() {
 }
 
 function openCreateKey() {
+  issueQuota.value = ''
   clockNow.value = Date.now()
   expiryChoice.value = 'permanent'
   expiryLocal.value = ''
@@ -2089,6 +2201,7 @@ async function createKey() {
       name: keyForm.name,
       scopes: keyForm.scopes,
       agentScope: keyForm.agentScope,
+      dailyTokenQuota: issueQuota.value === '' ? null : issueQuota.value,
       expiresAt
     })
     if (res.success) {
@@ -2879,8 +2992,42 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.expiry-cell { white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.5; }
-.expiry-cell small { display: block; }
+.quota-note,.quota-line { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.quota-note { justify-content:space-between; margin:8px 0; }
+.key-grid { width:100%; min-width:1070px; font-variant-numeric:tabular-nums; }
+.key-grid th,.key-grid td { vertical-align:middle; text-align:left; padding:13px 14px; white-space:nowrap; }
+.key-grid .key-end { text-align:right; }
+.key-grid .sec-name,.key-owner,.key-scopes { max-width:clamp(155px,16vw,300px); overflow:hidden; text-overflow:ellipsis; }
+.key-owner { max-width:120px; }
+.key-scopes { max-width:185px; }
+.key-sub,.key-limit,.key-count { color:var(--text-secondary); }
+.key-sub { margin-top:5px; line-height:17px; font-size:12px; }
+.key-sub code { font:12px ui-monospace,Consolas,monospace; margin-right:5px; }
+.key-count { background:rgba(120,140,170,.1); padding:1px 5px; border-radius:5px; font-size:11px; }
+.key-state { display:inline-flex; align-items:center; gap:6px; font-weight:600; color:var(--text-secondary); }
+.key-state::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.key-state.st-active { color:var(--accent-green,#159962); }
+.key-state.st-rotating { color:var(--accent-amber,#c26a08); }
+.quota-cell b { font-weight:600; }
+.quota-line { margin-top:5px; font-size:12px; line-height:17px; }
+.quota-line progress { appearance:none; width:72px; height:5px; border:none; border-radius:5px; overflow:hidden; background:rgba(128,145,170,.2); color:var(--accent-blue,#3975eb); }
+.quota-line progress::-webkit-progress-bar { background:transparent; }
+.quota-line progress::-webkit-progress-value { background:currentColor; border-radius:5px; }
+.quota-line progress::-moz-progress-bar { background:currentColor; }
+.expiry-red progress,.expiry-amber progress { color:inherit; }
+.key-actions { display:flex; align-items:center; justify-content:flex-end; gap:4px; }
+.key-actions button { font:inherit; font-weight:500; border:none; background:transparent; cursor:pointer; color:var(--accent-blue,#3975eb); padding:7px; border-radius:6px; }
+.key-actions .key-more { color:var(--text-secondary); min-width:30px; }
+.key-actions button:hover { background:rgba(83,130,245,.1); }
+.key-menu { position:fixed; inset:auto; margin:0; padding:5px; min-width:122px; border-radius:10px; background:var(--bg-card,#fff); border:1px solid var(--border-color,#dde4ef); box-shadow:0 6px 24px #10254820; }
+.key-menu { display:none; }
+.key-menu:popover-open { display:block; }
+.key-menu button { display:block; width:100%; text-align:left; padding:9px 12px; color:var(--text-primary); }
+.key-menu button.expiry-red { color:#dc2626; }
+@media (max-width:1250px) {
+  .key-grid th,.key-grid td { padding-inline:9px; }
+  .key-grid .key-end { position:sticky; right:0; background:var(--bg-card,#fff); box-shadow:-4px 0 8px #10254809; }
+}
 .sec-page .expiry-red { color: #dc2626; }
 .sec-page .expiry-amber { color: #c26a08; }
 
