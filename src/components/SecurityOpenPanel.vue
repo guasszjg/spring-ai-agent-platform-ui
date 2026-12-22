@@ -535,34 +535,46 @@
 
     <!-- Audit -->
     <section v-show="innerTab === 'audit'" class="sec-block">
-      <div class="sec-card-head" style="margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <div class="form-group-inline" style="display: flex; align-items: center; gap: 6px;">
-            <label style="font-size: 12px; color: var(--text-secondary); font-weight: 500;">风险等级:</label>
+      <div class="audit-toolbar">
+        <div class="audit-filter-group">
+          <label class="audit-filter-item">
+            <span class="audit-filter-label">风险等级</span>
             <select v-model="auditFilterRisk" class="filter-select-sm" @change="auditPage = 1; loadAudit()">
               <option value="">全部风险</option>
               <option value="HIGH">高危 (HIGH)</option>
               <option value="MEDIUM">中危 (MEDIUM)</option>
               <option value="LOW">低危 (LOW)</option>
             </select>
-          </div>
-          <div class="form-group-inline" style="display: flex; align-items: center; gap: 6px;">
-            <label style="font-size: 12px; color: var(--text-secondary); font-weight: 500;">执行结果:</label>
+          </label>
+          <label class="audit-filter-item">
+            <span class="audit-filter-label">执行结果</span>
             <select v-model="auditFilterResult" class="filter-select-sm" @change="auditPage = 1; loadAudit()">
               <option value="">全部结果</option>
               <option value="SUCCESS">成功 (SUCCESS)</option>
+              <option value="WARNING">告警 (WARNING)</option>
               <option value="DENIED">已拦截 (DENIED)</option>
               <option value="BLOCKED">内容阻断 (BLOCKED)</option>
               <option value="ERROR">执行异常 (ERROR)</option>
             </select>
-          </div>
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <button class="btn-filter-pill" @click="exportAuditCsv">
-            <i class="fa-solid fa-file-export"></i> 导出审计 CSV
+          </label>
+          <button
+            v-if="auditFilterRisk || auditFilterResult"
+            type="button"
+            class="btn-outline-action audit-reset-btn"
+            @click="auditFilterRisk = ''; auditFilterResult = ''; auditPage = 1; loadAudit()"
+          >
+            <i class="fa-solid fa-filter-circle-xmark"></i>
+            <span>重置</span>
           </button>
-          <button class="btn-filter-pill" @click="loadAudit">
-            <i class="fa-solid fa-rotate"></i> 刷新
+        </div>
+        <div class="audit-toolbar-actions">
+          <button type="button" class="btn-outline-action" @click="exportAuditCsv">
+            <i class="fa-solid fa-file-export"></i>
+            <span>导出审计 CSV</span>
+          </button>
+          <button type="button" class="btn-outline-action" @click="loadAudit">
+            <i class="fa-solid fa-rotate"></i>
+            <span>刷新</span>
           </button>
         </div>
       </div>
@@ -2152,6 +2164,7 @@ function statusLabel(s) {
     REVOKED: '已吊销',
     PENDING: '待审批',
     SUCCESS: '成功',
+    WARNING: '告警',
     DENIED: '拒绝',
     BLOCKED: '阻断',
     ERROR: '失败',
@@ -3937,14 +3950,31 @@ onMounted(() => {
 }
 
 .users-select-filter {
-  padding: 9px 14px;
+  height: 38px;
+  padding: 0 34px 0 12px;
   border-radius: var(--radius-md);
-  background: var(--bg-input);
+  background-color: var(--bg-card, var(--bg-input));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 12px 12px;
+  appearance: none;
+  -webkit-appearance: none;
   border: 1px solid var(--border-color);
   color: var(--text-primary);
   font-size: 0.86rem;
   outline: none;
   cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.users-select-filter:hover {
+  border-color: var(--border-hover, var(--accent-blue));
+}
+
+.users-select-filter:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
 }
 
 .btn-users-refresh {
@@ -4272,12 +4302,14 @@ onMounted(() => {
 
 .st-disabled,
 .st-pending,
+.st-warning,
 .st-pending_sync {
   color: var(--accent-amber);
 }
 
 .st-revoked,
 .st-denied,
+.st-blocked,
 .st-error,
 .st-sync_failed {
   color: var(--accent-rose);
@@ -5424,12 +5456,89 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+.audit-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.audit-filter-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.audit-filter-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.audit-filter-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.filter-select-sm {
+  height: 36px;
+  min-width: 148px;
+  padding: 0 34px 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-card, var(--bg-input));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 12px 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.filter-select-sm:hover {
+  border-color: var(--border-hover, var(--accent-blue));
+}
+
+.filter-select-sm:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+.audit-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.audit-reset-btn {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 .page-size-select {
   height: 32px;
-  padding: 0 26px 0 10px;
+  padding: 0 28px 0 10px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
-  background: var(--bg-card, var(--bg-input));
+  background-color: var(--bg-card, var(--bg-input));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 11px 11px;
+  appearance: none;
+  -webkit-appearance: none;
   color: var(--text-primary);
   font-size: 12.5px;
   cursor: pointer;
