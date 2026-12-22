@@ -355,18 +355,23 @@
       </div>
 
       <div class="table-view-card users-table-card">
-        <div v-if="!filteredClients.length" class="users-empty-state">
+        <div v-if="clientLoading && !clients.length" class="users-empty-state">
+          <div class="empty-icon-wrap"><i class="fa-solid fa-spinner fa-spin"></i></div>
+          <h4>正在加载接入终端…</h4>
+          <p>请稍候，正在从服务端获取终端列表</p>
+        </div>
+        <div v-else-if="!clients.length" class="users-empty-state">
           <div class="empty-icon-wrap"><i class="fa-solid fa-mobile-screen"></i></div>
-          <h4>{{ clients.length ? '没有匹配的接入终端' : '尚未登记接入终端' }}</h4>
-          <p>{{ clients.length ? '可尝试更换关键词或状态筛选' : '护栏策略可设为强制校验 SN / MAC，未知设备将按策略拦截或待审批' }}</p>
-          <div v-if="clientQuery || clientFilter" class="empty-actions" style="margin-top: 12px;">
-            <button type="button" class="btn-secondary" @click="clientQuery = ''; clientFilter = ''; clientPage = 1">
+          <h4>{{ hasClientFilters ? '没有匹配的接入终端' : '尚未登记接入终端' }}</h4>
+          <p>{{ hasClientFilters ? '可尝试更换关键词或状态筛选' : '护栏策略可设为强制校验 SN / MAC，未知设备将按策略拦截或待审批' }}</p>
+          <div v-if="hasClientFilters" class="empty-actions" style="margin-top: 12px;">
+            <button type="button" class="btn-secondary" @click="clearClientFilters">
               <i class="fa-solid fa-filter-circle-xmark"></i>
               <span>清空筛选条件并查看全部</span>
             </button>
           </div>
         </div>
-        <table v-else class="agent-table">
+        <table v-else class="agent-table" :class="{ 'is-table-loading': clientLoading }">
           <thead>
             <tr>
               <th style="width: 44px; text-align: center;">
@@ -390,7 +395,7 @@
           </thead>
           <tbody>
             <tr
-              v-for="c in pagedClients"
+              v-for="c in clients"
               :key="c.id"
               :class="{ 'row-selected': selectedClientIds.includes(c.id) }"
             >
@@ -441,12 +446,17 @@
           </tbody>
         </table>
       </div>
-      <section v-if="filteredClients.length" class="pagination-container">
-        <div class="page-summary">共 {{ filteredClients.length }} 个终端 · 第 {{ clientPage }} / {{ clientTotalPages }} 页</div>
+      <section v-if="clientPageResult.total > 0" class="pagination-container">
+        <div class="page-summary">共 {{ clientPageResult.total }} 个终端 · 第 {{ clientPage }} / {{ clientTotalPages }} 页</div>
         <div class="pagination-controls">
-          <button class="btn-page" :disabled="clientPage <= 1" @click="clientPage--"><i class="fa-solid fa-chevron-left"></i></button>
-          <button v-for="n in pageNumbers(clientTotalPages, clientPage)" :key="'c'+n" class="btn-page" :class="{ active: n === clientPage }" @click="clientPage = n">{{ n }}</button>
-          <button class="btn-page" :disabled="clientPage >= clientTotalPages" @click="clientPage++"><i class="fa-solid fa-chevron-right"></i></button>
+          <select v-model.number="clientPageSize" class="page-size-select" aria-label="每页显示条数" :disabled="clientLoading">
+            <option :value="10">10 条/页</option>
+            <option :value="20">20 条/页</option>
+            <option :value="50">50 条/页</option>
+          </select>
+          <button class="btn-page" :disabled="clientPage <= 1 || clientLoading" @click="changeClientPage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button v-for="n in pageNumbers(clientTotalPages, clientPage)" :key="'c'+n" class="btn-page" :class="{ active: n === clientPage }" :disabled="clientLoading" @click="goClientPage(n)">{{ n }}</button>
+          <button class="btn-page" :disabled="clientPage >= clientTotalPages || clientLoading" @click="changeClientPage(1)"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
       </section>
     </section>
@@ -1672,6 +1682,14 @@ const clients = ref([])
 const clientQuery = ref('')
 const clientFilter = ref('')
 const clientPage = ref(1)
+const clientPageSize = ref(10)
+const clientLoading = ref(false)
+const clientPageResult = ref({ total: 0, page: 1, totalPages: 1, size: 10 })
+const clientDirectory = ref(new Map())
+let clientDirectoryHydrated = false
+let clientRequestSeq = 0
+let clientSearchTimer = null
+let suppressClientWatch = false
 const PAGE_SIZE = 10
 const policy = reactive({
   clientPolicy: 'OFF',
@@ -1867,23 +1885,8 @@ const pagedKeys = computed(() => {
   const start = (keyPage.value - 1) * PAGE_SIZE
   return filteredKeys.value.slice(start, start + PAGE_SIZE)
 })
-const filteredClients = computed(() => {
-  const q = clientQuery.value.trim().toLowerCase()
-  const ownerQ = q.startsWith('@') ? q.slice(1) : q
-  return clients.value.filter(c => {
-    if (clientFilter.value && c.status !== clientFilter.value) return false
-    if (!q) return true
-    return (c.clientId || '').toLowerCase().includes(q)
-      || (c.label || '').toLowerCase().includes(q)
-      || (c.clientType || '').toLowerCase().includes(q)
-      || (c.ownerUsername || '').toLowerCase().includes(ownerQ)
-  })
-})
-const clientTotalPages = computed(() => Math.max(1, Math.ceil(filteredClients.value.length / PAGE_SIZE)))
-const pagedClients = computed(() => {
-  const start = (clientPage.value - 1) * PAGE_SIZE
-  return filteredClients.value.slice(start, start + PAGE_SIZE)
-})
+const hasClientFilters = computed(() => Boolean(clientQuery.value.trim() || clientFilter.value))
+const clientTotalPages = computed(() => Math.max(1, clientPageResult.value.totalPages || 1))
 
 // Clients Selection & Batch Operations
 const selectedClientIds = ref([])
@@ -1896,19 +1899,19 @@ const selectedPendingClientIds = computed(() => {
 })
 
 const isAllCurrentPageSelected = computed(() => {
-  if (!pagedClients.value.length) return false
-  return pagedClients.value.every(c => selectedClientIds.value.includes(c.id))
+  if (!clients.value.length) return false
+  return clients.value.every(c => selectedClientIds.value.includes(c.id))
 })
 
 const isPartialCurrentPageSelected = computed(() => {
-  if (!pagedClients.value.length) return false
-  const any = pagedClients.value.some(c => selectedClientIds.value.includes(c.id))
+  if (!clients.value.length) return false
+  const any = clients.value.some(c => selectedClientIds.value.includes(c.id))
   return any && !isAllCurrentPageSelected.value
 })
 
 function toggleSelectAllCurrentPage(e) {
   const checked = e.target.checked
-  const pageIds = pagedClients.value.map(c => c.id)
+  const pageIds = clients.value.map(c => c.id)
   if (checked) {
     const set = new Set([...selectedClientIds.value, ...pageIds])
     selectedClientIds.value = Array.from(set)
@@ -2014,10 +2017,116 @@ async function executeImportCsv() {
 }
 
 watch(keyQuery, () => { keyPage.value = 1 })
-watch(clientQuery, () => { clientPage.value = 1 })
-watch(clientFilter, () => { clientPage.value = 1 })
 watch(keyTotalPages, (n) => { if (keyPage.value > n) keyPage.value = n })
-watch(clientTotalPages, (n) => { if (clientPage.value > n) clientPage.value = n })
+watch(clientQuery, () => {
+  if (suppressClientWatch) return
+  if (clientSearchTimer) clearTimeout(clientSearchTimer)
+  clientSearchTimer = setTimeout(() => {
+    clientPage.value = 1
+    loadClients()
+  }, 280)
+})
+watch(clientFilter, () => {
+  if (suppressClientWatch) return
+  clientPage.value = 1
+  loadClients()
+})
+watch(clientPageSize, () => {
+  if (suppressClientWatch) return
+  clientPage.value = 1
+  loadClients()
+})
+
+function mergeClientDirectory(list) {
+  if (!Array.isArray(list) || !list.length) return
+  const next = new Map(clientDirectory.value)
+  for (const c of list) {
+    if (c && c.id) next.set(c.id, c)
+  }
+  clientDirectory.value = next
+}
+
+async function loadClients() {
+  const reqId = ++clientRequestSeq
+  clientLoading.value = true
+  selectedClientIds.value = []
+  try {
+    const params = {
+      page: clientPage.value,
+      size: clientPageSize.value
+    }
+    if (clientFilter.value) params.status = clientFilter.value
+    const kw = clientQuery.value.trim()
+    if (kw) params.keyword = kw
+    const res = await http.get('/api/security/clients/page', params)
+    if (reqId !== clientRequestSeq) return
+    if (res.success) {
+      const records = res.data?.records || res.data?.content || []
+      const total = Number(res.data?.total || 0)
+      const size = Number(res.data?.size || clientPageSize.value || 10)
+      const totalPages = Math.max(1, Number(res.data?.totalPages || Math.ceil(total / size) || 1))
+      if (total > 0 && clientPage.value > totalPages) {
+        clientPage.value = totalPages
+        return await loadClients()
+      }
+      clients.value = records
+      clientPageResult.value = {
+        total,
+        page: clientPage.value,
+        totalPages,
+        size
+      }
+      mergeClientDirectory(records)
+    }
+  } finally {
+    if (reqId === clientRequestSeq) {
+      clientLoading.value = false
+    }
+  }
+}
+
+async function ensureClientDirectoryForUsage() {
+  if (clientDirectoryHydrated) return
+  if (clientPageResult.value.total > 0 && clientDirectory.value.size >= clientPageResult.value.total) {
+    clientDirectoryHydrated = true
+    return
+  }
+  clientDirectoryHydrated = true
+  try {
+    const res = await http.get('/api/security/clients')
+    if (res.success && Array.isArray(res.data)) {
+      mergeClientDirectory(res.data)
+    }
+  } catch {
+    clientDirectoryHydrated = false
+  }
+}
+
+function goClientPage(n) {
+  const target = Math.min(Math.max(1, n), clientTotalPages.value)
+  if (target === clientPage.value) return
+  clientPage.value = target
+  loadClients()
+}
+
+function changeClientPage(delta) {
+  goClientPage(clientPage.value + delta)
+}
+
+function clearClientFilters() {
+  if (clientSearchTimer) {
+    clearTimeout(clientSearchTimer)
+    clientSearchTimer = null
+  }
+  suppressClientWatch = true
+  clientQuery.value = ''
+  clientFilter.value = ''
+  clientPage.value = 1
+  nextTick(() => {
+    suppressClientWatch = false
+    loadClients()
+  })
+}
 
 function pageNumbers(total, current) {
   const pages = []
@@ -2061,10 +2170,9 @@ function formatTime(v) {
 async function loadAll() {
   loading.value = true
   try {
-    const [ov, ks, cs, pol, idp, ids, ag] = await Promise.all([
+    const [ov, ks, pol, idp, ids, ag] = await Promise.all([
       http.get('/api/security/overview'),
       http.get('/api/open-api-keys'),
-      http.get('/api/security/clients'),
       http.get('/api/security/policy'),
       http.get('/api/security/identity-providers'),
       http.get('/api/security/identities'),
@@ -2072,7 +2180,6 @@ async function loadAll() {
     ])
     if (ov.success) overview.value = ov.data || {}
     if (ks.success) keys.value = ks.data || []
-    if (cs.success) clients.value = cs.data || []
     if (pol.success && pol.data) {
       Object.assign(policy, pol.data)
       sensitiveText.value = (pol.data.sensitiveWords || []).join(', ')
@@ -2080,7 +2187,7 @@ async function loadAll() {
     if (idp.success) providers.value = idp.data || []
     if (ids.success) identities.value = ids.data || []
     if (ag.success) agents.value = ag.data?.records || ag.data?.content || []
-    await Promise.all([loadAudit(), loadUsage()])
+    await Promise.all([loadClients(), loadAudit(), loadUsage()])
   } finally {
     loading.value = false
   }
@@ -2180,7 +2287,10 @@ const clockNow = ref(Date.now())
 const dayMs = 86400000
 let expiryTimer
 onMounted(() => { expiryTimer = setInterval(() => { clockNow.value = Date.now() }, 15000) })
-onBeforeUnmount(() => clearInterval(expiryTimer))
+onBeforeUnmount(() => {
+  clearInterval(expiryTimer)
+  if (clientSearchTimer) clearTimeout(clientSearchTimer)
+})
 const expired = k => k.effectiveExpiryMs != null && k.effectiveExpiryMs <= clockNow.value
 function expiryTone(k) {
   if (!k.effectiveExpiryMs || k.status === 'REVOKED') return ''
@@ -2676,7 +2786,7 @@ const usageLogsResult = ref({ total: 0, page: 1, totalPages: 1, size: 10 })
 const loadingUsage = ref(false)
 
 const clientMapById = computed(() => {
-  const map = new Map()
+  const map = new Map(clientDirectory.value)
   for (const c of clients.value || []) {
     if (c && c.id) map.set(c.id, c)
   }
@@ -2821,7 +2931,10 @@ async function loadUsageLogs() {
 }
 
 watch(innerTab, (tab) => {
-  if (tab === 'usage') loadUsage()
+  if (tab === 'usage') {
+    ensureClientDirectoryForUsage()
+    loadUsage()
+  }
 })
 
 
@@ -2985,6 +3098,11 @@ watch(innerTab, (tab) => {
 })
 
 function resetAndReload(forceReload = true) {
+  if (clientSearchTimer) {
+    clearTimeout(clientSearchTimer)
+    clientSearchTimer = null
+  }
+  suppressClientWatch = true
   keyQuery.value = ''
   clientQuery.value = ''
   clientFilter.value = ''
@@ -2993,9 +3111,13 @@ function resetAndReload(forceReload = true) {
   auditPage.value = 1
   auditFilterRisk.value = ''
   auditFilterResult.value = ''
-  if (forceReload) {
-    loadAll()
-  }
+  clientDirectoryHydrated = false
+  nextTick(() => {
+    suppressClientWatch = false
+    if (forceReload) {
+      loadAll()
+    }
+  })
 }
 
 async function applyAssistantUiEffect(effect) {
@@ -5300,6 +5422,39 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+}
+
+.page-size-select {
+  height: 32px;
+  padding: 0 26px 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card, var(--bg-input));
+  color: var(--text-primary);
+  font-size: 12.5px;
+  cursor: pointer;
+  margin-right: 4px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.page-size-select:hover:not(:disabled) {
+  border-color: var(--border-glow, var(--accent-blue));
+}
+
+.page-size-select:focus {
+  outline: none;
+  border-color: var(--border-glow, var(--accent-blue));
+  box-shadow: 0 0 0 2px var(--brand-soft-2, rgba(59, 130, 246, 0.16));
+}
+
+.page-size-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.agent-table.is-table-loading {
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
 }
 
 @media (max-width: 1100px) {
