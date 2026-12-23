@@ -8,7 +8,7 @@
             <span class="hero-state-pill">当前系统全局生效 Rerank 模型</span>
           </div>
           <h3 v-if="activeConfig">{{ activeConfig.name }} <code class="hero-model-code">{{ activeConfig.modelName }}</code></h3>
-          <h3 v-else class="hero-empty-title">暂无生效的 Rerank 模型（自建知识库只能使用权重设置）</h3>
+          <h3 v-else class="hero-empty-title">暂无生效的 Rerank 模型（通用知识库只能使用权重设置）</h3>
           <div v-if="activeConfig" class="hero-meta">
             <span class="hero-meta-item" :title="activeConfig.baseUrl"><i class="fa-solid fa-link"></i>{{ activeConfig.baseUrl }}</span>
           </div>
@@ -349,7 +349,7 @@ async function activate(item) {
 }
 
 async function remove(item) {
-  const warning = item.isActive ? '这是当前生效的模型，删除后使用 Rerank 模式的自建知识库会退回融合排序。\n' : ''
+  const warning = item.isActive ? '这是当前生效的模型，删除后使用 Rerank 模式的通用知识库会退回融合排序。\n' : ''
   if (!confirm(`${warning}确定删除 Rerank 配置【${item.name}】吗？`)) return
   const res = await http.delete(`/api/model-gateway/reranks/${item.id}`)
   if (res.success) {

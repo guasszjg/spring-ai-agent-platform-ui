@@ -21,7 +21,7 @@
             <ChevronLeft :size="13" :stroke-width="2.2" />
           </span>
           <span class="ad-edge-content">
-            <AgentMascot :size="24" animated />
+            <img :src="launcherIcon" width="28" height="28" alt="" draggable="false">
             <span class="ad-edge-text">
               <strong>AI 助手</strong>
               <small>点击对话</small>
@@ -39,17 +39,18 @@
         </button>
       </div>
 
-      <!-- 展开态：圆角悬浮球，悬停提示「AI 助手」并提供一键贴边隐藏按钮 -->
+      <!-- 悬浮入口，悬停提示「AI 助手」并提供一键贴边隐藏按钮 -->
       <div v-else class="ad-orb-shell">
         <span class="ad-orb-tooltip" aria-hidden="true">AI 助手</span>
         <button
           type="button"
           class="ad-launcher"
+          aria-label="打开 AI 助手"
           title="点击打开 AI 助手（按住可上下拖动）"
           @pointerdown="startLauncherDrag"
           @click="onLauncherClick"
         >
-          <AgentMascot :size="34" animated />
+          <img :src="launcherIcon" width="52" height="52" alt="" draggable="false">
         </button>
         <button
           type="button"
@@ -517,6 +518,7 @@ import {
 import { useRouter } from 'vue-router'
 import { http } from '../api/http'
 import AgentMascot from './AgentMascot.vue'
+import launcherIcon from '../assets/assistant-robot.png'
 import { useAssistantContext } from '../composables/useAssistantContext'
 import {
   assistantPreview, copilotHud, dispatchAssistantUiEffect, enqueueAssistantNavigation,
@@ -1507,17 +1509,26 @@ async function sendFeedback(m, rating) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-card);
-  box-shadow: 0 10px 28px -10px rgba(60, 30, 10, 0.35);
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
 }
 
-.ad-launcher:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 32px -10px rgba(60, 30, 10, 0.45);
+.ad-launcher img {
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px rgb(34 83 180 / 24%));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ad-launcher img {
+    transition: transform 0.18s ease;
+  }
+
+  .ad-launcher-wrap:not(.dragging) .ad-launcher:hover img {
+    transform: translateY(-2px) scale(1.05);
+  }
 }
 
 .ad-orb-hide {

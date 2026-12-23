@@ -298,7 +298,7 @@ export const OPEN_API_GROUPS = [
         method: 'POST',
         path: '/knowledge-bases',
         scope: 'kb:write',
-        description: '自建知识库（SPRING_AI）统一使用模型网关中生效的向量模型；Dify 知识库需要先在模型网关接入 Dify 并测试通过。',
+        description: '通用知识库（SPRING_AI）统一使用模型网关中生效的向量模型；Dify 知识库需要先在模型网关接入 Dify 并测试通过。',
         bodyFields: [
           { name: 'name', type: 'string', required: true, default: '广告机产品手册', description: '知识库名称' },
           { name: 'description', type: 'string', required: false, default: '安装、发布节目、常见故障排查', description: '简介' },

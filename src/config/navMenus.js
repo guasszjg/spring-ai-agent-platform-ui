@@ -15,7 +15,7 @@ export const GATEWAY_TAB_PREFIX = 'gateway-'
 export const NAV_MENU_SCHEMA = [
   {
     id: 'metrics',
-    title: '监控',
+    title: '运行监控',
     enTitle: 'METRICS',
     icon: 'fa-solid fa-chart-line',
     items: [
@@ -30,7 +30,7 @@ export const NAV_MENU_SCHEMA = [
   },
   {
     id: 'studio',
-    title: '构建',
+    title: '工作台',
     enTitle: 'AGENT STUDIO',
     icon: 'fa-solid fa-wand-magic-sparkles',
     items: [
@@ -66,13 +66,13 @@ export const NAV_MENU_SCHEMA = [
   },
   {
     id: 'knowledge',
-    title: '数据',
+    title: '知识中心',
     enTitle: 'DATA & RAG',
     icon: 'fa-solid fa-database',
     items: [
       {
         id: 'knowledge',
-        name: '自建知识库',
+        name: '通用知识库',
         title: '平台内置引擎：本地切片、向量化与混合检索',
         icon: 'fa-solid fa-book-bookmark',
         roles: ['SUPER_ADMIN', 'DEVELOPER', 'VIEWER']
@@ -89,7 +89,7 @@ export const NAV_MENU_SCHEMA = [
   },
   {
     id: 'governance',
-    title: '管理',
+    title: '系统管理',
     nonAdminTitle: '规则与安全',
     enTitle: 'GOVERNANCE',
     nonAdminEnTitle: 'SECURITY',

@@ -1228,7 +1228,7 @@
             </p>
             <h4 class="catalog-section-title">{{ kbSourceLabel(kbSource) }} (共 {{ sourceCatalog.length }} 项)</h4>
             <p v-if="!sourceCatalog.length" class="section-hint">
-              {{ kbSource === 'DIFY' ? '暂无可选的 Dify 知识库，请先在「Dify 知识库」页面创建或同步。' : '暂无可选的自建知识库，请先在「自建知识库」页面创建。' }}
+              {{ kbSource === 'DIFY' ? '暂无可选的 Dify 知识库，请先在「Dify 知识库」页面创建或同步。' : '暂无可选的通用知识库，请先在「通用知识库」页面创建。' }}
             </p>
             <div class="tool-catalog-list">
               <div v-for="kb in sourceCatalog" :key="kb.id" class="catalog-item-card">
@@ -2199,9 +2199,9 @@ const boundKnowledgeBases = computed(() => {
     .map(id => catalog.find(kb => kb.id === id) || { id, name: id, searchMethod: 'hybrid_search', indexingTechnique: 'high_quality' })
 })
 
-// 知识来源：自建知识库与 Dify 知识库分开使用，一个智能体只能绑定其中一种（后端同样校验）
+// 知识来源：通用知识库与 Dify 知识库分开使用，一个智能体只能绑定其中一种（后端同样校验）
 const KB_SOURCES = [
-  { value: 'SPRING_AI', label: '自建知识库' },
+  { value: 'SPRING_AI', label: '通用知识库' },
   { value: 'DIFY', label: 'Dify 知识库' }
 ]
 const kbSource = ref('SPRING_AI')
@@ -2210,14 +2210,14 @@ function kbSourceOf(kb) {
   return kb?.provider === 'SPRING_AI' ? 'SPRING_AI' : 'DIFY'
 }
 function kbSourceLabel(source) {
-  return source === 'DIFY' ? 'Dify 知识库' : '自建知识库'
+  return source === 'DIFY' ? 'Dify 知识库' : '通用知识库'
 }
 const boundSource = computed(() => {
   const kb = boundKnowledgeBases.value.find(item => item.provider)
   return kb ? kbSourceOf(kb) : null
 })
 const sourceCatalog = computed(() => knowledgeCatalog.value.filter(kb => kbSourceOf(kb) === kbSource.value))
-// 没有任何 Dify 知识库时不显示来源切换，界面与只用自建知识库时一致
+// 没有任何 Dify 知识库时不显示来源切换，界面与只用通用知识库时一致
 const showSourceSwitch = computed(() => boundSource.value === 'DIFY' || knowledgeCatalog.value.some(kb => kbSourceOf(kb) === 'DIFY'))
 
 const toolSettingsModalOpen = ref(false)

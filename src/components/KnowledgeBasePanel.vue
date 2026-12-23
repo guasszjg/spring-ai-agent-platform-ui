@@ -1844,7 +1844,7 @@
     <div class="modal-backdrop" :class="{ open: kbModalOpen }">
       <div class="modal-dialog" style="max-width: 680px;">
         <div class="modal-header">
-          <h3>{{ kbForm.id ? '编辑知识库配置' : (kbForm.provider === 'SPRING_AI' ? '新建自建知识库' : '新建 Dify 知识库') }}</h3>
+          <h3>{{ kbForm.id ? '编辑知识库配置' : (kbForm.provider === 'SPRING_AI' ? '新建通用知识库' : '新建 Dify 知识库') }}</h3>
           <button class="btn-modal-close" @click="kbModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveKnowledgeBase">
@@ -2537,7 +2537,7 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  // 本页管理的知识来源：SPRING_AI 自建知识库 / DIFY Dify 知识库，两者分页面管理、互不混用
+  // 本页管理的知识来源：SPRING_AI 通用知识库 / DIFY Dify 知识库，两者分页面管理、互不混用
   provider: {
     type: String,
     default: 'SPRING_AI'
@@ -2547,7 +2547,7 @@ const props = defineProps({
 const { showToast } = useToast()
 
 const isDifyPage = computed(() => props.provider === 'DIFY')
-const pageTitle = computed(() => (isDifyPage.value ? 'Dify 知识库' : '自建知识库'))
+const pageTitle = computed(() => (isDifyPage.value ? 'Dify 知识库' : '通用知识库'))
 
 const effectiveUser = computed(() => {
   if (props.user && Object.keys(props.user).length > 0) return props.user
@@ -3180,7 +3180,7 @@ const faqSearchPlaceholder = computed(() => ({
 const faqSearchTerms = computed(() => (faqSearchKeyword.value || '').trim().split(/\s+/).filter(Boolean).slice(0, 10))
 const faqPage = ref(1)
 const faqPageSize = ref(10)
-// FAQ 批量导入 / 导出 / 批量操作（只支持自建知识库）
+// FAQ 批量导入 / 导出 / 批量操作（只支持通用知识库）
 const faqImportOpen = ref(false)
 const exportingFaqs = ref(false)
 const faqSelected = ref([])
@@ -3216,7 +3216,7 @@ async function loadActiveEmbedding() {
   }
 }
 
-// 当前生效的 Rerank 模型：没有时自建知识库不能选择 Rerank 模式（Dify 知识库的模型在 Dify 中配置，不受影响）
+// 当前生效的 Rerank 模型：没有时通用知识库不能选择 Rerank 模式（Dify 知识库的模型在 Dify 中配置，不受影响）
 const activeRerank = reactive({ configured: false, name: '', modelName: '' })
 const formRerankLocked = computed(() => kbForm.provider === 'SPRING_AI' && !activeRerank.configured)
 const testRerankLocked = computed(() => !isDifyPage.value && !activeRerank.configured)

@@ -52,6 +52,7 @@
           >
             <button
               class="sidebar-nav-item nav-parent"
+              :aria-label="item.name"
               :class="{
                 active: isChildActive(item) && (sidebarCollapsed || !isNavExpanded(item)),
                 'has-active-child': isChildActive(item)
@@ -77,6 +78,7 @@
                   v-for="child in item.children"
                   :key="child.id"
                   class="sidebar-nav-item nav-child"
+                  :aria-current="currentTab === child.id ? 'page' : undefined"
                   :class="{ active: currentTab === child.id }"
                   :title="child.statusText ? child.name + '：' + child.statusText : child.name"
                   :tabindex="isNavExpanded(item) ? 0 : -1"
@@ -91,6 +93,8 @@
           <button
             v-else
             class="sidebar-nav-item"
+            :aria-label="item.name"
+            :aria-current="currentTab === item.id ? 'page' : undefined"
             :class="{ active: currentTab === item.id }"
             :title="item.title || item.name"
             @click="handleNavClick(item)"
@@ -603,7 +607,7 @@
         />
       </section>
 
-      <!-- Dify 知识库与自建知识库分开管理，接入 Dify 或已有 Dify 知识库时才挂载 -->
+      <!-- Dify 知识库与通用知识库分开管理，接入 Dify 或已有 Dify 知识库时才挂载 -->
       <section v-if="difyNavVisible || currentTab === 'knowledge-dify'" v-show="currentTab === 'knowledge-dify'" class="app-subview active">
         <KnowledgeBasePanel
           ref="kbDifyPanelRef"
@@ -1115,7 +1119,7 @@ const pageTitle = computed(() => {
   if (currentTab.value === 'templates') return '场景模板'
   if (currentTab.value === 'tools') return '工具'
   if (currentTab.value === 'skills') return '技能库'
-  if (currentTab.value === 'knowledge') return '自建知识库'
+  if (currentTab.value === 'knowledge') return '通用知识库'
   if (currentTab.value === 'knowledge-dify') return 'Dify 知识库'
   if (isGatewayTab.value) return '模型网关'
   if (currentTab.value === 'users') return '用户'

@@ -1978,9 +1978,7 @@ input[type="range"] {
 }
 
 .nav-group-wrapper + .nav-group-wrapper {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-color);
+  margin-top: 18px;
 }
 
 .app-sidebar.collapsed .nav-group-wrapper + .nav-group-wrapper {
@@ -1991,15 +1989,22 @@ input[type="range"] {
 
 /* 分组标题：克制清晰，与所属菜单项紧密归组 */
 .sidebar-nav .nav-section-header {
-  padding: 0 10px 6px;
+  padding: 0 12px 5px;
+  gap: 12px;
+}
+
+.sidebar-nav .nav-section-header::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-color);
 }
 
 .sidebar-nav .nav-section-title {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
-  opacity: 0.78;
 }
 
 /* 一级菜单：舒适留白 + 柔和悬停 + 精致激活态 */
@@ -2007,10 +2012,15 @@ input[type="range"] {
   padding: 8px 11px;
   border-radius: 9px;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sidebar-nav .sidebar-nav-item:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
 }
 
 .sidebar-nav .sidebar-nav-item:not(.nav-child) .nav-item-icon-wrap {
@@ -2033,21 +2043,22 @@ input[type="range"] {
 }
 
 .sidebar-nav .sidebar-nav-item:not(.nav-child).active {
-  background: var(--surface-active);
+  background: linear-gradient(100deg, var(--surface-active), var(--brand-soft));
+  border-color: transparent;
   color: var(--active-fg);
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(65, 115, 241, 0.16);
+  box-shadow: none;
 }
 
 .sidebar-nav .sidebar-nav-item:not(.nav-child).active::before {
   display: block;
   content: '';
   position: absolute;
-  left: 0;
-  top: 7px;
-  bottom: 7px;
+  left: 3px;
+  top: 9px;
+  bottom: 9px;
   width: 3px;
-  border-radius: 0 3px 3px 0;
+  border-radius: 3px;
   background: var(--brand);
   opacity: 1;
   transform: none;
@@ -2058,6 +2069,10 @@ input[type="range"] {
 }
 
 .sidebar-nav .sidebar-nav-item.active .nav-item-icon-wrap svg {
+  color: var(--active-fg);
+}
+
+.sidebar-nav .nav-parent.has-active-child .nav-item-icon-wrap svg {
   color: var(--active-fg);
 }
 
@@ -2089,9 +2104,9 @@ input[type="range"] {
 
 /* 子菜单：小一号、次要色，选中时点亮 */
 .sidebar-nav .sidebar-nav-item.nav-child {
-  font-size: 12.5px;
-  font-weight: 450;
-  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
   padding: 6px 10px;
   border-radius: 7px;
 }
