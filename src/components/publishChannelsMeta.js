@@ -3,6 +3,7 @@ import dingtalkIcon from '../assets/channels/dingtalk.svg'
 import wecomIcon from '../assets/channels/wecom.svg'
 import wechatPersonalIcon from '../assets/channels/wechat-personal.svg'
 import wechatMpIcon from '../assets/channels/wechat-mp.svg'
+import qqIcon from '../assets/channels/qq.svg'
 
 export const PUBLISH_CHANNELS = [
   {
@@ -120,6 +121,29 @@ export const PUBLISH_CHANNELS = [
       '先在本窗口填写 AppID、AppSecret、Token（安全模式再填 EncodingAESKey）并保存。',
       '在公众平台「服务器配置」中填入下方回调地址、相同 Token 与消息加解密方式并提交验证。',
       '启用服务器配置后，用户向公众号发送文本消息即可由当前智能体自动回复；若回答耗时超过 4 秒，认证服务号将自动通过客服消息补发。'
+    ]
+  },
+  {
+    type: 'QQ',
+    slug: 'qq',
+    name: 'QQ 机器人',
+    shortName: 'QQ 机器人',
+    icon: qqIcon,
+    subtitle: '接入 QQ 开放平台官方机器人（Webhook v2），原生支持 Ed25519 签名握手、QQ 单聊、QQ 群 @机器人 与 QQ 频道消息。',
+    badges: ['Webhook v2', 'Ed25519 验签', 'QQ 群 / 单聊 / 频道', '复用平台护栏'],
+    supportsGroupTrigger: true,
+    configFields: [
+      { key: 'appId', label: 'AppID', required: true, placeholder: '1020xxxxxxxx', hint: '在 QQ 开放平台「开发设置 → 开发者 ID」中获取' },
+      { key: 'sandbox', label: '沙箱环境（可选，填 true 启用）', required: false, placeholder: '留空为正式环境，测试联调可填 true', hint: '正式环境走 api.sgroup.qq.com，沙箱环境走 sandbox.api.sgroup.qq.com' }
+    ],
+    secretFields: [
+      { key: 'appSecret', label: 'AppSecret', required: true, placeholder: '请输入机器人 AppSecret', hint: '用于换取 QQBot access_token 及 Webhook v2 Ed25519 回调验签' }
+    ],
+    steps: [
+      '登录 QQ 开放平台（q.qq.com），创建 QQ 机器人应用，在「开发设置」中获取 AppID 和 AppSecret，并将服务器出口 IP 加入 IP 白名单。',
+      '先在本窗口填写 AppID 与 AppSecret 并点击确认创建，获取专属回调地址。',
+      '在 QQ 开放平台「回调配置」中选择 Webhook 模式，粘贴下方回调地址并勾选需要订阅的事件（如单聊、群聊 @消息、频道消息），平台会自动完成 Ed25519 握手校验（op=13）。',
+      '点击下方「一键测试连通性」确认 access_token 获取正常，即可在 QQ 单聊、QQ 群或频道中 @机器人 对话。'
     ]
   }
 ]
