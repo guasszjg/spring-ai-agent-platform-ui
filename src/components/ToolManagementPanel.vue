@@ -11,7 +11,7 @@
           <span class="tools-meta-sep"></span>
           <span>自定义 {{ customCount }}</span>
           <span class="tools-meta-sep"></span>
-          <span :class="bochaReady ? 'ok' : ''">联网 {{ bochaReady ? '已配' : '待配' }}</span>
+          <span :class="bochaReady ? 'ok' : ''">博查 {{ bochaReady ? '已配' : '待配' }}</span>
         </div>
         <button
           v-if="canManage && tab === 'tools'"
@@ -133,7 +133,7 @@
         @click="canManage && openEditor(tool)"
       >
         <div class="tools-mgmt-card-top">
-          <ToolGlyph :icon="tool.icon" :icon-class="tool.iconClass" :custom-icon="tool.customIcon" />
+          <ToolGlyph :code="tool.code" :icon="tool.icon" :icon-class="tool.iconClass" :custom-icon="tool.customIcon" />
           <div class="tools-mgmt-card-heading">
             <div class="tools-mgmt-title-row">
               <h4>{{ tool.title }}</h4>
@@ -211,7 +211,7 @@
           <tr v-for="tool in tools" :data-http-tool-id="tool.id" :key="tool.id" :class="{ 'row-disabled': !tool.enabled }">
             <td>
               <div class="table-agent-meta">
-                <ToolGlyph :icon="tool.icon" :icon-class="tool.iconClass" :custom-icon="tool.customIcon" />
+                <ToolGlyph :code="tool.code" :icon="tool.icon" :icon-class="tool.iconClass" :custom-icon="tool.customIcon" />
                 <div>
                   <div class="table-agent-title">{{ tool.title }}</div>
                   <div class="table-agent-code">{{ tool.prefix }} · {{ tool.help }}</div>
@@ -288,7 +288,7 @@
       <div class="tool-modal-dialog tools-usage-dialog">
         <div class="tool-modal-header">
           <div class="tool-modal-title">
-            <ToolGlyph :icon="usageTool?.icon" :icon-class="usageTool?.iconClass" :custom-icon="usageTool?.customIcon" />
+            <ToolGlyph :code="usageTool?.code" :icon="usageTool?.icon" :icon-class="usageTool?.iconClass" :custom-icon="usageTool?.customIcon" />
             <span>调用统计 · {{ usageTool?.title }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="usageOpen = false">
@@ -344,7 +344,7 @@
       <div class="tool-modal-dialog">
         <div class="tool-modal-header">
           <div class="tool-modal-title">
-            <ToolGlyph :icon="editing?.icon || 'fa-solid fa-plug'" :icon-class="editing?.iconClass || 'icon-orange'" :custom-icon="editing?.customIcon" />
+            <ToolGlyph :code="editing?.code" :icon="editing?.icon || 'fa-solid fa-plug'" :icon-class="editing?.iconClass || 'icon-orange'" :custom-icon="editing?.customIcon" />
             <span>{{ creating ? '添加自定义 HTTP 工具' : `配置工具 · ${editing?.prefix} ${editing?.title}` }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="editorOpen = false">
@@ -420,6 +420,18 @@
                   </div>
                 </div>
               </div>
+            </div>
+          </template>
+          <template v-else-if="editing.code === 'hot_list'">
+            <div class="tool-form-group">
+              <label class="tool-form-label" for="hot-list-limit">每次最多返回 {{ form.count }} 条</label>
+              <input id="hot-list-limit" v-model.number="form.count" type="range" min="1" max="10" class="tool-range-slider">
+            </div>
+            <button type="button" class="btn-tool-test" :disabled="testing" @click="testConnection">
+              {{ testing ? '测试中…' : '测试五个平台' }}
+            </button>
+            <div v-if="testResult" class="tool-test-banner" role="status" :class="testResult.success ? 'test-banner-success' : 'test-banner-error'">
+              {{ testResult.message }}
             </div>
           </template>
           <template v-else-if="isDeepSeek(editing)">
@@ -799,6 +811,9 @@ const editorTip = computed(() => {
   if (creating.value || isHttp(editing.value)) {
     return '自定义工具走 HTTP 回调：模型传入 query，平台按你填的方法请求该地址。内网/localhost 地址按网关出站规则校验。'
   }
+  if (editing.value?.code === 'hot_list') {
+    return '需要联网，无需密钥。36氪通过 DailyHot 获取，知乎、微博、掘金、今日头条直连。榜单缓存 2 分钟，发布时间以来源为准。'
+  }
   if (isBocha(editing.value)) {
     return '必填：Bocha API Key。保存后所有智能体问天气、新闻时共用这一把密钥。'
   }
@@ -822,6 +837,7 @@ function isHttp(tool) {
 }
 
 function configPreview(tool) {
+  if (tool.code === 'hot_list') return '5 个平台 · 最多 ' + (tool.config?.count || 5) + ' 条 · 无需密钥'
   if (isHttp(tool)) {
     const method = tool.config?.method || 'POST'
     const url = tool.config?.url || '未填写地址'
@@ -1074,7 +1090,7 @@ function buildConfigPayload() {
     description: form.description,
     config: isBocha(editing.value)
       ? { count: form.count, freshness: form.freshness, summary: form.summary }
-      : isDeepSeek(editing.value)
+      : (isDeepSeek(editing.value) || editing.value.code === 'hot_list')
         ? { count: form.count }
         : { timezone: form.timezone, format: form.format }
   }

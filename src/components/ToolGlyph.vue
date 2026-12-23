@@ -1,7 +1,8 @@
 <template>
   <div class="tool-icon" :class="iconClass">
+    <img v-if="code === 'hot_list'" src="../assets/vendors/hot-list.png" alt="" width="22" height="22">
     <svg
-      v-if="customIcon === 'bocha'"
+      v-else-if="customIcon === 'bocha'"
       class="bocha-icon-svg"
       viewBox="0 0 24 24"
       fill="none"
@@ -20,6 +21,7 @@
 import logoDeepseek from '../assets/vendors/deepseek-color.svg'
 
 defineProps({
+  code: { type: String, default: '' },
   icon: { type: String, default: '' },
   iconClass: { type: String, default: 'icon-orange' },
   customIcon: { type: String, default: '' }

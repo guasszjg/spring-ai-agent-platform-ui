@@ -67,6 +67,13 @@ export function categoryLabel(category) {
 
 export const FALLBACK_PLATFORM_TOOLS = [
   {
+    id: 'tool-hot-list', code: 'hot_list', name: '热榜工具', title: '热榜工具', prefix: 'hot',
+    category: 'SEARCH', icon: 'fa-solid fa-fire', iconClass: 'icon-blue',
+    help: '获取 36氪、知乎、微博、掘金和今日头条的热榜，按来源提供时间信息。',
+    description: '查询指定平台当前热榜、热搜或热门文章。按原排名列出标题，仅在来源提供时标注发布时间，不能把抓取时间当发布时间。',
+    config: { count: 5 }, enabled: true, builtin: true
+  },
+  {
     id: 'tool-deepseek-web-search',
     code: 'deepseek_web_search',
     name: 'DeepSeek 联网搜索',

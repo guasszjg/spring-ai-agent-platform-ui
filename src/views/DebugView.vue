@@ -590,17 +590,7 @@
               :title="tool.unavailable ? '这个 MCP 工具已被管理员停用、等待重新审核或已删除，对话中不会生效' : ''"
             >
               <div class="tool-left">
-                <div class="tool-icon" :class="tool.iconClass">
-                  <template v-if="tool.customIcon === 'bocha'">
-                    <svg class="bocha-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M6.98 2c2.351.265 3.905 1.955 3.987 4.31a.035.035 0 00.019.031.036.036 0 00.036-.001c5.432-3.05 12.168.3 12.921 6.48.31 2.535-.668 5.04-2.33 6.946-1.41 1.619-3.653 2.561-5.763 2.738h-.996c-3.945-.28-7.106-2.99-7.99-6.805a.302.302 0 00-.078-.145l.013-.027a.114.114 0 00.01-.055l-.162-2.05.014-8.569L6.666 2h.314zm14.102 17.852c-.32-.386-.527-.643-.62-.773-.74-1.011-1.058-2.195-.952-3.552.044-.57.296-1.117.263-1.744-.146-2.74-2.503-4.64-5.21-4.232-1.772.268-3.215 1.678-3.61 3.4a4.44 4.44 0 001.574 4.488c1.119.879 2.37 1.166 3.753.86.675-.15 1.04-.226 1.096-.23 1.126-.083 2.098.273 2.918 1.069.486.472.74.718.763.738a.017.017 0 00.024 0 .017.017 0 000-.024z" fill="#006EFF"/>
-                      <path d="M6.661 4.854l-.014 8.568-2.921-5.847-1.488-3.048a.106.106 0 01.022-.124.11.11 0 01.037-.024c1.57-.602 3.025-.444 4.364.475z" fill="#A5CCFF"/>
-                      <path d="M3.726 7.575l2.921 5.847.161 2.05a.114.114 0 01-.01.055l-.012.027L.02 8.821a.07.07 0 01.001-.1C1.064 7.747 2.3 7.365 3.726 7.576z" fill="#A5CCFF" fill-opacity=".647"/>
-                    </svg>
-                  </template>
-                  <img v-else-if="tool.customIcon === 'deepseek'" :src="logoDeepseek" alt="DeepSeek" class="deepseek-icon-img">
-                  <i v-else :class="tool.icon"></i>
-                </div>
+                <ToolGlyph :code="tool.code" :icon="tool.icon" :icon-class="tool.iconClass" :custom-icon="tool.customIcon" />
                 <div class="tool-info-text">
                   <span class="tool-prefix">{{ tool.prefix }}</span>
                   <span class="tool-title">{{ tool.title }}</span>
@@ -612,7 +602,7 @@
               <div class="tool-right">
                 <div class="tool-hover-actions">
                   <button
-                    v-if="tool.category !== 'MCP' || !tool.unavailable"
+                    v-if="tool.code !== 'hot_list' && (tool.category !== 'MCP' || !tool.unavailable)"
                     type="button"
                     class="btn-tool-action btn-tool-sliders"
                     :title="tool.category === 'MCP' ? '参数绑定变量' : '参数配置'"
@@ -910,17 +900,7 @@
       <div class="tool-modal-dialog">
         <div class="tool-modal-header">
           <div class="tool-modal-title">
-            <div class="tool-icon" :class="editingTool?.iconClass">
-              <template v-if="editingTool?.customIcon === 'bocha'">
-                <svg class="bocha-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M6.98 2c2.351.265 3.905 1.955 3.987 4.31a.035.035 0 00.019.031.036.036 0 00.036-.001c5.432-3.05 12.168.3 12.921 6.48.31 2.535-.668 5.04-2.33 6.946-1.41 1.619-3.653 2.561-5.763 2.738h-.996c-3.945-.28-7.106-2.99-7.99-6.805a.302.302 0 00-.078-.145l.013-.027a.114.114 0 00.01-.055l-.162-2.05.014-8.569L6.666 2h.314zm14.102 17.852c-.32-.386-.527-.643-.62-.773-.74-1.011-1.058-2.195-.952-3.552.044-.57.296-1.117.263-1.744-.146-2.74-2.503-4.64-5.21-4.232-1.772.268-3.215 1.678-3.61 3.4a4.44 4.44 0 001.574 4.488c1.119.879 2.37 1.166 3.753.86.675-.15 1.04-.226 1.096-.23 1.126-.083 2.098.273 2.918 1.069.486.472.74.718.763.738a.017.017 0 00.024 0 .017.017 0 000-.024z" fill="#006EFF"/>
-                  <path d="M6.661 4.854l-.014 8.568-2.921-5.847-1.488-3.048a.106.106 0 01.022-.124.11.11 0 01.037-.024c1.57-.602 3.025-.444 4.364.475z" fill="#A5CCFF"/>
-                  <path d="M3.726 7.575l2.921 5.847.161 2.05a.114.114 0 01-.01.055l-.012.027L.02 8.821a.07.07 0 01.001-.1C1.064 7.747 2.3 7.365 3.726 7.576z" fill="#A5CCFF" fill-opacity=".647"/>
-                </svg>
-              </template>
-              <img v-else-if="editingTool?.customIcon === 'deepseek'" :src="logoDeepseek" alt="DeepSeek" class="deepseek-icon-img">
-              <i v-else :class="editingTool?.icon"></i>
-            </div>
+            <ToolGlyph :code="editingTool?.code" :icon="editingTool?.icon" :icon-class="editingTool?.iconClass" :custom-icon="editingTool?.customIcon" />
             <span>配置工具 - {{ editingTool?.prefix }} {{ editingTool?.title }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="toolSettingsModalOpen = false">
@@ -1141,7 +1121,7 @@
             <div class="tool-catalog-list">
               <div v-for="catTool in filteredToolCatalog" :key="catTool.id || catTool.name" class="catalog-item-card">
                 <div class="catalog-item-left">
-                  <ToolGlyph :icon="catTool.icon" :icon-class="catTool.iconClass" :custom-icon="catTool.customIcon" />
+                  <ToolGlyph :code="catTool.code" :icon="catTool.icon" :icon-class="catTool.iconClass" :custom-icon="catTool.customIcon" />
                   <div>
                     <div class="tool-info-text">
                       <span class="tool-prefix">{{ catTool.prefix }}</span>
@@ -1579,7 +1559,6 @@ import {
 import { copyToClipboard } from '../utils/clipboard'
 import { Check, Copy, User } from 'lucide-vue-next'
 import { FALLBACK_PLATFORM_TOOLS, matchSavedTool, mcpToDebugTool, mcpToolParams, toDebugTool } from '../composables/platformTools'
-import logoDeepseek from '../assets/vendors/deepseek-color.svg'
 
 const route = useRoute()
 const { showToast } = useToast()
@@ -2405,7 +2384,7 @@ const duplicateToolHints = computed(() => {
   const groups = {}
   tools.filter(t => t.enabled && !t.unavailable).forEach(t => {
     const cat = t.category === 'MCP' ? t.mcpCategory : t.category
-    if (!DUPLICATE_CATEGORY_LABELS[cat]) return
+    if (t.code === 'hot_list' || !DUPLICATE_CATEGORY_LABELS[cat]) return
     ;(groups[cat] ||= []).push(t.title || t.name)
   })
   return Object.entries(groups)
@@ -3365,9 +3344,9 @@ function loadPersistedTools(agentData) {
       })
       tools.splice(0, tools.length, ...loadedList)
     } else if (standardToolCatalog.value.length) {
-      // 新智能体默认带上内置工具；MCP 工具必须手动添加，不默认带
+      // 热榜和 MCP 需要智能体明确添加。
       tools.splice(0, tools.length, ...standardToolCatalog.value
-        .filter(t => t.category !== 'MCP')
+        .filter(t => t.category !== 'MCP' && t.code !== 'hot_list')
         .map(t => ({ ...t, config: { ...(t.config || {}) } })))
     }
     const bocha = tools.find(t => t.customIcon === 'bocha')
