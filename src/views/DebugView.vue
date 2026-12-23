@@ -873,27 +873,72 @@
 
     <AgentLogsPanel ref="agentLogsPanel" v-if="pageTab === 'logs' && agent" :agent-id="agent.id" />
     <AgentMonitorPanel v-if="pageTab === 'monitor' && agent" :agent-id="agent.id" />
-    <div v-if="pageTab === 'api' && agent" class="access-entry-switch">
-      <div class="access-entry-seg" role="tablist">
-        <button type="button" role="tab" :class="{ active: accessTab === 'web' }" @click="accessTab = 'web'">
-          <i class="fa-solid fa-link"></i> Web 应用
-        </button>
-        <button type="button" role="tab" :class="{ active: accessTab === 'api' }" @click="accessTab = 'api'">
-          <i class="fa-solid fa-code"></i> 后端服务 API
-        </button>
+    <div v-if="pageTab === 'api' && agent" class="publish-hub">
+      <aside class="publish-hub-nav" aria-label="发布渠道导航">
+        <div class="publish-nav-group">
+          <button type="button" class="publish-nav-group-head" @click="nativeGroupOpen = !nativeGroupOpen">
+            <span>原生渠道</span>
+            <i class="fa-solid" :class="nativeGroupOpen ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+          </button>
+          <div v-show="nativeGroupOpen" class="publish-nav-items">
+            <button type="button" class="publish-nav-item" :class="{ active: accessTab === 'web' }" @click="accessTab = 'web'">
+              <span class="publish-nav-native-icon icon-web"><i class="fa-solid fa-link"></i></span>
+              <span class="publish-nav-label">Web 分享应用</span>
+            </button>
+            <button type="button" class="publish-nav-item" :class="{ active: accessTab === 'api' }" @click="accessTab = 'api'">
+              <span class="publish-nav-native-icon icon-api"><i class="fa-solid fa-code"></i></span>
+              <span class="publish-nav-label">开放服务 API</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="publish-nav-group">
+          <button type="button" class="publish-nav-group-head" @click="thirdPartyGroupOpen = !thirdPartyGroupOpen">
+            <span>第三方发布渠道</span>
+            <i class="fa-solid" :class="thirdPartyGroupOpen ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+          </button>
+          <div v-show="thirdPartyGroupOpen" class="publish-nav-items">
+            <button
+              v-for="ch in PUBLISH_CHANNELS"
+              :key="ch.type"
+              type="button"
+              class="publish-nav-item"
+              :class="{ active: accessTab === ch.type }"
+              @click="accessTab = ch.type"
+            >
+              <img :src="ch.icon" :alt="ch.name" class="publish-nav-brand-icon">
+              <span class="publish-nav-label">{{ ch.name }}</span>
+              <span v-if="publishSummary.byType?.[ch.type] > 0" class="publish-nav-count">
+                {{ publishSummary.byType[ch.type] }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="publish-hub-main">
+        <section v-if="accessTab === 'web'" class="publish-hub-pane">
+          <ShareLinksPanel ref="shareLinksPanel" :agent="agent" :can-manage="canEditAgent" :debug-inputs="debugVariableInputs" />
+        </section>
+        <AgentApiPanel
+          v-else-if="accessTab === 'api'"
+          class="publish-hub-api-pane"
+          :agent="agent"
+          :routed-channel="publishedRouteInfo.primary ? publishedRouteInfo.primary.name : ''"
+          :routed-model="publishedRouteInfo.model"
+          :routed-label="publishedRouteInfo.primary ? publishedRouteInfo.primary.name + (publishedRouteInfo.model ? ' · ' + publishedRouteInfo.model : '') : ''"
+          @agent-updated="onAgentUpdated"
+        />
+        <section v-else class="publish-hub-pane">
+          <PublishChannelsPanel
+            :agent="agent"
+            :channel-type="accessTab"
+            :can-manage="canEditAgent"
+            @changed="loadPublishSummary"
+          />
+        </section>
       </div>
     </div>
-    <section v-if="pageTab === 'api' && agent && accessTab === 'web'" class="debug-workspace access-web-workspace">
-      <ShareLinksPanel ref="shareLinksPanel" :agent="agent" :can-manage="canEditAgent" :debug-inputs="debugVariableInputs" />
-    </section>
-    <AgentApiPanel
-      v-if="pageTab === 'api' && agent && accessTab === 'api'"
-      :agent="agent"
-      :routed-channel="publishedRouteInfo.primary ? publishedRouteInfo.primary.name : ''"
-      :routed-model="publishedRouteInfo.model"
-      :routed-label="publishedRouteInfo.primary ? publishedRouteInfo.primary.name + (publishedRouteInfo.model ? ' · ' + publishedRouteInfo.model : '') : ''"
-      @agent-updated="onAgentUpdated"
-    />
 
     <!-- Tool Settings Modal -->
     <div v-if="toolSettingsModalOpen" class="tool-modal-backdrop" @click.self="toolSettingsModalOpen = false">
@@ -1537,6 +1582,8 @@ import AgentMascot from '../components/AgentMascot.vue'
 import AgentAvatar from '../components/AgentAvatar.vue'
 import ModelRoutePicker from '../components/ModelRoutePicker.vue'
 import ShareLinksPanel from '../components/ShareLinksPanel.vue'
+import PublishChannelsPanel from '../components/PublishChannelsPanel.vue'
+import { PUBLISH_CHANNELS } from '../components/publishChannelsMeta'
 import NavigationMap from '../components/NavigationMap.vue'
 import FaqMediaGallery from '../components/FaqMediaGallery.vue'
 import CallTracePanel from '../components/CallTracePanel.vue'
@@ -1813,9 +1860,30 @@ async function deleteVariable(idx) {
   }
 }
 const pageTab = ref('orchestrate')
-// 「访问入口」里的两块：Web 应用（分享链接）/ 后端服务 API
+// 「访问入口」里的渠道：web（Web 分享应用）/ api（开放服务 API）/ 5 个第三方发布渠道
 const accessTab = ref('web')
+const nativeGroupOpen = ref(true)
+const thirdPartyGroupOpen = ref(true)
+const publishSummary = ref({ total: 0, byType: {}, activeByType: {} })
 const agent = ref(null)
+
+async function loadPublishSummary() {
+  if (!agent.value?.id) return
+  try {
+    const res = await http.get(`/api/agents/${encodeURIComponent(agent.value.id)}/publish-channels/summary`)
+    if (res.success && res.data) {
+      publishSummary.value = res.data
+    }
+  } catch {
+    // 汇总角标非阻断项，失败静默忽略
+  }
+}
+
+watch(() => [pageTab.value, agent.value?.id], ([tab, id]) => {
+  if (tab === 'api' && id) {
+    loadPublishSummary()
+  }
+})
 
 // 与后端 ResourceAuthorizationService.canManageAgent 一致：超管可改全部；系统公共智能体只有超管能改；其余只能改自己的
 const currentUser = (() => {
@@ -4724,5 +4792,197 @@ onUnmounted(() => {
   color: #d97706;
   background: rgba(217, 119, 6, 0.1);
   border: 1px solid rgba(217, 119, 6, 0.28);
+}
+
+/* 访问入口 · 全宽贴边双分组发布工作台 */
+.publish-hub {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.publish-hub-nav {
+  width: 244px;
+  flex-shrink: 0;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 14px 24px;
+  background: var(--bg-card, #ffffff);
+  border-right: 1px solid var(--border-color);
+  box-sizing: border-box;
+}
+
+.publish-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.publish-nav-group + .publish-nav-group {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.publish-nav-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: color 0.15s ease;
+}
+
+.publish-nav-group-head:hover {
+  color: var(--text-primary);
+}
+
+.publish-nav-group-head i {
+  font-size: 10px;
+}
+
+.publish-nav-items {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.publish-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.publish-nav-item:hover {
+  background: var(--bg-input, #f8fafc);
+  color: var(--text-primary);
+}
+
+.publish-nav-item.active {
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.22);
+  color: var(--accent-blue, #2563eb);
+  font-weight: 600;
+}
+
+.publish-nav-native-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.publish-nav-native-icon.icon-web {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--accent-blue, #2563eb);
+}
+
+.publish-nav-native-icon.icon-api {
+  background: rgba(139, 92, 246, 0.12);
+  color: #7c3aed;
+}
+
+.publish-nav-brand-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.publish-nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.publish-nav-count {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--accent-blue, #2563eb);
+}
+
+.publish-hub-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding: 24px 32px 36px;
+  box-sizing: border-box;
+}
+
+.publish-hub-pane {
+  width: 100%;
+}
+
+.publish-hub-api-pane {
+  padding: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 960px) {
+  .publish-hub {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .publish-hub-nav {
+    width: 100%;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 14px 16px;
+  }
+  .publish-hub-main {
+    height: auto;
+    overflow-y: visible;
+    padding: 16px;
+  }
+  .publish-nav-items {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .publish-nav-item {
+    width: auto;
+  }
 }
 </style>
