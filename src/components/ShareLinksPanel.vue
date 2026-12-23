@@ -47,7 +47,7 @@
         <span class="slp-col-actions">操作</span>
       </div>
       <div v-if="!visibleLinks.length" class="slp-empty">没有符合条件的链接</div>
-      <article v-for="l in visibleLinks" :key="l.id" :data-copilot-share-link="l.id" class="slp-row slp-card" :class="{ 'slp-card-off': l.state !== 'ACTIVE' }">
+      <article v-for="l in pagedItems" :key="l.id" :data-copilot-share-link="l.id" class="slp-row slp-card" :class="{ 'slp-card-off': l.state !== 'ACTIVE' }">
         <div class="slp-card-name">
           <span class="slp-name" :title="l.name">{{ l.name }}</span>
           <span class="slp-badges">
@@ -87,6 +87,14 @@
           </div>
       </article>
     </div>
+    <GatewayPagination
+      v-model:page="page"
+      v-model:page-size="pageSize"
+      :total="total"
+      :total-pages="totalPages"
+      :size-options="sizeOptions"
+      unit="个链接"
+    />
     </template>
 
     <!-- 新建 / 编辑 -->
@@ -269,7 +277,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import GatewayPagination from './gateway/GatewayPagination.vue'
+import { useClientPagination } from '../composables/useClientPagination'
 import QRCode from 'qrcode'
 import { finishCopilotHud, spotlightElement } from '../composables/useAssistantUiBridge'
 import { http } from '../api/http'
@@ -343,6 +353,11 @@ const visibleLinks = computed(() => {
   return links.value.filter(l => matchesFilter(l, filter.value)
     && (!kw || (l.name || '').toLowerCase().includes(kw) || (l.code || '').toLowerCase().includes(kw)))
 })
+const { page, pageSize, sizeOptions, total, totalPages, pagedItems } = useClientPagination(visibleLinks, {
+  storageKey: 'shareLinksPageSize'
+})
+watch([keyword, filter], () => { page.value = 1 }, { flush: 'sync' })
+
 function stateClass(state) { return state === 'ACTIVE' ? 'slp-badge-ok' : 'slp-badge-off' }
 
 function linkUrl(l) { return `${window.location.origin}${l.path}` }
@@ -517,6 +532,9 @@ async function focusShareLink(id) {
   if (!id) return
   filter.value = 'all'
   keyword.value = ''
+  const index = visibleLinks.value.findIndex(link => link.id === id)
+  if (index < 0) return
+  page.value = Math.floor(index / pageSize.value) + 1
   await nextTick()
   const row = document.querySelector('[data-copilot-share-link="' + CSS.escape(id) + '"]')
   if (row) spotlightElement(row, { durationMs: 2400, variant: 'flash' })
