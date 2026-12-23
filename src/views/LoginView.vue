@@ -2,8 +2,8 @@
   <div class="lg-page">
     <aside class="lg-brand">
       <div class="lg-logo"><AgentLogo :size="34" />AgentMatrix</div>
-      <h1 class="lg-hero">你好，未来</h1>
-      <p class="lg-tagline" lang="en">Hello, Future.</p>
+      <h1 class="lg-hero">一切，从智能开始</h1>
+      <p class="lg-tagline" lang="en">It Starts with Intelligence.</p>
     </aside>
 
     <!-- 右侧：登录表单 -->
