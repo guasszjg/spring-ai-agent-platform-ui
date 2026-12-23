@@ -205,11 +205,19 @@
           </button>
         </div>
         <div class="tool-modal-body">
-          <p class="skill-import-hint">
-            选择 <code>SKILL.md</code>，或包含 SKILL.md 的 <code>.zip</code> 技能包（社区技能通常是这种格式）。
-            只导入 SKILL.md 的名称、描述和正文；压缩包里的脚本和其它文件不导入。
-          </p>
-          <input ref="fileInput" type="file" accept=".md,.zip,text/markdown,application/zip" class="skill-file-input" @change="onPickFile">
+          <label class="skill-picker" :class="{ selected: importFile }">
+            <input ref="fileInput" type="file" accept=".md,.zip,text/markdown,application/zip"
+              :disabled="importing" :title="importFile?.name || '选择技能文件'"
+              :aria-label="importFile ? '重新选择技能文件' : '选择技能文件'"
+              @change="onPickFile">
+            <component :is="importFile ? FileText : CloudUpload" :size="25" aria-hidden="true" />
+            <span class="skill-picker-info" aria-live="polite">
+              <strong>{{ importFile?.name || '拖放技能文件到这里' }}</strong>
+              <span>{{ importFile ? importFileSize : '支持 SKILL.md 或包含它的 ZIP 技能包' }}</span>
+            </span>
+            <span class="skill-picker-action">{{ importFile ? '重新选择' : '选择文件' }}</span>
+          </label>
+          <p class="skill-import-hint">仅导入 SKILL.md 中的名称、描述和正文，忽略脚本和其他文件。</p>
           <label class="skill-check">
             <input v-model="importOverwrite" type="checkbox">
             <span>覆盖同名技能（保存为它的新版本，只能覆盖自己有权管理的技能）</span>
@@ -293,6 +301,7 @@
 <script setup>
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { CloudUpload, FileText } from 'lucide-vue-next'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import { renderMarkdown } from '../utils/markdown'
@@ -538,6 +547,12 @@ async function exportSkill(skill) {
 // ---------- 导入 ----------
 const importOpen = ref(false)
 const importFile = ref(null)
+const importFileSize = computed(() => {
+  const bytes = importFile.value?.size ?? 0
+  if (bytes < 1024) return bytes + ' B'
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
+  return (bytes / 1024 / 1024).toFixed(1) + ' MB'
+})
 const importOverwrite = ref(false)
 const importing = ref(false)
 const importResult = ref(null)
@@ -993,17 +1008,89 @@ defineExpose({ load, applyAssistantUiEffect })
 }
 
 .skill-import-hint {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 12.5px;
   line-height: 1.6;
   color: var(--text-secondary);
 }
 
-.skill-file-input {
-  display: block;
-  margin-bottom: 12px;
-  font-size: 12.5px;
+.skill-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 14px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--brand) 55%, transparent);
+  color: var(--active-fg);
+  background: var(--brand-soft);
+  transition: background .16s, border-color .16s;
+}
+
+.skill-picker.selected {
+  border-style: solid;
+}
+
+.skill-picker:hover, .skill-picker:focus-within {
+  border-color: var(--brand);
+  background: var(--surface-active);
+}
+
+.skill-picker:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* 保留原生文件控件的拖放和键盘操作。 */
+.skill-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.skill-picker input[type="file"]:disabled {
+  cursor: wait;
+}
+
+.skill-picker-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  font-size: 12px;
   color: var(--text-secondary);
+}
+
+.skill-picker-info strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.skill-picker-action {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .skill-picker {
+    flex-wrap: wrap;
+  }
+  .skill-picker-action {
+    width: 100%;
+    text-align: center;
+  }
 }
 
 .skill-import-result {
