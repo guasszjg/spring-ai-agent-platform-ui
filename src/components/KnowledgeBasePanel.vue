@@ -542,6 +542,15 @@
         <button
           v-if="!isDifyPage"
           class="kb-subtab-btn"
+          :class="{ active: activeSubTab === 'ops' }"
+          @click="activeSubTab = 'ops'"
+        >
+          <i class="fa-solid fa-chart-line"></i>
+          <span>运营分析</span>
+        </button>
+        <button
+          v-if="!isDifyPage"
+          class="kb-subtab-btn"
           :class="{ active: activeSubTab === 'cost-governance' }"
           @click="openCostGovernanceTab"
         >
@@ -1776,6 +1785,10 @@
         />
       </div>
 
+      <div v-if="activeSubTab === 'ops' && selectedKb" class="kb-tab-content">
+        <KnowledgeOpsPanel :key="'ops-' + selectedKb.id" :kb-id="selectedKb.id" />
+      </div>
+
       <div v-if="activeSubTab === 'evaluation' && selectedKb" class="kb-tab-content">
         <KnowledgeEvalPanel
           ref="knowledgeEvalPanel"
@@ -2648,6 +2661,7 @@ import AliasGenDialog from './AliasGenDialog.vue'
 import KnowledgeAliasReview from './KnowledgeAliasReview.vue'
 import KnowledgeChunkIndexReview from './KnowledgeChunkIndexReview.vue'
 import KnowledgeCorrectionReview from './KnowledgeCorrectionReview.vue'
+import KnowledgeOpsPanel from './KnowledgeOpsPanel.vue'
 import { downloadFile } from '../utils/download'
 import { accountLabel } from '../composables/useAccountOptions'
 
