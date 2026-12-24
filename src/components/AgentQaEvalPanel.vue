@@ -61,7 +61,7 @@
           </tbody>
         </table>
       </div>
-      <Pager v-if="filteredCases.length > CASE_SIZE" v-model:page="casePage" :total="filteredCases.length" :size="CASE_SIZE" />
+      <Pager v-if="filteredCases.length" v-model:page="casePage" v-model:size="caseSize" :total="filteredCases.length" />
     </template>
 
     <!-- ========== 运行记录 ========== -->
@@ -103,7 +103,7 @@
           <button v-if="!['QUEUED', 'RUNNING'].includes(r.status)" type="button" class="qae-link is-muted" @click="removeRun(r)">删除</button>
         </div>
       </div>
-      <Pager v-if="runTotal > RUN_SIZE" v-model:page="runPage" :total="runTotal" :size="RUN_SIZE" />
+      <Pager v-if="runTotal" v-model:page="runPage" v-model:size="runSize" :total="runTotal" />
     </template>
 
     <!-- ========== 报告 ========== -->
@@ -181,7 +181,7 @@
         </div>
         <div v-if="!filteredResults.length" class="qae-empty"><p>没有符合条件的题</p></div>
       </div>
-      <Pager v-if="filteredResults.length > RESULT_SIZE" v-model:page="resultPage" :total="filteredResults.length" :size="RESULT_SIZE" />
+      <Pager v-if="filteredResults.length" v-model:page="resultPage" v-model:size="resultSize" :total="filteredResults.length" />
     </template>
 
     <!-- 题目弹窗 -->
@@ -334,26 +334,37 @@ const busy = ref(false)
 const fileInput = ref(null)
 let timer = null
 
-const CASE_SIZE = 20
-const RUN_SIZE = 10
-const RESULT_SIZE = 20
+const caseSize = ref(20)
+const runSize = ref(10)
+const resultSize = ref(20)
 const casePage = ref(1)
 const runPage = ref(1)
 const runTotal = ref(0)
 const resultPage = ref(1)
 const baselineOptions = ref([])
 
-/** 简单分页条：上一页 / 第 x / y 页 / 下一页 */
+/** 分页条（和日志页同一个样式）：共 N 条、每页条数、上一页 / 第 x / y 页 / 下一页 */
 const Pager = defineComponent({
   props: { page: { type: Number, required: true }, total: { type: Number, required: true }, size: { type: Number, required: true } },
-  emits: ['update:page'],
+  emits: ['update:page', 'update:size'],
   setup(p, { emit }) {
     return () => {
       const pages = Math.max(1, Math.ceil(p.total / p.size))
-      return h('div', { class: 'qae-pager' }, [
-        h('button', { type: 'button', class: 'btn-secondary qae-btn', disabled: p.page <= 1, onClick: () => emit('update:page', p.page - 1) }, '上一页'),
-        h('span', { class: 'qae-muted' }, `第 ${p.page} / ${pages} 页，共 ${p.total} 条`),
-        h('button', { type: 'button', class: 'btn-secondary qae-btn', disabled: p.page >= pages, onClick: () => emit('update:page', p.page + 1) }, '下一页')
+      return h('div', { class: 'logs-pager' }, [
+        h('div', { class: 'logs-pager-info' }, [
+          h('span', `共 ${p.total} 条`),
+          h('select', {
+            class: 'logs-size-select', value: p.size,
+            onChange: e => { emit('update:size', Number(e.target.value)); emit('update:page', 1) }
+          }, [10, 20, 50].map(n => h('option', { value: n, selected: n === p.size }, `${n} 条/页`)))
+        ]),
+        h('div', { class: 'logs-pager-controls' }, [
+          h('button', { type: 'button', disabled: p.page <= 1, onClick: () => emit('update:page', p.page - 1) },
+            [h('i', { class: 'fa-solid fa-chevron-left' }), ' 上一页']),
+          h('span', { class: 'logs-page-indicator' }, `第 ${p.page} / ${pages} 页`),
+          h('button', { type: 'button', disabled: p.page >= pages, onClick: () => emit('update:page', p.page + 1) },
+            ['下一页 ', h('i', { class: 'fa-solid fa-chevron-right' })])
+        ])
       ])
     }
   }
@@ -366,16 +377,16 @@ const filteredCases = computed(() => {
   if (!k) return cases.value
   return cases.value.filter(c => c.question.toLowerCase().includes(k) || (c.groupName || '').toLowerCase().includes(k))
 })
-const pagedCases = computed(() => filteredCases.value.slice((casePage.value - 1) * CASE_SIZE, casePage.value * CASE_SIZE))
+const pagedCases = computed(() => filteredCases.value.slice((casePage.value - 1) * caseSize.value, casePage.value * caseSize.value))
 const allSelected = computed(() => pagedCases.value.length > 0 && pagedCases.value.every(c => selected.value.has(c.id)))
 const newFailureIds = computed(() => new Set(report.value?.baseline?.newFailures || []))
 const filteredResults = computed(() => (report.value?.results || []).filter(r => matchFilter(r, filter.value)))
-const pagedResults = computed(() => filteredResults.value.slice((resultPage.value - 1) * RESULT_SIZE, resultPage.value * RESULT_SIZE))
+const pagedResults = computed(() => filteredResults.value.slice((resultPage.value - 1) * resultSize.value, resultPage.value * resultSize.value))
 watch(keyword, () => { casePage.value = 1 })
 watch(filter, () => { resultPage.value = 1 })
-watch(runPage, () => loadRuns())
+watch([runPage, runSize], () => loadRuns())
 // 删了题之后当前页可能超出范围
-watch(() => filteredCases.value.length, n => { if ((casePage.value - 1) * CASE_SIZE >= n) casePage.value = Math.max(1, Math.ceil(n / CASE_SIZE)) })
+watch(() => filteredCases.value.length, n => { if ((casePage.value - 1) * caseSize.value >= n) casePage.value = Math.max(1, Math.ceil(n / caseSize.value)) })
 
 function matchFilter(r, f) {
   if (f === 'all') return true
@@ -568,7 +579,7 @@ function downloadTemplate() {
 // ---------- 运行 ----------
 async function loadRuns() {
   clearTimeout(timer)
-  const res = await http.get(`${base.value}/runs`, { page: runPage.value, size: RUN_SIZE })
+  const res = await http.get(`${base.value}/runs`, { page: runPage.value, size: runSize.value })
   if (res.success) {
     runs.value = res.data?.records || []
     runTotal.value = res.data?.total || 0
@@ -764,7 +775,6 @@ onBeforeUnmount(() => clearTimeout(timer))
 .qae-reply { padding: 8px 12px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; color: var(--text-secondary); background: var(--bg-input); border-radius: 8px; max-height: 200px; overflow: auto; }
 .qae-pre { margin: 0; padding: 8px 12px; font-size: 11.5px; color: var(--text-secondary); background: var(--bg-input); border-radius: 8px; max-height: 260px; overflow: auto; }
 .qae-dialog { width: min(640px, 96vw); }
-:deep(.qae-pager) { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .qae-dialog-sm { width: min(520px, 96vw); }
 .qae-form { display: flex; flex-direction: column; gap: 10px; }
 .qae-field { display: flex; align-items: center; gap: 10px; font-size: 13px; }
