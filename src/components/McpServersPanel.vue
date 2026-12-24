@@ -155,14 +155,14 @@
           <div v-if="form.authType === 'BEARER'" class="tool-form-group">
             <label class="tool-form-label">
               <span>Token</span>
-              <span v-if="form.hasAuth" class="label-sub">已密文保存，明文不回显；留空表示不改</span>
+              <span v-if="canReuseAuth" class="label-sub">已密文保存，明文不回显；留空表示不改</span>
             </label>
-            <input v-model="form.authSecret" class="tool-form-input" type="password" autocomplete="new-password" :placeholder="form.hasAuth ? '如需更换，在此输入新 Token' : '服务提供的访问 Token'">
+            <input v-model="form.authSecret" class="tool-form-input" type="password" autocomplete="new-password" :placeholder="canReuseAuth ? '如需更换，在此输入新 Token' : '服务提供的访问 Token'">
           </div>
           <div v-if="form.authType === 'HEADERS'" class="tool-form-group">
             <label class="tool-form-label">
               <span>请求头 (JSON)</span>
-              <span v-if="form.hasAuth" class="label-sub">已密文保存，明文不回显；留空表示不改</span>
+              <span v-if="canReuseAuth" class="label-sub">已密文保存，明文不回显；留空表示不改</span>
             </label>
             <textarea v-model="form.authSecret" class="tool-form-input mcp-headers" rows="3" placeholder='{"X-Api-Key": "..."}'></textarea>
           </div>
@@ -182,6 +182,10 @@
           </label>
           <p class="mcp-check-hint">默认不允许连接本机或内网地址。只有确认是自己部署的内部服务时才勾选。</p>
 
+          <CredentialTestSelector v-if="form.authType !== 'NONE'" v-model="testSource"
+            :active="activeAuth" :choices="testChoices" :testing="testing" @test="testDraft"
+            :hint="form.authSecret.trim() ? '点击保存会写入新凭证。' : ''" />
+          <div v-else-if="form.id" class="label-sub">当前生效：{{ activeAuth }}</div>
           <div v-if="testResult" class="mcp-test-result" :class="testResult.success ? 'ok' : 'fail'">
             <i :class="testResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
             <span>{{ testResult.message }}</span>
@@ -189,7 +193,7 @@
         </div>
         <div class="tool-modal-footer">
           <button type="button" class="btn-modal-cancel" @click="editorOpen = false">取消</button>
-          <button type="button" class="btn-modal-cancel" :disabled="testing" @click="testDraft">
+          <button type="button" class="btn-modal-cancel" v-if="form.authType === 'NONE'" :disabled="testing" @click="testDraft">
             {{ testing ? '测试中…' : '测试连接' }}
           </button>
           <button type="button" class="btn-modal-save" :disabled="saving" @click="save">
@@ -221,8 +225,11 @@
 
 <script setup>
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
-import { nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useClientPagination } from '../composables/useClientPagination'
+import CredentialTestSelector from './CredentialTestSelector.vue'
+import { useTestSource } from '../composables/useTestSource'
+import { useConnectionTest } from '../composables/useConnectionTest'
 import GatewayPagination from './gateway/GatewayPagination.vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -269,15 +276,13 @@ const busyTool = ref('')
 const expanded = reactive({})
 const editorOpen = ref(false)
 const saving = ref(false)
-const testing = ref(false)
-const testResult = ref(null)
 const schemaTool = ref(null)
 const form = reactive(emptyForm())
 
 function emptyForm() {
   return {
     id: '', name: '', slug: '', url: '', transport: 'STREAMABLE_HTTP', authType: 'NONE', authSecret: '',
-    hasAuth: false, timeoutSeconds: 30, allowPrivateAddress: false
+    savedAuthType: '', timeoutSeconds: 30, allowPrivateAddress: false
   }
 }
 
@@ -352,7 +357,7 @@ function openCreate() {
 function openEdit(server) {
   Object.assign(form, emptyForm(), {
     id: server.id, name: server.name, slug: server.slug, url: server.url, transport: server.transport,
-    authType: server.authType, hasAuth: server.hasAuth, timeoutSeconds: server.timeoutSeconds || 30,
+    authType: server.authType, savedAuthType: server.hasAuth ? server.authType : '', timeoutSeconds: server.timeoutSeconds || 30,
     allowPrivateAddress: !!server.allowPrivateAddress
   })
   testResult.value = null
@@ -372,12 +377,30 @@ function payload() {
   }
 }
 
-async function testDraft() {
-  testing.value = true
-  testResult.value = null
-  const res = await http.post('/api/mcp-servers/test' + (form.id ? `?id=${encodeURIComponent(form.id)}` : ''), payload())
-  testing.value = false
-  testResult.value = { success: !!res.success, message: res.message || (res.success ? '连接成功' : '连接失败') }
+const canReuseAuth = computed(() => form.authType === form.savedAuthType)
+const activeAuth = computed(() => {
+  if (!form.id) return '尚未保存'
+  if (!form.savedAuthType) return '无额外鉴权'
+  return form.savedAuthType === 'BEARER' ? '已保存的 Token' : '已保存的请求头'
+})
+const testChoices = computed(() => {
+  const type = form.authType === 'BEARER' ? 'Token' : '请求头'
+  return [
+    { id: 'SAVED', label: '已保存的 ' + type, available: canReuseAuth.value, reason: '未保存' },
+    { id: 'DRAFT', label: '新输入的 ' + type, available: !!form.authSecret.trim(), reason: '未输入' }
+  ]
+})
+const testSource = useTestSource(editorOpen, () => form.authType, testChoices)
+const { testing, testResult, runTest } = useConnectionTest([editorOpen, form, testSource])
+
+watch(() => form.authType, () => { form.authSecret = '' }, { flush: 'sync' })
+
+function testDraft() {
+  if (form.authType !== 'NONE' && !testSource.value) return
+  const query = form.id ? '?id=' + encodeURIComponent(form.id) : ''
+  const body = payload()
+  if (testSource.value !== 'DRAFT') delete body.authSecret
+  return runTest(() => http.post('/api/mcp-servers/test' + query, body))
 }
 
 async function save() {
