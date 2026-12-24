@@ -74,6 +74,9 @@
               <div v-if="it.probeAt" class="table-agent-code" :title="it.probeMessage || ''">
                 {{ formatTime(it.probeAt) }}<template v-if="it.probeLatencyMs"> · {{ (it.probeLatencyMs / 1000).toFixed(1) }} 秒</template>
               </div>
+              <div v-if="it.probeStatus && it.probeStatus !== 'SUCCESS' && it.probeMessage" class="gv-probe-msg" :title="it.probeMessage">
+                {{ it.probeMessage }}
+              </div>
             </td>
             <td>
               <span v-if="it.isDefault" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 默认</span>
@@ -311,6 +314,7 @@ onMounted(refresh)
 .gv-use-btns { display: flex; align-items: center; gap: 10px; }
 .gv-link { padding: 0; font: inherit; font-size: 12px; color: var(--brand-text, var(--accent-blue)); background: none; border: none; cursor: pointer; }
 .gv-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.gv-probe-msg { max-width: 320px; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--accent-rose, #f43f5e); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .gv-hint { margin: 10px 2px 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
 .gv-modal { max-width: 520px; width: 100%; }
 </style>
