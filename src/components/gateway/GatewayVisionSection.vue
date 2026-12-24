@@ -51,7 +51,7 @@
               还没有图片理解模型。点上方「添加图片理解模型」，从已有通道里选一个能看图的模型
             </td>
           </tr>
-          <tr v-for="it in items" :key="it.providerId + '|' + it.model">
+          <tr v-for="it in pagedItems" :key="it.providerId + '|' + it.model">
             <td>
               <div class="table-agent-meta">
                 <div class="table-agent-avatar" style="font-size: 15px;"><i class="fa-solid fa-image"></i></div>
@@ -112,6 +112,15 @@
         </tbody>
       </table>
     </div>
+    <GatewayPagination
+      v-model:page="visionPage"
+      v-model:page-size="visionPageSize"
+      :total="visionTotal"
+      :total-pages="visionTotalPages"
+      :size-options="visionSizeOptions"
+      unit="个模型"
+    />
+
     <p class="gv-hint">
       看图测试会发一张红色圆形的图片，模型答出「红色、圆形」才算通过。图片理解模型复用大语言模型通道的地址和密钥，不用重复填写。
     </p>
@@ -162,6 +171,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
+import { useClientPagination } from '../../composables/useClientPagination'
+import GatewayPagination from './GatewayPagination.vue'
 
 const emit = defineEmits(['status'])
 const { showToast } = useToast()
@@ -176,6 +187,14 @@ const addOpen = ref(false)
 const addForm = reactive({ providerId: '', model: '', testAfter: true })
 
 const key = (it) => it.providerId + '|' + it.model
+const {
+  page: visionPage,
+  pageSize: visionPageSize,
+  sizeOptions: visionSizeOptions,
+  total: visionTotal,
+  totalPages: visionTotalPages,
+  pagedItems
+} = useClientPagination(items, { storageKey: 'gatewayVisionPageSize', defaultSize: 10 })
 const defaultItem = computed(() => items.value.find(i => i.isDefault) || null)
 const fallbackItem = computed(() => items.value.find(i => i.isFallback) || null)
 const channels = computed(() => providers.value.filter(p => p.protocol !== 'CUSTOM_HTTP' && p.configured))
