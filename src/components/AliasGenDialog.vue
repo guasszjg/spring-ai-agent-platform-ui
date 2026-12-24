@@ -7,7 +7,7 @@
       </div>
       <div class="modal-body">
         <p class="agd-hint">
-          给 FAQ 生成顾客可能的其他问法。结果先进「相似问法审核」，你确认后才生效。在后台运行，可以离开页面。
+          给 FAQ 生成顾客可能的其他问法。结果先进「AI 生成审核 → FAQ 相似问法」，你确认后才生效。在后台运行，可以离开页面。
         </p>
 
         <div class="agd-field">

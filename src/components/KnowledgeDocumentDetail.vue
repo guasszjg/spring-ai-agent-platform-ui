@@ -13,6 +13,10 @@
               <i class="fa-solid fa-wand-magic-sparkles"></i> 提取问答对
             </button>
             <button v-if="detail?.canManage && isSpringAi" type="button" class="btn-secondary"
+                    title="让 AI 给每个分块想几个顾客会怎么问，审核后只用于召回" @click="indexGenOpen = true">
+              <i class="fa-solid fa-layer-group"></i> 生成补充索引
+            </button>
+            <button v-if="detail?.canManage && isSpringAi" type="button" class="btn-secondary"
                     :disabled="!detail.originalAvailable" :title="detail.originalAvailable ? '' : '找不到上传时保存的原件，无法重新解析'"
                     @click="openReparse">
               <i class="fa-solid fa-scissors"></i> 修改分块参数
@@ -153,6 +157,15 @@
       </div>
     </div>
 
+    <ChunkIndexGenDialog
+      :open="indexGenOpen"
+      :kb-id="kbId"
+      :doc-id="docId"
+      :doc-name="doc?.name || ''"
+      @close="indexGenOpen = false"
+      @started="$emit('index-started')"
+    />
+
     <!-- 修改分块参数 -->
     <div class="modal-backdrop" :class="{ open: reparseOpen }" @click.self="reparseOpen = false">
       <div class="modal-dialog" style="max-width: 560px;">
@@ -196,12 +209,14 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import { downloadFile } from '../utils/download'
+import ChunkIndexGenDialog from './ChunkIndexGenDialog.vue'
 
 const props = defineProps({
   kbId: { type: String, required: true },
   docId: { type: String, required: true }
 })
-const emit = defineEmits(['back', 'changed', 'qa-changed', 'open-review'])
+const emit = defineEmits(['back', 'changed', 'qa-changed', 'open-review', 'index-started'])
+const indexGenOpen = ref(false)
 const { showToast } = useToast()
 
 const detail = ref(null)

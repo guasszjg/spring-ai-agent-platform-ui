@@ -527,8 +527,8 @@
           @click="activeSubTab = 'alias-review'"
         >
           <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <span>相似问法审核</span>
-          <span v-if="aliasPendingCount > 0" class="qa-pending-badge">{{ aliasPendingCount }}</span>
+          <span>AI 生成审核</span>
+          <span v-if="aliasPendingCount + indexPendingCount > 0" class="qa-pending-badge">{{ aliasPendingCount + indexPendingCount }}</span>
         </button>
         <button
           v-if="!isDifyPage"
@@ -560,6 +560,7 @@
         @changed="loadDocuments"
         @qa-changed="loadQaPendingCount"
         @open-review="activeSubTab = 'qa-review'"
+        @index-started="loadIndexPendingCount"
       />
       <div v-show="activeSubTab === 'documents' && !docDetailId" class="kb-tab-content">
         <!-- 上传区域 -->
@@ -1588,8 +1589,12 @@
                     <i class="fa-solid fa-bolt"></i> 缓存命中
                   </span>
                   <span v-if="chunk.matchedBy" class="badge-matched-by" :class="'matched-' + chunk.matchedBy.toLowerCase()">
-                    <i class="fa-solid" :class="chunk.matchedBy === 'IMAGE_VECTOR' ? 'fa-image' : (chunk.matchedBy === 'CAPTION' ? 'fa-quote-left' : 'fa-font')"></i>
-                    {{ chunk.matchedBy === 'IMAGE_VECTOR' ? '视觉向量命中' : (chunk.matchedBy === 'CAPTION' ? '描述文本命中' : '文本命中') }}
+                    <i class="fa-solid" :class="chunk.matchedBy === 'IMAGE_VECTOR' ? 'fa-image' : (chunk.matchedBy === 'CAPTION' ? 'fa-quote-left' : (chunk.matchedBy === 'INDEX_ITEM' ? 'fa-layer-group' : 'fa-font'))"></i>
+                    {{ chunk.matchedBy === 'IMAGE_VECTOR' ? '视觉向量命中' : (chunk.matchedBy === 'CAPTION' ? '描述文本命中' : (chunk.matchedBy === 'INDEX_ITEM' ? '经由索引项命中' : '文本命中')) }}
+                  </span>
+                  <span v-if="chunk.matchedBy === 'INDEX_ITEM' && chunk.metadata?.indexQuestion" class="chunk-seg-index"
+                        :title="'命中的补充索引问题：' + chunk.metadata.indexQuestion">
+                    索引项：{{ chunk.metadata.indexQuestion }}
                   </span>
                   <span v-if="chunk.chunkType === 'GRAPH'" class="tag-graph-hit">
                     <i class="fa-solid fa-circle-nodes"></i> GraphRAG
@@ -1737,11 +1742,27 @@
       </div>
 
       <div v-if="activeSubTab === 'alias-review' && selectedKb" class="kb-tab-content">
+        <div class="gen-review-switch">
+          <button type="button" :class="{ active: genReviewKind === 'alias' }" @click="genReviewKind = 'alias'">
+            FAQ 相似问法<span v-if="aliasPendingCount > 0" class="gen-review-count">{{ aliasPendingCount }}</span>
+          </button>
+          <button type="button" :class="{ active: genReviewKind === 'index' }" @click="genReviewKind = 'index'">
+            文档补充索引<span v-if="indexPendingCount > 0" class="gen-review-count">{{ indexPendingCount }}</span>
+          </button>
+        </div>
         <KnowledgeAliasReview
+          v-if="genReviewKind === 'alias'"
           :key="selectedKb.id"
           :kb-id="selectedKb.id"
           :can-manage="canManageKb(selectedKb)"
           @changed="onAliasReviewChanged"
+        />
+        <KnowledgeChunkIndexReview
+          v-else
+          :key="'idx-' + selectedKb.id"
+          :kb-id="selectedKb.id"
+          :can-manage="canManageKb(selectedKb)"
+          @changed="loadIndexPendingCount"
         />
       </div>
 
@@ -2615,6 +2636,7 @@ import KnowledgeQaReview from './KnowledgeQaReview.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
 import AliasGenDialog from './AliasGenDialog.vue'
 import KnowledgeAliasReview from './KnowledgeAliasReview.vue'
+import KnowledgeChunkIndexReview from './KnowledgeChunkIndexReview.vue'
 import { downloadFile } from '../utils/download'
 import { accountLabel } from '../composables/useAccountOptions'
 
@@ -3206,6 +3228,18 @@ async function loadAliasPendingCount() {
   const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/alias-gen/pending-count`)
   if (selectedKb.value?.id === kb.id) aliasPendingCount.value = res.success ? (res.data || 0) : 0
 }
+// 文档补充索引审核：和相似问法共用「AI 生成审核」页签
+const genReviewKind = ref('alias')
+const indexPendingCount = ref(0)
+async function loadIndexPendingCount() {
+  const kb = selectedKb.value
+  if (!kb?.id || kb.provider === 'DIFY') {
+    indexPendingCount.value = 0
+    return
+  }
+  const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/chunk-index/pending-count`)
+  if (selectedKb.value?.id === kb.id) indexPendingCount.value = res.success ? (res.data || 0) : 0
+}
 async function onAliasReviewChanged() {
   await loadAliasPendingCount()
   if (activeSubTab.value !== 'alias-review') return
@@ -3222,6 +3256,7 @@ watch(() => selectedKb.value?.id, () => {
   docDetailId.value = ''
   loadQaPendingCount()
   loadAliasPendingCount()
+  loadIndexPendingCount()
 })
 
 function canManageKb(kb) {
@@ -4949,6 +4984,10 @@ onMounted(() => {
 
 <style scoped>
 .qa-pending-badge { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--accent-rose, #e11d48); color: #fff; font-size: 11px; line-height: 16px; }
+.gen-review-switch { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); }
+.gen-review-switch button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; font: inherit; font-size: 13px; color: var(--text-secondary); background: transparent; border: none; border-radius: 8px; cursor: pointer; }
+.gen-review-switch button.active { color: var(--text-primary); font-weight: 600; background: var(--bg-card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.gen-review-count { padding: 0 6px; font-size: 11px; line-height: 16px; border-radius: 999px; color: #fff; background: var(--accent-rose, #e11d48); }
 .doc-filename-link { color: var(--accent-blue, #3b82f6); text-decoration: none; cursor: pointer; }
 .doc-filename-link:hover { text-decoration: underline; }
 .chunk-settings-box {
