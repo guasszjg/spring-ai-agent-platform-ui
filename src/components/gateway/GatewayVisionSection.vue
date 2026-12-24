@@ -81,13 +81,13 @@
             <td>
               <span v-if="it.isDefault" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 默认</span>
               <span v-else-if="it.isFallback" class="active-badge-tag gv-fallback"><i class="fa-solid fa-life-ring"></i> 备用</span>
-              <div v-else class="gv-use-btns">
-                <button class="btn-activate-action" :disabled="!it.providerReady || busy" title="设为默认的图片理解模型" @click="setDefault(it)">
+              <div v-else-if="it.probeStatus === 'SUCCESS' && it.providerReady" class="gv-use-btns">
+                <button class="btn-activate-action" :disabled="busy" title="设为默认的图片理解模型" @click="setDefault(it)">
                   <i class="fa-solid fa-bolt"></i> 设为默认
                 </button>
-                <button v-if="defaultItem && defaultItem.providerId !== it.providerId" class="gv-link"
-                        :disabled="!it.providerReady || busy" title="默认模型调用失败时改用它" @click="setFallback(it)">设为备用</button>
+                <button v-if="defaultItem" class="gv-link" :disabled="busy" title="默认模型调用失败时改用它" @click="setFallback(it)">设为备用</button>
               </div>
+              <span v-else class="gv-muted">{{ it.providerReady ? '看图测试通过后可用' : '通道不可用' }}</span>
             </td>
             <td style="text-align:right;">
               <div class="agent-actions" style="justify-content:flex-end;">
@@ -279,7 +279,7 @@ async function saveUsage(body, done) {
 }
 
 function setDefault(it) {
-  const fb = fallbackItem.value && fallbackItem.value.providerId !== it.providerId ? fallbackItem.value : null
+  const fb = fallbackItem.value && key(fallbackItem.value) !== key(it) ? fallbackItem.value : null
   saveUsage({ providerId: it.providerId, model: it.model, fallbackProviderId: fb?.providerId || null, fallbackModel: fb?.model || null },
     `已把 ${it.model} 设为默认的图片理解模型`)
 }
@@ -330,6 +330,7 @@ onMounted(refresh)
 .gv-bad { color: var(--accent-rose, #f43f5e); }
 .gv-warn { color: var(--accent-amber, #d97706); }
 .gv-fallback { color: var(--accent-blue); background: rgba(59, 130, 246, 0.1); }
+.gv-muted { font-size: 12px; color: var(--text-muted); }
 .gv-use-btns { display: flex; align-items: center; gap: 10px; }
 .gv-link { padding: 0; font: inherit; font-size: 12px; color: var(--brand-text, var(--accent-blue)); background: none; border: none; cursor: pointer; }
 .gv-link:disabled { opacity: 0.5; cursor: not-allowed; }
