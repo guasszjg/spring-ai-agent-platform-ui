@@ -4992,3 +4992,31 @@ mark.faq-hit {
 .agent-scope-pill.share-expiring-pill:hover {
   background: rgba(245, 158, 11, 0.2);
 }
+/* FAQ 编辑框：相似问法标题行和「AI 帮我想」 */
+.faq-alias-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.faq-alias-ai {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  margin-bottom: 6px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--brand-text, var(--accent-blue));
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.faq-alias-ai:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

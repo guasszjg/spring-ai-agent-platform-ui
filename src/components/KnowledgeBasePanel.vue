@@ -523,6 +523,16 @@
         <button
           v-if="!isDifyPage"
           class="kb-subtab-btn"
+          :class="{ active: activeSubTab === 'alias-review' }"
+          @click="activeSubTab = 'alias-review'"
+        >
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>相似问法审核</span>
+          <span v-if="aliasPendingCount > 0" class="qa-pending-badge">{{ aliasPendingCount }}</span>
+        </button>
+        <button
+          v-if="!isDifyPage"
+          class="kb-subtab-btn"
           :class="{ active: activeSubTab === 'evaluation' }"
           @click="activeSubTab = 'evaluation'"
         >
@@ -881,6 +891,10 @@
                 <i :class="exportingFaqs ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-export'"></i> <span>导出</span>
               </button>
             </template>
+            <button v-if="canManageKb(selectedKb) && !isDifyPage" type="button" class="btn-secondary faq-tool-btn"
+                    title="让 AI 给 FAQ 生成相似问法，审核后才生效" @click="aliasGenOpen = true">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> <span>AI 生成相似问法</span>
+            </button>
             <button v-if="canManageKb(selectedKb)" class="btn-create-agent" @click="openCreateFaq">
               <i class="fa-solid fa-plus"></i> <span>新增问答 (FAQ)</span>
             </button>
@@ -935,6 +949,7 @@
           </datalist>
           <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy || !faqBatchCategory.trim()" @click="runFaqBatch('set-category')">改分类</button>
           <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="retrySelectedFaqs">重建索引</button>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="aliasGenOpen = true">生成相似问法</button>
           <button type="button" class="faq-banner-btn danger" :disabled="faqBatchBusy" @click="runFaqBatch('delete')">删除</button>
           <button type="button" class="faq-banner-btn" @click="faqSelected = []">取消</button>
         </div>
@@ -1721,6 +1736,15 @@
         />
       </div>
 
+      <div v-if="activeSubTab === 'alias-review' && selectedKb" class="kb-tab-content">
+        <KnowledgeAliasReview
+          :key="selectedKb.id"
+          :kb-id="selectedKb.id"
+          :can-manage="canManageKb(selectedKb)"
+          @changed="onAliasReviewChanged"
+        />
+      </div>
+
       <div v-if="activeSubTab === 'evaluation' && selectedKb" class="kb-tab-content">
         <KnowledgeEvalPanel
           ref="knowledgeEvalPanel"
@@ -2105,6 +2129,15 @@
       </div>
     </div>
 
+    <AliasGenDialog
+      :open="aliasGenOpen"
+      :kb-id="selectedKb?.id || ''"
+      :selected-ids="faqSelected"
+      :category="selectedFaqCategory"
+      @close="aliasGenOpen = false"
+      @started="loadAliasPendingCount"
+    />
+
     <FaqBatchImport
       :open="faqImportOpen"
       :kb-id="selectedKb?.id || ''"
@@ -2138,9 +2171,15 @@
             </div>
 
             <div v-if="!faqPreview" class="form-group">
-              <label class="form-label">
-                相似问法（一行一个，最多 {{ MAX_FAQ_ALIASES }} 个 · 已填 {{ faqAliasLines().length }}）
-              </label>
+              <div class="faq-alias-label-row">
+                <label class="form-label">
+                  相似问法（一行一个，最多 {{ MAX_FAQ_ALIASES }} 个 · 已填 {{ faqAliasLines().length }}）
+                </label>
+                <button type="button" class="faq-alias-ai" :disabled="suggestingAlias || !faqForm.question.trim() || faqAliasLines().length >= MAX_FAQ_ALIASES"
+                        title="用后台生成模型想几个问法，填进下面的框里，保存时才生效" @click="suggestAliases">
+                  <i :class="suggestingAlias ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"></i> AI 帮我想
+                </button>
+              </div>
               <textarea
                 v-model="faqForm.aliasesText"
                 class="form-control-styled"
@@ -2561,6 +2600,8 @@ import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
 import KnowledgeDocumentDetail from './KnowledgeDocumentDetail.vue'
 import KnowledgeQaReview from './KnowledgeQaReview.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
+import AliasGenDialog from './AliasGenDialog.vue'
+import KnowledgeAliasReview from './KnowledgeAliasReview.vue'
 import { downloadFile } from '../utils/download'
 import { accountLabel } from '../composables/useAccountOptions'
 
@@ -3141,6 +3182,22 @@ async function loadQaPendingCount() {
   const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/qa-candidates/pending-count`)
   if (selectedKb.value?.id === kb.id) qaPendingCount.value = res.success ? (res.data || 0) : 0
 }
+// 相似问法审核：待审核数显示在页签上
+const aliasPendingCount = ref(0)
+async function loadAliasPendingCount() {
+  const kb = selectedKb.value
+  if (!kb?.id || kb.provider === 'DIFY') {
+    aliasPendingCount.value = 0
+    return
+  }
+  const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/alias-gen/pending-count`)
+  if (selectedKb.value?.id === kb.id) aliasPendingCount.value = res.success ? (res.data || 0) : 0
+}
+async function onAliasReviewChanged() {
+  await loadAliasPendingCount()
+  if (activeSubTab.value !== 'alias-review') return
+  loadFaqs()
+}
 async function onQaReviewChanged() {
   await loadQaPendingCount()
   if (selectedKb.value?.id) {
@@ -3151,6 +3208,7 @@ async function onQaReviewChanged() {
 watch(() => selectedKb.value?.id, () => {
   docDetailId.value = ''
   loadQaPendingCount()
+  loadAliasPendingCount()
 })
 
 function canManageKb(kb) {
@@ -3226,6 +3284,7 @@ const faqPage = ref(1)
 const faqPageSize = ref(10)
 // FAQ 批量导入 / 导出 / 批量操作（只支持通用知识库）
 const faqImportOpen = ref(false)
+const aliasGenOpen = ref(false)
 const exportingFaqs = ref(false)
 const faqSelected = ref([])
 const faqBatchBusy = ref(false)
@@ -3332,6 +3391,31 @@ function faqAliasLines() {
     out.push(q)
   }
   return out
+}
+
+const suggestingAlias = ref(false)
+async function suggestAliases() {
+  if (!selectedKb.value) return
+  suggestingAlias.value = true
+  const lines = faqAliasLines()
+  const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(selectedKb.value.id)}/alias-gen/suggest`, {
+    faqId: faqForm.id || null,
+    question: faqForm.question,
+    answer: faqForm.answer,
+    count: Math.max(1, MAX_FAQ_ALIASES - lines.length)
+  })
+  suggestingAlias.value = false
+  if (!res.success) {
+    showToast(res.message || '生成失败', 'error', 6000)
+    return
+  }
+  const add = (res.data || []).filter(s => !lines.includes(s))
+  if (!add.length) {
+    showToast('没有想出新的问法', 'info')
+    return
+  }
+  faqForm.aliasesText = [...lines, ...add].slice(0, MAX_FAQ_ALIASES).join('\n')
+  showToast(`填入了 ${Math.min(add.length, MAX_FAQ_ALIASES - lines.length)} 个问法，请核对后保存`, 'success')
 }
 
 function sameAliasList(a, b) {
