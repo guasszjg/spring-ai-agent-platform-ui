@@ -1,80 +1,77 @@
 <template>
   <div class="gateway-section-content">
-    <!-- 概览：通道数量、就绪数、当前生效的路由，右侧是操作 -->
-    <div class="gw-overview">
-      <div class="gw-stats">
-        <div class="gw-stat">
-          <span class="gw-stat-label">通道总数</span>
-          <span class="gw-stat-value">{{ providers.length }}</span>
-        </div>
-        <div class="gw-stat">
-          <span class="gw-stat-label">就绪</span>
-          <span class="gw-stat-value" :class="readyProviders.length ? 'is-ok' : 'is-warn'">{{ readyProviders.length }}</span>
-        </div>
-        <div class="gw-stat gw-stat-wide">
-          <span class="gw-stat-label">默认通道</span>
-          <span class="gw-stat-text" :title="defaultName">{{ defaultName }}</span>
-        </div>
-        <div class="gw-stat gw-stat-wide">
-          <span class="gw-stat-label">降级备用</span>
-          <span class="gw-stat-text" :class="{ 'is-muted': !savedFallbackName }">{{ savedFallbackName || '未设置' }}</span>
-        </div>
-        <div class="gw-stat gw-stat-wide">
-          <span class="gw-stat-label">AI 助手</span>
-          <span class="gw-stat-text" :class="{ 'is-muted': !savedAssistantName }">{{ savedAssistantName || '跟随默认通道' }}</span>
-        </div>
+    <!-- 顶部：两个页签 + 一行概况 + 操作 -->
+    <div class="gw-llm-head">
+      <div class="gw-tabs" role="tablist">
+        <button type="button" role="tab" class="gw-tab" :class="{ active: llmTab === 'channels' }" @click="llmTab = 'channels'">
+          <i class="fa-solid fa-server"></i><span>模型通道</span><span class="gw-tab-count">{{ providers.length }}</span>
+        </button>
+        <button type="button" role="tab" class="gw-tab" :class="{ active: llmTab === 'routing' }" @click="llmTab = 'routing'">
+          <i class="fa-solid fa-route"></i><span>路由与默认模型</span>
+          <span v-if="usageIssues > 0" class="gw-tab-dot" :title="usageIssues + ' 个用途的通道不可用'"></span>
+        </button>
+      </div>
+      <div class="gw-llm-summary">
+        <span class="gw-sum-item"><span class="gw-sum-dot" :class="readyProviders.length ? 'is-ok' : 'is-warn'"></span>就绪 {{ readyProviders.length }} / {{ providers.length }}</span>
+        <span class="gw-sum-item">默认 <strong :title="defaultName">{{ defaultName }}</strong></span>
       </div>
       <div class="gw-actions">
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新网关配置" @click="refresh">
+        <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
           <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
-        <button class="btn-create-agent" @click="openCreate">
-          <i class="fa-solid fa-plus"></i><span>添加模型通道</span>
+        <button v-show="llmTab === 'channels'" class="btn-create-agent" @click="openCreate">
+          <i class="fa-solid fa-plus"></i><span>添加通道</span>
         </button>
       </div>
     </div>
 
-    <!-- 路由策略：字段名在上、下拉在下，保存按钮靠右；有未保存改动时提示 -->
-    <div class="gateway-policy-bar gw-policy-card">
-      <div class="gw-policy-head">
-        <div class="gw-policy-title"><i class="fa-solid fa-route"></i> 路由策略</div>
-        <span class="gw-policy-sub">只能选择已就绪的通道；默认通道不可用时按降级备用和故障转移处理</span>
-      </div>
-      <div class="gw-policy-grid">
-        <label class="gw-policy-field">
-          <span>默认通道</span>
-          <select v-model="policy.defaultProviderId" :disabled="!readyProviders.length">
-            <option v-if="!readyProviders.length" value="" disabled>暂无就绪通道</option>
-            <option v-for="p in readyProviders" :key="p.id" :value="p.id">{{ p.name }}</option>
-          </select>
-        </label>
-        <label class="gw-policy-field">
-          <span>降级备用</span>
-          <select v-model="policy.fallbackProviderId">
-            <option value="">不设置降级</option>
-            <option v-for="p in readyProviders" :key="'fb-' + p.id" :value="p.id">{{ p.name }}</option>
-          </select>
-        </label>
-      </div>
-      <div class="gw-policy-foot">
-        <label class="gateway-inline-switch gw-policy-switch">
-          <input v-model="policy.failoverEnabled" type="checkbox">
-          <span>自动故障转移 (Failover)</span>
-          <i class="fa-regular fa-circle-question" title="默认通道调用失败时自动改用降级备用通道"></i>
-        </label>
-        <span v-if="policyDirty" class="gw-policy-dirty"><i class="fa-solid fa-circle-exclamation"></i> 有未保存的修改</span>
-        <div class="gw-policy-buttons">
-          <button v-if="routingDraft" class="btn-secondary" :disabled="savingPolicy" @click="cancelRoutingDraft">取消预填</button>
-          <button class="btn-create-agent" :disabled="savingPolicy || !policyDirty" @click="savePolicy">
-            <i class="fa-solid fa-check"></i><span>{{ savingPolicy ? '保存中...' : '保存路由策略' }}</span>
-          </button>
+    <!-- 页签二：路由与默认模型 -->
+    <div v-show="llmTab === 'routing'" class="gw-routing">
+      <div class="gateway-policy-bar gw-policy-card">
+        <div class="gw-policy-head">
+          <div class="gw-policy-title"><i class="fa-solid fa-comments"></i> 对话路由</div>
+          <span class="gw-policy-sub">智能体没单独选通道时走默认通道；只能选已就绪的通道</span>
+        </div>
+        <div class="gw-policy-grid gw-policy-grid-3">
+          <label class="gw-policy-field">
+            <span>默认通道</span>
+            <select v-model="policy.defaultProviderId" :disabled="!readyProviders.length">
+              <option v-if="!readyProviders.length" value="" disabled>暂无就绪通道</option>
+              <option v-for="p in readyProviders" :key="p.id" :value="p.id">{{ p.name }}</option>
+            </select>
+          </label>
+          <label class="gw-policy-field">
+            <span>降级备用</span>
+            <select v-model="policy.fallbackProviderId">
+              <option value="">不设置</option>
+              <option v-for="p in readyProviders.filter(x => x.id !== policy.defaultProviderId)" :key="'fb-' + p.id" :value="p.id">{{ p.name }}</option>
+            </select>
+          </label>
+          <div class="gw-policy-field">
+            <span>失败时自动切到备用</span>
+            <label class="switch gw-policy-toggle" title="默认通道调用失败时自动改用降级备用通道">
+              <input v-model="policy.failoverEnabled" type="checkbox">
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+        </div>
+        <div v-if="policyDirty || routingDraft" class="gw-policy-foot">
+          <span class="gw-policy-dirty"><i class="fa-solid fa-circle-exclamation"></i> 有未保存的修改</span>
+          <div class="gw-policy-buttons">
+            <button v-if="routingDraft" class="btn-secondary" :disabled="savingPolicy" @click="cancelRoutingDraft">取消预填</button>
+            <button v-else class="btn-secondary" :disabled="savingPolicy" @click="resetPolicy">撤销</button>
+            <button class="btn-create-agent" :disabled="savingPolicy || !policyDirty" @click="savePolicy">
+              <i class="fa-solid fa-check"></i><span>{{ savingPolicy ? '保存中...' : '保存' }}</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      <GatewayUsageDefaults :providers="providers" :reload-key="usageReloadKey" @saved="load" @issues="usageIssues = $event" />
     </div>
 
-    <!-- 按用途设置默认模型：AI 助手、后台生成、图片识别（v2.1.0 U） -->
-    <GatewayUsageDefaults :providers="providers" :reload-key="usageReloadKey" @saved="load" />
-
+    <!-- 页签一：模型通道 -->
+    <div v-show="llmTab === 'channels'" class="gw-channels">
     <!-- 通道列表 -->
     <div class="gw-list-toolbar">
       <div class="gw-list-title">通道列表 <span class="gw-list-badge">{{ providers.length }}</span></div>
@@ -215,6 +212,7 @@
       :size-options="llmSizeOptions"
       unit="个通道"
     />
+    </div>
 
     <!-- ======================================================== -->
     <!-- MODAL 1: LLM 模型通道配置弹窗                              -->
@@ -508,7 +506,7 @@
 
 <script setup>
 import { findAssistantResource, fillAssistantDraft, spotlightElement } from '../../composables/useAssistantUiBridge'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
@@ -598,9 +596,6 @@ const savedFallbackProviderId = computed(() => {
   if (!savedPolicy?.failoverEnabled || id === savedDefaultProviderId.value) return
   return providers.value.find(p => p.id === id && p.enabled && p.configured)?.id
 })
-const assistantProvider = computed(() => providers.value.find(p => p.id === policy.assistantProviderId) || null)
-const assistantModelOptions = computed(() => (assistantProvider.value?.modelList || [])
-  .filter(m => m && m !== assistantProvider.value.defaultModel))
 const readyProviders = computed(() =>
   providers.value.filter((p) => p.enabled && p.configured && p.lastProbeStatus === 'SUCCESS')
 )
@@ -700,6 +695,18 @@ function channelEvalTitle(ev) {
 }
 
 const usageReloadKey = ref(0)
+const usageIssues = ref(0)
+// 页签：模型通道 / 路由与默认模型，记住上次停留的页签
+const llmTab = ref(localStorage.getItem('gatewayLlmTab') === 'routing' ? 'routing' : 'channels')
+watch(llmTab, v => localStorage.setItem('gatewayLlmTab', v))
+
+function resetPolicy() {
+  const p = overview.value.policy || {}
+  policy.defaultProviderId = p.defaultProviderId || ''
+  policy.fallbackProviderId = p.fallbackProviderId || ''
+  policy.failoverEnabled = p.failoverEnabled !== false
+  ensureDefaultProvider()
+}
 
 async function load() {
   const [ov, cat, cmp] = await Promise.all([
@@ -1126,6 +1133,8 @@ async function applyAssistantUiEffect(effect) {
     for (const id of [draft.defaultProviderId, draft.fallbackProviderId]) {
       if (id && !readyProviders.value.some(provider => String(provider.id) === String(id))) return false
     }
+    llmTab.value = 'routing'
+    await nextTick()
     const el = spotlightElement('.gateway-policy-bar')
     if (!el) return false
     routingDraft.value = { ...policy }
