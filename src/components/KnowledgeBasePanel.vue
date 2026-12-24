@@ -2147,214 +2147,227 @@
 
     <!-- 模态框 2: 新增/编辑 FAQ 问答 -->
     <div class="modal-backdrop" :class="{ open: faqModalOpen }">
-      <div class="modal-dialog" style="max-width: 600px;">
+      <div class="modal-dialog faq-modal">
         <div class="modal-header">
-          <h3>{{ faqForm.id ? '编辑问答 (FAQ)' : '新增高频问答 (FAQ)' }}</h3>
+          <h3>{{ faqForm.id ? '编辑问答 (FAQ)' : '新增问答 (FAQ)' }}</h3>
           <button class="btn-modal-close" :disabled="savingFaq" @click="closeFaqModal"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveFaq">
-          <div class="modal-body">
+          <div class="modal-body faq-modal-body">
             <p v-if="faqPreview" class="section-hint">AI 助手已填入草稿，可以修改，确认后才会保存。</p>
             <p v-if="faqPreview && typeof faqPreview.formData?.enabled === 'boolean'" class="section-hint">
               问答状态将改为{{ faqPreview.formData.enabled ? '启用' : '停用' }}
             </p>
             <p v-if="faqPreviewError" role="alert">{{ faqPreviewError }}</p>
-            <div class="form-group">
-              <label class="form-label">用户常见问题 (Question) *</label>
-              <input
-                v-model="faqForm.question"
-                ref="faqQuestionInput"
-                class="form-control-styled"
-                placeholder="例如：智能体 API 密钥丢失如何重置？"
-                required
-              >
-            </div>
 
-            <div v-if="!faqPreview" class="form-group">
-              <div class="faq-alias-label-row">
-                <label class="form-label">
-                  相似问法（一行一个，最多 {{ MAX_FAQ_ALIASES }} 个 · 已填 {{ faqAliasLines().length }}）
-                </label>
-                <button type="button" class="faq-alias-ai" :disabled="suggestingAlias || !faqForm.question.trim() || faqAliasLines().length >= MAX_FAQ_ALIASES"
-                        title="用后台生成模型想几个问法，填进下面的框里，保存时才生效" @click="suggestAliases">
-                  <i :class="suggestingAlias ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"></i> AI 帮我想
-                </button>
-              </div>
-              <textarea
-                v-model="faqForm.aliasesText"
-                class="form-control-styled"
-                rows="3"
-                placeholder="同一个答案的其他问法，例如：&#10;消费一元积几分&#10;一块钱能积多少分"
-              ></textarea>
-              <p class="section-hint">
-                顾客换个说法问也能直接命中这条答案。数字、型号要和标准问一致；同一个问法不能挂在两条 FAQ 上。
-              </p>
-              <label class="faq-strict-toggle">
-                <input v-model="faqForm.directStrict" type="checkbox">
-                仅按审核问法直答
-                <span class="section-hint">（只有标准问和上面的问法原样命中才直答，适合资格、期限、否定等不能猜的条目）</span>
-              </label>
-            </div>
+            <div class="faq-modal-cols">
+              <!-- 左栏：怎么问 -->
+              <section class="faq-col">
+                <div class="faq-col-title"><span class="badge-q">问</span> 顾客怎么问</div>
 
-            <div class="form-row-2">
-              <div class="form-group">
-                <label class="form-label">业务分类标签 *</label>
-                <input
-                  v-model="faqForm.category"
-                  class="form-control-styled"
-                  placeholder="例如：产品功能、售后支持、账号管理..."
-                  required
-                >
-              </div>
-              <div class="form-group">
-                <label class="form-label">常见分类快捷填入</label>
-                <select class="form-control-styled" @change="$event.target.value && (faqForm.category = $event.target.value)">
-                  <option value="">-- 选择预设分类 --</option>
-                  <option value="产品功能">产品功能</option>
-                  <option value="售后技术">售后技术</option>
-                  <option value="业务咨询">业务咨询</option>
-                  <option value="账号合规">账号合规</option>
-                  <option value="常见故障">常见故障</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">权威回答内容 (Answer) *</label>
-              <textarea
-                v-model="faqForm.answer"
-                class="form-control-styled"
-                rows="5"
-                placeholder="支持清晰文字、步骤列表及 Markdown 格式说明..."
-                required
-              ></textarea>
-            </div>
-
-            <!-- FAQ 图片附件上传与联网图片支持 -->
-            <div class="form-group">
-              <div class="faq-upload-label-row">
-                <label class="form-label">回答附图 (最多 {{ MAX_FAQ_IMAGES }} 张 · 本地与联网图片合计 {{ faqForm.imageUrls.length }}/{{ MAX_FAQ_IMAGES }})</label>
-                <label
-                  class="btn-upload-faq-img"
-                  :class="{ disabled: uploadingFaqImg || faqForm.imageUrls.length >= MAX_FAQ_IMAGES }"
-                >
-                  <i :class="uploadingFaqImg ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-image'"></i>
-                  <span>{{ uploadingFaqImg ? '上传中...' : '上传本地图片' }}</span>
+                <div class="form-group">
+                  <label class="form-label">标准问题 *</label>
                   <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    style="display: none;"
-                    :disabled="uploadingFaqImg || faqForm.imageUrls.length >= MAX_FAQ_IMAGES"
-                    @change="handleFaqImageUpload"
+                    v-model="faqForm.question"
+                    ref="faqQuestionInput"
+                    class="form-control-styled"
+                    placeholder="例如：1 层有什么店？"
+                    required
                   >
-                </label>
-              </div>
-
-              <!-- 联网图片直链录入 -->
-              <div class="faq-video-url-row">
-                <input
-                  v-model="externalImageUrlInput"
-                  type="url"
-                  class="form-control-styled faq-video-url-input"
-                  placeholder="也可直接粘贴联网图片链接（如 https://oss.example.com/guide.png）"
-                  :disabled="faqForm.imageUrls.length >= MAX_FAQ_IMAGES"
-                  @keydown.enter.prevent="addExternalFaqImage"
-                >
-                <button
-                  type="button"
-                  class="btn-add-video-url"
-                  :disabled="!externalImageUrlInput.trim() || faqForm.imageUrls.length >= MAX_FAQ_IMAGES"
-                  @click="addExternalFaqImage"
-                >
-                  <i class="fa-solid fa-link"></i> 添加链接
-                </button>
-              </div>
-
-              <div v-if="faqForm.imageUrls && faqForm.imageUrls.length > 0" class="faq-form-imgs-preview">
-                <div v-for="(imgUrl, idx) in faqForm.imageUrls" :key="imgUrl + idx" class="faq-form-img-chip">
-                  <img :src="imgUrl" alt="预览" referrerpolicy="no-referrer" @click="previewImage(imgUrl)">
-                  <span v-if="isExternalUrl(imgUrl)" class="faq-img-ext-badge" title="联网图片链接">外链</span>
-                  <button type="button" class="btn-del-chip" title="删除图片" @click="removeFaqImage(idx)">
-                    <i class="fa-solid fa-xmark"></i>
-                  </button>
                 </div>
-              </div>
-            </div>
 
-            <!-- FAQ 视频附件上传 / 外部链接 -->
-            <div class="form-group">
-              <div class="faq-upload-label-row">
-                <label class="form-label">回答视频 (最多 {{ MAX_FAQ_VIDEOS }} 个 · 已添加 {{ faqForm.videoUrls.length }}/{{ MAX_FAQ_VIDEOS }}，单个 ≤ {{ MAX_FAQ_VIDEO_MB }}MB)</label>
-                <label
-                  class="btn-upload-faq-img btn-upload-faq-video"
-                  :class="{ disabled: uploadingFaqVideo || faqForm.videoUrls.length >= MAX_FAQ_VIDEOS }"
-                >
-                  <i :class="uploadingFaqVideo ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-film'"></i>
-                  <span>{{ uploadingFaqVideo ? `上传中 ${faqVideoUploadProgress}%` : '上传本地视频' }}</span>
-                  <input
-                    type="file"
-                    accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
-                    style="display: none;"
-                    :disabled="uploadingFaqVideo || faqForm.videoUrls.length >= MAX_FAQ_VIDEOS"
-                    @change="handleFaqVideoUpload"
-                  >
-                </label>
-              </div>
-
-              <!-- 上传进度条 -->
-              <div v-if="uploadingFaqVideo" class="faq-video-progress-wrap">
-                <div class="faq-video-progress-bar">
-                  <div class="faq-video-progress-fill" :style="{ width: faqVideoUploadProgress + '%' }"></div>
-                </div>
-                <span class="faq-video-progress-text">{{ faqVideoUploadProgress }}%</span>
-              </div>
-
-              <!-- 外部视频直链录入 -->
-              <div class="faq-video-url-row">
-                <input
-                  v-model="externalVideoUrlInput"
-                  type="url"
-                  class="form-control-styled faq-video-url-input"
-                  placeholder="也可直接粘贴外部视频链接（如 https://oss.example.com/guide.mp4）"
-                  :disabled="faqForm.videoUrls.length >= MAX_FAQ_VIDEOS"
-                  @keydown.enter.prevent="addExternalFaqVideo"
-                >
-                <button
-                  type="button"
-                  class="btn-add-video-url"
-                  :disabled="!externalVideoUrlInput.trim() || faqForm.videoUrls.length >= MAX_FAQ_VIDEOS"
-                  @click="addExternalFaqVideo"
-                >
-                  <i class="fa-solid fa-link"></i> 添加链接
-                </button>
-              </div>
-
-              <div v-if="faqForm.videoUrls && faqForm.videoUrls.length > 0" class="faq-form-videos-preview">
-                <div v-for="(vidUrl, idx) in faqForm.videoUrls" :key="vidUrl + idx" class="faq-form-video-chip">
-                  <button
-                    type="button"
-                    class="faq-form-video-thumb"
-                    title="点击试播视频"
-                    @click="previewVideo(vidUrl)"
-                  >
-                    <video :src="vidUrl" muted preload="metadata"></video>
-                    <span class="faq-thumb-play"><i class="fa-solid fa-play"></i></span>
-                  </button>
-                  <div class="faq-form-video-info">
-                    <span class="faq-form-video-name" :title="vidUrl">{{ formatVideoLabel(vidUrl, idx) }}</span>
-                    <span class="faq-form-video-tag" :class="{ external: isExternalUrl(vidUrl) }">
-                      {{ isExternalUrl(vidUrl) ? '外部链接' : '本地上传' }}
-                    </span>
+                <div v-if="!faqPreview" class="form-group">
+                  <div class="faq-alias-label-row">
+                    <label class="form-label">相似问法 <span class="faq-alias-count">{{ faqAliasLines().length }} / {{ MAX_FAQ_ALIASES }}</span></label>
+                    <button type="button" class="faq-alias-ai" :disabled="suggestingAlias || !faqForm.question.trim() || faqAliasLines().length >= MAX_FAQ_ALIASES"
+                            title="用后台生成模型想几个问法，填进下面，保存时才生效" @click="suggestAliases">
+                      <i :class="suggestingAlias ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"></i> AI 帮我想
+                    </button>
                   </div>
-                  <button type="button" class="btn-del-chip" title="删除视频" @click="removeFaqVideo(idx)">
-                    <i class="fa-solid fa-xmark"></i>
-                  </button>
+                  <div class="faq-alias-list">
+                    <div v-for="(a, i) in faqForm.aliasList" :key="i" class="faq-alias-item">
+                      <span class="faq-alias-no">{{ i + 1 }}</span>
+                      <input v-model="faqForm.aliasList[i]" class="faq-alias-input" maxlength="200" placeholder="另一种问法">
+                      <button type="button" class="faq-alias-del" title="删除这个问法" @click="faqForm.aliasList.splice(i, 1)">
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                    <button v-if="faqForm.aliasList.length < MAX_FAQ_ALIASES" type="button" class="faq-alias-add" @click="addAliasRow">
+                      <i class="fa-solid fa-plus"></i> 添加问法
+                    </button>
+                  </div>
+                  <p class="faq-field-tip">换个说法问也能直接命中这条答案。数字、型号要和标准问题一致。</p>
                 </div>
-              </div>
 
-              <p class="section-hint" style="margin-top: 6px;">
-                图片与视频不参与检索（只按问题和回答文字匹配）。智能体回答命中这条 FAQ 时，图片（支持多图自动轮播）与视频（支持多视频自动连播）会随回答一起展示；开放接口分别在 images、videos 字段返回完整网址。支持 MP4 / WEBM / MOV。
-              </p>
+                <div class="form-group">
+                  <label class="form-label">分类 *</label>
+                  <input
+                    v-model="faqForm.category"
+                    class="form-control-styled"
+                    list="faqFormCategoryOptions"
+                    maxlength="64"
+                    placeholder="选一个已有分类，或直接输入新分类"
+                    required
+                  >
+                  <datalist id="faqFormCategoryOptions">
+                    <option v-for="c in faqCategoryOptions" :key="c" :value="c"></option>
+                  </datalist>
+                </div>
+
+                <label v-if="!faqPreview" class="faq-strict-row">
+                  <span class="faq-strict-text">
+                    <strong>仅按审核问法直答</strong>
+                    <span>只有标准问题和相似问法原样命中才直答，适合资格、期限、否定这类不能猜的条目</span>
+                  </span>
+                  <span class="switch switch-sm">
+                    <input v-model="faqForm.directStrict" type="checkbox">
+                    <span class="slider-toggle"></span>
+                  </span>
+                </label>
+              </section>
+
+              <!-- 右栏：怎么答 -->
+              <section class="faq-col">
+                <div class="faq-col-title"><span class="badge-a">答</span> 标准回答</div>
+
+                <div class="form-group">
+                  <label class="form-label">回答内容 *</label>
+                  <textarea
+                    v-model="faqForm.answer"
+                    class="form-control-styled faq-answer-input"
+                    rows="7"
+                    placeholder="直接给结论，保留数字、单位和条件；支持换行和 Markdown"
+                    required
+                  ></textarea>
+                </div>
+
+                <!-- FAQ 图片附件上传与联网图片支持 -->
+                <div class="form-group">
+                  <div class="faq-upload-label-row">
+                    <label class="form-label">图片 <span class="faq-alias-count">{{ faqForm.imageUrls.length }} / {{ MAX_FAQ_IMAGES }}</span></label>
+                    <label
+                      class="btn-upload-faq-img"
+                      :class="{ disabled: uploadingFaqImg || faqForm.imageUrls.length >= MAX_FAQ_IMAGES }"
+                    >
+                      <i :class="uploadingFaqImg ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-image'"></i>
+                      <span>{{ uploadingFaqImg ? '上传中...' : '上传' }}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        style="display: none;"
+                        :disabled="uploadingFaqImg || faqForm.imageUrls.length >= MAX_FAQ_IMAGES"
+                        @change="handleFaqImageUpload"
+                      >
+                    </label>
+                  </div>
+
+                  <!-- 联网图片直链录入 -->
+                  <div class="faq-video-url-row">
+                    <input
+                      v-model="externalImageUrlInput"
+                      type="url"
+                      class="form-control-styled faq-video-url-input"
+                      placeholder="或粘贴图片链接 https://…"
+                      :disabled="faqForm.imageUrls.length >= MAX_FAQ_IMAGES"
+                      @keydown.enter.prevent="addExternalFaqImage"
+                    >
+                    <button
+                      type="button"
+                      class="btn-add-video-url"
+                      :disabled="!externalImageUrlInput.trim() || faqForm.imageUrls.length >= MAX_FAQ_IMAGES"
+                      @click="addExternalFaqImage"
+                    >
+                      <i class="fa-solid fa-link"></i> 添加
+                    </button>
+                  </div>
+
+                  <div v-if="faqForm.imageUrls && faqForm.imageUrls.length > 0" class="faq-form-imgs-preview">
+                    <div v-for="(imgUrl, idx) in faqForm.imageUrls" :key="imgUrl + idx" class="faq-form-img-chip">
+                      <img :src="imgUrl" alt="预览" referrerpolicy="no-referrer" @click="previewImage(imgUrl)">
+                      <span v-if="isExternalUrl(imgUrl)" class="faq-img-ext-badge" title="联网图片链接">外链</span>
+                      <button type="button" class="btn-del-chip" title="删除图片" @click="removeFaqImage(idx)">
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- FAQ 视频附件上传 / 外部链接 -->
+                <div class="form-group">
+                  <div class="faq-upload-label-row">
+                    <label class="form-label">视频 <span class="faq-alias-count">{{ faqForm.videoUrls.length }} / {{ MAX_FAQ_VIDEOS }}</span> <span class="faq-field-tip">单个 ≤ {{ MAX_FAQ_VIDEO_MB }}MB</span></label>
+                    <label
+                      class="btn-upload-faq-img btn-upload-faq-video"
+                      :class="{ disabled: uploadingFaqVideo || faqForm.videoUrls.length >= MAX_FAQ_VIDEOS }"
+                    >
+                      <i :class="uploadingFaqVideo ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-film'"></i>
+                      <span>{{ uploadingFaqVideo ? `上传中 ${faqVideoUploadProgress}%` : '上传' }}</span>
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                        style="display: none;"
+                        :disabled="uploadingFaqVideo || faqForm.videoUrls.length >= MAX_FAQ_VIDEOS"
+                        @change="handleFaqVideoUpload"
+                      >
+                    </label>
+                  </div>
+
+                  <!-- 上传进度条 -->
+                  <div v-if="uploadingFaqVideo" class="faq-video-progress-wrap">
+                    <div class="faq-video-progress-bar">
+                      <div class="faq-video-progress-fill" :style="{ width: faqVideoUploadProgress + '%' }"></div>
+                    </div>
+                    <span class="faq-video-progress-text">{{ faqVideoUploadProgress }}%</span>
+                  </div>
+
+                  <!-- 外部视频直链录入 -->
+                  <div class="faq-video-url-row">
+                    <input
+                      v-model="externalVideoUrlInput"
+                      type="url"
+                      class="form-control-styled faq-video-url-input"
+                      placeholder="或粘贴视频链接 https://…"
+                      :disabled="faqForm.videoUrls.length >= MAX_FAQ_VIDEOS"
+                      @keydown.enter.prevent="addExternalFaqVideo"
+                    >
+                    <button
+                      type="button"
+                      class="btn-add-video-url"
+                      :disabled="!externalVideoUrlInput.trim() || faqForm.videoUrls.length >= MAX_FAQ_VIDEOS"
+                      @click="addExternalFaqVideo"
+                    >
+                      <i class="fa-solid fa-link"></i> 添加
+                    </button>
+                  </div>
+
+                  <div v-if="faqForm.videoUrls && faqForm.videoUrls.length > 0" class="faq-form-videos-preview">
+                    <div v-for="(vidUrl, idx) in faqForm.videoUrls" :key="vidUrl + idx" class="faq-form-video-chip">
+                      <button
+                        type="button"
+                        class="faq-form-video-thumb"
+                        title="点击试播视频"
+                        @click="previewVideo(vidUrl)"
+                      >
+                        <video :src="vidUrl" muted preload="metadata"></video>
+                        <span class="faq-thumb-play"><i class="fa-solid fa-play"></i></span>
+                      </button>
+                      <div class="faq-form-video-info">
+                        <span class="faq-form-video-name" :title="vidUrl">{{ formatVideoLabel(vidUrl, idx) }}</span>
+                        <span class="faq-form-video-tag" :class="{ external: isExternalUrl(vidUrl) }">
+                          {{ isExternalUrl(vidUrl) ? '外部链接' : '本地上传' }}
+                        </span>
+                      </div>
+                      <button type="button" class="btn-del-chip" title="删除视频" @click="removeFaqVideo(idx)">
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <p class="faq-media-hint">
+                    图片和视频不参与检索，命中这条 FAQ 时随回答一起展示（多图轮播、多视频连播）。视频支持 MP4 / WEBM / MOV。
+                  </p>
+                </div>
+              </section>
             </div>
           </div>
 
@@ -3374,7 +3387,7 @@ const faqForm = reactive({
   imageUrls: [],
   videoUrls: [],
   // 相似问法（多问一答）：一行一个；手工保存视作已确认
-  aliasesText: '',
+  aliasList: [],
   directStrict: false,
   originalQuestion: '',
   originalAliases: []
@@ -3384,7 +3397,7 @@ const MAX_FAQ_ALIASES = 5
 function faqAliasLines() {
   const seen = new Set()
   const out = []
-  for (const line of (faqForm.aliasesText || '').split(/\r?\n/)) {
+  for (const line of faqForm.aliasList || []) {
     const q = line.trim().replace(/\s+/g, ' ')
     if (!q || seen.has(q)) continue
     seen.add(q)
@@ -3414,9 +3427,20 @@ async function suggestAliases() {
     showToast('没有想出新的问法', 'info')
     return
   }
-  faqForm.aliasesText = [...lines, ...add].slice(0, MAX_FAQ_ALIASES).join('\n')
+  faqForm.aliasList = [...lines, ...add].slice(0, MAX_FAQ_ALIASES)
   showToast(`填入了 ${Math.min(add.length, MAX_FAQ_ALIASES - lines.length)} 个问法，请核对后保存`, 'success')
 }
+
+function addAliasRow() {
+  if (faqForm.aliasList.length < MAX_FAQ_ALIASES) faqForm.aliasList.push('')
+}
+
+// 分类下拉：已有分类在前，再补几个常用的
+const faqCategoryOptions = computed(() => {
+  const set = new Set(faqCategories.value.filter(c => c && c !== '全部'))
+  for (const c of ['通用问答', '产品功能', '售后技术', '业务咨询', '账号合规', '常见故障']) set.add(c)
+  return [...set]
+})
 
 function sameAliasList(a, b) {
   return a.length === b.length && a.every((x, i) => x === b[i])
@@ -4440,7 +4464,7 @@ function openCreateFaq() {
     contentType: 'TEXT',
     imageUrls: [],
     videoUrls: [],
-    aliasesText: '',
+    aliasList: [],
     directStrict: false,
     originalQuestion: '',
     originalAliases: []
@@ -4477,7 +4501,7 @@ function openEditFaq(faq) {
     contentType: faq.contentType || 'TEXT',
     imageUrls: Array.isArray(imgs) ? [...imgs] : [],
     videoUrls: Array.isArray(vids) ? [...vids] : [],
-    aliasesText: (faq.aliases || []).join('\n'),
+    aliasList: [...(faq.aliases || [])],
     directStrict: !!faq.directStrict,
     originalQuestion: faq.question,
     originalAliases: [...(faq.aliases || [])]
