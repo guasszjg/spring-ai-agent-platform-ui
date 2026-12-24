@@ -1,30 +1,20 @@
 <template>
   <div class="gateway-section-content">
-    <!-- 激活状态横幅 -->
-    <div class="gateway-hero-banner">
-      <div class="hero-metric-left">
-        <div class="hero-icon-box icon-dify"><i class="fa-solid fa-book-atlas"></i></div>
-        <div class="hero-text-box">
-          <div class="hero-tag-row">
-            <span class="hero-state-pill">当前知识库全局路由 Dify 实例</span>
-          </div>
-          <h3 v-if="activeDify">{{ activeDify.name }} <code class="hero-model-code">{{ activeDify.baseUrl }}</code></h3>
-          <h3 v-else class="hero-empty-title">尚未配置或激活 Dify 实例（知识库将仅使用平台内置引擎）</h3>
-          <div v-if="activeDify" class="hero-meta">
-            <span class="hero-meta-item"><i class="fa-solid fa-key"></i>{{ activeDify.apiKeyMasked }}</span>
-            <span class="hero-meta-item" :class="{ 'is-muted': !activeDify.description }"><i class="fa-regular fa-note-sticky"></i>{{ activeDify.description || '无备注' }}</span>
-          </div>
-        </div>
-      </div>
-      <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新网关配置" @click="refresh">
-          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
-        </button>
-        <button class="btn-create-agent" @click="openCreateDify">
-          <i class="fa-solid fa-plus"></i><span>接入 Dify 实例</span>
-        </button>
-      </div>
-    </div>
+    <GatewayActiveCard
+      icon="fa-solid fa-book-atlas"
+      primary-label="生效中"
+      :primary="activeDify ? { name: activeDify.name, model: activeDify.baseUrl, meta: [activeDify.description || '无备注'] } : null"
+      :fallback-enabled="false"
+      note="Dify 知识库的数据存在对应的 Dify 实例里，换实例数据不会跟着走，所以不设备用。"
+      empty-text="未设置（知识库只用平台内置引擎）"
+    >
+      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+        <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
+      </button>
+      <button class="btn-create-agent" @click="openCreateDify">
+        <i class="fa-solid fa-plus"></i><span>接入 Dify 实例</span>
+      </button>
+    </GatewayActiveCard>
 
     <!-- Dify 实例列表 -->
     <div class="gw-list-toolbar">
@@ -210,6 +200,7 @@ import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
 import GatewayPagination from './GatewayPagination.vue'
+import GatewayActiveCard from './GatewayActiveCard.vue'
 
 const emit = defineEmits(['status'])
 const { showToast } = useToast()

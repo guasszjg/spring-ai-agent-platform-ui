@@ -1087,3 +1087,26 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 列表里的「备用」标记和「设为备用」链接（Rerank / OCR / 图片理解） */
+.active-badge-tag.gw-fallback-tag {
+  color: var(--accent-blue);
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.25);
+}
+
+.gw-fallback-link {
+  margin-right: 10px;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--brand-text, var(--accent-blue));
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.gw-fallback-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

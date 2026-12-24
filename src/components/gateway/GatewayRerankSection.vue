@@ -1,28 +1,21 @@
 <template>
   <div class="gateway-section-content">
-    <div class="gateway-hero-banner">
-      <div class="hero-metric-left">
-        <div class="hero-icon-box icon-emb"><i class="fa-solid fa-arrows-spin"></i></div>
-        <div class="hero-text-box">
-          <div class="hero-tag-row">
-            <span class="hero-state-pill">当前系统全局生效 Rerank 模型</span>
-          </div>
-          <h3 v-if="activeConfig">{{ activeConfig.name }} <code class="hero-model-code">{{ activeConfig.modelName }}</code></h3>
-          <h3 v-else class="hero-empty-title">暂无生效的 Rerank 模型（通用知识库只能使用权重设置）</h3>
-          <div v-if="activeConfig" class="hero-meta">
-            <span class="hero-meta-item" :title="activeConfig.baseUrl"><i class="fa-solid fa-link"></i>{{ activeConfig.baseUrl }}</span>
-          </div>
-        </div>
-      </div>
-      <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新网关配置" @click="refresh">
-          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
-        </button>
-        <button class="btn-create-agent" @click="openCreate">
-          <i class="fa-solid fa-plus"></i><span>添加 Rerank 模型</span>
-        </button>
-      </div>
-    </div>
+    <GatewayActiveCard
+      icon="fa-solid fa-arrows-spin"
+      primary-label="生效中"
+      :primary="activeConfig ? { name: activeConfig.name, model: activeConfig.modelName, meta: [activeConfig.baseUrl] } : null"
+      :fallback="fallbackConfig ? { name: fallbackConfig.name, model: fallbackConfig.modelName } : null"
+      empty-text="未设置（通用知识库只能用权重排序）"
+      :busy="fallbackBusy"
+      @clear-fallback="clearFallback"
+    >
+      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+        <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
+      </button>
+      <button class="btn-create-agent" @click="openCreate">
+        <i class="fa-solid fa-plus"></i><span>添加 Rerank 模型</span>
+      </button>
+    </GatewayActiveCard>
 
     <div class="gw-list-toolbar">
       <div class="gw-list-title">Rerank 模型列表 <span class="gw-list-badge">{{ configs.length }}</span></div>
@@ -68,7 +61,10 @@
             </td>
             <td>
               <span v-if="c.isActive" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 当前生效中</span>
-              <button v-else class="btn-activate-action" title="设为当前生效的 Rerank 模型" @click="activate(c)">
+              <span v-else-if="c.isFallback" class="active-badge-tag gw-fallback-tag"><i class="fa-solid fa-life-ring"></i> 备用</span>
+              <button v-if="!c.isActive && !c.isFallback && c.lastProbeStatus === 'SUCCESS' && activeConfig" class="gw-fallback-link"
+                      :disabled="fallbackBusy" title="生效的模型调用失败时改用它" @click="setFallback(c)">设为备用</button>
+              <button v-if="!c.isActive" class="btn-activate-action" title="设为当前生效的 Rerank 模型" @click="activate(c)">
                 <i class="fa-solid fa-bolt"></i> 设为生效
               </button>
             </td>
@@ -223,6 +219,7 @@ import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
 import GatewayPagination from './GatewayPagination.vue'
+import GatewayActiveCard from './GatewayActiveCard.vue'
 
 const emit = defineEmits(['status'])
 const { showToast } = useToast()
@@ -252,6 +249,24 @@ const testResult = ref(null)
 const form = reactive({ id: '', name: '', baseUrl: '', apiKey: '', apiKeyMasked: '', modelName: '', isActive: false, headers: [] })
 
 const activeConfig = computed(() => configs.value.find((c) => c.isActive))
+const fallbackConfig = computed(() => configs.value.find((c) => c.isFallback && !c.isActive))
+const fallbackBusy = ref(false)
+
+async function setFallback(item) {
+  fallbackBusy.value = true
+  const res = await http.post(`/api/model-gateway/reranks/${item.id}/fallback`)
+  fallbackBusy.value = false
+  showToast(res.success ? `已把【${item.name}】设为备用` : (res.message || '设置失败'), res.success ? 'success' : 'error')
+  if (res.success) await load()
+}
+
+async function clearFallback() {
+  fallbackBusy.value = true
+  const res = await http.delete('/api/model-gateway/reranks/fallback')
+  fallbackBusy.value = false
+  showToast(res.success ? '已取消备用' : (res.message || '操作失败'), res.success ? 'success' : 'error')
+  if (res.success) await load()
+}
 
 // 与后端 RerankConfigService.resolveEndpoint 一致
 const endpointPreview = computed(() => {

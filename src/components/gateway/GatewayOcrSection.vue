@@ -1,31 +1,21 @@
 <template>
   <div class="gateway-section-content">
-    <div class="gateway-hero-banner">
-      <div class="hero-metric-left">
-        <div class="hero-icon-box icon-ocr"><i class="fa-solid fa-eye"></i></div>
-        <div class="hero-text-box">
-          <div class="hero-tag-row">
-            <span class="hero-state-pill">当前知识库解析生效的 OCR</span>
-            <span v-if="activeOcr" class="hero-vendor-pill">{{ ocrProviderLabel(activeOcr.provider) }}</span>
-          </div>
-          <h3 v-if="activeOcr">{{ activeOcr.name }} <code class="hero-model-code">{{ activeOcr.modelName || activeOcr.endpoint }}</code></h3>
-          <h3 v-else class="hero-empty-title">尚未在网关激活 OCR（扫描件将降级为待识别，不阻断其他文档）</h3>
-          <div v-if="activeOcr" class="hero-meta">
-            <span class="hero-meta-item" :title="activeOcr.endpoint"><i class="fa-solid fa-link"></i>{{ activeOcr.endpoint }}</span>
-            <span v-if="activeOcr.modelName" class="hero-meta-item"><i class="fa-solid fa-cube"></i>{{ activeOcr.modelName }}</span>
-            <span class="hero-meta-item"><i class="fa-regular fa-clock"></i>超时 {{ activeOcr.timeoutSeconds || 30 }}s</span>
-          </div>
-        </div>
-      </div>
-      <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新网关配置" @click="refresh">
-          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
-        </button>
-        <button class="btn-create-agent" @click="openCreateOcr">
-          <i class="fa-solid fa-plus"></i><span>添加 OCR 引擎</span>
-        </button>
-      </div>
-    </div>
+    <GatewayActiveCard
+      icon="fa-solid fa-file-image"
+      primary-label="生效中"
+      :primary="activeOcr ? { name: activeOcr.name, model: activeOcr.modelName || '', meta: [ocrProviderLabel(activeOcr.provider), activeOcr.endpoint, '超时 ' + (activeOcr.timeoutSeconds || 30) + ' 秒'] } : null"
+      :fallback="fallbackOcr ? { name: fallbackOcr.name, model: fallbackOcr.modelName || ocrProviderLabel(fallbackOcr.provider) } : null"
+      empty-text="未设置（扫描件标为待识别，不影响其他文档）"
+      :busy="fallbackBusy"
+      @clear-fallback="clearFallback"
+    >
+      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+        <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
+      </button>
+      <button class="btn-create-agent" @click="openCreateOcr">
+        <i class="fa-solid fa-plus"></i><span>添加 OCR 引擎</span>
+      </button>
+    </GatewayActiveCard>
 
     <div class="gw-list-toolbar">
       <div class="gw-list-title">OCR 引擎列表 <span class="gw-list-badge">{{ ocrs.length }}</span></div>
@@ -76,7 +66,10 @@
             </td>
             <td>
               <span v-if="item.isActive" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 当前生效中</span>
-              <button v-else class="btn-activate-action" title="设为当前生效的 OCR" @click="activateOcr(item)">
+              <span v-else-if="item.isFallback" class="active-badge-tag gw-fallback-tag"><i class="fa-solid fa-life-ring"></i> 备用</span>
+              <button v-if="!item.isActive && !item.isFallback && item.lastProbeStatus === 'SUCCESS' && activeOcr" class="gw-fallback-link"
+                      :disabled="fallbackBusy" title="生效的 OCR 识别失败时改用它" @click="setFallback(item)">设为备用</button>
+              <button v-if="!item.isActive" class="btn-activate-action" title="设为当前生效的 OCR" @click="activateOcr(item)">
                 <i class="fa-solid fa-bolt"></i> 设为生效
               </button>
             </td>
@@ -231,6 +224,7 @@ import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
 import GatewayPagination from './GatewayPagination.vue'
+import GatewayActiveCard from './GatewayActiveCard.vue'
 
 const emit = defineEmits(['status'])
 const { showToast } = useToast()
@@ -263,6 +257,24 @@ const ocrForm = reactive({
   enabled: true
 })
 const activeOcr = computed(() => ocrs.value.find((item) => item.isActive))
+const fallbackOcr = computed(() => ocrs.value.find((item) => item.isFallback && !item.isActive))
+const fallbackBusy = ref(false)
+
+async function setFallback(item) {
+  fallbackBusy.value = true
+  const res = await http.post(`/api/model-gateway/ocr/${item.id}/fallback`)
+  fallbackBusy.value = false
+  showToast(res.success ? `已把【${item.name}】设为备用` : (res.message || '设置失败'), res.success ? 'success' : 'error')
+  if (res.success) await loadOcrs()
+}
+
+async function clearFallback() {
+  fallbackBusy.value = true
+  const res = await http.delete('/api/model-gateway/ocr/fallback')
+  fallbackBusy.value = false
+  showToast(res.success ? '已取消备用' : (res.message || '操作失败'), res.success ? 'success' : 'error')
+  if (res.success) await loadOcrs()
+}
 
 function ocrProviderLabel(provider) {
   const p = (provider || '').toUpperCase()

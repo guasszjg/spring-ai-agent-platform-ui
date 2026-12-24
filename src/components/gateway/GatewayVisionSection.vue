@@ -1,34 +1,21 @@
 <template>
   <div class="gateway-section-content">
-    <!-- 当前生效：默认和备用的图片理解模型 -->
-    <div class="gateway-hero-banner">
-      <div class="hero-metric-left">
-        <div class="hero-icon-box icon-emb"><i class="fa-solid fa-eye"></i></div>
-        <div class="hero-text-box">
-          <div class="hero-tag-row">
-            <span class="hero-state-pill">当前默认的图片理解模型</span>
-          </div>
-          <h3 v-if="defaultItem">{{ defaultItem.providerName }} <code class="hero-model-code">{{ defaultItem.model }}</code></h3>
-          <h3 v-else class="hero-empty-title">未设置（需要看图的功能只用 OCR 识别文字）</h3>
-          <div class="hero-meta">
-            <span class="hero-meta-item">
-              <i class="fa-solid fa-life-ring"></i>备用：{{ fallbackItem ? fallbackItem.providerName + ' / ' + fallbackItem.model : '未设置' }}
-            </span>
-            <span v-if="usage?.statusMessage" class="hero-meta-item gv-warn">
-              <i class="fa-solid fa-circle-exclamation"></i>{{ usage.statusMessage }}
-            </span>
-          </div>
-        </div>
-      </div>
-      <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
-          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
-        </button>
-        <button class="btn-create-agent" @click="openAdd">
-          <i class="fa-solid fa-plus"></i><span>添加图片理解模型</span>
-        </button>
-      </div>
-    </div>
+    <GatewayActiveCard
+      icon="fa-solid fa-eye"
+      :primary="defaultItem ? { name: defaultItem.providerName, model: defaultItem.model, meta: [defaultItem.local ? '本地 / 内网' : '云端'] } : null"
+      :fallback="fallbackItem ? { name: fallbackItem.providerName, model: fallbackItem.model } : null"
+      empty-text="未设置（需要看图的功能只用 OCR）"
+      :busy="busy"
+      @clear-fallback="clearFallback"
+    >
+      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+        <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
+      </button>
+      <button class="btn-create-agent" @click="openAdd">
+        <i class="fa-solid fa-plus"></i><span>添加图片理解模型</span>
+      </button>
+    </GatewayActiveCard>
+    <p v-if="usage?.statusMessage" class="gv-warn-line"><i class="fa-solid fa-circle-exclamation"></i> {{ usage.statusMessage }}</p>
 
     <div class="gw-list-toolbar">
       <div class="gw-list-title">图片理解模型 <span class="gw-list-badge">{{ items.length }}</span></div>
@@ -100,9 +87,6 @@
                 >
                   <i :class="testing === key(it) ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-image'"></i>
                 </button>
-                <button v-if="it.isFallback" class="btn-card-action btn-action-icon" title="取消备用" :disabled="busy" @click="clearFallback">
-                  <i class="fa-solid fa-link-slash"></i>
-                </button>
                 <button class="btn-card-action btn-action-icon btn-action-danger" title="移除" :disabled="busy" @click="remove(it)">
                   <i class="fa-regular fa-trash-can"></i>
                 </button>
@@ -173,6 +157,7 @@ import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
 import GatewayPagination from './GatewayPagination.vue'
+import GatewayActiveCard from './GatewayActiveCard.vue'
 
 const emit = defineEmits(['status'])
 const { showToast } = useToast()
@@ -330,6 +315,7 @@ onMounted(refresh)
 .gv-bad { color: var(--accent-rose, #f43f5e); }
 .gv-warn { color: var(--accent-amber, #d97706); }
 .gv-fallback { color: var(--accent-blue); background: rgba(59, 130, 246, 0.1); }
+.gv-warn-line { margin: -6px 2px 12px; font-size: 12px; color: var(--accent-amber, #d97706); }
 .gv-muted { font-size: 12px; color: var(--text-muted); }
 .gv-use-btns { display: flex; align-items: center; gap: 10px; }
 .gv-link { padding: 0; font: inherit; font-size: 12px; color: var(--brand-text, var(--accent-blue)); background: none; border: none; cursor: pointer; }

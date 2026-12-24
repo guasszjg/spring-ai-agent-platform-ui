@@ -1,31 +1,20 @@
 <template>
   <div class="gateway-section-content">
-    <!-- 激活状态横幅 -->
-    <div class="gateway-hero-banner">
-      <div class="hero-metric-left">
-        <div class="hero-icon-box icon-emb"><i class="fa-solid fa-dna"></i></div>
-        <div class="hero-text-box">
-          <div class="hero-tag-row">
-            <span class="hero-state-pill">当前系统全局生效向量模型</span>
-            <span v-if="activeEmbedding" class="hero-vendor-pill">{{ activeEmbedding.provider }}</span>
-          </div>
-          <h3 v-if="activeEmbedding">{{ activeEmbedding.name }} <code class="hero-model-code">{{ activeEmbedding.modelName }}</code></h3>
-          <h3 v-else class="hero-empty-title">暂无激活的外部向量模型（当前降级使用平台高维特征投影）</h3>
-          <div v-if="activeEmbedding" class="hero-meta">
-            <span class="hero-meta-item" :title="activeEmbedding.baseUrl || 'https://api.openai.com/v1'"><i class="fa-solid fa-link"></i>{{ activeEmbedding.baseUrl || 'https://api.openai.com/v1' }}</span>
-            <span class="hero-meta-item"><i class="fa-solid fa-ruler-combined"></i>{{ activeEmbedding.dimension || 1024 }} 维</span>
-          </div>
-        </div>
-      </div>
-      <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新网关配置" @click="refresh">
-          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
-        </button>
-        <button class="btn-create-agent" @click="openCreateEmbedding">
-          <i class="fa-solid fa-plus"></i><span>添加向量模型</span>
-        </button>
-      </div>
-    </div>
+    <GatewayActiveCard
+      icon="fa-solid fa-dna"
+      primary-label="生效中"
+      :primary="activeEmbedding ? { name: activeEmbedding.name, model: activeEmbedding.modelName, meta: [activeEmbedding.provider, (activeEmbedding.dimension || 1024) + ' 维', activeEmbedding.baseUrl || 'https://api.openai.com/v1'].filter(Boolean) } : null"
+      :fallback-enabled="false"
+      note="向量模型不设备用：不同模型算出的向量不通用，换模型后已入库的文档要重建索引。"
+      empty-text="未设置（降级使用平台特征投影）"
+    >
+      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+        <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
+      </button>
+      <button class="btn-create-agent" @click="openCreateEmbedding">
+        <i class="fa-solid fa-plus"></i><span>添加向量模型</span>
+      </button>
+    </GatewayActiveCard>
 
     <!-- 向量模型列表 -->
     <div class="gw-list-toolbar">
@@ -290,6 +279,7 @@ import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
 import { useKeywordFilter } from '../../composables/useKeywordFilter'
 import GatewayPagination from './GatewayPagination.vue'
+import GatewayActiveCard from './GatewayActiveCard.vue'
 
 const emit = defineEmits(['status'])
 const { showToast } = useToast()
