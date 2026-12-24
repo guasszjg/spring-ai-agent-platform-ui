@@ -23,6 +23,7 @@
             <button type="button" class="debug-tab" :class="{ active: pageTab === 'orchestrate' }" @click="pageTab = 'orchestrate'">编排</button>
             <button type="button" class="debug-tab" :class="{ active: pageTab === 'logs' }" @click="pageTab = 'logs'">日志</button>
             <button type="button" class="debug-tab" :class="{ active: pageTab === 'monitor' }" @click="pageTab = 'monitor'">监测</button>
+          <button type="button" class="debug-tab" :class="{ active: pageTab === 'eval' }" @click="pageTab = 'eval'">问答评测</button>
             <button type="button" class="debug-tab" :class="{ active: pageTab === 'api' }" @click="pageTab = 'api'">访问入口</button>
           </div>
         </div>
@@ -925,6 +926,7 @@
 
     <AgentLogsPanel ref="agentLogsPanel" v-if="pageTab === 'logs' && agent" :agent-id="agent.id" />
     <AgentMonitorPanel v-if="pageTab === 'monitor' && agent" :agent-id="agent.id" />
+    <AgentQaEvalPanel v-if="pageTab === 'eval' && agent" :agent="agent" :can-manage="canEditAgent" />
     <div v-if="pageTab === 'api' && agent" class="publish-hub">
       <aside class="publish-hub-nav" aria-label="发布渠道导航">
         <div class="publish-nav-group">
@@ -1626,6 +1628,7 @@ import { useRoute } from 'vue-router'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import AgentLogsPanel from '../components/AgentLogsPanel.vue'
+import AgentQaEvalPanel from '../components/AgentQaEvalPanel.vue'
 import AgentMonitorPanel from '../components/AgentMonitorPanel.vue'
 import { markdownToPlainText, renderMarkdown } from '../utils/markdown'
 import AgentApiPanel from '../components/AgentApiPanel.vue'
@@ -4070,6 +4073,7 @@ async function handleAssistantUiEffect(effect) {
     const sub = String(effect.subTab || '').toLowerCase()
     if (sub === 'logs') pageTab.value = 'logs'
     else if (sub === 'monitor') pageTab.value = 'monitor'
+    else if (sub === 'eval') pageTab.value = 'eval'
     else if (sub === 'api' || sub === 'access') pageTab.value = 'api'
     else pageTab.value = 'orchestrate'
     await nextTick()
@@ -4107,7 +4111,7 @@ onMounted(async () => {
     if (route.query.tab === 'access' || route.query.tab === 'api') {
       pageTab.value = 'api'
       accessTab.value = 'web'
-    } else if (route.query.tab === 'logs' || route.query.tab === 'monitor') {
+    } else if (route.query.tab === 'logs' || route.query.tab === 'monitor' || route.query.tab === 'eval') {
       pageTab.value = route.query.tab
     }
     await nextTick()

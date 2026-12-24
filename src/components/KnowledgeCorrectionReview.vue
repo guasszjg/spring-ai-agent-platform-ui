@@ -86,6 +86,9 @@
               <button type="button" class="btn-secondary kcr-btn" :disabled="busy" @click="retest(row)">
                 <i class="fa-solid fa-rotate"></i><span>立即复测</span>
               </button>
+              <button type="button" class="btn-secondary kcr-btn" :disabled="busy" title="把这道题加入智能体的问答评测，以后改知识时自动回归" @click="addToEval(row)">
+                <i class="fa-solid fa-clipboard-check"></i><span>加入问答评测</span>
+              </button>
               <button type="button" class="btn-secondary kcr-btn" :disabled="busy" @click="revert(row)">撤销</button>
             </template>
           </div>
@@ -208,6 +211,13 @@ async function revert(row, force = false) {
   showToast('已撤销', 'success')
   await load(true)
   emit('changed')
+}
+
+async function addToEval(row) {
+  busy.value = true
+  const res = await http.post(`/api/corrections/${encodeURIComponent(row.id)}/add-to-eval`)
+  busy.value = false
+  showToast(res.success ? `已加入「${row.agentName || '智能体'}」的问答评测` : (res.message || '加入失败'), res.success ? 'success' : 'error')
 }
 
 async function retest(row) {
