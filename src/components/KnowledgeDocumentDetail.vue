@@ -117,7 +117,7 @@
           <div class="kdd-grid">
             <label><span>模型通道</span>
               <select v-model="qaForm.providerId" @change="qaForm.model = ''">
-                <option value="">默认（AI 助手通道）</option>
+                <option value="">{{ backgroundDefaultLabel }}</option>
                 <option v-for="c in channels" :key="c.id" :value="c.id" :disabled="!c.selectable">{{ c.name }}{{ c.selectable ? '' : '（' + (c.unavailableReason || '不可用') + '）' }}</option>
               </select>
             </label>
@@ -129,6 +129,14 @@
             </label>
             <label><span>每段最多提取（条）</span><input v-model.number="qaForm.maxPerUnit" type="number" min="1" max="10"></label>
           </div>
+          <p class="kdd-hint">
+            实际使用：{{ qaEffective.provider || '—' }}{{ qaEffective.model ? ' / ' + qaEffective.model : '' }}
+            <template v-if="qaEffective.local === true">（本地 / 内网，不发往云端）</template>
+            <template v-else-if="qaEffective.local === false">（会把文档内容发往云端）</template>
+          </p>
+          <p v-if="!qaForm.providerId && backgroundDefault?.statusMessage" class="kdd-hint" style="color: var(--accent-amber)">
+            {{ backgroundDefault.statusMessage }}
+          </p>
           <p v-if="estimate" class="kdd-hint">
             共 {{ estimate.units }} 段（{{ estimate.chars.toLocaleString() }} 字），预计调用 {{ estimate.units }} 次，
             约 {{ (estimate.estimatedPromptTokens + estimate.estimatedCompletionTokens).toLocaleString() }} tokens，按所选通道计费。
@@ -251,6 +259,21 @@ let jobTimer = null
 const latestJob = computed(() => jobs.value[0] || null)
 const activeJob = computed(() => latestJob.value && ['QUEUED', 'RUNNING'].includes(latestJob.value.status) ? latestJob.value : null)
 const channelModels = computed(() => channels.value.find(c => c.id === qaForm.providerId)?.models || [])
+// 模型网关「按用途设置」里后台生成的默认（没设置时跟随 AI 助手）
+const backgroundDefault = ref(null)
+const backgroundDefaultLabel = computed(() => {
+  const d = backgroundDefault.value
+  if (!d || !d.effectiveProvider) return '跟随平台默认'
+  return `跟随平台默认：${d.effectiveProvider}${d.effectiveModel ? ' / ' + d.effectiveModel : ''}（${d.effectiveSource}）`
+})
+const qaEffective = computed(() => {
+  if (!qaForm.providerId) {
+    const d = backgroundDefault.value
+    return { provider: d?.effectiveProvider, model: d?.effectiveModel, local: d?.effectiveLocal }
+  }
+  const c = channels.value.find(x => x.id === qaForm.providerId)
+  return { provider: c?.name, model: qaForm.model || c?.defaultModel, local: c ? !!c.localEndpoint : null }
+})
 onBeforeUnmount(() => clearTimeout(jobTimer))
 
 async function loadJobs() {
@@ -270,13 +293,15 @@ async function loadJobs() {
 async function openQa() {
   qaOpen.value = true
   estimate.value = null
-  const [est, opts] = await Promise.all([
+  const [est, opts, usage] = await Promise.all([
     http.get(`${base.value}/qa-extract/estimate`),
-    channels.value.length ? Promise.resolve(null) : http.get('/api/model-gateway/chat-route-options')
+    channels.value.length ? Promise.resolve(null) : http.get('/api/model-gateway/chat-route-options'),
+    http.get('/api/model-gateway/usage-defaults').catch(() => null)
   ])
   if (est.success) estimate.value = est.data
   else showToast(est.message || '估算失败', 'error')
   if (opts?.success) channels.value = opts.data?.channels || []
+  if (usage?.success) backgroundDefault.value = (usage.data || []).find(u => u.usage === 'BACKGROUND') || null
 }
 
 async function startQa() {

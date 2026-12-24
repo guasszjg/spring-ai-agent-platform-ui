@@ -666,7 +666,7 @@
               </p>
               <label class="chunk-radio chunk-qa-auto">
                 <input v-model="autoExtractQa" type="checkbox">
-                上传后自动提取问答对（用 AI 助手通道在后台运行，结果进「问答对审核」，确认后才写入 FAQ；会产生模型调用费用）
+                上传后自动提取问答对（用模型网关里「后台生成」的默认模型在后台运行，没设置时用 AI 助手通道；结果进「问答对审核」，确认后才写入 FAQ；会产生模型调用费用）
               </label>
             </div>
             <div class="pending-submit-row">

@@ -55,20 +55,6 @@
             <option v-for="p in readyProviders" :key="'fb-' + p.id" :value="p.id">{{ p.name }}</option>
           </select>
         </label>
-        <label class="gw-policy-field" title="平台 AI 助手使用的通道与模型，可选更便宜、工具调用更稳定的模型；专用通道不可用时自动回到默认通道">
-          <span>AI 助手通道</span>
-          <select v-model="policy.assistantProviderId" @change="policy.assistantModel = ''">
-            <option value="">跟随默认通道</option>
-            <option v-for="p in readyProviders" :key="'as-' + p.id" :value="p.id">{{ p.name }}</option>
-          </select>
-        </label>
-        <label class="gw-policy-field">
-          <span>AI 助手模型</span>
-          <select v-model="policy.assistantModel" :disabled="!policy.assistantProviderId">
-            <option value="">通道默认模型{{ assistantProvider?.defaultModel ? '（' + assistantProvider.defaultModel + '）' : '' }}</option>
-            <option v-for="m in assistantModelOptions" :key="'am-' + m" :value="m">{{ m }}</option>
-          </select>
-        </label>
       </div>
       <div class="gw-policy-foot">
         <label class="gateway-inline-switch gw-policy-switch">
@@ -85,6 +71,9 @@
         </div>
       </div>
     </div>
+
+    <!-- 按用途设置默认模型：AI 助手、后台生成、图片识别（v2.1.0 U） -->
+    <GatewayUsageDefaults :providers="providers" :reload-key="usageReloadKey" @saved="load" />
 
     <!-- 通道列表 -->
     <div class="gw-list-toolbar">
@@ -153,6 +142,7 @@
                       :title="channelEvalTitle(channelEval(p))"
                     >评测 {{ channelEval(p).passRate != null ? channelEval(p).passRate + '%' : '—' }}</span>
                     <span v-if="p.contextWindow" class="gateway-proto-badge proto-openai" title="平台按这个窗口收缩知识库内容和历史对话">上下文 {{ formatWindow(p.contextWindow) }}</span>
+              <span v-if="(p.visionModelList || []).length" class="gateway-proto-badge proto-openai" :title="'支持图片输入：' + p.visionModelList.join('、')">识图</span>
                   </div>
                 </div>
               </div>
@@ -471,6 +461,14 @@
               </p>
             </div>
 
+            <div v-if="form.protocol !== 'CUSTOM_HTTP'" class="form-group" style="margin-top: 10px;">
+              <label class="form-label">支持图片输入的模型（可选）</label>
+              <input v-model="form.visionModels" class="form-control-styled" placeholder="例如：qwen-vl-max，多个用逗号分隔，须在上面的模型列表里">
+              <p class="gateway-field-hint">
+                确认这些模型能看图后再填写。模型网关「按用途设置默认模型」的图片识别只能选这里列出的模型。
+              </p>
+            </div>
+
             <label class="gateway-enable-row">
               <input v-model="form.enabled" type="checkbox">
               <span>启用该通道</span>
@@ -516,6 +514,7 @@ import { useToast } from '../../composables/useToast'
 import { useClientPagination } from '../../composables/useClientPagination'
 import { useKeywordFilter } from '../../composables/useKeywordFilter'
 import GatewayPagination from './GatewayPagination.vue'
+import GatewayUsageDefaults from './GatewayUsageDefaults.vue'
 import logoDeepseek from '../../assets/vendors/deepseek-color.svg'
 import logoQwen from '../../assets/vendors/qwen-color.svg'
 import logoHunyuan from '../../assets/vendors/hunyuan-color.svg'
@@ -555,6 +554,7 @@ const form = reactive({
   id: '', vendor: 'CUSTOM', protocol: 'OPENAI', name: '', baseUrl: '', apiKey: '', apiKeyMasked: '',
   defaultModel: '', models: '', timeoutMs: 30000, remark: '', enabled: false, configured: false,
   supportsTools: false, supportsToolChoiceRequired: false, modelSizeTier: 'STANDARD_7B_PLUS', contextWindow: '',
+  visionModels: '',
   openAiHeaders: '',
   openAiWebSearch: false,
   customHttpMethod: 'POST',
@@ -699,6 +699,8 @@ function channelEvalTitle(ev) {
   return `最近评测通过率 ${ev.passRate}%（模型：${ev.model || '-'}）`
 }
 
+const usageReloadKey = ref(0)
+
 async function load() {
   const [ov, cat, cmp] = await Promise.all([
     http.get('/api/model-gateway'),
@@ -710,6 +712,7 @@ async function load() {
   }
   if (ov.success) {
     overview.value = ov.data || {}
+    usageReloadKey.value++
     const p = ov.data?.policy || {}
     if (!routingDraft.value) {
       policy.defaultProviderId = p.defaultProviderId || ''
@@ -750,6 +753,7 @@ function openCreate() {
     models: (preset.models || []).join(', '),
     timeoutMs: 30000, remark: '', enabled: true, configured: false,
     supportsTools: false, supportsToolChoiceRequired: false, modelSizeTier: 'STANDARD_7B_PLUS', contextWindow: '',
+    visionModels: '',
     openAiHeaders: '',
     openAiWebSearch: false,
     customHttpMethod: 'POST',
@@ -798,6 +802,7 @@ function openEdit(provider) {
       : (provider.protocol !== 'OLLAMA' && provider.protocol !== 'CUSTOM_HTTP'),
     modelSizeTier: provider.modelSizeTier || (provider.protocol === 'OLLAMA' ? 'SMALL_UNDER_7B' : 'STANDARD_7B_PLUS'),
     contextWindow: provider.contextWindow || '',
+    visionModels: (provider.visionModelList || []).join(', '),
     openAiHeaders: openAiHdrs,
     openAiWebSearch: !!(customCfg.webSearch || customCfg.enable_search),
     customHttpMethod: customCfg.httpMethod || 'POST',
@@ -953,6 +958,7 @@ async function saveProvider() {
     supportsToolChoiceRequired: !!form.supportsTools && !!form.supportsToolChoiceRequired,
     modelSizeTier: form.modelSizeTier || (form.protocol === 'OLLAMA' ? 'SMALL_UNDER_7B' : 'STANDARD_7B_PLUS'),
     contextWindow: Number(form.contextWindow) || 0,
+    visionModels: (form.visionModels || '').trim(),
     remark: form.remark.trim(),
     enabled: form.enabled
   }
