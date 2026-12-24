@@ -393,7 +393,11 @@ function toggleAll() {
 }
 
 const caseOpen = ref(false)
-const form = reactive({})
+// 先给全部字段默认值：弹窗一直在模板里，渲染时会读 form.question.trim()
+const form = reactive({
+  id: '', question: '', groupName: '', holdout: false, expectPath: 'FAQ', expectFaqId: '', forbidText: '',
+  mustText: '', mustNotText: '', expectMedia: 'ANY', note: '', enabled: true, knowledgeBaseIds: []
+})
 const lines = (t) => (t || '').split(/\n+/).map(s => s.trim()).filter(Boolean)
 function openCase(c) {
   Object.assign(form, {
