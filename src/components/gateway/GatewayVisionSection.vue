@@ -299,6 +299,8 @@ defineExpose({ refresh, applyAssistantUiEffect: async () => { await refresh(); r
 onMounted(refresh)
 </script>
 
+<style scoped src="../../assets/gateway.css"></style>
+
 <style scoped>
 .gv-tag { padding: 0 6px; font-size: 11px; line-height: 18px; border-radius: 9px; }
 .gv-tag.is-local { color: var(--accent-emerald); background: rgba(16, 185, 129, 0.12); }

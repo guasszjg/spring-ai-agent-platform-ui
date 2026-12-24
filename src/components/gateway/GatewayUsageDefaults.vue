@@ -196,6 +196,8 @@ async function save(row) {
 watch(() => props.reloadKey, load, { immediate: true })
 </script>
 
+<style scoped src="../../assets/gateway.css"></style>
+
 <style scoped>
 .gud-list {
   display: flex;
