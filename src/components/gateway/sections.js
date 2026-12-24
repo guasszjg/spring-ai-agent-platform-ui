@@ -1,10 +1,10 @@
-import { ArrowUpDown, Binary, BookOpen, MessagesSquare, ScanText } from 'lucide-vue-next'
+import { ArrowUpDown, Binary, BookOpen, Eye, MessagesSquare, ScanText } from 'lucide-vue-next'
 import { GATEWAY_SECTION_META, GATEWAY_TAB_PREFIX } from '../../config/navMenus'
 
 const SECTION_EXTRAS = {
   llm: {
     icon: MessagesSquare,
-    desc: '智能体对话使用的模型通道。在这里设置默认通道、降级备用和 AI 助手专用模型，密钥加密存储。'
+    desc: '智能体对话使用的模型通道。在这里管理通道，设置对话路由和各用途的默认模型，密钥加密存储。'
   },
   embedding: {
     icon: Binary,
@@ -17,6 +17,10 @@ const SECTION_EXTRAS = {
   ocr: {
     icon: ScanText,
     desc: '识别扫描版 PDF 和图片里的文字。不配置时扫描件会标记为待识别，不影响其他文档入库。'
+  },
+  vision: {
+    icon: Eye,
+    desc: '能看懂图片的模型，用于图文知识库识图、图片数据集等。从已有的大语言模型通道里挑选模型，先发一张图测试，再设为默认。不设置时只用 OCR 识别文字。'
   },
   dify: {
     icon: BookOpen,

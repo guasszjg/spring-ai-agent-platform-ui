@@ -139,7 +139,7 @@
                       :title="channelEvalTitle(channelEval(p))"
                     >评测 {{ channelEval(p).passRate != null ? channelEval(p).passRate + '%' : '—' }}</span>
                     <span v-if="p.contextWindow" class="gateway-proto-badge proto-openai" title="平台按这个窗口收缩知识库内容和历史对话">上下文 {{ formatWindow(p.contextWindow) }}</span>
-              <span v-if="(p.visionModelList || []).length" class="gateway-proto-badge proto-openai" :title="'支持图片输入：' + p.visionModelList.join('、')">识图</span>
+              <span v-if="(p.visionModelList || []).length" class="gateway-proto-badge proto-openai" :title="'在「图片理解」页登记的模型：' + p.visionModelList.join('、')">识图</span>
                   </div>
                 </div>
               </div>
@@ -456,14 +456,6 @@
               <input v-model.number="form.contextWindow" type="number" min="0" step="1024" class="form-control-styled" placeholder="留空表示不限制，如 4096">
               <p class="gateway-field-hint">
                 模型一次能处理的输入加输出上限。填写后，平台给回答预留最多四分之一，再按剩余空间收缩知识库内容和历史对话，避免请求超长被模型拒绝。
-              </p>
-            </div>
-
-            <div v-if="form.protocol !== 'CUSTOM_HTTP'" class="form-group" style="margin-top: 10px;">
-              <label class="form-label">支持图片输入的模型（可选）</label>
-              <input v-model="form.visionModels" class="form-control-styled" placeholder="例如：qwen-vl-max，多个用逗号分隔，须在上面的模型列表里">
-              <p class="gateway-field-hint">
-                确认这些模型能看图后再填写。模型网关「按用途设置默认模型」的图片识别只能选这里列出的模型。
               </p>
             </div>
 
@@ -809,7 +801,6 @@ function openEdit(provider) {
       : (provider.protocol !== 'OLLAMA' && provider.protocol !== 'CUSTOM_HTTP'),
     modelSizeTier: provider.modelSizeTier || (provider.protocol === 'OLLAMA' ? 'SMALL_UNDER_7B' : 'STANDARD_7B_PLUS'),
     contextWindow: provider.contextWindow || '',
-    visionModels: (provider.visionModelList || []).join(', '),
     openAiHeaders: openAiHdrs,
     openAiWebSearch: !!(customCfg.webSearch || customCfg.enable_search),
     customHttpMethod: customCfg.httpMethod || 'POST',
@@ -965,7 +956,6 @@ async function saveProvider() {
     supportsToolChoiceRequired: !!form.supportsTools && !!form.supportsToolChoiceRequired,
     modelSizeTier: form.modelSizeTier || (form.protocol === 'OLLAMA' ? 'SMALL_UNDER_7B' : 'STANDARD_7B_PLUS'),
     contextWindow: Number(form.contextWindow) || 0,
-    visionModels: (form.visionModels || '').trim(),
     remark: form.remark.trim(),
     enabled: form.enabled
   }

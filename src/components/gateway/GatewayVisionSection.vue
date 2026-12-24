@@ -1,0 +1,314 @@
+<template>
+  <div class="gateway-section-content">
+    <!-- 当前生效：默认和备用的图片理解模型 -->
+    <div class="gateway-hero-banner">
+      <div class="hero-metric-left">
+        <div class="hero-icon-box icon-emb"><i class="fa-solid fa-eye"></i></div>
+        <div class="hero-text-box">
+          <div class="hero-tag-row">
+            <span class="hero-state-pill">当前默认的图片理解模型</span>
+          </div>
+          <h3 v-if="defaultItem">{{ defaultItem.providerName }} <code class="hero-model-code">{{ defaultItem.model }}</code></h3>
+          <h3 v-else class="hero-empty-title">未设置（需要看图的功能只用 OCR 识别文字）</h3>
+          <div class="hero-meta">
+            <span class="hero-meta-item">
+              <i class="fa-solid fa-life-ring"></i>备用：{{ fallbackItem ? fallbackItem.providerName + ' / ' + fallbackItem.model : '未设置' }}
+            </span>
+            <span v-if="usage?.statusMessage" class="hero-meta-item gv-warn">
+              <i class="fa-solid fa-circle-exclamation"></i>{{ usage.statusMessage }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-metric-right" style="display: flex; align-items: center; gap: 10px;">
+        <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
+        </button>
+        <button class="btn-create-agent" @click="openAdd">
+          <i class="fa-solid fa-plus"></i><span>添加图片理解模型</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="gw-list-toolbar">
+      <div class="gw-list-title">图片理解模型 <span class="gw-list-badge">{{ items.length }}</span></div>
+    </div>
+    <div class="table-view-card gateway-table-card">
+      <table class="agent-table">
+        <thead>
+          <tr>
+            <th style="min-width: 200px;">模型</th>
+            <th style="min-width: 160px;">所属通道</th>
+            <th style="min-width: 200px;">看图测试</th>
+            <th style="min-width: 130px;">用途</th>
+            <th style="min-width: 150px; text-align:right;">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="!items.length">
+            <td colspan="5" style="text-align:center; padding: 40px; color: var(--text-muted);">
+              <i class="fa-solid fa-eye" style="font-size: 28px; margin-bottom: 8px; display:block; opacity:0.4;"></i>
+              还没有图片理解模型。点上方「添加图片理解模型」，从已有通道里选一个能看图的模型
+            </td>
+          </tr>
+          <tr v-for="it in items" :key="it.providerId + '|' + it.model">
+            <td>
+              <div class="table-agent-meta">
+                <div class="table-agent-avatar" style="font-size: 15px;"><i class="fa-solid fa-image"></i></div>
+                <div>
+                  <div class="table-agent-title"><span class="hero-model-code" style="font-size: 12px;">{{ it.model }}</span></div>
+                  <div class="table-agent-code">
+                    <span class="gv-tag" :class="it.local ? 'is-local' : 'is-cloud'">{{ it.local ? '本地 / 内网' : '云端' }}</span>
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>{{ it.providerName }}</div>
+              <div v-if="!it.providerReady" class="table-agent-code gv-bad">{{ it.unavailableReason || '通道不可用' }}</div>
+            </td>
+            <td>
+              <div class="badge-status" :class="probeClass(it)" :title="it.probeMessage || ''">
+                <span class="status-dot"></span><span>{{ probeLabel(it) }}</span>
+              </div>
+              <div v-if="it.probeAt" class="table-agent-code" :title="it.probeMessage || ''">
+                {{ formatTime(it.probeAt) }}<template v-if="it.probeLatencyMs"> · {{ (it.probeLatencyMs / 1000).toFixed(1) }} 秒</template>
+              </div>
+            </td>
+            <td>
+              <span v-if="it.isDefault" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 默认</span>
+              <span v-else-if="it.isFallback" class="active-badge-tag gv-fallback"><i class="fa-solid fa-life-ring"></i> 备用</span>
+              <div v-else class="gv-use-btns">
+                <button class="btn-activate-action" :disabled="!it.providerReady || busy" title="设为默认的图片理解模型" @click="setDefault(it)">
+                  <i class="fa-solid fa-bolt"></i> 设为默认
+                </button>
+                <button v-if="defaultItem && defaultItem.providerId !== it.providerId" class="gv-link"
+                        :disabled="!it.providerReady || busy" title="默认模型调用失败时改用它" @click="setFallback(it)">设为备用</button>
+              </div>
+            </td>
+            <td style="text-align:right;">
+              <div class="agent-actions" style="justify-content:flex-end;">
+                <button
+                  class="btn-card-action btn-action-icon"
+                  :class="{ 'probe-btn-success': it.probeStatus === 'SUCCESS', 'probe-btn-fail': it.probeStatus === 'FAILED' || it.probeStatus === 'WRONG' }"
+                  title="发一张测试图片，看模型能不能认出来"
+                  :disabled="testing === key(it) || !it.providerReady"
+                  @click="test(it)"
+                >
+                  <i :class="testing === key(it) ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-image'"></i>
+                </button>
+                <button v-if="it.isFallback" class="btn-card-action btn-action-icon" title="取消备用" :disabled="busy" @click="clearFallback">
+                  <i class="fa-solid fa-link-slash"></i>
+                </button>
+                <button class="btn-card-action btn-action-icon btn-action-danger" title="移除" :disabled="busy" @click="remove(it)">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="gv-hint">
+      看图测试会发一张红色圆形的图片，模型答出「红色、圆形」才算通过。图片理解模型复用大语言模型通道的地址和密钥，不用重复填写。
+    </p>
+
+    <!-- 添加图片理解模型 -->
+    <div class="modal-backdrop" :class="{ open: addOpen }">
+      <div class="modal-dialog gv-modal">
+        <div class="modal-header">
+          <h3>添加图片理解模型</h3>
+          <button class="btn-modal-close" @click="addOpen = false"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form @submit.prevent="add">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label">通道</label>
+              <select v-model="addForm.providerId" class="form-control-styled" required @change="addForm.model = ''">
+                <option value="" disabled>选择大语言模型通道</option>
+                <option v-for="p in channels" :key="p.id" :value="p.id">{{ p.name }}</option>
+              </select>
+              <p class="gateway-field-hint">只列出 OpenAI 兼容的通道。没有合适的通道时，先到「大语言模型」添加。</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label">模型</label>
+              <input v-model="addForm.model" class="form-control-styled" list="gv-model-options" placeholder="例如：qwen-vl-max、qwen2.5-vl-7b-instruct" required>
+              <datalist id="gv-model-options">
+                <option v-for="m in addModelOptions" :key="m" :value="m"></option>
+              </datalist>
+              <p class="gateway-field-hint">可以从通道的模型列表里选，也可以直接填写；不在列表里的会一并加入通道。</p>
+            </div>
+            <label class="gateway-enable-row">
+              <input v-model="addForm.testAfter" type="checkbox">
+              <span>添加后马上做一次看图测试</span>
+            </label>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" @click="addOpen = false">取消</button>
+            <button type="submit" class="btn-create-agent" :disabled="busy || !addForm.providerId || !addForm.model.trim()">
+              <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>添加</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { http } from '../../api/http'
+import { useToast } from '../../composables/useToast'
+
+const emit = defineEmits(['status'])
+const { showToast } = useToast()
+
+const items = ref([])
+const providers = ref([])
+const usage = ref(null)
+const loading = ref(false)
+const busy = ref(false)
+const testing = ref('')
+const addOpen = ref(false)
+const addForm = reactive({ providerId: '', model: '', testAfter: true })
+
+const key = (it) => it.providerId + '|' + it.model
+const defaultItem = computed(() => items.value.find(i => i.isDefault) || null)
+const fallbackItem = computed(() => items.value.find(i => i.isFallback) || null)
+const channels = computed(() => providers.value.filter(p => p.protocol !== 'CUSTOM_HTTP' && p.configured))
+const addModelOptions = computed(() => channels.value.find(p => p.id === addForm.providerId)?.modelList || [])
+
+function probeLabel(it) {
+  return { SUCCESS: '能看图', WRONG: '没认对', FAILED: '调用失败' }[it.probeStatus] || '未测试'
+}
+
+function probeClass(it) {
+  if (it.probeStatus === 'SUCCESS') return 'badge-success'
+  if (it.probeStatus === 'FAILED' || it.probeStatus === 'WRONG') return 'badge-danger'
+  return 'badge-warning'
+}
+
+function formatTime(t) {
+  return t ? String(t).replace('T', ' ').slice(0, 16) : ''
+}
+
+async function load() {
+  const [list, ov, ud] = await Promise.all([
+    http.get('/api/model-gateway/vision-models'),
+    http.get('/api/model-gateway'),
+    http.get('/api/model-gateway/usage-defaults')
+  ])
+  if (list.success) items.value = list.data || []
+  if (ov.success) providers.value = ov.data?.providers || []
+  if (ud.success) usage.value = (ud.data || []).find(u => u.usage === 'VISION') || null
+}
+
+async function refresh() {
+  loading.value = true
+  try {
+    await load()
+  } finally {
+    loading.value = false
+  }
+}
+
+function openAdd() {
+  Object.assign(addForm, { providerId: channels.value[0]?.id || '', model: '', testAfter: true })
+  addOpen.value = true
+}
+
+async function add() {
+  busy.value = true
+  const res = await http.post('/api/model-gateway/vision-models', { providerId: addForm.providerId, model: addForm.model.trim() })
+  busy.value = false
+  if (!res.success) {
+    showToast(res.message || '添加失败', 'error')
+    return
+  }
+  addOpen.value = false
+  await load()
+  if (addForm.testAfter) await test(res.data)
+  else showToast('已添加', 'success')
+}
+
+async function test(it) {
+  testing.value = key(it)
+  const res = await http.post('/api/model-gateway/vision-models/test', { providerId: it.providerId, model: it.model })
+  testing.value = ''
+  if (!res.success) {
+    showToast(res.message || '测试失败', 'error')
+    return
+  }
+  const ok = res.data?.probeStatus === 'SUCCESS'
+  showToast(res.data?.probeMessage || (ok ? '能看图' : '测试未通过'), ok ? 'success' : 'warning', 5000)
+  await load()
+}
+
+async function saveUsage(body, done) {
+  busy.value = true
+  const res = await http.put('/api/model-gateway/usage-defaults/VISION', body)
+  busy.value = false
+  if (!res.success) {
+    showToast(res.message || '保存失败', 'error')
+    return
+  }
+  showToast(done, 'success')
+  await load()
+}
+
+function setDefault(it) {
+  const fb = fallbackItem.value && fallbackItem.value.providerId !== it.providerId ? fallbackItem.value : null
+  saveUsage({ providerId: it.providerId, model: it.model, fallbackProviderId: fb?.providerId || null, fallbackModel: fb?.model || null },
+    `已把 ${it.model} 设为默认的图片理解模型`)
+}
+
+function setFallback(it) {
+  const d = defaultItem.value
+  if (!d) return
+  saveUsage({ providerId: d.providerId, model: d.model, fallbackProviderId: it.providerId, fallbackModel: it.model },
+    `已把 ${it.model} 设为备用`)
+}
+
+function clearFallback() {
+  const d = defaultItem.value
+  if (!d) return
+  saveUsage({ providerId: d.providerId, model: d.model, fallbackProviderId: null, fallbackModel: null }, '已取消备用')
+}
+
+async function remove(it) {
+  if (!window.confirm(`移除图片理解模型「${it.model}」？只是不再作为图片理解模型，通道和模型本身不会删除。`)) return
+  busy.value = true
+  const res = await http.post('/api/model-gateway/vision-models/remove', { providerId: it.providerId, model: it.model })
+  busy.value = false
+  if (!res.success) {
+    showToast(res.message || '移除失败', 'error')
+    return
+  }
+  showToast('已移除', 'success')
+  await load()
+}
+
+const status = computed(() => {
+  if (defaultItem.value) return { state: 'ok', text: '默认：' + defaultItem.value.model }
+  return { state: 'warn', text: '未设置，只用 OCR' }
+})
+watch(status, (v) => emit('status', v), { immediate: true })
+
+defineExpose({ refresh, applyAssistantUiEffect: async () => { await refresh(); return true } })
+
+onMounted(refresh)
+</script>
+
+<style scoped>
+.gv-tag { padding: 0 6px; font-size: 11px; line-height: 18px; border-radius: 9px; }
+.gv-tag.is-local { color: var(--accent-emerald); background: rgba(16, 185, 129, 0.12); }
+.gv-tag.is-cloud { color: var(--accent-blue); background: rgba(59, 130, 246, 0.12); }
+.gv-bad { color: var(--accent-rose, #f43f5e); }
+.gv-warn { color: var(--accent-amber, #d97706); }
+.gv-fallback { color: var(--accent-blue); background: rgba(59, 130, 246, 0.1); }
+.gv-use-btns { display: flex; align-items: center; gap: 10px; }
+.gv-link { padding: 0; font: inherit; font-size: 12px; color: var(--brand-text, var(--accent-blue)); background: none; border: none; cursor: pointer; }
+.gv-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.gv-hint { margin: 10px 2px 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.gv-modal { max-width: 520px; width: 100%; }
+</style>

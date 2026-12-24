@@ -7,6 +7,7 @@ export const GATEWAY_SECTION_META = [
   { key: 'embedding', title: '向量模型' },
   { key: 'rerank', title: 'Rerank 模型' },
   { key: 'ocr', title: 'OCR 识别' },
+  { key: 'vision', title: '图片理解' },
   { key: 'dify', title: 'Dify 知识引擎' }
 ]
 

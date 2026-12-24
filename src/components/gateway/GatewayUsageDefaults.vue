@@ -16,7 +16,12 @@
           <div class="gud-desc">{{ row.usedBy }}</div>
         </div>
 
-        <div class="gud-fields">
+        <div v-if="row.usage === 'VISION'" class="gud-fields">
+          <router-link to="/dashboard?tab=gateway-vision" class="gud-link gud-goto">
+            在「图片理解」页设置 <i class="fa-solid fa-arrow-right"></i>
+          </router-link>
+        </div>
+        <div v-else class="gud-fields">
           <div class="gud-pick">
             <select v-model="draft[row.usage].providerId" @change="onPrimaryChange(row.usage)">
               <option value="">{{ row.whenUnset }}</option>
@@ -74,7 +79,7 @@
     </div>
 
     <p class="gud-hint">
-      图片识别只列出通道里填了「支持图片输入的模型」的通道。所选通道停用后这一行标红，按下拉框第一项（不设置时）处理，不会悄悄改用别的云端通道。向量和重排模型在各自页面设置。
+      所选通道停用后这一行标红，按下拉框第一项（不设置时）处理，不会悄悄改用别的云端通道。图片理解、向量和重排模型在各自页面设置。
     </p>
   </div>
 </template>
@@ -290,6 +295,10 @@ watch(() => props.reloadKey, load, { immediate: true })
   background: none;
   border: none;
   cursor: pointer;
+}
+
+.gud-goto {
+  text-decoration: none;
 }
 
 .gud-link:disabled {

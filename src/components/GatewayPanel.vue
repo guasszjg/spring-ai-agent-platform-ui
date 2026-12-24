@@ -25,6 +25,7 @@
     <GatewayEmbeddingSection v-show="section === 'embedding'" ref="embeddingRef" @status="report('embedding', $event)" />
     <GatewayRerankSection v-show="section === 'rerank'" ref="rerankRef" @status="report('rerank', $event)" />
     <GatewayOcrSection v-show="section === 'ocr'" ref="ocrRef" @status="report('ocr', $event)" />
+    <GatewayVisionSection v-show="section === 'vision'" ref="visionRef" @status="report('vision', $event)" />
     <GatewayDifySection v-show="section === 'dify'" ref="difyRef" @status="report('dify', $event)" />
   </div>
 </template>
@@ -36,6 +37,7 @@ import GatewayLlmSection from './gateway/GatewayLlmSection.vue'
 import GatewayEmbeddingSection from './gateway/GatewayEmbeddingSection.vue'
 import GatewayRerankSection from './gateway/GatewayRerankSection.vue'
 import GatewayOcrSection from './gateway/GatewayOcrSection.vue'
+import GatewayVisionSection from './gateway/GatewayVisionSection.vue'
 import GatewayDifySection from './gateway/GatewayDifySection.vue'
 import { GATEWAY_SECTIONS } from './gateway/sections'
 
@@ -57,8 +59,9 @@ const llmRef = ref(null)
 const embeddingRef = ref(null)
 const rerankRef = ref(null)
 const ocrRef = ref(null)
+const visionRef = ref(null)
 const difyRef = ref(null)
-const refs = { llm: llmRef, embedding: embeddingRef, rerank: rerankRef, ocr: ocrRef, dify: difyRef }
+const refs = { llm: llmRef, embedding: embeddingRef, rerank: rerankRef, ocr: ocrRef, vision: visionRef, dify: difyRef }
 
 function refreshSection(key) {
   return refs[key]?.value?.refresh?.()
@@ -119,6 +122,7 @@ defineExpose({ refreshSection, refreshAll, applyAssistantUiEffect })
 .gw-tone-embedding { --gw-tone: var(--accent-purple, #8b5cf6); }
 .gw-tone-rerank { --gw-tone: var(--accent-cyan, #0891b2); }
 .gw-tone-ocr { --gw-tone: var(--accent-amber, #d97706); }
+.gw-tone-vision { --gw-tone: var(--accent-emerald, #059669); }
 .gw-tone-dify { --gw-tone: var(--accent-blue, #2563eb); }
 
 .gw-head-icon {
