@@ -909,6 +909,20 @@
           </template>
         </div>
 
+        <div v-if="faqDirectStatusVisible" class="faq-index-banner" :class="{ failed: faqDirectStatus.overLimit }">
+          <template v-if="faqDirectStatus.overLimit">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>FAQ 直答：问法共 {{ faqDirectStatus.questionCount }} 条，超过向量匹配上限 {{ faqDirectStatus.maxVectorQuestions }}，只做精确匹配</span>
+          </template>
+          <template v-else>
+            <i class="fa-solid fa-spinner" :class="{ 'fa-spin': faqDirectStatus.warming }"></i>
+            <span>
+              FAQ 直答问题向量已就绪 {{ faqDirectStatus.vectorReady }} / {{ faqDirectStatus.questionCount }}
+              （含相似问法 {{ faqDirectStatus.aliasCount }} 条），算完前只做精确匹配
+            </span>
+          </template>
+        </div>
+
         <div v-if="faqBatchEnabled && faqSelected.length > 0" class="faq-batch-bar">
           <span>已选 <strong>{{ faqSelected.length }}</strong> 条</span>
           <button type="button" class="faq-banner-btn" @click="selectAllFaqPage">{{ allFaqPageSelected ? '取消全选本页' : '全选本页' }}</button>
@@ -960,8 +974,18 @@
                 <span class="badge-q">问</span>
                 <h4 class="faq-q-text" v-html="highlightFaq(faq.question, faqSearchScope !== 'answer')"></h4>
               </div>
+              <div v-if="faq.aliases && faq.aliases.length" class="faq-alias-line" :title="faq.aliases.join('\n')">
+                <span class="faq-alias-label">相似问法 {{ faq.aliases.length }}</span>
+                <span
+                  v-for="(a, ai) in faq.aliases"
+                  :key="ai"
+                  class="faq-alias-chip"
+                  v-html="highlightFaq(a, faqSearchScope !== 'answer')"
+                ></span>
+              </div>
               <div class="faq-meta-badges">
                 <span class="faq-category-pill">{{ faq.category || '通用问答' }}</span>
+                <span v-if="faq.directStrict" class="faq-category-pill" title="只有标准问和相似问法原样命中才直答">仅审核问法直答</span>
                 <span v-if="faq.enabled === false" class="faq-category-pill" title="已停用，不参与检索">已停用</span>
                 <span
                   v-if="faq.indexStatus === 'PENDING'"
@@ -2111,6 +2135,26 @@
                 placeholder="例如：智能体 API 密钥丢失如何重置？"
                 required
               >
+            </div>
+
+            <div v-if="!faqPreview" class="form-group">
+              <label class="form-label">
+                相似问法（一行一个，最多 {{ MAX_FAQ_ALIASES }} 个 · 已填 {{ faqAliasLines().length }}）
+              </label>
+              <textarea
+                v-model="faqForm.aliasesText"
+                class="form-control-styled"
+                rows="3"
+                placeholder="同一个答案的其他问法，例如：&#10;消费一元积几分&#10;一块钱能积多少分"
+              ></textarea>
+              <p class="section-hint">
+                顾客换个说法问也能直接命中这条答案。数字、型号要和标准问一致；同一个问法不能挂在两条 FAQ 上。
+              </p>
+              <label class="faq-strict-toggle">
+                <input v-model="faqForm.directStrict" type="checkbox">
+                仅按审核问法直答
+                <span class="section-hint">（只有标准问和上面的问法原样命中才直答，适合资格、期限、否定等不能猜的条目）</span>
+              </label>
             </div>
 
             <div class="form-row-2">
@@ -3269,8 +3313,30 @@ const faqForm = reactive({
   category: '通用问答',
   contentType: 'TEXT',
   imageUrls: [],
-  videoUrls: []
+  videoUrls: [],
+  // 相似问法（多问一答）：一行一个；手工保存视作已确认
+  aliasesText: '',
+  directStrict: false,
+  originalQuestion: '',
+  originalAliases: []
 })
+const MAX_FAQ_ALIASES = 5
+
+function faqAliasLines() {
+  const seen = new Set()
+  const out = []
+  for (const line of (faqForm.aliasesText || '').split(/\r?\n/)) {
+    const q = line.trim().replace(/\s+/g, ' ')
+    if (!q || seen.has(q)) continue
+    seen.add(q)
+    out.push(q)
+  }
+  return out
+}
+
+function sameAliasList(a, b) {
+  return a.length === b.length && a.every((x, i) => x === b[i])
+}
 
 const deleteModalOpen = ref(false)
 const deleting = ref(false)
@@ -4081,9 +4147,37 @@ watch(() => selectedKb.value?.id, () => {
   faqIndexStatus.value = null
   clearTimeout(faqIndexTimer)
   if (faqBatchEnabled.value) loadFaqIndexStatus()
+  faqDirectStatus.value = null
+  clearTimeout(faqDirectTimer)
+  loadFaqDirectStatus()
 })
 
-onBeforeUnmount(() => clearTimeout(faqIndexTimer))
+onBeforeUnmount(() => {
+  clearTimeout(faqIndexTimer)
+  clearTimeout(faqDirectTimer)
+})
+
+// FAQ 直答问题向量进度（多问一答后问法变多，算完前只做精确匹配）
+const faqDirectStatus = ref(null)
+let faqDirectTimer = null
+const faqDirectStatusVisible = computed(() => {
+  const s = faqDirectStatus.value
+  if (!s || !s.questionCount) return false
+  // 没开直答的知识库不会预先算向量，只在后台正在算时显示进度
+  return s.overLimit || (s.warming && s.modelReady && s.vectorReady < s.questionCount)
+})
+
+async function loadFaqDirectStatus() {
+  const kb = selectedKb.value
+  if (!kb) return
+  const res = await http.get(`/api/knowledge-bases/${kb.id}/faqs/direct-status`)
+  if (!res?.success || selectedKb.value?.id !== kb.id) return
+  faqDirectStatus.value = res.data
+  clearTimeout(faqDirectTimer)
+  if (res.data.warming && res.data.vectorReady < res.data.questionCount) {
+    faqDirectTimer = setTimeout(loadFaqDirectStatus, 5000)
+  }
+}
 
 async function loadFaqIndexStatus() {
   const kb = selectedKb.value
@@ -4261,7 +4355,11 @@ function openCreateFaq() {
     category: selectedFaqCategory.value !== '全部' ? selectedFaqCategory.value : '通用问答',
     contentType: 'TEXT',
     imageUrls: [],
-    videoUrls: []
+    videoUrls: [],
+    aliasesText: '',
+    directStrict: false,
+    originalQuestion: '',
+    originalAliases: []
   })
   faqModalOpen.value = true
 }
@@ -4294,7 +4392,11 @@ function openEditFaq(faq) {
     category: faq.category || '通用问答',
     contentType: faq.contentType || 'TEXT',
     imageUrls: Array.isArray(imgs) ? [...imgs] : [],
-    videoUrls: Array.isArray(vids) ? [...vids] : []
+    videoUrls: Array.isArray(vids) ? [...vids] : [],
+    aliasesText: (faq.aliases || []).join('\n'),
+    directStrict: !!faq.directStrict,
+    originalQuestion: faq.question,
+    originalAliases: [...(faq.aliases || [])]
   })
   faqModalOpen.value = true
 }
@@ -4550,6 +4652,19 @@ async function saveFaq() {
     return
   }
 
+  let aliases = faqAliasLines()
+  if (aliases.length > MAX_FAQ_ALIASES) {
+    showToast(`每条 FAQ 最多 ${MAX_FAQ_ALIASES} 个相似问法，现在有 ${aliases.length} 个`, 'warning')
+    return
+  }
+  // 改了标准问且已有相似问法：明确确认保留还是撤销
+  if (faqForm.id && faqForm.originalAliases.length && faqForm.question.trim() !== faqForm.originalQuestion
+      && sameAliasList(aliases, faqForm.originalAliases)) {
+    const keep = window.confirm(`标准问已修改，这条 FAQ 有 ${aliases.length} 个相似问法：\n\n${aliases.join('\n')}\n\n`
+      + '「确定」保留这些问法，「取消」全部撤销。')
+    if (!keep) aliases = []
+  }
+
   savingFaq.value = true
   let res
   const hasMedia = faqForm.imageUrls.length > 0 || faqForm.videoUrls.length > 0
@@ -4559,7 +4674,9 @@ async function saveFaq() {
     category: faqForm.category.trim() || '通用问答',
     contentType: hasMedia ? 'MIXED' : 'TEXT',
     imageUrls: faqForm.imageUrls,
-    videoUrls: faqForm.videoUrls
+    videoUrls: faqForm.videoUrls,
+    aliases,
+    directStrict: !!faqForm.directStrict
   }
 
   if (faqForm.id) {
@@ -4570,10 +4687,16 @@ async function saveFaq() {
   savingFaq.value = false
 
   if (res.success) {
-    showToast(faqForm.id ? 'FAQ 问答更新成功' : 'FAQ 问答添加成功并已同步向量化', 'success')
+    const warnings = res.data?.aliasWarnings || []
+    if (warnings.length) {
+      showToast('已保存。' + warnings.join('；'), 'warning')
+    } else {
+      showToast(faqForm.id ? 'FAQ 问答更新成功' : 'FAQ 问答添加成功并已同步向量化', 'success')
+    }
     faqModalOpen.value = false
     loadFaqs()
     loadFaqCategories()
+    if (aliases.length || faqForm.originalAliases.length) setTimeout(loadFaqDirectStatus, 800)
   } else {
     showToast(res.message || '保存 FAQ 失败', 'error')
   }

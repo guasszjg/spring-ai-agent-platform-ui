@@ -497,6 +497,58 @@
                   <span class="slider-toggle"></span>
                 </label>
               </div>
+
+              <!-- 仅测试直答：只调用直答匹配，不调用模型，不写会话和命中统计 -->
+              <div class="faq-test-box">
+                <div class="faq-test-row">
+                  <input
+                    v-model="faqTestMessage"
+                    class="faq-test-input"
+                    maxlength="500"
+                    placeholder="输入问题，只测试 FAQ 直答"
+                    @keydown.enter.prevent="runFaqDirectTest"
+                  >
+                  <button
+                    type="button"
+                    class="kb-seg-btn faq-test-btn"
+                    title="只做 FAQ 匹配，不调用模型，不写会话和命中统计；用当前草稿的门槛"
+                    :disabled="faqTesting || !faqTestMessage.trim()"
+                    @click="runFaqDirectTest"
+                  >{{ faqTesting ? '测试中…' : '仅测试直答' }}</button>
+                </div>
+                <div v-if="faqTestError" class="faq-test-result is-miss">{{ faqTestError }}</div>
+                <div v-else-if="faqTestResult" class="faq-test-result" :class="faqTestResult.hit ? 'is-hit' : 'is-miss'">
+                  <div class="faq-test-head">
+                    <template v-if="faqTestResult.hit">
+                      命中 · {{ faqMethodLabel(faqTestResult.method) }}
+                      <span v-if="faqTestResult.method !== 'exact'"> · 相似度 {{ faqTestResult.similarity }}</span>
+                    </template>
+                    <template v-else>未命中{{ faqTestResult.technical ? '（未能完整匹配）' : '' }}</template>
+                  </div>
+                  <div v-if="faqTestResult.hit" class="faq-test-line">
+                    标准问：「{{ faqTestResult.standardQuestion }}」
+                    <span v-if="faqTestResult.viaAlias"> · 命中相似问法「{{ faqTestResult.matchedQuestion }}」</span>
+                  </div>
+                  <div class="faq-test-line">{{ faqTestResult.reason }}</div>
+                  <div class="faq-test-stages">
+                    精确：{{ faqTestStage('exact') }} · 向量：{{ faqTestStage('vector') }} · 文字：{{ faqTestStage('lexical') }}
+                  </div>
+                  <div
+                    v-for="(c, i) in (faqTestResult.diagnostics?.candidates || [])"
+                    :key="c.faqId + i"
+                    class="faq-test-cand"
+                  >
+                    第{{ i + 1 }}名 {{ c.similarity }}「{{ c.standardQuestion }}」
+                    <span v-if="c.alias">（相似问法「{{ c.matchedQuestion }}」）</span>
+                    <span v-if="c.strictOnly">（仅按审核问法直答）</span>
+                  </div>
+                  <div class="faq-test-meta">
+                    问法 {{ faqTestResult.diagnostics?.questionCount ?? 0 }} 条（其中相似问法 {{ faqTestResult.diagnostics?.aliasCount ?? 0 }} 条）
+                    · 向量：{{ faqTestResult.diagnostics?.vectorStatus || '未执行' }}
+                    <span v-if="faqTestResult.diagnostics?.gap != null"> · 分差 {{ faqTestResult.diagnostics.gap }}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -2539,6 +2591,48 @@ function revertFaqDraft() {
 function clampFaqDraftThreshold() {
   const v = Number(faqDraft.faqDirectThreshold)
   faqDraft.faqDirectThreshold = Number.isFinite(v) ? Math.min(0.99, Math.max(0.8, Math.round(v * 100) / 100)) : 0.92
+}
+
+// 仅测试直答：调用同一个匹配服务，不调用模型、不写会话和命中统计
+const faqTestMessage = ref('')
+const faqTesting = ref(false)
+const faqTestResult = ref(null)
+const faqTestError = ref('')
+
+function faqMethodLabel(method) {
+  return method === 'exact' ? '问题相同' : method === 'lexical' ? '文字匹配' : '向量匹配'
+}
+
+function faqTestStage(key) {
+  return faqTestResult.value?.diagnostics?.[key] || '未执行'
+}
+
+async function runFaqDirectTest() {
+  const message = faqTestMessage.value.trim()
+  if (!message || faqTesting.value) return
+  const ids = boundKnowledgeBases.value.map(kb => kb.id)
+  if (!ids.length) {
+    faqTestError.value = '请先绑定知识库'
+    faqTestResult.value = null
+    return
+  }
+  faqTesting.value = true
+  faqTestError.value = ''
+  try {
+    const res = await http.post('/api/knowledge-bases/faq-direct/test', {
+      knowledgeBaseIds: ids,
+      message,
+      threshold: Number(faqDraft.faqDirectThreshold)
+    })
+    if (res?.success) {
+      faqTestResult.value = res.data
+    } else {
+      faqTestResult.value = null
+      faqTestError.value = res?.message || '测试失败'
+    }
+  } finally {
+    faqTesting.value = false
+  }
 }
 
 // 随调试请求发送的草稿；发布时写入智能体（固定回答传空字符串表示清空、用默认话术）

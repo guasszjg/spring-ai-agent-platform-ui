@@ -16,7 +16,7 @@
         <!-- 第 1 步：上传 -->
         <template v-if="step === 1">
           <p class="fbi-hint">
-            按模板填写后上传 .xlsx 或 UTF-8 编码的 .csv。必填「问题」「答案」两列，可选「分类」「图片地址」「视频地址」「启用」。
+            按模板填写后上传 .xlsx 或 UTF-8 编码的 .csv。必填「问题」「答案」两列，可选「分类」「图片地址」「视频地址」「启用」「相似问法」（单元格里一行一个）。
             单次最多 1000 行，文件不超过 5 MB。上传后先预览，确认后才会写入。
           </p>
           <button type="button" class="fbi-link" :disabled="busy" @click="downloadTemplate">
@@ -47,6 +47,12 @@
             <label><input v-model="mode" type="radio" value="ADD"> 仍然新增</label>
           </div>
 
+          <div v-if="preview.hasAliasColumn && preview.aliasTotal > 0" class="fbi-mode">
+            <span class="fbi-mode-label">相似问法 {{ preview.aliasTotal }} 个：</span>
+            <label><input v-model="aliasMode" type="radio" value="MERGE"> 并入已有问法</label>
+            <label><input v-model="aliasMode" type="radio" value="REPLACE"> 替换已有问法（覆盖已有 FAQ 时，原来的问法会被删掉）</label>
+          </div>
+
           <div class="fbi-filter">
             <button v-for="f in FILTERS" :key="f.value" type="button" :class="{ active: filter === f.value }" @click="filter = f.value">
               {{ f.label }}
@@ -69,7 +75,7 @@
                   <td>{{ r.category }}</td>
                   <td class="fbi-msg">
                     <template v-if="r.status === 'DUPLICATE'">已有：{{ r.duplicateAnswerPreview }}</template>
-                    <template v-else>{{ r.message || (r.imageCount || r.videoCount ? `图片 ${r.imageCount}，视频 ${r.videoCount}` : '') }}</template>
+                    <template v-else>{{ r.message || rowNote(r) }}</template>
                   </td>
                 </tr>
                 <tr v-if="!visibleRows.length"><td colspan="6" class="fbi-empty">没有这类行</td></tr>
@@ -86,6 +92,7 @@
             <div>
               <strong>已导入：新增 {{ result.added }} 条，覆盖 {{ result.overwritten }} 条，跳过 {{ result.skipped }} 条</strong>
               <p v-if="result.rejected">另有 {{ result.rejected }} 行有错误或重复，没有导入。</p>
+              <p v-if="result.aliases">写入相似问法 {{ result.aliases }} 个（{{ result.aliasMode === 'REPLACE' ? '替换' : '并入' }}）。</p>
               <p>{{ result.pending }} 条正在后台建索引，列表上方会显示进度；建好后才能被检索到。</p>
             </div>
           </div>
@@ -133,7 +140,16 @@ const dragging = ref(false)
 const preview = ref(null)
 const result = ref(null)
 const mode = ref('SKIP')
+const aliasMode = ref('MERGE')
 const filter = ref('ALL')
+
+function rowNote(r) {
+  const parts = []
+  if (r.imageCount || r.videoCount) parts.push(`图片 ${r.imageCount}，视频 ${r.videoCount}`)
+  const n = preview.value?.aliasCounts?.[r.rowNo]
+  if (n) parts.push(`相似问法 ${n} 个`)
+  return parts.join('；')
+}
 
 const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}/faqs`)
 const visibleRows = computed(() => {
@@ -154,6 +170,7 @@ function reset() {
   preview.value = null
   result.value = null
   mode.value = 'SKIP'
+  aliasMode.value = 'MERGE'
   filter.value = 'ALL'
   busy.value = false
 }
@@ -201,7 +218,7 @@ async function upload(file) {
 
 async function commit() {
   busy.value = true
-  const res = await http.post(`${base.value}/import/${preview.value.previewId}/commit`, { mode: mode.value })
+  const res = await http.post(`${base.value}/import/${preview.value.previewId}/commit`, { mode: mode.value, aliasMode: aliasMode.value })
   busy.value = false
   if (!res.success) {
     showToast(res.message || '导入失败', 'error', 6000)

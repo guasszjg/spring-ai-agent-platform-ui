@@ -3113,6 +3113,72 @@ input:checked + .slider-toggle:before {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+.faq-test-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-color, rgba(148, 163, 184, 0.3));
+}
+
+.faq-test-row {
+  display: flex;
+  gap: 6px;
+}
+
+.faq-test-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.3));
+  border-radius: 6px;
+  background: var(--bg-card, var(--bg-input));
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.faq-test-input:focus {
+  outline: none;
+  border-color: var(--brand, var(--accent-blue));
+}
+
+.faq-test-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.faq-test-result {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.3));
+  background: var(--bg-card, var(--bg-input));
+  color: var(--text-secondary, var(--text-primary));
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.faq-test-result.is-hit {
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.faq-test-result.is-miss {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.faq-test-head {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.faq-test-stages,
+.faq-test-meta,
+.faq-test-cand {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
 .msg-faq-direct-chip {
   background: rgba(245, 158, 11, 0.12);
   border-color: rgba(245, 158, 11, 0.3);
