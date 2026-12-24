@@ -119,6 +119,12 @@
               <span v-if="msg.model">{{ msg.model }}</span>
               <span v-if="msg.latencyMs">{{ msg.latencyMs }}ms</span>
               <span v-if="msg.tokensUsed">{{ msg.tokensUsed }} Tokens</span>
+              <span v-if="correctionOf(msg)" class="logs-corr-chip" :class="'is-' + correctionOf(msg).status.toLowerCase()">
+                {{ CORRECTION_STATUS[correctionOf(msg).status] }}
+              </span>
+              <button type="button" class="logs-corr-btn" title="把这轮问答修正到知识库" @click="openCorrection(msg)">
+                <i class="fa-solid fa-pen-to-square"></i><span>纠错</span>
+              </button>
               <button
                 v-if="parseTrace(msg.traceJson)"
                 type="button"
@@ -137,6 +143,15 @@
         </div>
       </aside>
     </div>
+
+    <LogCorrectionDialog
+      :open="!!correctionMsgId"
+      :agent-id="agentId"
+      :conversation-id="detail?.conversation?.id || ''"
+      :message-id="correctionMsgId"
+      @close="correctionMsgId = ''"
+      @changed="loadCorrections"
+    />
   </section>
 </template>
 
@@ -144,6 +159,7 @@
 import { onMounted, ref } from 'vue'
 import { http } from '../api/http'
 import CallTracePanel from './CallTracePanel.vue'
+import LogCorrectionDialog from './LogCorrectionDialog.vue'
 
 const props = defineProps({
   agentId: { type: String, required: true }
@@ -173,6 +189,22 @@ const totalPages = ref(1)
 const detail = ref(null)
 const expandedTraceMsgIds = ref(new Set())
 const traceCache = new Map()
+// 日志纠错：每轮回答最新的纠错状态
+const CORRECTION_STATUS = { PENDING: '纠错待审核', APPLIED: '已纠错', REJECTED: '纠错被驳回', IGNORED: '无需处理', REVERTED: '纠错已撤销', REOPENED: '已重新打开' }
+const corrections = ref({})
+const correctionMsgId = ref('')
+function correctionOf(msg) {
+  return corrections.value[msg.id] || null
+}
+function openCorrection(msg) {
+  correctionMsgId.value = msg.id
+}
+async function loadCorrections() {
+  const id = detail.value?.conversation?.id
+  if (!id) return
+  const res = await http.get(`/api/agents/${props.agentId}/logs/${encodeURIComponent(id)}/corrections`)
+  if (res.success && detail.value?.conversation?.id === id) corrections.value = res.data || {}
+}
 let searchTimer = null
 
 function parseTrace(raw) {
@@ -266,6 +298,8 @@ async function openDetail(item) {
   const res = await http.get(`/api/agents/${props.agentId}/logs/${item.id}`)
   if (res.success) {
     detail.value = res.data
+    corrections.value = {}
+    loadCorrections()
     return true
   }
   return false
@@ -323,6 +357,37 @@ onMounted(reload)
   background: rgba(59, 130, 246, 0.12);
   border-color: rgba(59, 130, 246, 0.4);
 }
+
+.logs-corr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.logs-corr-btn:hover {
+  color: var(--accent-blue);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+.logs-corr-chip {
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+}
+
+.logs-corr-chip.is-applied { color: var(--accent-emerald); background: rgba(16, 185, 129, 0.12); }
+.logs-corr-chip.is-pending { color: var(--accent-blue); background: rgba(59, 130, 246, 0.12); }
+.logs-corr-chip.is-rejected { color: var(--accent-rose, #f43f5e); background: rgba(244, 63, 94, 0.1); }
 
 .logs-trace-panel-wrap {
   margin-top: 10px;

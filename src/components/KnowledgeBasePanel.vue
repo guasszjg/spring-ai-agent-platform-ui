@@ -527,8 +527,8 @@
           @click="activeSubTab = 'alias-review'"
         >
           <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <span>AI 生成审核</span>
-          <span v-if="aliasPendingCount + indexPendingCount > 0" class="qa-pending-badge">{{ aliasPendingCount + indexPendingCount }}</span>
+          <span>知识审核</span>
+          <span v-if="aliasPendingCount + indexPendingCount + correctionPendingCount > 0" class="qa-pending-badge">{{ aliasPendingCount + indexPendingCount + correctionPendingCount }}</span>
         </button>
         <button
           v-if="!isDifyPage"
@@ -1749,6 +1749,9 @@
           <button type="button" :class="{ active: genReviewKind === 'index' }" @click="genReviewKind = 'index'">
             文档补充索引<span v-if="indexPendingCount > 0" class="gen-review-count">{{ indexPendingCount }}</span>
           </button>
+          <button type="button" :class="{ active: genReviewKind === 'correction' }" @click="genReviewKind = 'correction'">
+            日志纠错<span v-if="correctionPendingCount > 0" class="gen-review-count">{{ correctionPendingCount }}</span>
+          </button>
         </div>
         <KnowledgeAliasReview
           v-if="genReviewKind === 'alias'"
@@ -1756,6 +1759,13 @@
           :kb-id="selectedKb.id"
           :can-manage="canManageKb(selectedKb)"
           @changed="onAliasReviewChanged"
+        />
+        <KnowledgeCorrectionReview
+          v-else-if="genReviewKind === 'correction'"
+          :key="'kc-' + selectedKb.id"
+          :kb-id="selectedKb.id"
+          :can-manage="canManageKb(selectedKb)"
+          @changed="onCorrectionChanged"
         />
         <KnowledgeChunkIndexReview
           v-else
@@ -2637,6 +2647,7 @@ import FaqBatchImport from './FaqBatchImport.vue'
 import AliasGenDialog from './AliasGenDialog.vue'
 import KnowledgeAliasReview from './KnowledgeAliasReview.vue'
 import KnowledgeChunkIndexReview from './KnowledgeChunkIndexReview.vue'
+import KnowledgeCorrectionReview from './KnowledgeCorrectionReview.vue'
 import { downloadFile } from '../utils/download'
 import { accountLabel } from '../composables/useAccountOptions'
 
@@ -3228,7 +3239,7 @@ async function loadAliasPendingCount() {
   const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/alias-gen/pending-count`)
   if (selectedKb.value?.id === kb.id) aliasPendingCount.value = res.success ? (res.data || 0) : 0
 }
-// 文档补充索引审核：和相似问法共用「AI 生成审核」页签
+// 文档补充索引审核：和相似问法共用「知识审核」页签
 const genReviewKind = ref('alias')
 const indexPendingCount = ref(0)
 async function loadIndexPendingCount() {
@@ -3239,6 +3250,21 @@ async function loadIndexPendingCount() {
   }
   const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/chunk-index/pending-count`)
   if (selectedKb.value?.id === kb.id) indexPendingCount.value = res.success ? (res.data || 0) : 0
+}
+// 日志纠错审核
+const correctionPendingCount = ref(0)
+async function loadCorrectionPendingCount() {
+  const kb = selectedKb.value
+  if (!kb?.id || kb.provider === 'DIFY') {
+    correctionPendingCount.value = 0
+    return
+  }
+  const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/corrections/pending-count`)
+  if (selectedKb.value?.id === kb.id) correctionPendingCount.value = res.success ? (res.data || 0) : 0
+}
+async function onCorrectionChanged() {
+  await loadCorrectionPendingCount()
+  loadFaqs()
 }
 async function onAliasReviewChanged() {
   await loadAliasPendingCount()
@@ -3257,6 +3283,7 @@ watch(() => selectedKb.value?.id, () => {
   loadQaPendingCount()
   loadAliasPendingCount()
   loadIndexPendingCount()
+  loadCorrectionPendingCount()
 })
 
 function canManageKb(kb) {
