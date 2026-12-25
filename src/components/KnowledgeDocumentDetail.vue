@@ -32,7 +32,15 @@
           <button type="button" class="kdd-link" @click="$emit('open-review')">去审核</button>
           <button v-if="activeJob && detail?.canManage" type="button" class="kdd-link danger" @click="cancelJob">停止</button>
         </div>
-        <div class="kdd-toolbar">
+        <div v-if="isSpringAi" class="kdd-tabs" role="tablist" aria-label="文档内容">
+          <button type="button" role="tab" class="kdd-tab" :class="{ active: view === 'chunks' }" :aria-selected="view === 'chunks'" @click="view = 'chunks'">
+            <i class="fa-solid fa-table-list" aria-hidden="true"></i> 分块 <span class="kdd-tab-n">{{ chunkTotal }}</span>
+          </button>
+          <button type="button" role="tab" class="kdd-tab" :class="{ active: view === 'figures' }" :aria-selected="view === 'figures'" @click="view = 'figures'">
+            <i class="fa-regular fa-images" aria-hidden="true"></i> 图片 <span class="kdd-tab-n">{{ figureCount }}</span>
+          </button>
+        </div>
+        <div v-show="view === 'chunks'" class="kdd-toolbar">
           <span class="kdd-summary">
             {{ chunkTotal }} 个分块<template v-if="detail && detail.enabledChunkCount !== detail.chunkCount">（{{ detail.enabledChunkCount }} 个启用）</template>
             <template v-if="detail?.parentCount"> · {{ detail.parentCount }} 个父块</template>
@@ -51,7 +59,16 @@
         </div>
       </div>
 
-      <div class="kdd-list">
+      <KnowledgeFigureList
+        v-if="isSpringAi"
+        v-show="view === 'figures'"
+        :kb-id="kbId"
+        :doc-id="docId"
+        :can-manage="!!detail?.canManage"
+        @count="figureCount = $event"
+      />
+
+      <div v-show="view === 'chunks'" class="kdd-list">
         <div v-if="loading" class="kdd-empty"><i class="fa-solid fa-spinner fa-spin"></i> 加载中…</div>
         <div v-else-if="!chunks.length" class="kdd-empty">{{ keyword || status ? '没有符合条件的分块' : '这个文档还没有分块' }}</div>
         <div v-for="c in chunks" :key="c.id" class="kdd-chunk" :class="{ off: !c.enabled }">
@@ -73,7 +90,7 @@
         </div>
       </div>
 
-      <div v-if="chunkTotal > size" class="kdd-pager">
+      <div v-if="chunkTotal > size && view === 'chunks'" class="kdd-pager">
         <button type="button" class="btn-page" :disabled="page <= 1" @click="go(page - 1)"><i class="fa-solid fa-chevron-left"></i></button>
         <span>第 {{ page }} / {{ totalPages }} 页，共 {{ chunkTotal }} 个</span>
         <button type="button" class="btn-page" :disabled="page >= totalPages" @click="go(page + 1)"><i class="fa-solid fa-chevron-right"></i></button>
@@ -214,6 +231,7 @@ import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import { downloadFile } from '../utils/download'
 import ChunkIndexGenDialog from './ChunkIndexGenDialog.vue'
+import KnowledgeFigureList from './KnowledgeFigureList.vue'
 
 const props = defineProps({
   kbId: { type: String, required: true },
@@ -222,6 +240,9 @@ const props = defineProps({
 const emit = defineEmits(['back', 'changed', 'qa-changed', 'open-review', 'index-started'])
 const indexGenOpen = ref(false)
 const { showToast } = useToast()
+// 分块 / 图片（图文知识库）
+const view = ref('chunks')
+const figureCount = ref(0)
 
 const detail = ref(null)
 const chunks = ref([])
@@ -470,6 +491,11 @@ function formatTime(t) {
 .kdd-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
 .kdd-title { margin: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kdd-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.kdd-tabs { display: flex; gap: 4px; margin: 4px 0 12px; border-bottom: 1px solid var(--border-color); }
+.kdd-tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; margin-bottom: -1px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font-size: 13px; cursor: pointer; }
+.kdd-tab:hover { color: var(--text-primary, inherit); }
+.kdd-tab.active { color: var(--accent-blue, #3b82f6); border-bottom-color: var(--accent-blue, #3b82f6); font-weight: 600; }
+.kdd-tab-n { padding: 0 6px; border-radius: 999px; font-size: 11px; line-height: 17px; background: rgba(148, 163, 184, .18); font-weight: 500; }
 .kdd-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .kdd-summary { font-size: 13px; color: var(--text-muted); }
 .kdd-filter { display: flex; gap: 8px; align-items: center; }

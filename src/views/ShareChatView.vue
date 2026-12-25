@@ -138,6 +138,7 @@
                   :images="m.images"
                   :videos="m.videos"
                 />
+                <ReferenceFigures v-if="m.attachments && m.attachments.length" :attachments="m.attachments" />
                 <NavigationMap v-if="m.navigation" :route="m.navigation" visitor @loaded="scrollToBottom" />
                 <div v-if="m.notice" class="sc-msg-notice">{{ m.notice }}</div>
               </div>
@@ -195,6 +196,7 @@ import { useRoute } from 'vue-router'
 import { shareApi, shareStore } from '../api/share'
 import { renderMarkdown } from '../utils/markdown'
 import FaqMediaGallery from '../components/FaqMediaGallery.vue'
+import ReferenceFigures from '../components/ReferenceFigures.vue'
 import NavigationMap from '../components/NavigationMap.vue'
 import { copyToClipboard } from '../utils/clipboard'
 
@@ -392,6 +394,7 @@ async function openConversation(c) {
         createdAt: m.createdAt,
         images: m.images || [],
         videos: m.videos || [],
+        attachments: m.attachments || [],
         navigation: toNavigation(m.navigation)
       })
   inlineError.value = ''
@@ -467,8 +470,9 @@ async function send(text) {
         if (data?.conversation_id) conversationId.value = data.conversation_id
         if (Array.isArray(data?.images)) msg.images = data.images
         if (Array.isArray(data?.videos)) msg.videos = data.videos
+        if (Array.isArray(data?.attachments)) msg.attachments = data.attachments
         msg.navigation = toNavigation(data?.navigation)
-        if (msg.images?.length || msg.videos?.length || msg.navigation) scrollToBottom()
+        if (msg.images?.length || msg.videos?.length || msg.attachments?.length || msg.navigation) scrollToBottom()
       } else if (event === 'guardrail') {
         msg.notice = data?.message || '回答中包含不合适的内容，已停止输出'
       } else if (event === 'error') {

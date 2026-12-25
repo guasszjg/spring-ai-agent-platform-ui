@@ -845,6 +845,7 @@
                 :images="msg.images"
                 :videos="msg.videos"
               />
+              <ReferenceFigures v-if="msg.attachments && msg.attachments.length" :attachments="msg.attachments" />
               <div v-if="msg.streaming && streamWaitSec" class="msg-stream-wait">
                 <i class="fa-solid fa-circle-notch fa-spin"></i> 等待模型继续输出… {{ streamWaitSec }}s（模型可能在思考、联网搜索，或通道繁忙排队中）
               </div>
@@ -1645,6 +1646,7 @@ import PublishChannelsPanel from '../components/PublishChannelsPanel.vue'
 import { PUBLISH_CHANNELS } from '../components/publishChannelsMeta'
 import NavigationMap from '../components/NavigationMap.vue'
 import FaqMediaGallery from '../components/FaqMediaGallery.vue'
+import ReferenceFigures from '../components/ReferenceFigures.vue'
 import CallTracePanel from '../components/CallTracePanel.vue'
 import { describeRoute, modelOn, routeChoiceFromAgent, sameRouteChoice, emptyRouteChoice } from '../utils/chatRoute'
 import { clearAssistantResource, setAssistantPage, setAssistantResource } from '../composables/useAssistantContext'
@@ -2941,6 +2943,7 @@ async function sendChat() {
       navigation: res.data.navigation,
       images: res.data.images || [],
       videos: res.data.videos || [],
+      attachments: res.data.attachments || [],
       traceId: trace?.traceId || '',
       trace,
       meta: { model: res.data.model || routedModel.value, latencyMs: res.data.latencyMs || 240, tokensUsed: res.data.tokensUsed || 150, cachedPromptTokens: res.data.cachedPromptTokens || 0, failoverFrom: res.data.failoverFrom || '', channel: res.data.channel || '', routeNotice: res.data.routeNotice || '', source: res.data.source || '', faqId: res.data.faqId || '', faqMatch: res.data.faqMatch || '', faqSimilarity: res.data.faqSimilarity ?? null }
@@ -3050,6 +3053,7 @@ async function sendStreaming(payload) {
         m.navigation = data?.navigation
         m.images = data?.images || []
         m.videos = data?.videos || []
+        m.attachments = data?.attachments || []
         if (data?.trace) {
           m.trace = data.trace
           m.traceId = data.trace.traceId || m.traceId

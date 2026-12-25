@@ -468,6 +468,16 @@
               <i :class="rebuildRunning ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i>
               <span>{{ rebuildRunning ? `重建中 ${rebuildStatus.done}/${rebuildStatus.total}` : '重建索引' }}</span>
             </button>
+            <button
+              v-if="selectedKb?.provider === 'SPRING_AI' && !isDifyPage"
+              class="btn-secondary"
+              title="纯文字 / 图文关联：文档里的图片随回答返回"
+              @click="figureSettingsOpen = true"
+            >
+              <i class="fa-regular fa-images"></i>
+              <span>图文设置</span>
+              <span v-if="selectedKb?.contentMode === 'TEXT_IMAGE'" class="kb-figure-on">已开启</span>
+            </button>
             <button v-if="canManageKb(selectedKb) && !selectedKb?.isSystem" class="btn-secondary" title="授权其他成员使用或查看这个知识库" @click="grantDialogOpen = true">
               <i class="fa-solid fa-user-shield"></i> <span>授权</span>
             </button>
@@ -559,6 +569,15 @@
           <span class="badge-subtab-p3">P3</span>
         </button>
       </div>
+
+      <KnowledgeFigureSettings
+        :open="figureSettingsOpen"
+        :kb-id="selectedKb?.id || ''"
+        :can-manage="canManageKb(selectedKb)"
+        :is-super-admin="isSuperAdmin"
+        @close="figureSettingsOpen = false"
+        @saved="onFigureSettingsSaved"
+      />
 
       <!-- TAB 1: 文件文档库 -->
       <KnowledgeDocumentDetail
@@ -2676,6 +2695,7 @@ import KbAvatar from './KbAvatar.vue'
 import KnowledgeEvalPanel from './KnowledgeEvalPanel.vue'
 import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
 import KnowledgeDocumentDetail from './KnowledgeDocumentDetail.vue'
+import KnowledgeFigureSettings from './KnowledgeFigureSettings.vue'
 import KnowledgeQaReview from './KnowledgeQaReview.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
 import AliasGenDialog from './AliasGenDialog.vue'
@@ -3260,6 +3280,11 @@ const systemKbCount = computed(() => kbList.value.filter(k => k.isSystem).length
 
 // 知识库授权弹窗（所有者和超级管理员可用）
 const grantDialogOpen = ref(false)
+// 图文设置（纯文字 / 图文关联）
+const figureSettingsOpen = ref(false)
+function onFigureSettingsSaved(data) {
+  if (selectedKb.value && data?.contentMode) selectedKb.value.contentMode = data.contentMode
+}
 // 文档详情（分块与元数据）
 const docDetailId = ref('')
 function openDocDetail(doc) {
@@ -5143,6 +5168,15 @@ onMounted(() => {
   margin: 0 0 0 4px;
 }
 
+.kb-figure-on {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
 .mode-tab-btn:disabled,
 .toggle-switch-btn:disabled {
   opacity: 0.45;

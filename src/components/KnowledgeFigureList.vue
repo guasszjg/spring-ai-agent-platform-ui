@@ -1,0 +1,380 @@
+<template>
+  <div class="kfl">
+    <div class="kfl-toolbar">
+      <span class="kfl-summary">
+        {{ figures.length }} 张图片 · 已关联 {{ linkedCount }}<template v-if="pendingCount"> · 识别中 {{ pendingCount }}</template>
+      </span>
+      <div class="kfl-tools">
+        <select v-model="filter" aria-label="按状态筛选" @change="page = 1">
+          <option value="">全部</option>
+          <option value="LINKED">已关联</option>
+          <option value="UNLINKED">未关联</option>
+          <option value="OFF">已停用</option>
+        </select>
+        <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button>
+        <button v-if="canManage && figures.length" type="button" class="btn-secondary" :disabled="busy" @click="recognizeDoc">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 识别本文档图片
+        </button>
+      </div>
+    </div>
+
+    <div v-if="loading && !figures.length" class="kfl-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 加载中…</div>
+    <div v-else-if="!figures.length" class="kfl-empty">
+      <i class="fa-regular fa-image" aria-hidden="true"></i>
+      <p>这个文档还没有提取图片。</p>
+      <p class="kfl-muted">知识库要先在「图文设置」切换到图文关联，再「补处理图片」或重新上传。只处理 Word 和文字层 PDF 里的位图。</p>
+    </div>
+    <div v-else-if="!filtered.length" class="kfl-empty">没有符合条件的图片</div>
+    <ul v-else class="kfl-grid">
+      <li v-for="f in pageItems" :key="f.id">
+        <button type="button" class="kfl-card" :class="{ off: !f.enabled }" @click="openDetail(f)">
+          <span class="kfl-thumb">
+            <img :src="f.thumbnailUrl" :alt="captionOf(f)" :width="f.width || 320" :height="f.height || 240" loading="lazy" decoding="async">
+            <span class="kfl-no">#{{ f.figureNo }}</span>
+          </span>
+          <span class="kfl-cap">{{ captionOf(f) }}</span>
+          <span class="kfl-meta">
+            <span class="kfl-chip" :class="linkTone(f)">{{ linkLabel(f) }}</span>
+            <span v-if="f.links.length" class="kfl-muted">{{ f.links.length }} 个分块</span>
+          </span>
+        </button>
+      </li>
+    </ul>
+
+    <GatewayPagination
+      v-if="filtered.length"
+      v-model:page="page"
+      v-model:page-size="pageSize"
+      :total="filtered.length"
+      :total-pages="totalPages"
+      :size-options="[10, 20, 50]"
+      unit="张"
+    />
+
+    <dialog ref="dlg" class="kfl-dialog" closedby="any" aria-labelledby="kfl-title" @close="active = null">
+      <template v-if="active">
+        <header class="kfl-dhead">
+          <h1 id="kfl-title">图片 #{{ active.figureNo }}<span v-if="active.pageNumber"> · 第 {{ active.pageNumber }} 页</span></h1>
+          <span v-if="active.sectionTitle" class="kfl-muted kfl-ellipsis">{{ active.sectionTitle }}</span>
+          <form method="dialog" class="kfl-dclose"><button type="submit" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
+        </header>
+        <div class="kfl-dbody">
+          <figure class="kfl-stage">
+            <img :src="active.url" :alt="captionOf(active)" :width="active.width || undefined" :height="active.height || undefined">
+            <figcaption class="kfl-muted">{{ active.width }} × {{ active.height }} · {{ sizeText(active.sizeBytes) }}</figcaption>
+          </figure>
+          <div class="kfl-info">
+            <div class="kfl-row">
+              <span class="kfl-chip" :class="linkTone(active)">{{ linkLabel(active) }}</span>
+              <span class="kfl-chip">{{ recLabel(active) }}</span>
+              <label v-if="canManage" class="kfl-switch">
+                <input type="checkbox" role="switch" :checked="active.enabled" :disabled="busy" @change="toggleEnabled">
+                <span>{{ active.enabled ? '启用' : '已停用' }}</span>
+              </label>
+            </div>
+            <p v-if="active.errorMessage" class="kfl-warn">{{ active.errorMessage }}</p>
+
+            <label class="kfl-field">
+              <span>图注</span>
+              <div class="kfl-inline">
+                <input v-model="captionDraft" :disabled="!canManage" placeholder="例如：图 3-2 电源接线示意图" maxlength="200">
+                <button v-if="canManage" type="button" class="btn-secondary" :disabled="busy || captionDraft === (active.caption || '')" @click="saveCaption">保存</button>
+              </div>
+              <small class="kfl-muted">图注里有图号时，正文引用了同一图号（如「见图 3-2」）的分块也会关联。</small>
+            </label>
+
+            <div class="kfl-block">
+              <div class="kfl-block-title">
+                识别结果
+                <span v-if="active.recognizer" class="kfl-muted">{{ active.recognizer === 'VLM' ? '模型' : 'OCR' }} · {{ active.recognizerModel }}</span>
+                <button v-if="canManage" type="button" class="kfl-link" :disabled="busy" @click="recognizeOne">重新识别</button>
+              </div>
+              <pre v-if="active.recognizedText" class="kfl-text">{{ active.recognizedText }}</pre>
+              <p v-else class="kfl-muted">{{ active.recognitionStatus === 'PENDING' ? '识别中…' : '没有识别出文字' }}</p>
+              <p v-if="active.description" class="kfl-desc"><b>画面描述</b>（模型生成，只用于召回，不交给问答模型）：{{ active.description }}</p>
+            </div>
+
+            <div class="kfl-block">
+              <div class="kfl-block-title">关联的分块</div>
+              <ul v-if="active.links.length" class="kfl-links">
+                <li v-for="l in active.links" :key="l.chunkId">
+                  <span class="kfl-chip">{{ relationLabel(l.relationType) }}<template v-if="l.score != null && l.relationType !== 'CAPTION' && l.relationType !== 'MANUAL'"> {{ Number(l.score).toFixed(2) }}</template></span>
+                  <span class="kfl-no-inline">#{{ l.chunkNo || '?' }}</span>
+                  <span class="kfl-snippet">{{ l.snippet || '分块已不存在' }}</span>
+                  <button v-if="canManage && l.relationType === 'MANUAL'" type="button" class="kfl-link danger" :disabled="busy" @click="removeManual(l.chunkId)">移除</button>
+                </li>
+              </ul>
+              <p v-else class="kfl-muted">没有关联，回答不会带这张图。</p>
+              <div v-if="canManage" class="kfl-pick">
+                <input v-model="pickKeyword" placeholder="搜索本文档分块，手动关联" @input="searchChunksLater">
+                <ul v-if="pickResults.length" class="kfl-pick-list">
+                  <li v-for="c in pickResults" :key="c.id">
+                    <span class="kfl-no-inline">#{{ c.index }}</span>
+                    <span class="kfl-snippet">{{ c.content }}</span>
+                    <button type="button" class="kfl-link" :disabled="busy || isLinked(c.id)" @click="addManual(c.id)">{{ isLinked(c.id) ? '已关联' : '关联' }}</button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </dialog>
+  </div>
+</template>
+
+<script setup>
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { http } from '../api/http'
+import { useToast } from '../composables/useToast'
+import { confirmDialog } from '../composables/useConfirm'
+import GatewayPagination from './gateway/GatewayPagination.vue'
+
+const props = defineProps({
+  kbId: { type: String, required: true },
+  docId: { type: String, required: true },
+  canManage: { type: Boolean, default: false }
+})
+const emit = defineEmits(['count'])
+const { showToast } = useToast()
+
+const figures = ref([])
+const loading = ref(false)
+const busy = ref(false)
+const filter = ref('')
+const page = ref(1)
+const pageSize = ref(20)
+const dlg = ref(null)
+const active = ref(null)
+const captionDraft = ref('')
+const pickKeyword = ref('')
+const pickResults = ref([])
+let pickTimer = null
+let pollTimer = null
+
+const kbBase = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}`)
+const linkedCount = computed(() => figures.value.filter(f => f.linkStatus === 'LINKED').length)
+const pendingCount = computed(() => figures.value.filter(f => f.recognitionStatus === 'PENDING').length)
+const filtered = computed(() => figures.value.filter(f => {
+  if (filter.value === 'LINKED') return f.linkStatus === 'LINKED'
+  if (filter.value === 'UNLINKED') return f.linkStatus !== 'LINKED'
+  if (filter.value === 'OFF') return !f.enabled
+  return true
+}))
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
+const pageItems = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+
+watch(() => props.docId, () => { page.value = 1; load() }, { immediate: true })
+watch(pageSize, () => { page.value = 1 })
+onBeforeUnmount(() => { clearTimeout(pollTimer); clearTimeout(pickTimer) })
+
+async function load() {
+  clearTimeout(pollTimer)
+  loading.value = true
+  try {
+    const res = await http.get(`${kbBase.value}/documents/${encodeURIComponent(props.docId)}/figures`)
+    if (!res.success) {
+      showToast(res.message || '加载图片失败', 'error')
+      return
+    }
+    figures.value = res.data || []
+    emit('count', figures.value.length)
+    if (active.value) active.value = figures.value.find(f => f.id === active.value.id) || active.value
+    // 还有在识别的图：过一会儿再刷新
+    if (pendingCount.value) pollTimer = setTimeout(load, 5000)
+  } finally {
+    loading.value = false
+  }
+}
+
+const LINK = {
+  LINKED: ['已关联', 'ok'], PENDING: ['处理中', 'info'], NO_CAPTION_NO_RECOGNIZER: ['无图注、无识别方式', 'warn'],
+  NO_TEXT: ['未识别到文字', 'muted'], NO_MATCH: ['未匹配', 'muted'], SKIPPED_LIMIT: ['超出上限', 'muted'], FAILED: ['识别失败', 'warn']
+}
+const linkLabel = f => (f.enabled ? (LINK[f.linkStatus]?.[0] || f.linkStatus) : '已停用')
+const linkTone = f => (f.enabled ? (LINK[f.linkStatus]?.[1] || 'muted') : 'muted')
+const recLabel = f => ({ NONE: '未识别', PENDING: '识别中', TEXT: '有文字', NO_TEXT: '无文字', FAILED: '识别失败', SKIPPED: '已跳过' }[f.recognitionStatus] || f.recognitionStatus)
+const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动' }[t] || t)
+const captionOf = f => f.caption || [f.sectionTitle, f.pageNumber ? `第 ${f.pageNumber} 页` : ''].filter(Boolean).join(' · ') || `图片 #${f.figureNo}`
+const isLinked = id => !!active.value?.links.some(l => l.chunkId === id)
+
+function sizeText(b) {
+  if (!b) return '-'
+  return b < 1024 * 1024 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`
+}
+
+let lightDismissPatched = false
+async function openDetail(f) {
+  active.value = f
+  captionDraft.value = f.caption || ''
+  pickKeyword.value = ''
+  pickResults.value = []
+  await nextTick()
+  const d = dlg.value
+  if (!lightDismissPatched && !('closedBy' in HTMLDialogElement.prototype)) {
+    lightDismissPatched = true
+    const outside = e => {
+      const r = d.getBoundingClientRect()
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+    }
+    let pressedOutside = false
+    d.addEventListener('pointerdown', e => { pressedOutside = outside(e) })
+    d.addEventListener('pointerup', e => { if (pressedOutside && outside(e)) d.close() })
+  }
+  if (!d.open) d.showModal()
+}
+
+async function patch(body, okText) {
+  busy.value = true
+  try {
+    const res = await http.patch(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}`, body)
+    if (!res.success) {
+      showToast(res.message || '保存失败', 'error')
+      return false
+    }
+    if (okText) showToast(okText, 'success')
+    await load()
+    return true
+  } finally {
+    busy.value = false
+  }
+}
+
+function toggleEnabled(e) {
+  patch({ enabled: e.target.checked }, e.target.checked ? '已启用' : '已停用，回答不再带这张图')
+}
+
+async function saveCaption() {
+  if (await patch({ caption: captionDraft.value }, '图注已保存')) captionDraft.value = active.value?.caption || ''
+}
+
+function manualIds() {
+  return active.value.links.filter(l => l.relationType === 'MANUAL').map(l => l.chunkId)
+}
+
+function addManual(chunkId) {
+  patch({ chunkIds: [...manualIds(), chunkId] }, '已关联')
+}
+
+function removeManual(chunkId) {
+  patch({ chunkIds: manualIds().filter(id => id !== chunkId) }, '已移除')
+}
+
+function searchChunksLater() {
+  clearTimeout(pickTimer)
+  pickTimer = setTimeout(searchChunks, 300)
+}
+
+async function searchChunks() {
+  const kw = pickKeyword.value.trim()
+  if (!kw) {
+    pickResults.value = []
+    return
+  }
+  const res = await http.get(`${kbBase.value}/documents/${encodeURIComponent(props.docId)}/chunks`, { keyword: kw, status: 'enabled', page: 1, size: 8 })
+  pickResults.value = res.success ? (res.data?.records || []) : []
+}
+
+async function recognize(scope, extra, title) {
+  busy.value = true
+  let est
+  try {
+    est = await http.post(`${kbBase.value}/figures/recognize`, { scope, ...extra, confirm: false })
+  } finally {
+    busy.value = false
+  }
+  if (!est.success) {
+    showToast(est.message || '操作失败', 'error', 6000)
+    return
+  }
+  const d = est.data
+  if (!d.recognizer) {
+    showToast(d.recognizerReason ? `没有可用的识别方式：${d.recognizerReason}` : '没有可用的识别方式', 'error', 6000)
+    return
+  }
+  const r = d.recognizer
+  const how = `${r.kind === 'VLM' ? '模型' : 'OCR'} ${r.model}${r.cloud ? '（云端，按量计费）' : ''}`
+  const message = scope === 'FIGURE'
+    ? `用 ${how} 重新识别这张图，替换原来的识别结果和自动关联。`
+    : `共 ${d.figures} 张，调用 ${d.calls} 次${d.cached ? `，${d.cached} 张命中缓存不再调用` : ''}。识别方式：${how}。在后台进行。`
+  if (!(await confirmDialog({ title, message, confirmText: '开始识别' }))) return
+  const res = await http.post(`${kbBase.value}/figures/recognize`, { scope, ...extra, confirm: true })
+  showToast(res.success ? '已开始识别' : (res.message || '操作失败'), res.success ? 'success' : 'error')
+  if (res.success) setTimeout(load, 1200)
+}
+
+function recognizeOne() {
+  recognize('FIGURE', { figureId: active.value.id }, '重新识别这张图？')
+}
+
+function recognizeDoc() {
+  recognize('DOCUMENT', { documentId: props.docId }, '识别本文档的图片？')
+}
+</script>
+
+<style scoped>
+.kfl-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.kfl-summary { font-size: 13px; color: var(--text-muted); }
+.kfl-tools { display: flex; gap: 8px; align-items: center; }
+.kfl-tools select { padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); }
+.kfl-empty { padding: 36px 20px; text-align: center; color: var(--text-muted); font-size: 13px; }
+.kfl-empty > i { font-size: 28px; opacity: .5; }
+.kfl-empty p { margin: 8px 0 0; }
+.kfl-muted { color: var(--text-muted); font-size: 12px; }
+.kfl-grid { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.kfl-card { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 8px; text-align: start; cursor: pointer; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); transition: border-color .15s, box-shadow .15s; }
+.kfl-card:hover { border-color: var(--accent-blue, #3b82f6); box-shadow: 0 4px 14px rgba(59, 130, 246, .12); }
+.kfl-card:focus-visible { outline: 2px solid var(--accent-blue, #3b82f6); outline-offset: 2px; }
+.kfl-card.off { opacity: .55; }
+.kfl-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: var(--bg-input, rgba(148, 163, 184, .12)); }
+.kfl-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.kfl-no { position: absolute; left: 6px; top: 6px; padding: 0 6px; border-radius: 6px; font-size: 11px; line-height: 18px; background: rgba(15, 23, 42, .6); color: #fff; }
+.kfl-cap { font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em; }
+.kfl-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kfl-chip { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 11px; line-height: 19px; background: rgba(148, 163, 184, .18); color: var(--text-muted); white-space: nowrap; }
+.kfl-chip.ok { background: rgba(16, 185, 129, .13); color: #059669; }
+.kfl-chip.info { background: rgba(59, 130, 246, .12); color: var(--accent-blue, #3b82f6); }
+.kfl-chip.warn { background: rgba(245, 158, 11, .14); color: #b45309; }
+
+.kfl-dialog { width: min(1080px, 95vw); max-height: 92vh; padding: 0; border: none; border-radius: 16px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); box-shadow: 0 24px 60px rgba(15, 23, 42, .32); }
+.kfl-dialog:modal { overscroll-behavior: contain; }
+.kfl-dialog::backdrop { background: rgba(15, 23, 42, .5); overflow: hidden; overscroll-behavior: contain; }
+.kfl-dialog[open] { display: flex; flex-direction: column; }
+.kfl-dhead { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px 22px; border-bottom: 1px solid var(--border-color); min-width: 0; }
+.kfl-dhead h1 { margin: 0; font-size: 16px; white-space: nowrap; }
+.kfl-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.kfl-dclose { margin: 0 0 0 auto; }
+.kfl-dclose button { width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.kfl-dclose button:hover { background: var(--bg-input, rgba(148, 163, 184, .15)); color: var(--text-primary, inherit); }
+.kfl-dbody { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 0; overflow: auto; }
+.kfl-stage { margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--bg-input, rgba(148, 163, 184, .08)); border-right: 1px solid var(--border-color); }
+.kfl-stage img { max-width: 100%; max-height: 66vh; width: auto; height: auto; object-fit: contain; border-radius: 6px; background: #fff; }
+.kfl-info { padding: 16px 22px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: auto; max-height: 76vh; }
+.kfl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kfl-switch { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+.kfl-switch input { appearance: none; width: 32px; height: 18px; border-radius: 999px; background: #cbd5e1; position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+.kfl-switch input::before { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: translate .2s; }
+.kfl-switch input:checked { background: var(--accent-blue, #3b82f6); }
+.kfl-switch input:checked::before { translate: 14px 0; }
+.kfl-warn { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 12px; background: rgba(245, 158, 11, .12); color: #b45309; }
+.kfl-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-muted); }
+.kfl-inline { display: flex; gap: 8px; }
+.kfl-inline input, .kfl-pick input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px; background: var(--bg-input, var(--bg-card, #fff)); color: var(--text-primary, inherit); }
+.kfl-block { display: flex; flex-direction: column; gap: 6px; }
+.kfl-block-title { display: flex; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.kfl-block-title .kfl-link { margin-left: auto; }
+.kfl-text { margin: 0; padding: 8px 10px; max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 12.5px; line-height: 1.6; border-radius: 8px; background: var(--bg-input, rgba(148, 163, 184, .1)); }
+.kfl-desc { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.kfl-links, .kfl-pick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.kfl-links li, .kfl-pick-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 12.5px; min-width: 0; }
+.kfl-no-inline { font-weight: 600; flex-shrink: 0; }
+.kfl-snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kfl-pick { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.kfl-link { border: none; background: none; padding: 0; color: var(--accent-blue, #3b82f6); cursor: pointer; font-size: 12px; flex-shrink: 0; }
+.kfl-link:disabled { color: var(--text-muted); cursor: default; }
+.kfl-link.danger { color: var(--accent-rose, #e11d48); }
+@media (max-width: 860px) {
+  .kfl-dbody { grid-template-columns: 1fr; }
+  .kfl-stage { border-right: none; border-bottom: 1px solid var(--border-color); }
+}
+</style>
