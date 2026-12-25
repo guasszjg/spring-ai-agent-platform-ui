@@ -85,6 +85,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
+import { confirmDialog, promptDialog } from '../composables/useConfirm'
 
 const props = defineProps({
   kbId: { type: String, required: true },
@@ -159,7 +160,14 @@ function reportSkipped(skipped) {
 async function approve(row, list) {
   let confirmChanged = false
   if (row.sourceChanged) {
-    confirmChanged = window.confirm('生成后这条 FAQ 的问题或答案改过。确认这些相似问法仍然适用吗？')
+    confirmChanged = await confirmDialog({
+      title: '这条 FAQ 改过了',
+      message: '生成相似问法之后，这条 FAQ 的问题或答案有改动。请确认这些问法仍然适用。',
+      detail: row.answer || '',
+      detailLabel: '现在的答案',
+      confirmText: '仍然通过',
+      tone: 'warning'
+    })
     if (!confirmChanged) return
   }
   busy.value = true
@@ -179,7 +187,12 @@ async function approve(row, list) {
 }
 
 async function approveAll() {
-  if (!window.confirm(`通过全部 ${total.value} 条 FAQ 的待审核相似问法？有冲突说明、或生成后 FAQ 改过的会跳过，留给你逐条处理。`)) return
+  if (!(await confirmDialog({
+    title: `全部通过 ${total.value} 条 FAQ 的相似问法？`,
+    message: '通过后写入相似问法，立即参与检索和直答。\n有冲突说明、或生成后 FAQ 改过的会跳过，留给你逐条处理。',
+    confirmText: '全部通过',
+    icon: 'fa-solid fa-check-double'
+  }))) return
   busy.value = true
   const res = await http.post(`${base.value}/approve-all`)
   busy.value = false

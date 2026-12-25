@@ -297,6 +297,7 @@
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
+import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { downloadFile } from '../utils/download'
 import CallTracePanel from './CallTracePanel.vue'
 
@@ -506,11 +507,11 @@ async function deleteIds(ids) {
   return true
 }
 async function removeSelected() {
-  if (!window.confirm(`删除所选的 ${selected.value.size} 道题？历史运行的结果不受影响。`)) return
+  if (!(await confirmDialog({ title: `删除所选的 ${selected.value.size} 道题？`, message: '已经跑过的评测结果不受影响。', confirmText: '删除', tone: 'danger' }))) return
   await deleteIds([...selected.value])
 }
 async function removeOne() {
-  if (!window.confirm('删除这道题？历史运行的结果不受影响。')) return
+  if (!(await confirmDialog({ title: '删除这道题？', message: form.question, confirmText: '删除', tone: 'danger' }))) return
   if (await deleteIds([form.id])) caseOpen.value = false
 }
 
@@ -639,7 +640,7 @@ async function resume(r) {
   loadRuns()
 }
 async function removeRun(r) {
-  if (!window.confirm('删除这次运行和它的全部结果？')) return
+  if (!(await confirmDialog({ title: '删除这次运行？', message: `「${r.label || formatTime(r.createdAt)}」和它的逐题结果会一起删除，不能恢复。`, confirmText: '删除', tone: 'danger' }))) return
   const res = await http.delete(`${base.value}/runs/${encodeURIComponent(r.id)}`)
   if (!res.success) showToast(res.message || '删除失败', 'error')
   loadRuns()

@@ -94,6 +94,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
+import { confirmDialog, promptDialog } from '../composables/useConfirm'
 
 const props = defineProps({
   kbId: { type: String, required: true },
@@ -188,7 +189,12 @@ async function approve(list) {
 }
 
 async function approveAll() {
-  if (!window.confirm(`通过全部 ${total.value} 个分块的待审核问题？通过后立即参与检索，之后可以在「已通过」里撤销。`)) return
+  if (!(await confirmDialog({
+    title: `全部通过 ${total.value} 个分块的补充索引？`,
+    message: '通过后这些问题立即参与检索，用来召回对应的分块，回答仍用分块原文。\n之后可以在「已通过」里逐条撤销。',
+    confirmText: '全部通过',
+    icon: 'fa-solid fa-check-double'
+  }))) return
   busy.value = true
   const res = await http.post(`${base.value}/approve-all`, {})
   busy.value = false

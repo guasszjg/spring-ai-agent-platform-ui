@@ -15,6 +15,7 @@
     </keep-alive>
   </router-view>
   <!-- 全局单实例 AI 助手：跨路由跳转（控制台 ↔ 调试页）时不断流、不关闭、持续联动 -->
+  <ConfirmDialog />
   <AssistantDock v-if="showAssistantDock" :launcher-bottom="route.name === 'debug' ? 132 : 28" />
 </template>
 
@@ -23,6 +24,7 @@ import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useToast } from './composables/useToast'
 import AssistantDock from './components/AssistantDock.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
 
 const route = useRoute()
 const { toasts } = useToast()

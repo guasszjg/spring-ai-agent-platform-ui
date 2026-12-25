@@ -269,6 +269,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
+import { confirmDialog } from '../../composables/useConfirm'
 import { useClientPagination } from '../../composables/useClientPagination'
 import GatewayPagination from './GatewayPagination.vue'
 import GatewayActiveCard from './GatewayActiveCard.vue'
@@ -535,7 +536,7 @@ function clearFallback() {
 }
 
 async function remove(it) {
-  if (!window.confirm(`移除图片理解模型「${it.model}」？只是不再作为图片理解模型，通道和模型本身不会删除。`)) return
+  if (!(await confirmDialog({ title: `移除「${it.model}」？`, message: '只是不再作为图片理解模型，通道和模型本身不会删除。', confirmText: '移除', tone: 'danger' }))) return
   busy.value = true
   const res = await http.post('/api/model-gateway/vision-models/remove', { providerId: it.providerId, model: it.model })
   busy.value = false

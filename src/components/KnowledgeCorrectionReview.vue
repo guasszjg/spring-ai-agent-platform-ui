@@ -108,6 +108,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
+import { confirmDialog, promptDialog } from '../composables/useConfirm'
 
 const props = defineProps({
   kbId: { type: String, required: true },
@@ -187,22 +188,22 @@ function approve(row) {
   }, '已生效')
 }
 
-function reject(row) {
-  const note = window.prompt('驳回原因（可不填）', '')
+async function reject(row) {
+  const note = await promptDialog({ title: '驳回这条纠错', message: '驳回后不会改动知识库。', placeholder: '驳回原因（可不填）', confirmText: '驳回', tone: 'warning', multiline: true })
   if (note === null) return
   return act(`${row.id}/reject`, { note }, '已驳回')
 }
 
 async function revert(row, force = false) {
   const tip = { LINK_FAQ: `删掉相似问法「${row.aliasText}」`, NEW_FAQ: '删掉这次新建的 FAQ', FIX_ANSWER: '把答案恢复成纠错前的内容' }[row.kind]
-  if (!force && !window.confirm(`撤销会${tip}，确定吗？`)) return
+  if (!force && !(await confirmDialog({ title: '撤销这次纠错？', message: `撤销会${tip}。`, confirmText: '撤销', tone: 'danger', icon: 'fa-solid fa-rotate-left' }))) return
   busy.value = true
   const res = await http.post(`/api/corrections/${encodeURIComponent(row.id)}/revert`, { force })
   busy.value = false
   if (!res.success) {
     if (res.data?.changed) {
       const cur = res.data.current || {}
-      if (window.confirm(`${res.message}。\n\n现在的答案：\n${cur.answer || ''}\n\n仍然撤销吗？`)) await revert(row, true)
+      if (await confirmDialog({ title: '生效后又被改过', message: `${res.message}。`, detail: cur.answer || '', detailLabel: '现在的答案', confirmText: '仍然撤销', tone: 'danger', icon: 'fa-solid fa-rotate-left' })) await revert(row, true)
       return
     }
     showToast(res.message || '撤销失败', 'error', 6000)
