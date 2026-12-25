@@ -1535,7 +1535,7 @@
               </span>
               <span class="result-stat-chip engine">
                 <i class="fa-solid fa-microchip"></i>
-                生效引擎: <strong>{{ retrievalResult.engineResolution?.effectiveEngine || 'DIFY' }}</strong>
+                生效引擎: <strong>{{ formatEngine(retrievalResult.engineResolution?.effectiveEngine) }}</strong>
                 <span class="engine-src-tag">({{ formatEngineSource(retrievalResult.engineResolution?.source) }})</span>
               </span>
               <span v-if="retrievalResult.metrics?.totalTokens" class="result-stat-chip" style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3);">
@@ -4109,11 +4109,18 @@ function getScoreClass(score) {
   return 'score-low'
 }
 
+/** 检索引擎显示名：内部代码 SPRING_AI 对用户显示为「平台自研」 */
+function formatEngine(engine) {
+  const e = String(engine || '').toUpperCase()
+  if (e === 'DIFY') return 'Dify'
+  if (!e || e === 'SPRING_AI') return '平台自研'
+  return engine
+}
 function formatEngineSource(source) {
   if (!source) return '默认'
-  if (source === 'L1_SYSTEM_DEFAULT') return '系统默认 L1'
-  if (source === 'L2_KB_BINDING') return '知识库绑定 L2'
-  if (source === 'L3_DEBUG_OVERRIDE') return '调试临时覆盖 L3'
+  if (source === 'L1_SYSTEM_DEFAULT') return '系统默认'
+  if (source === 'L2_KB_BINDING') return '知识库设置'
+  if (source === 'L3_DEBUG_OVERRIDE') return '本次测试指定'
   return source
 }
 
