@@ -87,6 +87,9 @@
                 >
                   <i :class="testing === key(it) ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-image'"></i>
                 </button>
+                <button class="btn-card-action btn-action-icon" title="编辑" :disabled="busy" @click="openEdit(it)">
+                  <i class="fa-regular fa-pen-to-square"></i>
+                </button>
                 <button class="btn-card-action btn-action-icon btn-action-danger" title="移除" :disabled="busy" @click="remove(it)">
                   <i class="fa-regular fa-trash-can"></i>
                 </button>
@@ -112,20 +115,35 @@
     <!-- 添加图片理解模型 -->
     <div class="modal-backdrop" :class="{ open: addOpen }" @click.self="closeAdd">
       <div class="modal-dialog gva" role="dialog" aria-labelledby="gva-title">
-        <form @submit.prevent="add">
+        <form @submit.prevent="editing ? saveEdit() : add()">
           <header class="gva-head">
             <div class="gva-head-icon"><i class="fa-solid fa-eye"></i></div>
             <div class="gva-head-text">
-              <h3 id="gva-title">添加图片理解模型</h3>
-              <p>接入一个能看懂图片的模型，用于图文知识库识图和图片数据集。</p>
+              <h3 id="gva-title">{{ editing ? '编辑图片理解模型' : '添加图片理解模型' }}</h3>
+              <p>{{ editing ? '修改模型名称或连接信息，保存后可以马上重新测试。' : '接入一个能看懂图片的模型，用于图文知识库识图和图片数据集。' }}</p>
             </div>
             <button type="button" class="gva-close" aria-label="关闭" :disabled="busy" @click="closeAdd"><i class="fa-solid fa-xmark"></i></button>
           </header>
 
           <div class="gva-body">
             <aside class="gva-side">
+            <!-- 编辑：显示所属通道 -->
+            <section v-if="editing" class="gva-section">
+              <div class="gva-label">所属通道</div>
+              <div class="gva-info">
+                <span class="gva-source-icon is-on"><i class="fa-solid fa-server"></i></span>
+                <div class="gva-info-text">
+                  <strong>{{ editProvider?.name || addForm.editItem?.providerName }}</strong>
+                  <em class="gva-mono">{{ editProvider?.baseUrl || '' }}</em>
+                </div>
+              </div>
+              <p v-if="editShared" class="gva-warn"><i class="fa-solid fa-triangle-exclamation"></i>
+                这个通道也给大语言模型用，改地址或 Key 会一起生效。</p>
+              <p v-if="addForm.editItem?.isDefault || addForm.editItem?.isFallback" class="gva-note">
+                <i class="fa-solid fa-circle-info"></i> 它现在是{{ addForm.editItem.isDefault ? '默认' : '备用' }}模型。改了模型名称，测试通过后会自动接替。</p>
+            </section>
             <!-- 1. 来源 -->
-            <section class="gva-section">
+            <section v-else class="gva-section">
               <div class="gva-label">模型来源</div>
               <div class="gva-sources" role="radiogroup">
                 <button type="button" role="radio" class="gva-source" :class="{ active: addForm.source === 'new' }"
@@ -164,7 +182,7 @@
 
             <!-- 2. 连接 -->
             <section class="gva-section gva-main">
-              <div class="gva-label">{{ addForm.source === 'new' ? '连接自建模型' : '选择通道和模型' }}</div>
+              <div class="gva-label">{{ editing ? '连接与模型' : addForm.source === 'new' ? '连接自建模型' : '选择通道和模型' }}</div>
               <div class="gva-card">
                 <template v-if="addForm.source === 'new'">
                   <label class="gva-field">
@@ -174,13 +192,14 @@
                       <input v-model="addForm.baseUrl" placeholder="http://192.168.1.20:8000/v1" spellcheck="false" autocomplete="off" required>
                     </span>
                     <span class="gva-tip">OpenAI 兼容接口，填到 /v1 为止</span>
+                    <span v-if="editing && editProvider?.apiKeyMasked" class="gva-tip">当前 Key：<code>{{ editProvider.apiKeyMasked }}</code></span>
                   </label>
                   <div class="gva-row">
                     <label class="gva-field">
                       <span class="gva-field-name">API Key<i>可选</i></span>
                       <span class="gva-input">
                         <i class="fa-solid fa-key"></i>
-                        <input v-model="addForm.apiKey" :type="showKey ? 'text' : 'password'" placeholder="本地部署可留空"
+                        <input v-model="addForm.apiKey" :type="showKey ? 'text' : 'password'" :placeholder="editing ? '不修改就留空' : '本地部署可留空'"
                                autocomplete="new-password" spellcheck="false">
                         <button type="button" class="gva-eye" :aria-label="showKey ? '隐藏' : '显示'" @click="showKey = !showKey">
                           <i :class="showKey ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
@@ -230,12 +249,14 @@
 
           <footer class="gva-foot">
             <span class="gva-foot-note">
-              <template v-if="addForm.source === 'new'"><i class="fa-solid fa-circle-info"></i> 会新建一个通道，在「大语言模型」里也能管理</template>
+              <template v-if="editing"><i class="fa-solid fa-circle-info"></i> 通道的其他设置在「大语言模型」里修改</template>
+              <template v-else-if="addForm.source === 'new'"><i class="fa-solid fa-circle-info"></i> 会新建一个通道，在「大语言模型」里也能管理</template>
             </span>
             <button type="button" class="btn-secondary" :disabled="busy" @click="closeAdd">取消</button>
             <button type="submit" class="btn-create-agent" :disabled="!canAdd">
-              <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-plus'"></i>
-              <span>{{ busy ? '正在添加…' : addForm.testAfter ? '添加并测试' : '添加' }}</span>
+              <i :class="busy ? 'fa-solid fa-spinner fa-spin' : editing ? 'fa-solid fa-check' : 'fa-solid fa-plus'"></i>
+              <span v-if="editing">{{ busy ? '正在保存…' : addForm.testAfter ? '保存并测试' : '保存' }}</span>
+              <span v-else>{{ busy ? '正在添加…' : addForm.testAfter ? '添加并测试' : '添加' }}</span>
             </button>
           </footer>
         </form>
@@ -262,7 +283,11 @@ const loading = ref(false)
 const busy = ref(false)
 const testing = ref('')
 const addOpen = ref(false)
-const addForm = reactive({ source: 'new', providerId: '', model: '', testAfter: true, baseUrl: '', apiKey: '', name: '' })
+const addForm = reactive({ source: 'new', providerId: '', model: '', testAfter: true, baseUrl: '', apiKey: '', name: '', editItem: null })
+const editing = computed(() => !!addForm.editItem)
+const editProvider = computed(() => addForm.editItem ? providers.value.find(p => p.id === addForm.editItem.providerId) || null : null)
+// 不是在图片理解页建的通道（备注不是「图片理解」）通常也给对话用
+const editShared = computed(() => !!editProvider.value && (editProvider.value.remark || '') !== '图片理解')
 const autoName = computed(() => {
   try {
     return '图片理解 · ' + new URL(addForm.baseUrl.trim()).host
@@ -291,6 +316,7 @@ const showKey = ref(false)
 // 已有通道：列出它的模型（带 vl 的排前面）；自建：给几个常见名称参考
 const COMMON_VL = ['qwen2.5-vl-7b-instruct', 'qwen2.5-vl-32b-instruct', 'qwen3-vl-8b-instruct', 'internvl3-8b', 'minicpm-v']
 const modelChips = computed(() => {
+  if (editing.value) return (editProvider.value?.modelList || []).filter(m => m !== addForm.model).slice(0, 10)
   if (addForm.source === 'new') return COMMON_VL
   const list = [...addModelOptions.value]
   const isVl = m => /vl|vision|v-|minicpm|internvl|llava|ocr/i.test(m)
@@ -336,10 +362,79 @@ async function refresh() {
 
 function openAdd() {
   Object.assign(addForm, {
-    source: 'new', providerId: channels.value[0]?.id || '', model: '', testAfter: true, baseUrl: '', apiKey: '', name: ''
+    source: 'new', providerId: channels.value[0]?.id || '', model: '', testAfter: true, baseUrl: '', apiKey: '', name: '', editItem: null
   })
   showKey.value = false
   addOpen.value = true
+}
+
+function openEdit(it) {
+  const p = providers.value.find(x => x.id === it.providerId)
+  Object.assign(addForm, {
+    source: 'new', providerId: it.providerId, model: it.model, testAfter: true,
+    baseUrl: p?.baseUrl || '', apiKey: '', name: p?.name || it.providerName || '', editItem: { ...it }
+  })
+  showKey.value = false
+  addOpen.value = true
+}
+
+/** 编辑：改通道的地址 / Key / 名称；改了模型名就换成新模型（旧的移出图片理解列表），默认或备用自动接替 */
+async function saveEdit() {
+  const it = addForm.editItem
+  const p = editProvider.value
+  const newModel = addForm.model.trim()
+  const urlChanged = p && addForm.baseUrl.trim().replace(/\/+$/, '') !== (p.baseUrl || '').replace(/\/+$/, '')
+  const keyChanged = !!addForm.apiKey.trim()
+  const nameChanged = p && addForm.name.trim() && addForm.name.trim() !== p.name
+  busy.value = true
+  try {
+    if (urlChanged || keyChanged || nameChanged) {
+      const body = {}
+      if (urlChanged) body.baseUrl = addForm.baseUrl.trim().replace(/\/+$/, '')
+      if (keyChanged) body.apiKey = addForm.apiKey.trim()
+      if (nameChanged) body.name = addForm.name.trim().slice(0, 100)
+      const res = await http.put(`/api/model-gateway/providers/${encodeURIComponent(it.providerId)}`, body)
+      if (!res.success) {
+        showToast(res.message || '保存通道失败', 'error', 6000)
+        return
+      }
+      if (urlChanged || keyChanged) await http.post(`/api/model-gateway/providers/${encodeURIComponent(it.providerId)}/probe`)
+    }
+    let target = it
+    if (newModel !== it.model) {
+      const res = await http.post('/api/model-gateway/vision-models', { providerId: it.providerId, model: newModel })
+      if (!res.success) {
+        showToast(res.message || '保存模型失败', 'error', 6000)
+        return
+      }
+      target = res.data
+      if (!it.isDefault && !it.isFallback) {
+        await http.post('/api/model-gateway/vision-models/remove', { providerId: it.providerId, model: it.model })
+      }
+    }
+    addOpen.value = false
+    await load()
+    const renamed = newModel !== it.model
+    if (addForm.testAfter || renamed) {
+      await test(target)
+      const now = items.value.find(x => key(x) === key(target))
+      // 改名后测试通过：接替原来的默认 / 备用，再移除旧模型
+      if (renamed && (it.isDefault || it.isFallback)) {
+        if (now?.probeStatus === 'SUCCESS') {
+          if (it.isDefault) setDefault(now)
+          else setFallback(now)
+          await http.post('/api/model-gateway/vision-models/remove', { providerId: it.providerId, model: it.model })
+          await load()
+        } else {
+          showToast(`新模型测试没通过，${it.model} 仍是${it.isDefault ? '默认' : '备用'}`, 'warning', 6000)
+        }
+      }
+    } else {
+      showToast('已保存', 'success')
+    }
+  } finally {
+    busy.value = false
+  }
 }
 
 /** 填写地址：先建一个 OpenAI 兼容通道（只放这个模型），再把它加为图片理解模型 */
@@ -534,6 +629,16 @@ onMounted(refresh)
 .gva-chip:hover { color: var(--accent-blue); border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border-color)); }
 .gva-chip.active { color: var(--accent-blue); border-color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 8%, var(--bg-card)); }
 
+.gva-info { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); }
+.gva-info-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gva-info-text strong { font-size: 13.5px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gva-info-text em { font-style: normal; font-size: 11.5px; color: var(--text-muted); }
+.gva-source-icon.is-on { color: #fff; background: var(--accent-blue); }
+.gva-warn, .gva-note { margin: 0; padding: 9px 11px; font-size: 12px; line-height: 1.55; border-radius: 9px; }
+.gva-warn { color: var(--accent-amber, #d97706); background: color-mix(in srgb, var(--accent-amber, #d97706) 10%, transparent); }
+.gva-note { color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-color); }
+.gva-warn i, .gva-note i { margin-right: 4px; }
+.gva-tip code { font-size: 11px; }
 .gva-test { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 14px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); cursor: pointer; }
 .gva-test-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .gva-test-text strong { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
