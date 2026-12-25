@@ -123,6 +123,7 @@
           </header>
 
           <div class="gva-body">
+            <aside class="gva-side">
             <!-- 1. 来源 -->
             <section class="gva-section">
               <div class="gva-label">模型来源</div>
@@ -148,9 +149,22 @@
               </div>
             </section>
 
+            <!-- 3. 测试 -->
+            <label class="gva-test">
+              <span class="gva-test-text">
+                <strong>添加后立即测试</strong>
+                <em>发一张红色圆形的图片，确认模型真的看得懂</em>
+              </span>
+              <span class="gva-switch">
+                <input v-model="addForm.testAfter" type="checkbox">
+                <span></span>
+              </span>
+            </label>
+            </aside>
+
             <!-- 2. 连接 -->
-            <section class="gva-section">
-              <div class="gva-label">连接</div>
+            <section class="gva-section gva-main">
+              <div class="gva-label">{{ addForm.source === 'new' ? '连接自建模型' : '选择通道和模型' }}</div>
               <div class="gva-card">
                 <template v-if="addForm.source === 'new'">
                   <label class="gva-field">
@@ -212,18 +226,6 @@
                 </div>
               </div>
             </section>
-
-            <!-- 3. 测试 -->
-            <label class="gva-test">
-              <span class="gva-test-text">
-                <strong>添加后立即测试</strong>
-                <em>发一张红色圆形的图片，确认模型真的看得懂</em>
-              </span>
-              <span class="gva-switch">
-                <input v-model="addForm.testAfter" type="checkbox">
-                <span></span>
-              </span>
-            </label>
           </div>
 
           <footer class="gva-foot">
@@ -477,7 +479,7 @@ onMounted(refresh)
 .gv-modal { max-width: 520px; width: 100%; }
 
 /* ---------- 添加图片理解模型弹窗 ---------- */
-.gva { width: min(600px, 94vw); max-width: 600px; padding: 0; overflow: hidden; border-radius: 16px; }
+.gva { width: min(900px, 96vw); max-width: 900px; padding: 0; overflow: hidden; border-radius: 16px; }
 .gva form { display: flex; flex-direction: column; max-height: min(86vh, 760px); }
 .gva-head { display: flex; align-items: flex-start; gap: 14px; padding: 22px 24px 18px; border-bottom: 1px solid var(--border-color); }
 .gva-head-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 17px; border-radius: 12px; color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
@@ -486,11 +488,14 @@ onMounted(refresh)
 .gva-head-text p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--text-muted); }
 .gva-close { flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--text-muted); background: transparent; border: none; border-radius: 8px; cursor: pointer; transition: background 0.15s, color 0.15s; }
 .gva-close:hover { color: var(--text-primary); background: var(--bg-input); }
-.gva-body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 20px; padding: 20px 24px 22px; }
+.gva-body { flex: 1; overflow: auto; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 0; padding: 0; }
+.gva-side { display: flex; flex-direction: column; gap: 20px; padding: 20px 20px 22px 24px; border-right: 1px solid var(--border-color); background: color-mix(in srgb, var(--bg-input) 55%, var(--bg-card)); }
+.gva-main { padding: 20px 24px 22px; }
+.gva-main .gva-card { flex: 1; }
 .gva-section { display: flex; flex-direction: column; gap: 10px; }
 .gva-label { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-muted); }
 
-.gva-sources { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gva-sources { display: flex; flex-direction: column; gap: 10px; }
 .gva-source { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px; text-align: left; font: inherit; color: inherit; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
 .gva-source:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border-color)); }
 .gva-source.active { border-color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 5%, var(--bg-card)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 12%, transparent); }
@@ -526,7 +531,7 @@ onMounted(refresh)
 .gva-chip:hover { color: var(--accent-blue); border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border-color)); }
 .gva-chip.active { color: var(--accent-blue); border-color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 8%, var(--bg-card)); }
 
-.gva-test { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; }
+.gva-test { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 14px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); cursor: pointer; }
 .gva-test-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .gva-test-text strong { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
 .gva-test-text em { font-style: normal; font-size: 12px; color: var(--text-muted); }
@@ -543,8 +548,10 @@ onMounted(refresh)
 .gva-foot-note i { margin-right: 4px; }
 .gva-foot .btn-create-agent, .gva-foot .btn-secondary { height: 36px; }
 
-@media (max-width: 560px) {
-  .gva-sources, .gva-row { grid-template-columns: 1fr; }
+@media (max-width: 760px) {
+  .gva-body { grid-template-columns: 1fr; }
+  .gva-side { border-right: none; border-bottom: 1px solid var(--border-color); }
+  .gva-row { grid-template-columns: 1fr; }
   .gva-foot-note { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
