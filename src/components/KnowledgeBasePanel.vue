@@ -3228,7 +3228,7 @@ async function loadRetrievalFigures(chunks) {
   const refs = chunks.filter(c => c.chunkId).map(c => ({
     chunkId: c.chunkId, parentChunkId: c.parentChunkId || null, figureId: c.metadata?.figureId || null
   }))
-  const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/figures/for-chunks`, { chunks: refs })
+  const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/figures/for-chunks`, { chunks: refs, query: retrievalResult.value?.query || null })
   if (res.success) retrievalFigures.value = res.data || {}
 }
 const costStats = ref(null)
