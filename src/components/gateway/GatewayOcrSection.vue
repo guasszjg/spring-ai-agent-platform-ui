@@ -355,6 +355,7 @@ async function testOcrInModal() {
     provider: ocrForm.provider,
     endpoint: ocrForm.endpoint.trim(),
     apiKey: ocrForm.apiKey.trim(),
+    modelName: ocrForm.modelName.trim(),
     timeoutSeconds: ocrForm.timeoutSeconds
   })
   testingOcr.value = false
