@@ -2503,11 +2503,11 @@
               <div class="graph-stats-pills">
                 <span class="graph-stat-pill">
                   <i class="fa-solid fa-dice-d20 text-cyan"></i>
-                  实体节点 (Entities): <strong>{{ knowledgeGraphData.nodes?.length || 0 }}</strong>
+                  实体节点 (Entities): <strong>{{ (knowledgeGraphData.entityCount || 0).toLocaleString() }}</strong>
                 </span>
                 <span class="graph-stat-pill">
                   <i class="fa-solid fa-share-nodes text-purple"></i>
-                  关系三元组 (Triplets): <strong>{{ knowledgeGraphData.edges?.length || 0 }}</strong>
+                  关系三元组 (Triplets): <strong>{{ (knowledgeGraphData.totalTriplets || 0).toLocaleString() }}</strong>
                 </span>
               </div>
               <div class="graph-search-wrap">
@@ -2516,23 +2516,24 @@
                   type="text"
                   v-model="graphSearchQuery"
                   class="form-control-styled graph-search-input"
+                  @input="searchGraphLater"
                   placeholder="搜索实体或关系，如：智能体、模型、PostgreSQL..."
                 />
-                <button v-if="graphSearchQuery" class="btn-clear-graph-search" @click="graphSearchQuery = ''">
+                <button v-if="graphSearchQuery" class="btn-clear-graph-search" @click="graphSearchQuery = ''; graphPage = 1; loadGraphPage()">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </div>
             </div>
 
             <!-- 三元组列表 -->
-            <div class="triplets-list-scroll">
+            <div class="triplets-list-scroll" :class="{ 'is-loading': graphPageLoading }">
               <div v-if="filteredGraphEdges.length === 0" class="graph-empty-state">
                 <i class="fa-solid fa-circle-nodes fa-2x" style="opacity: 0.3; margin-bottom: 8px;"></i>
-                <p>{{ (knowledgeGraphData.edges?.length || 0) === 0 ? '当前知识库暂无抽取的实体三元组。文档切片入库时将自动提取实体与语义关系。' : '未找到匹配的实体或关系' }}</p>
+                <p>{{ (knowledgeGraphData.totalTriplets || 0) === 0 ? '当前知识库暂无抽取的实体三元组。文档切片入库时将自动提取实体与语义关系。' : '未找到匹配的实体或关系' }}</p>
               </div>
               <div
                 v-for="(edge, eIdx) in filteredGraphEdges"
-                :key="eIdx"
+                :key="graphPage + '-' + eIdx"
                 class="graph-triplet-card"
               >
                 <div class="triplet-main-row">
@@ -2554,6 +2555,21 @@
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+        <div v-if="!loadingGraph && graphTotal" class="logs-pager graph-pager">
+          <div class="logs-pager-info">
+            <span>共 {{ graphTotal.toLocaleString() }} 条{{ graphSearchQuery.trim() ? '（搜索结果）' : '' }}</span>
+            <select v-model.number="graphPageSize" class="logs-size-select" @change="graphPage = 1; loadGraphPage()">
+              <option :value="10">10 条/页</option>
+              <option :value="20">20 条/页</option>
+              <option :value="50">50 条/页</option>
+            </select>
+          </div>
+          <div class="logs-pager-controls">
+            <button type="button" :disabled="graphPage <= 1 || graphPageLoading" @click="graphPage--; loadGraphPage()"><i class="fa-solid fa-chevron-left"></i> 上一页</button>
+            <span class="logs-page-indicator">第 {{ graphPage }} / {{ graphTotalPages }} 页</span>
+            <button type="button" :disabled="graphPage >= graphTotalPages || graphPageLoading" @click="graphPage++; loadGraphPage()">下一页 <i class="fa-solid fa-chevron-right"></i></button>
           </div>
         </div>
         <div class="modal-footer">
@@ -3146,7 +3162,33 @@ const reembedding = ref(false)
 const showGraphModal = ref(false)
 const loadingGraph = ref(false)
 const graphSearchQuery = ref('')
-const knowledgeGraphData = ref({ nodes: [], edges: [] })
+// 图谱三元组可能有几万条：分页从后端取，搜索也在后端做
+const knowledgeGraphData = ref({ records: [], total: 0, totalTriplets: 0, entityCount: 0 })
+const graphPage = ref(1)
+const graphPageSize = ref(20)
+const graphPageLoading = ref(false)
+const graphTotal = computed(() => Number(knowledgeGraphData.value?.total || 0))
+const graphTotalPages = computed(() => Math.max(1, Math.ceil(graphTotal.value / graphPageSize.value)))
+let graphSearchTimer = null
+function searchGraphLater() {
+  clearTimeout(graphSearchTimer)
+  graphSearchTimer = setTimeout(() => { graphPage.value = 1; loadGraphPage() }, 300)
+}
+async function loadGraphPage() {
+  if (!selectedKb.value) return
+  const kbId = selectedKb.value.id
+  graphPageLoading.value = true
+  try {
+    const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kbId)}/graph/triplets`, {
+      keyword: graphSearchQuery.value.trim(), page: graphPage.value, size: graphPageSize.value
+    })
+    if (selectedKb.value?.id !== kbId) return
+    if (res.success && res.data) knowledgeGraphData.value = res.data
+    else showToast(res.message || '加载图谱失败', 'error')
+  } finally {
+    graphPageLoading.value = false
+  }
+}
 const showOfflineModal = ref(false)
 const loadingOfflineReport = ref(false)
 const offlineReport = ref(null)
@@ -3169,17 +3211,7 @@ const testParams = reactive({
   graphSearchEnabled: false
 })
 
-const filteredGraphEdges = computed(() => {
-  const edges = knowledgeGraphData.value?.edges || []
-  const q = (graphSearchQuery.value || '').trim().toLowerCase()
-  if (!q) return edges
-  return edges.filter(e =>
-    (e.source || '').toLowerCase().includes(q) ||
-    (e.target || '').toLowerCase().includes(q) ||
-    (e.predicate || '').toLowerCase().includes(q) ||
-    (e.sourceChunk || '').toLowerCase().includes(q)
-  )
-})
+const filteredGraphEdges = computed(() => knowledgeGraphData.value?.records || [])
 
 function toggleOriginalChild(cIdx) {
   const s = new Set(showOriginalChildMap.value)
@@ -3996,15 +4028,11 @@ async function openKnowledgeGraphModal() {
   if (!selectedKb.value) return
   showGraphModal.value = true
   loadingGraph.value = true
+  graphSearchQuery.value = ''
+  graphPage.value = 1
+  knowledgeGraphData.value = { records: [], total: 0, totalTriplets: 0, entityCount: 0 }
   try {
-    const res = await http.get(`/api/knowledge-bases/${selectedKb.value.id}/graph`)
-    if (res.success && res.data) {
-      knowledgeGraphData.value = res.data
-    } else {
-      knowledgeGraphData.value = { nodes: [], edges: [] }
-    }
-  } catch (err) {
-    knowledgeGraphData.value = { nodes: [], edges: [] }
+    await loadGraphPage()
   } finally {
     loadingGraph.value = false
   }
@@ -7427,4 +7455,6 @@ onMounted(() => {
 .video-lightbox-ext:hover {
   text-decoration: underline;
 }
+.graph-pager { padding: 10px 20px; border-top: 1px solid var(--border-color); }
+.triplets-list-scroll.is-loading { opacity: 0.55; pointer-events: none; transition: opacity 0.15s; }
 </style>
