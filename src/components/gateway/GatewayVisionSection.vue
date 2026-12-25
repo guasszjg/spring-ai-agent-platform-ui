@@ -367,7 +367,10 @@ async function createChannel() {
     showToast(res.message || '保存通道失败', 'error', 6000)
     return null
   }
-  return res.data?.id
+  const id = res.data?.id
+  // 新通道先做一次连通测试，否则会显示「通道不可用」
+  if (id) await http.post(`/api/model-gateway/providers/${encodeURIComponent(id)}/probe`)
+  return id
 }
 
 async function add() {
