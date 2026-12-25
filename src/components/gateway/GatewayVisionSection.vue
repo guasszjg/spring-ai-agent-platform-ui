@@ -118,14 +118,36 @@
         </div>
         <form @submit.prevent="add">
           <div class="modal-body">
-            <div class="form-group">
-              <label class="form-label">通道</label>
-              <select v-model="addForm.providerId" class="form-control-styled" required @change="addForm.model = ''">
-                <option value="" disabled>选择大语言模型通道</option>
-                <option v-for="p in channels" :key="p.id" :value="p.id">{{ p.name }}</option>
-              </select>
-              <p class="gateway-field-hint">只列出 OpenAI 兼容的通道。没有合适的通道时，先到「大语言模型」添加。</p>
+            <div class="gv-seg">
+              <button type="button" :class="{ active: addForm.source === 'new' }" @click="addForm.source = 'new'">填写地址</button>
+              <button type="button" :class="{ active: addForm.source === 'existing' }" :disabled="!channels.length" @click="addForm.source = 'existing'">用已有通道</button>
             </div>
+            <template v-if="addForm.source === 'existing'">
+              <div class="form-group">
+                <label class="form-label">通道</label>
+                <select v-model="addForm.providerId" class="form-control-styled" required @change="addForm.model = ''">
+                  <option value="" disabled>选择大语言模型通道</option>
+                  <option v-for="p in channels" :key="p.id" :value="p.id">{{ p.name }}</option>
+                </select>
+                <p class="gateway-field-hint">只列出 OpenAI 兼容的通道。</p>
+              </div>
+            </template>
+            <template v-else>
+              <div class="form-group">
+                <label class="form-label">接口地址</label>
+                <input v-model="addForm.baseUrl" class="form-control-styled" placeholder="例如：http://192.168.1.20:8000/v1" required>
+                <p class="gateway-field-hint">OpenAI 兼容接口（vLLM、llama.cpp、Ollama 的 /v1 等），填到 /v1 为止。</p>
+              </div>
+              <div class="form-group">
+                <label class="form-label">API Key</label>
+                <input v-model="addForm.apiKey" class="form-control-styled" type="password" autocomplete="new-password" placeholder="本地部署没有就留空">
+              </div>
+              <div class="form-group">
+                <label class="form-label">名称</label>
+                <input v-model="addForm.name" class="form-control-styled" :placeholder="autoName">
+                <p class="gateway-field-hint">会建一个只用来看图的通道，在「大语言模型」里也能看到和修改。</p>
+              </div>
+            </template>
             <div class="form-group">
               <label class="form-label">模型</label>
               <input v-model="addForm.model" class="form-control-styled" list="gv-model-options" placeholder="例如：qwen-vl-max、qwen2.5-vl-7b-instruct" required>
@@ -141,7 +163,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn-secondary" @click="addOpen = false">取消</button>
-            <button type="submit" class="btn-create-agent" :disabled="busy || !addForm.providerId || !addForm.model.trim()">
+            <button type="submit" class="btn-create-agent" :disabled="!canAdd">
               <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>添加</span>
             </button>
           </div>
@@ -169,7 +191,16 @@ const loading = ref(false)
 const busy = ref(false)
 const testing = ref('')
 const addOpen = ref(false)
-const addForm = reactive({ providerId: '', model: '', testAfter: true })
+const addForm = reactive({ source: 'new', providerId: '', model: '', testAfter: true, baseUrl: '', apiKey: '', name: '' })
+const autoName = computed(() => {
+  try {
+    return '图片理解 · ' + new URL(addForm.baseUrl.trim()).host
+  } catch {
+    return '图片理解 · 自建模型'
+  }
+})
+const canAdd = computed(() => !busy.value && addForm.model.trim()
+  && (addForm.source === 'existing' ? !!addForm.providerId : !!addForm.baseUrl.trim()))
 
 const key = (it) => it.providerId + '|' + it.model
 const {
@@ -220,13 +251,51 @@ async function refresh() {
 }
 
 function openAdd() {
-  Object.assign(addForm, { providerId: channels.value[0]?.id || '', model: '', testAfter: true })
+  Object.assign(addForm, {
+    source: 'new', providerId: channels.value[0]?.id || '', model: '', testAfter: true, baseUrl: '', apiKey: '', name: ''
+  })
   addOpen.value = true
+}
+
+/** 填写地址：先建一个 OpenAI 兼容通道（只放这个模型），再把它加为图片理解模型 */
+async function createChannel() {
+  const model = addForm.model.trim()
+  const res = await http.post('/api/model-gateway/providers', {
+    vendor: 'CUSTOM',
+    protocol: 'OPENAI',
+    customConfig: JSON.stringify({ headers: {}, webSearch: false }),
+    name: (addForm.name.trim() || autoName.value).slice(0, 100),
+    baseUrl: addForm.baseUrl.trim().replace(/\/+$/, ''),
+    // 本地模型多数不校验 Key，平台要求通道有 Key 才算配置好，留空时填 EMPTY
+    apiKey: addForm.apiKey.trim() || 'EMPTY',
+    defaultModel: model,
+    models: model,
+    timeoutMs: 60000,
+    supportsTools: false,
+    supportsToolChoiceRequired: false,
+    modelSizeTier: 'STANDARD_7B_PLUS',
+    contextWindow: 0,
+    remark: '图片理解',
+    enabled: true
+  })
+  if (!res.success) {
+    showToast(res.message || '保存通道失败', 'error', 6000)
+    return null
+  }
+  return res.data?.id
 }
 
 async function add() {
   busy.value = true
-  const res = await http.post('/api/model-gateway/vision-models', { providerId: addForm.providerId, model: addForm.model.trim() })
+  let providerId = addForm.providerId
+  if (addForm.source === 'new') {
+    providerId = await createChannel()
+    if (!providerId) {
+      busy.value = false
+      return
+    }
+  }
+  const res = await http.post('/api/model-gateway/vision-models', { providerId, model: addForm.model.trim() })
   busy.value = false
   if (!res.success) {
     showToast(res.message || '添加失败', 'error')
@@ -323,4 +392,8 @@ onMounted(refresh)
 .gv-probe-msg { max-width: 320px; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--accent-rose, #f43f5e); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .gv-hint { margin: 10px 2px 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
 .gv-modal { max-width: 520px; width: 100%; }
+.gv-seg { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); }
+.gv-seg button { padding: 5px 14px; font: inherit; font-size: 13px; color: var(--text-secondary); background: transparent; border: none; border-radius: 8px; cursor: pointer; }
+.gv-seg button.active { color: var(--text-primary); font-weight: 600; background: var(--bg-card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.gv-seg button:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>
