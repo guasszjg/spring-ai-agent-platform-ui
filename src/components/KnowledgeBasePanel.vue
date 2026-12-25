@@ -1666,11 +1666,11 @@
                   {{ chunk.content }}
                 </div>
                 <div v-if="chunk.metadata?.parentExpanded && chunk.metadata?.originalChildContent" class="original-child-expand-box" style="margin-top: 8px;">
-                  <button type="button" class="btn-toggle-orig-child" style="background: none; border: none; font-size: 11px; color: #a78bfa; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px;" @click="toggleOriginalChild(cIdx)">
+                  <button type="button" class="btn-toggle-orig-child" @click="toggleOriginalChild(cIdx)">
                     <i :class="showOriginalChildMap.has(cIdx) ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
                     <span>{{ showOriginalChildMap.has(cIdx) ? '收起高精度命中子切片' : '查看高精度命中子切片（展开前原文）' }}</span>
                   </button>
-                  <div v-if="showOriginalChildMap.has(cIdx)" style="margin-top: 6px; padding: 8px 12px; background: rgba(147, 51, 234, 0.08); border-left: 3px solid #a855f7; border-radius: 4px; font-size: 12px; color: #e2e8f0; line-height: 1.5;">
+                  <div v-if="showOriginalChildMap.has(cIdx)" class="orig-child-text">
                     {{ chunk.metadata.originalChildContent }}
                   </div>
                 </div>
@@ -7464,4 +7464,7 @@ onMounted(() => {
 }
 .graph-pager { padding: 10px 20px; border-top: 1px solid var(--border-color); }
 .triplets-list-scroll.is-loading { opacity: 0.55; pointer-events: none; transition: opacity 0.15s; }
+.btn-toggle-orig-child { display: inline-flex; align-items: center; gap: 4px; padding: 0; font: inherit; font-size: 12px; color: #7c3aed; background: none; border: none; cursor: pointer; }
+.btn-toggle-orig-child:hover { color: #6d28d9; }
+.orig-child-text { margin-top: 6px; padding: 9px 12px; font-size: 12.5px; line-height: 1.6; color: var(--text-primary); background: color-mix(in srgb, #8b5cf6 8%, var(--bg-card)); border-left: 3px solid #8b5cf6; border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
 </style>
