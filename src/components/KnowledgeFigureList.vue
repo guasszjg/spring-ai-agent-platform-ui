@@ -73,6 +73,18 @@
               </label>
             </div>
             <p v-if="active.errorMessage" class="kfl-warn">{{ active.errorMessage }}</p>
+            <!-- 原生弹窗在最上层，全局提示条和确认框会被挡住，所以结果和确认都显示在这里 -->
+            <div v-if="dlgAsk" class="kfl-ask" role="alertdialog" aria-label="确认">
+              <div><b>{{ dlgAsk.title }}</b><span>{{ dlgAsk.text }}</span></div>
+              <div class="kfl-ask-actions">
+                <button type="button" class="btn-secondary" @click="dlgAsk = null">取消</button>
+                <button type="button" class="btn-create-agent" :disabled="busy" @click="dlgAsk.run()">{{ dlgAsk.confirmText }}</button>
+              </div>
+            </div>
+            <p v-else-if="dlgNotice" class="kfl-notice" :class="dlgNotice.tone" role="status" aria-live="polite">
+              <i :class="dlgNotice.tone === 'error' ? 'fa-solid fa-circle-xmark' : dlgNotice.tone === 'running' ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-circle-check'" aria-hidden="true"></i>
+              {{ dlgNotice.text }}
+            </p>
 
             <label class="kfl-field">
               <span>图注</span>
@@ -149,6 +161,15 @@ const active = ref(null)
 const captionDraft = ref('')
 const pickKeyword = ref('')
 const pickResults = ref([])
+// 图片详情弹窗里的确认和结果提示
+const dlgAsk = ref(null)
+const dlgNotice = ref(null)
+let noticeTimer = null
+function tell(tone, text) {
+  clearTimeout(noticeTimer)
+  dlgNotice.value = { tone, text }
+  if (tone !== 'running') noticeTimer = setTimeout(() => { dlgNotice.value = null }, 4000)
+}
 let pickTimer = null
 let pollTimer = null
 
@@ -179,7 +200,10 @@ async function load() {
     }
     figures.value = res.data || []
     emit('count', figures.value.length)
-    if (active.value) active.value = figures.value.find(f => f.id === active.value.id) || active.value
+    if (active.value) {
+      active.value = figures.value.find(f => f.id === active.value.id) || active.value
+      if (dlgNotice.value?.tone === 'running' && active.value.recognitionStatus !== 'PENDING') tell('success', '识别完成')
+    }
     // 还有在识别的图：过一会儿再刷新
     if (pendingCount.value) pollTimer = setTimeout(load, 5000)
   } finally {
@@ -209,6 +233,8 @@ async function openDetail(f) {
   captionDraft.value = f.caption || ''
   pickKeyword.value = ''
   pickResults.value = []
+  dlgAsk.value = null
+  dlgNotice.value = null
   await nextTick()
   const d = dlg.value
   if (!lightDismissPatched && !('closedBy' in HTMLDialogElement.prototype)) {
@@ -229,10 +255,10 @@ async function patch(body, okText) {
   try {
     const res = await http.patch(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}`, body)
     if (!res.success) {
-      showToast(res.message || '保存失败', 'error')
+      tell('error', res.message || '保存失败')
       return false
     }
-    if (okText) showToast(okText, 'success')
+    if (okText) tell('success', okText)
     await load()
     return true
   } finally {
@@ -283,13 +309,15 @@ async function recognize(scope, extra, title) {
   } finally {
     busy.value = false
   }
+  const inDialog = scope === 'FIGURE'
+  const fail = text => (inDialog ? tell('error', text) : showToast(text, 'error', 6000))
   if (!est.success) {
-    showToast(est.message || '操作失败', 'error', 6000)
+    fail(est.message || '操作失败')
     return
   }
   const d = est.data
   if (!d.recognizer) {
-    showToast(d.recognizerReason ? `没有可用的识别方式：${d.recognizerReason}` : '没有可用的识别方式', 'error', 6000)
+    fail(d.recognizerReason ? `没有可用的识别方式：${d.recognizerReason}` : '没有可用的识别方式')
     return
   }
   const r = d.recognizer
@@ -297,10 +325,27 @@ async function recognize(scope, extra, title) {
   const message = scope === 'FIGURE'
     ? `用 ${how} 重新识别这张图，替换原来的识别结果和自动关联。`
     : `共 ${d.figures} 张，调用 ${d.calls} 次${d.cached ? `，${d.cached} 张命中缓存不再调用` : ''}。识别方式：${how}。在后台进行。`
+  const start = async () => {
+    busy.value = true
+    try {
+      const res = await http.post(`${kbBase.value}/figures/recognize`, { scope, ...extra, confirm: true })
+      dlgAsk.value = null
+      if (inDialog) {
+        res.success ? tell('running', '已开始识别，完成后这里自动刷新') : tell('error', res.message || '操作失败')
+      } else {
+        showToast(res.success ? `已开始识别 ${res.data?.queued ?? ''} 张，列表会自动刷新` : (res.message || '操作失败'), res.success ? 'success' : 'error')
+      }
+      if (res.success) setTimeout(load, 1200)
+    } finally {
+      busy.value = false
+    }
+  }
+  if (inDialog) {
+    dlgAsk.value = { title, text: message, confirmText: '开始识别', run: start }
+    return
+  }
   if (!(await confirmDialog({ title, message, confirmText: '开始识别' }))) return
-  const res = await http.post(`${kbBase.value}/figures/recognize`, { scope, ...extra, confirm: true })
-  showToast(res.success ? '已开始识别' : (res.message || '操作失败'), res.success ? 'success' : 'error')
-  if (res.success) setTimeout(load, 1200)
+  start()
 }
 
 function recognizeOne() {
@@ -357,6 +402,13 @@ function recognizeDoc() {
 .kfl-switch input:checked { background: var(--accent-blue, #3b82f6); }
 .kfl-switch input:checked::before { translate: 14px 0; }
 .kfl-warn { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 12px; background: rgba(245, 158, 11, .12); color: #b45309; }
+.kfl-ask { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(59, 130, 246, .35); background: rgba(59, 130, 246, .08); font-size: 12.5px; line-height: 1.6; }
+.kfl-ask > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kfl-ask span { color: var(--text-muted); }
+.kfl-ask-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.kfl-notice { margin: 0; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; background: rgba(16, 185, 129, .1); color: #059669; }
+.kfl-notice.error { background: rgba(225, 29, 72, .08); color: #e11d48; }
+.kfl-notice.running { background: rgba(59, 130, 246, .08); color: var(--accent-blue, #3b82f6); }
 .kfl-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-muted); }
 .kfl-inline { display: flex; gap: 8px; }
 .kfl-inline input, .kfl-pick input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px; background: var(--bg-input, var(--bg-card, #fff)); color: var(--text-primary, inherit); }

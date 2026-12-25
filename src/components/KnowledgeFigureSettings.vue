@@ -102,8 +102,32 @@
         </section>
       </div>
 
+      <!-- 弹窗里的提示和确认：浏览器把原生弹窗放在最上层，全局确认框和提示条会被挡住，所以都放在这里 -->
+      <div v-if="ask" class="kfs-ask" role="alertdialog" aria-labelledby="kfs-ask-title">
+        <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+        <div class="kfs-ask-body">
+          <b id="kfs-ask-title">{{ ask.title }}</b>
+          <ul><li v-for="(l, i) in ask.lines" :key="i">{{ l }}</li></ul>
+        </div>
+        <div class="kfs-ask-actions">
+          <button type="button" class="btn-secondary" @click="ask = null">取消</button>
+          <button type="button" class="btn-create-agent" :disabled="busy" autofocus @click="ask.run()">
+            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'" aria-hidden="true"></i> {{ ask.confirmText }}
+          </button>
+        </div>
+      </div>
+      <div v-else-if="notice" class="kfs-notice" :class="notice.tone" role="status" aria-live="polite">
+        <i :class="notice.icon" aria-hidden="true"></i>
+        <div class="kfs-ask-body">
+          <b>{{ notice.title }}</b>
+          <span v-if="notice.text">{{ notice.text }}</span>
+          <span v-if="notice.progress" class="kfs-bar"><span :style="{ width: notice.progress + '%' }"></span></span>
+        </div>
+        <button v-if="!notice.sticky" type="button" class="kfs-link" @click="notice = null">知道了</button>
+      </div>
+
       <footer class="kfs-foot">
-        <button v-if="canManage && view?.contentMode === 'TEXT_IMAGE'" type="button" class="btn-secondary" :disabled="busy" @click="backfill">
+        <button v-if="canManage && view?.contentMode === 'TEXT_IMAGE'" type="button" class="btn-secondary" :disabled="busy || !!ask" @click="backfill">
           <i class="fa-solid fa-images" aria-hidden="true"></i> 补处理图片
         </button>
         <span class="kfs-spacer"></span>
@@ -117,10 +141,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
-import { confirmDialog } from '../composables/useConfirm'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -154,6 +177,8 @@ const defaultLabel = computed(() => {
 watch(() => props.open, async v => {
   if (v) {
     view.value = null
+    ask.value = null
+    notice.value = null
     await nextTick()
     if (!dlg.value.open) dlg.value.showModal()
     load()
@@ -165,8 +190,7 @@ watch(() => props.open, async v => {
 async function load() {
   const res = await http.get(`${base.value}/figure-settings`)
   if (!res.success) {
-    showToast(res.message || '加载图文设置失败', 'error')
-    close()
+    say('error', '加载图文设置失败', res.message || '')
     return
   }
   apply(res.data)
@@ -181,16 +205,33 @@ function apply(d) {
   })
 }
 
-async function save() {
+// 弹窗内的确认（ask）和结果 / 进度提示（notice）
+const ask = ref(null)
+const notice = ref(null)
+let pollTimer = null
+onBeforeUnmount(() => clearTimeout(pollTimer))
+
+function say(tone, title, text, extra = {}) {
+  const icon = { success: 'fa-solid fa-circle-check', error: 'fa-solid fa-circle-xmark', info: 'fa-solid fa-circle-info', running: 'fa-solid fa-spinner fa-spin' }[tone]
+  notice.value = { tone, icon, title, text, ...extra }
+}
+
+function save() {
   if (busy.value) return
   const wasImage = view.value?.contentMode === 'TEXT_IMAGE'
   if (wasImage && form.contentMode === 'TEXT') {
-    const ok = await confirmDialog({
+    ask.value = {
       title: '切回纯文字？',
-      message: '回答立即不再带文档配图，图片识别切片停止召回。图片和识别结果会保留，切回图文时可以复用。'
-    })
-    if (!ok) return
+      lines: ['回答立即不再带文档配图，图片识别切片停止召回。', '图片和识别结果会保留，切回图文时可以复用。'],
+      confirmText: '切回纯文字',
+      run: doSave
+    }
+    return
   }
+  doSave()
+}
+
+async function doSave() {
   busy.value = true
   try {
     const res = await http.put(`${base.value}/figure-settings`, {
@@ -199,21 +240,23 @@ async function save() {
       model: form.model || null,
       imageLimit: form.imageLimit || null
     })
+    ask.value = null
     if (!res.success) {
-      showToast(res.message || '保存失败', 'error', 6000)
+      say('error', '保存失败', res.message || '')
       return
     }
     apply(res.data)
-    showToast(res.data?.hint || '图文设置已保存', res.data?.hint ? 'info' : 'success', res.data?.hint ? 6000 : 3000)
+    say(res.data?.hint ? 'info' : 'success', '图文设置已保存', res.data?.hint || '')
     emit('saved', res.data)
   } finally {
     busy.value = false
   }
 }
 
-/** 补处理：先估算识别次数，确认后在后台执行 */
+/** 补处理：先在弹窗里列出要做什么，确认后在后台执行，并在这里显示进度 */
 async function backfill() {
   busy.value = true
+  notice.value = null
   let est
   try {
     est = await http.post(`${base.value}/figures/recognize`, { scope: 'PENDING', confirm: false })
@@ -221,28 +264,62 @@ async function backfill() {
     busy.value = false
   }
   if (!est.success) {
-    showToast(est.message || '估算失败', 'error')
+    say('error', '无法补处理', est.message || '')
     return
   }
   const d = est.data
   const r = d.recognizer
   const lines = [
-    d.documentsToExtract ? `提取 ${d.documentsToExtract} 个文档的图片（不重建文字）` : '',
-    d.calls ? `识别 ${d.calls} 张图片（${r ? (r.kind === 'VLM' ? '模型 ' : 'OCR ') + r.model : ''}${r?.cloud ? '，云端按量计费' : ''}）` : '',
-    d.cached ? `${d.cached} 张命中识别缓存，不再调用` : '',
-    d.reuse ? `${d.reuse} 张已有识别结果，补关联和图片切片` : ''
+    d.documentsToExtract ? `提取 ${d.documentsToExtract} 个文档里的图片（不重建文字）` : '',
+    d.calls ? `识别 ${d.calls} 张图片，用 ${r ? (r.kind === 'VLM' ? '模型 ' : 'OCR ') + r.model : '—'}${r?.cloud ? '（云端，按量计费）' : '（本地）'}` : '',
+    d.cached ? `${d.cached} 张以前识别过，直接用缓存，不再调用` : '',
+    d.reuse ? `${d.reuse} 张已有识别结果，只补关联和图片切片` : ''
   ].filter(Boolean)
   if (!lines.length) {
-    showToast(d.recognizerReason ? `没有可处理的图片：${d.recognizerReason}` : '没有需要补处理的图片', 'info', 5000)
+    say('info', '没有需要补处理的图片', d.recognizerReason ? `没有可用的识别方式：${d.recognizerReason}` : '所有图片都已处理过')
     return
   }
-  const ok = await confirmDialog({ title: '补处理图片？', message: lines.join('；') + '。在后台进行，可以离开页面。', confirmText: '开始' })
-  if (!ok) return
-  const res = await http.post(`${base.value}/figures/recognize`, { scope: 'PENDING', confirm: true })
-  showToast(res.success ? '已开始补处理，稍后刷新查看' : (res.message || '操作失败'), res.success ? 'success' : 'error')
-  if (res.success) setTimeout(load, 1500)
+  lines.push('在后台进行，关掉弹窗或离开页面也会继续。')
+  ask.value = { title: '补处理图片', lines, confirmText: '开始补处理', run: startBackfill }
 }
 
+async function startBackfill() {
+  busy.value = true
+  try {
+    const res = await http.post(`${base.value}/figures/recognize`, { scope: 'PENDING', confirm: true })
+    ask.value = null
+    if (!res.success) {
+      say('error', '补处理没有开始', res.message || '')
+      return
+    }
+    say('running', '已开始补处理', `排队识别 ${res.data?.queued ?? 0} 张${res.data?.documentsToExtract ? `，提取 ${res.data.documentsToExtract} 个文档` : ''}`, { sticky: true })
+    pollProgress(Math.max(1, (res.data?.queued || 0)))
+  } finally {
+    busy.value = false
+  }
+}
+
+/** 每 3 秒刷新一次统计，直到没有排队识别、也没有待提取的文档 */
+function pollProgress(total) {
+  clearTimeout(pollTimer)
+  pollTimer = setTimeout(async () => {
+    if (!props.open) return
+    const res = await http.get(`${base.value}/figure-settings`)
+    if (!res.success) return
+    view.value = { ...res.data }
+    const left = (res.data.pendingCount || 0)
+    const extracting = res.data.documentsToExtract || 0
+    if (left > 0 || extracting > 0) {
+      const done = Math.max(0, total - left)
+      say('running', '补处理进行中', `${extracting ? `还有 ${extracting} 个文档在提取图片；` : ''}识别还剩 ${left} 张`, {
+        sticky: true, progress: Math.round((done / Math.max(total, left)) * 100)
+      })
+      pollProgress(Math.max(total, left))
+    } else {
+      say('success', '补处理完成', `共 ${res.data.figureCount} 张图片，已关联 ${res.data.linkedCount} 张`)
+    }
+  }, 3000)
+}
 function close() {
   if (dlg.value?.open) dlg.value.close()
   else emit('close')
@@ -300,6 +377,22 @@ function onCancel() {
 .kfs-stats dt { font-size: 11px; color: var(--text-muted); }
 .kfs-stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .kfs-hint { margin: 0; font-size: 12px; color: var(--accent-amber, #d97706); }
+.kfs-ask, .kfs-notice { display: flex; align-items: flex-start; gap: 10px; margin: 0 22px 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6; }
+.kfs-ask { background: rgba(59, 130, 246, .08); border: 1px solid rgba(59, 130, 246, .35); }
+.kfs-ask > i { color: var(--accent-blue, #3b82f6); margin-top: 3px; }
+.kfs-ask-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kfs-ask-body ul { margin: 2px 0 0; padding-left: 18px; color: var(--text-secondary, var(--text-muted)); }
+.kfs-ask-actions { display: flex; gap: 8px; align-self: center; flex-shrink: 0; }
+.kfs-notice.success { background: rgba(16, 185, 129, .1); }
+.kfs-notice.success > i { color: #10b981; margin-top: 3px; }
+.kfs-notice.error { background: rgba(225, 29, 72, .08); }
+.kfs-notice.error > i { color: #e11d48; margin-top: 3px; }
+.kfs-notice.info, .kfs-notice.running { background: rgba(59, 130, 246, .08); }
+.kfs-notice.info > i, .kfs-notice.running > i { color: var(--accent-blue, #3b82f6); margin-top: 3px; }
+.kfs-notice span { color: var(--text-secondary, var(--text-muted)); }
+.kfs-bar { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: rgba(148, 163, 184, .25); overflow: hidden; }
+.kfs-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent-blue, #3b82f6); transition: width .4s; }
+.kfs-link { border: none; background: none; padding: 0; color: var(--accent-blue, #3b82f6); cursor: pointer; font-size: 12px; align-self: center; }
 .kfs-foot { display: flex; align-items: center; gap: 8px; padding: 12px 22px; border-top: 1px solid var(--border-color); }
 .kfs-spacer { flex: 1; }
 @media (max-width: 720px) {
