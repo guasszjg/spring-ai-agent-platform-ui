@@ -7,6 +7,14 @@ import { reactive } from 'vue'
  *   const note = await promptDialog({ title: '驳回原因', placeholder: '可不填' })   // 取消时为 null
  *
  * tone：primary（默认）、danger（删除、撤销等）、warning（有风险但不是删除）
+ *
+ * 耗时操作传 task：点确定后弹窗不关，显示进度条，做完显示结果，点「知道了」关闭。
+ *   await confirmDialog({ title, message, confirmText, task: async ({ progress, stopped }) => {
+ *     progress(done, total, '已通过 20 个')   // 更新进度
+ *     if (stopped()) ...                        // 用户点了「停止」
+ *     return { message: '已通过 319 个', tone: 'success' }   // tone: success / warning / error
+ *   } })
+ * 有 task 时返回 task 的结果（取消返回 false）。
  */
 const state = reactive({
   open: false,
@@ -22,6 +30,16 @@ const state = reactive({
   placeholder: '',
   value: '',
   multiline: false,
+  task: null,
+  running: false,
+  finished: false,
+  stopRequested: false,
+  progressDone: 0,
+  progressTotal: 0,
+  progressText: '',
+  resultMessage: '',
+  resultTone: 'success',
+  result: null,
   resolve: null
 })
 
@@ -44,6 +62,16 @@ function show(mode, options) {
       placeholder: o.placeholder || '',
       value: o.defaultValue || '',
       multiline: !!o.multiline,
+      task: typeof o.task === 'function' ? o.task : null,
+      running: false,
+      finished: false,
+      stopRequested: false,
+      progressDone: 0,
+      progressTotal: 0,
+      progressText: '',
+      resultMessage: '',
+      resultTone: 'success',
+      result: null,
       resolve
     })
   })
@@ -56,6 +84,40 @@ function close(result) {
   if (r) r(result)
 }
 
+/** 点确定：有 task 就在弹窗里跑，显示进度；没有就直接关闭 */
+async function confirm() {
+  if (!state.task) {
+    close(state.mode === 'prompt' ? state.value : true)
+    return
+  }
+  state.running = true
+  try {
+    const r = await state.task({
+      progress(done, total, text) {
+        state.progressDone = done
+        state.progressTotal = total
+        if (text != null) state.progressText = text
+      },
+      stopped: () => state.stopRequested
+    })
+    state.result = r ?? true
+    state.resultMessage = r?.message || '已完成'
+    state.resultTone = r?.tone || 'success'
+  } catch (e) {
+    state.result = { error: e }
+    state.resultMessage = e?.message || '操作失败'
+    state.resultTone = 'error'
+  } finally {
+    state.running = false
+    state.finished = true
+  }
+}
+
+function stop() {
+  state.stopRequested = true
+  state.progressText = '正在停止，等这一批处理完…'
+}
+
 export function confirmDialog(options) {
   return show('confirm', options)
 }
@@ -65,5 +127,5 @@ export function promptDialog(options) {
 }
 
 export function useConfirmState() {
-  return { state, close }
+  return { state, close, confirm, stop }
 }

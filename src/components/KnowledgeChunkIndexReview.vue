@@ -189,23 +189,52 @@ async function approve(list) {
 }
 
 async function approveAll() {
-  if (!(await confirmDialog({
+  const r = await confirmDialog({
     title: `全部通过 ${total.value} 个分块的补充索引？`,
     message: '通过后这些问题立即参与检索，用来召回对应的分块，回答仍用分块原文。\n之后可以在「已通过」里逐条撤销。',
     confirmText: '全部通过',
-    icon: 'fa-solid fa-check-double'
-  }))) return
-  busy.value = true
-  const res = await http.post(`${base.value}/approve-all`, {})
-  busy.value = false
-  if (!res.success) {
-    showToast(res.message || '操作失败', 'error')
-    return
-  }
-  report(res.data, '通过')
+    icon: 'fa-solid fa-check-double',
+    task: runApproveAll
+  })
+  if (!r) return
   page.value = 1
   await loadRows()
   emit('changed')
+}
+
+/** 分批调用「全部通过」，每批 BATCH 个，在确认框里显示进度，可以中途停止 */
+async function runApproveAll({ progress, stopped }) {
+  const BATCH = 20
+  let after = null
+  let done = 0
+  let approved = 0
+  let skipped = 0
+  let firstSkip = null
+  let estimate = total.value
+  progress(0, estimate, '准备中…')
+  while (true) {
+    const res = await http.post(`${base.value}/approve-all`, { after, limit: BATCH })
+    if (!res.success) {
+      throw new Error((res.message || '操作失败') + (approved ? `（已通过 ${approved} 个）` : ''))
+    }
+    const d = res.data || {}
+    done += d.processedTargets || 0
+    approved += d.approved || 0
+    skipped += (d.skipped || []).length
+    if (!firstSkip && d.skipped?.length) firstSkip = d.skipped[0]
+    estimate = done + (d.remaining || 0)
+    after = d.cursor
+    progress(done, estimate, `已通过 ${approved} 个问题`)
+    if (d.done || !d.processedTargets) break
+    if (stopped()) {
+      return { message: `已停止。处理了 ${done} / ${estimate}，通过 ${approved} 个，剩下的还在待审核里。`, tone: 'warning' }
+    }
+  }
+  if (!skipped) return { message: `已通过 ${approved} 个问题，都已加入检索。`, tone: 'success' }
+  return {
+    message: `已通过 ${approved} 个问题，${skipped} 个没有通过${firstSkip ? `（例如「${firstSkip.text}」：${firstSkip.reason}）` : ''}，留在待审核里逐条处理。`,
+    tone: 'warning'
+  }
 }
 
 async function post(path, ids, failText) {

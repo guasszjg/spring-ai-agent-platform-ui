@@ -187,23 +187,52 @@ async function approve(row, list) {
 }
 
 async function approveAll() {
-  if (!(await confirmDialog({
+  const r = await confirmDialog({
     title: `全部通过 ${total.value} 条 FAQ 的相似问法？`,
     message: '通过后写入相似问法，立即参与检索和直答。\n有冲突说明、或生成后 FAQ 改过的会跳过，留给你逐条处理。',
     confirmText: '全部通过',
-    icon: 'fa-solid fa-check-double'
-  }))) return
-  busy.value = true
-  const res = await http.post(`${base.value}/approve-all`)
-  busy.value = false
-  if (!res.success) {
-    showToast(res.message || '操作失败', 'error')
-    return
-  }
-  showToast(`已通过 ${res.data.approved} 个；还剩 ${res.data.skippedConflicts} 个待逐条处理`, 'success', 6000)
+    icon: 'fa-solid fa-check-double',
+    task: runApproveAll
+  })
+  if (!r) return
   page.value = 1
   await loadRows()
   emit('changed')
+}
+
+/** 分批调用「全部通过」，每批 BATCH 个，在确认框里显示进度，可以中途停止 */
+async function runApproveAll({ progress, stopped }) {
+  const BATCH = 20
+  let after = null
+  let done = 0
+  let approved = 0
+  let skipped = 0
+  let firstSkip = null
+  let estimate = total.value
+  progress(0, estimate, '准备中…')
+  while (true) {
+    const res = await http.post(`${base.value}/approve-all`, { after, limit: BATCH })
+    if (!res.success) {
+      throw new Error((res.message || '操作失败') + (approved ? `（已通过 ${approved} 个）` : ''))
+    }
+    const d = res.data || {}
+    done += d.processedTargets || 0
+    approved += d.approved || 0
+    skipped += (d.skipped || []).length
+    if (!firstSkip && d.skipped?.length) firstSkip = d.skipped[0]
+    estimate = done + (d.remaining || 0)
+    after = d.cursor
+    progress(done, estimate, `已通过 ${approved} 个相似问法`)
+    if (d.done || !d.processedTargets) break
+    if (stopped()) {
+      return { message: `已停止。处理了 ${done} / ${estimate}，通过 ${approved} 个，剩下的还在待审核里。`, tone: 'warning' }
+    }
+  }
+  if (!skipped) return { message: `已通过 ${approved} 个相似问法，都已写入 FAQ。`, tone: 'success' }
+  return {
+    message: `已通过 ${approved} 个相似问法，${skipped} 个没有通过${firstSkip ? `（例如「${firstSkip.text}」：${firstSkip.reason}）` : ''}，留在待审核里逐条处理。`,
+    tone: 'warning'
+  }
 }
 
 async function discard(ids) {
