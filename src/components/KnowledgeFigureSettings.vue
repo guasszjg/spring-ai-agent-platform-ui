@@ -254,7 +254,7 @@ function onCancel() {
 </script>
 
 <style scoped>
-.kfs { width: min(920px, 94vw); max-height: 92vh; padding: 0; border: none; border-radius: 16px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); box-shadow: 0 24px 60px rgba(15, 23, 42, .3); }
+.kfs { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(920px, 94vw); max-height: 92vh; padding: 0; border: none; border-radius: 16px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); box-shadow: 0 24px 60px rgba(15, 23, 42, .3); }
 .kfs:modal { overscroll-behavior: contain; }
 .kfs::backdrop { background: rgba(15, 23, 42, .5); overflow: hidden; overscroll-behavior: contain; }
 .kfs[open] { display: flex; }

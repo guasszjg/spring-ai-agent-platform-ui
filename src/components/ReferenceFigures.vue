@@ -142,6 +142,7 @@ function patchLightDismiss(d) {
 .rf-source { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .rf-dialog {
+  position: fixed; inset: 0; margin: auto; height: fit-content;
   width: min(960px, 94vw); max-height: 92vh; padding: 0; border: none; border-radius: 14px;
   background: var(--bg-card, #fff); color: var(--text-primary, inherit); box-shadow: 0 24px 60px rgba(15, 23, 42, .35);
 }

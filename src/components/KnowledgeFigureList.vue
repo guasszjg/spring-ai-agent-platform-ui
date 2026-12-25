@@ -336,7 +336,7 @@ function recognizeDoc() {
 .kfl-chip.info { background: rgba(59, 130, 246, .12); color: var(--accent-blue, #3b82f6); }
 .kfl-chip.warn { background: rgba(245, 158, 11, .14); color: #b45309; }
 
-.kfl-dialog { width: min(1080px, 95vw); max-height: 92vh; padding: 0; border: none; border-radius: 16px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); box-shadow: 0 24px 60px rgba(15, 23, 42, .32); }
+.kfl-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(1080px, 95vw); max-height: 92vh; padding: 0; border: none; border-radius: 16px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); box-shadow: 0 24px 60px rgba(15, 23, 42, .32); }
 .kfl-dialog:modal { overscroll-behavior: contain; }
 .kfl-dialog::backdrop { background: rgba(15, 23, 42, .5); overflow: hidden; overscroll-behavior: contain; }
 .kfl-dialog[open] { display: flex; flex-direction: column; }
