@@ -32,43 +32,66 @@
       <p v-if="zoomed">{{ label(zoomed) }} · {{ relation(zoomed.relationType) }}</p>
     </dialog>
 
-    <!-- 从本文档的图片里选 -->
+    <!-- 从本文档的图片里选：顶部按状态筛选（兼图例），中间网格，底部分页 -->
     <dialog ref="pickDlg" class="cfp-picker" closedby="any" aria-labelledby="cfp-pick-title">
       <header class="cfp-picker-head">
-        <h1 id="cfp-pick-title">给分块 #{{ chunkNo }} 关联图片</h1>
-        <input v-model="keyword" type="search" placeholder="按图注、页码、图中文字筛选" aria-label="筛选图片">
+        <div class="cfp-picker-title">
+          <h1 id="cfp-pick-title">关联图片</h1>
+          <span>分块 #{{ chunkNo }} · 点图片关联，再点一次取消</span>
+        </div>
+        <label class="cfp-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input v-model="keyword" type="search" placeholder="图注、页码或图中文字" aria-label="筛选图片" @input="page = 1">
+        </label>
         <form method="dialog"><button type="submit" class="cfp-x" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
       </header>
-      <ul class="cfp-legend" aria-label="颜色说明">
-        <li class="on"><i aria-hidden="true"></i>已关联本分块 {{ countBy.on }}</li>
-        <li class="other"><i aria-hidden="true"></i>已关联其他分块 {{ countBy.other }}</li>
-        <li class="none"><i aria-hidden="true"></i>未关联 {{ countBy.none }}</li>
-      </ul>
+
+      <div class="cfp-tabs" role="tablist" aria-label="按关联状态筛选">
+        <button v-for="s in STATES" :key="s.key" type="button" role="tab" class="cfp-tab" :class="[s.key, { active: stateFilter === s.key }]"
+                :aria-selected="stateFilter === s.key" @click="stateFilter = s.key; page = 1">
+          <i aria-hidden="true"></i>{{ s.label }}<b>{{ s.key === 'all' ? all.length : countBy[s.key] }}</b>
+        </button>
+      </div>
+
       <div class="cfp-picker-body">
-        <p v-if="loadingAll" class="cfp-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 加载中…</p>
-        <p v-else-if="!pickList.length" class="cfp-empty">没有符合条件的图片</p>
+        <p v-if="loadingAll" class="cfp-empty cfp-center"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 加载中…</p>
+        <p v-else-if="!filtered.length" class="cfp-empty cfp-center">没有符合条件的图片</p>
         <ul v-else class="cfp-grid">
-          <li v-for="f in pickList" :key="f.id">
-            <button type="button" class="cfp-pick" :class="pickState(f)" :aria-pressed="linkedIds.has(f.id)"
-                    :disabled="busy" @click="toggle(f)">
-              <span class="cfp-pick-img"><img :src="f.thumbnailUrl" :alt="pickLabel(f)" loading="lazy" decoding="async"></span>
-              <span class="cfp-pick-cap">#{{ f.figureNo }} {{ pickLabel(f) }}</span>
-              <span class="cfp-pick-state">
-                <i :class="{ on: 'fa-solid fa-circle-check', other: 'fa-solid fa-link', none: 'fa-regular fa-circle' }[pickState(f)]" aria-hidden="true"></i>
-                {{ { on: '已关联本分块，点击取消', other: `已关联其他 ${f.links.length} 个分块，点击也关联到这里`, none: '未关联，点击关联' }[pickState(f)] }}
+          <li v-for="f in pageItems" :key="f.id">
+            <button type="button" class="cfp-pick" :class="pickState(f)" :aria-pressed="pickState(f) === 'on'"
+                    :title="stateText(f)" :disabled="busy" @click="toggle(f)">
+              <span class="cfp-pick-img">
+                <img :src="f.thumbnailUrl" :alt="pickLabel(f)" loading="lazy" decoding="async">
+                <span v-if="pickState(f) !== 'none'" class="cfp-badge" :class="pickState(f)">
+                  <i :class="pickState(f) === 'on' ? 'fa-solid fa-check' : 'fa-solid fa-link'" aria-hidden="true"></i>
+                  {{ pickState(f) === 'on' ? '本分块' : `其他 ${f.links.length}` }}
+                </span>
               </span>
+              <span class="cfp-pick-cap"><b>#{{ f.figureNo }}</b> {{ pickLabel(f) }}</span>
             </button>
           </li>
         </ul>
       </div>
-      <p v-if="msg" class="cfp-msg cfp-picker-msg" :class="msg.tone" role="status" aria-live="polite">{{ msg.text }}</p>
-    </dialog>
-  </aside>
+
+      <footer class="cfp-picker-foot">
+        <p v-if="msg" class="cfp-msg" :class="msg.tone" role="status" aria-live="polite">{{ msg.text }}</p>
+        <GatewayPagination
+          v-if="filtered.length"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          :total="filtered.length"
+          :total-pages="totalPages"
+          :size-options="[10, 20, 50]"
+          unit="张"
+        />
+      </footer>
+    </dialog>  </aside>
 </template>
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { http } from '../api/http'
+import GatewayPagination from './gateway/GatewayPagination.vue'
 
 const props = defineProps({
   kbId: { type: String, required: true },
@@ -88,6 +111,15 @@ const zoomed = ref(null)
 const all = ref([])
 const loadingAll = ref(false)
 const keyword = ref('')
+const stateFilter = ref('all')
+const page = ref(1)
+const pageSize = ref(20)
+const STATES = [
+  { key: 'all', label: '全部' },
+  { key: 'on', label: '已关联本分块' },
+  { key: 'other', label: '已关联其他分块' },
+  { key: 'none', label: '未关联' }
+]
 let msgTimer = null
 
 const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}`)
@@ -106,6 +138,11 @@ const countBy = computed(() => {
   all.value.forEach(f => { c[pickState(f)]++ })
   return c
 })
+
+const filtered = computed(() => (stateFilter.value === 'all' ? pickList.value : pickList.value.filter(f => pickState(f) === stateFilter.value)))
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
+const pageItems = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const stateText = f => ({ on: '已关联本分块，点击取消', other: `已关联其他 ${f.links.length} 个分块，点击也关联到这里`, none: '未关联，点击关联' }[pickState(f)])
 
 const RELATION = { CAPTION: '按图注', MANUAL: '手动', OCR: 'OCR 识别', VLM: '模型识别' }
 const relation = t => RELATION[t] || '关联'
@@ -167,6 +204,8 @@ async function loadAll() {
 
 async function openPicker() {
   keyword.value = ''
+  stateFilter.value = 'all'
+  page.value = 1
   msg.value = null
   showModal(pickDlg.value)
   await loadAll()
@@ -220,30 +259,41 @@ async function toggle(f) {
 .cfp-zoom p { margin: 0; padding: 8px 16px 12px; font-size: 12px; color: var(--text-muted); }
 .cfp-zoom-close { position: absolute; top: 8px; right: 8px; margin: 0; }
 .cfp-zoom-close button, .cfp-x { width: 32px; height: 32px; border: none; border-radius: 8px; background: var(--bg-card, #fff); color: var(--text-muted); cursor: pointer; }
-.cfp-picker { width: min(980px, 95vw); }
+.cfp-picker { width: min(1040px, 95vw); }
 .cfp-picker[open] { display: flex; flex-direction: column; }
-.cfp-picker-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px 20px; border-bottom: 1px solid var(--border-color); }
-.cfp-picker-head h1 { margin: 0; font-size: 15px; white-space: nowrap; }
-.cfp-picker-head input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px; background: var(--bg-input, var(--bg-card, #fff)); color: var(--text-primary, inherit); }
+.cfp-picker-head { display: flex; align-items: center; gap: 16px; padding: 16px 16px 12px 22px; }
+.cfp-picker-title { display: flex; flex-direction: column; min-width: 0; }
+.cfp-picker-title h1 { margin: 0; font-size: 16px; }
+.cfp-picker-title span { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.cfp-search { position: relative; flex: 1; min-width: 0; max-width: 420px; margin-left: auto; }
+.cfp-search i { position: absolute; left: 10px; top: 50%; translate: 0 -50%; font-size: 12px; color: var(--text-muted); }
+.cfp-search input { width: 100%; padding: 8px 10px 8px 30px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; background: var(--bg-input, var(--bg-card, #fff)); color: var(--text-primary, inherit); }
+.cfp-search input:focus-visible { outline: 2px solid var(--accent-blue, #3b82f6); outline-offset: 1px; }
 .cfp-picker-head form { margin: 0; }
-.cfp-picker-body { padding: 14px 20px 18px; overflow: auto; max-height: 70vh; }
-.cfp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 10px; }
-.cfp-pick { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 6px; text-align: start; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); cursor: pointer; }
-.cfp-pick:hover { border-color: var(--accent-blue, #3b82f6); }
-.cfp-pick.on { border-color: var(--accent-blue, #3b82f6); background: rgba(59, 130, 246, .07); box-shadow: 0 0 0 1px var(--accent-blue, #3b82f6) inset; }
-.cfp-pick.other { border-color: rgba(217, 119, 6, .55); background: rgba(245, 158, 11, .07); }
-.cfp-pick.other .cfp-pick-state { color: #b45309; }
-.cfp-pick.none .cfp-pick-state { color: var(--text-muted); }
-.cfp-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 10px 20px 0; font-size: 12px; color: var(--text-muted); }
-.cfp-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.cfp-legend i { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--border-color); }
-.cfp-legend .on i { border-color: var(--accent-blue, #3b82f6); background: rgba(59, 130, 246, .25); }
-.cfp-legend .other i { border-color: #d97706; background: rgba(245, 158, 11, .25); }
-.cfp-legend .none i { background: var(--bg-card, #fff); }
-.cfp-pick-img { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: var(--bg-input, rgba(148, 163, 184, .12)); }
+.cfp-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 22px 12px; border-bottom: 1px solid var(--border-color); }
+.cfp-tab { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-card, #fff); color: var(--text-muted); font-size: 12.5px; cursor: pointer; }
+.cfp-tab b { font-weight: 600; color: var(--text-primary, inherit); font-variant-numeric: tabular-nums; }
+.cfp-tab i { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+.cfp-tab.all i { display: none; }
+.cfp-tab.on i { background: #10b981; }
+.cfp-tab.other i { background: #f59e0b; }
+.cfp-tab.none i { background: #cbd5e1; }
+.cfp-tab.active { border-color: var(--accent-blue, #3b82f6); color: var(--accent-blue, #3b82f6); background: rgba(59, 130, 246, .07); }
+.cfp-picker-body { flex: 1; min-height: 0; padding: 16px 22px; overflow: auto; max-height: 60vh; }
+.cfp-center { padding: 40px 0; text-align: center; }
+.cfp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); gap: 14px; }
+.cfp-pick { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 6px 6px 8px; text-align: start; border: 1.5px solid var(--border-color); border-radius: 12px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); cursor: pointer; transition: border-color .15s, box-shadow .15s, translate .15s; }
+.cfp-pick:hover { border-color: var(--accent-blue, #3b82f6); box-shadow: 0 6px 16px rgba(15, 23, 42, .08); translate: 0 -1px; }
+.cfp-pick:focus-visible { outline: 2px solid var(--accent-blue, #3b82f6); outline-offset: 2px; }
+.cfp-pick.on { border-color: #10b981; background: rgba(16, 185, 129, .06); }
+.cfp-pick.other { border-color: rgba(245, 158, 11, .6); }
+.cfp-pick-img { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: var(--bg-input, rgba(148, 163, 184, .12)); }
 .cfp-pick-img img { width: 100%; height: 100%; object-fit: contain; }
-.cfp-pick-cap { font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cfp-pick-state { font-size: 11.5px; color: var(--text-muted); }
-.cfp-pick.on .cfp-pick-state { color: var(--accent-blue, #3b82f6); }
-.cfp-picker-msg { margin: 0 20px 14px; }
-</style>
+.cfp-badge { position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border-radius: 999px; font-size: 11px; line-height: 20px; color: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, .2); }
+.cfp-badge.on { background: #10b981; }
+.cfp-badge.other { background: #f59e0b; }
+.cfp-pick-cap { padding: 0 2px; font-size: 12.5px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary, var(--text-muted)); }
+.cfp-pick-cap b { color: var(--text-primary, inherit); font-weight: 600; margin-right: 2px; }
+.cfp-picker-foot { display: flex; align-items: center; gap: 12px; padding: 10px 22px 14px; border-top: 1px solid var(--border-color); }
+.cfp-picker-foot :deep(.pagination-container) { margin: 0 0 0 auto; padding: 0; border: none; background: none; }
+.cfp-picker-foot .cfp-msg { margin: 0; }</style>
