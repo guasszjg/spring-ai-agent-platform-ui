@@ -572,10 +572,11 @@
 
       <KnowledgeFigureSettings
         :open="figureSettingsOpen"
+        @started="loadFigureSummary"
         :kb-id="selectedKb?.id || ''"
         :can-manage="canManageKb(selectedKb)"
         :is-super-admin="isSuperAdmin"
-        @close="figureSettingsOpen = false"
+        @close="figureSettingsOpen = false; loadFigureSummary()"
         @saved="onFigureSettingsSaved"
       />
 
@@ -747,6 +748,15 @@
             </div>
           </div>
 
+          <!-- 图文知识库：后台还在提取 / 识别图片时显示总进度，关掉图文设置弹窗也能看到 -->
+          <div v-if="figureProgress.busy" class="kb-figure-progress" role="status" aria-live="polite">
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            <span>
+              图片处理中：<template v-if="figureProgress.extracting">{{ figureProgress.extracting }} 个文档在提取图片<template v-if="figureProgress.pending">；</template></template><template v-if="figureProgress.pending">识别还剩 {{ figureProgress.pending }} 张（共 {{ figureProgress.total }} 张）</template>。在后台进行，可以离开页面。
+            </span>
+            <span class="kb-figure-progress-bar" aria-hidden="true"><span :style="{ width: (figureProgress.total ? Math.round((figureProgress.total - figureProgress.pending) / figureProgress.total * 100) : 5) + '%' }"></span></span>
+          </div>
+
           <table class="agent-table">
             <thead>
               <tr>
@@ -780,15 +790,19 @@
                     <span v-if="doc.chunkSettings" class="chunk-doc-tag" :title="'上传时使用自定义分块，重建索引沿用'">
                       <i class="fa-solid fa-scissors"></i> {{ chunkSettingsLabel(doc.chunkSettings) }}
                     </span>
-                    <span
-                      v-if="figureSummary[doc.id]"
+                    <button
+                      v-if="figureSummary[doc.id] && (figureSummary[doc.id].total || figureSummary[doc.id].extracting)"
+                      type="button"
                       class="doc-figure-tag"
-                      :class="{ busy: figureSummary[doc.id].pending > 0 }"
-                      :title="`图片 ${figureSummary[doc.id].total} 张，已关联 ${figureSummary[doc.id].linked} 张` + (figureSummary[doc.id].pending ? `，${figureSummary[doc.id].pending} 张识别中` : '')"
+                      :class="{ busy: figureSummary[doc.id].pending > 0 || figureSummary[doc.id].extracting > 0 }"
+                      :title="figureSummary[doc.id].extracting ? '正在从文档里取出图片' : `图片 ${figureSummary[doc.id].total} 张，已关联 ${figureSummary[doc.id].linked} 张` + (figureSummary[doc.id].pending ? `，${figureSummary[doc.id].pending} 张识别中` : '') + '。点击查看'"
+                      @click="openDocDetail(doc)"
                     >
-                      <i :class="figureSummary[doc.id].pending ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-image'"></i>
-                      {{ figureSummary[doc.id].pending ? `识别中 ${figureSummary[doc.id].total - figureSummary[doc.id].pending}/${figureSummary[doc.id].total}` : `图 ${figureSummary[doc.id].linked}/${figureSummary[doc.id].total}` }}
-                    </span>
+                      <i :class="figureSummary[doc.id].pending || figureSummary[doc.id].extracting ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-image'"></i>
+                      <template v-if="figureSummary[doc.id].extracting">提取图片中</template>
+                      <template v-else-if="figureSummary[doc.id].pending">识别中 {{ figureSummary[doc.id].total - figureSummary[doc.id].pending }}/{{ figureSummary[doc.id].total }}</template>
+                      <template v-else>图 {{ figureSummary[doc.id].linked }}/{{ figureSummary[doc.id].total }}</template>
+                    </button>
                   </div>
                 </td>
                 <td>
@@ -2794,6 +2808,16 @@ watch(viewLayout, async (mode) => {
 })
 const activeSubTab = ref('documents') // 'documents' | 'faqs' | 'retrieval-test' | 'evaluation' | 'cost-governance'
 const selectedKb = ref(null)
+// 图文知识库：文档列表上的图片处理进度（documentId → { total, linked, pending, extracting }）；处理中每 5 秒刷新
+const figureSummary = ref({})
+let figureSummaryTimer = null
+const figureProgress = computed(() => {
+  const list = Object.values(figureSummary.value)
+  const pending = list.reduce((n, s) => n + (s.pending || 0), 0)
+  const total = list.reduce((n, s) => n + (s.total || 0), 0)
+  const extracting = list.filter(s => s.extracting > 0).length
+  return { pending, total, extracting, busy: pending > 0 || extracting > 0 }
+})
 
 function resetToList(forceReload = true) {
   currentView.value = 'list'
@@ -4212,21 +4236,18 @@ async function loadDocuments() {
   }
 }
 
-// 图文知识库：文档列表上的配图进度（documentId → { total, linked, pending }）；还有在识别的图时 8 秒后再刷新
-const figureSummary = ref({})
-let figureSummaryTimer = null
 async function loadFigureSummary() {
   clearTimeout(figureSummaryTimer)
   const kb = selectedKb.value
-  if (!kb || kb.contentMode !== 'TEXT_IMAGE') {
+  if (!kb || kb.provider !== 'SPRING_AI') {
     figureSummary.value = {}
     return
   }
   const res = await http.get(`/api/knowledge-bases/${kb.id}/figures/summary`)
   if (!res.success || selectedKb.value?.id !== kb.id) return
   figureSummary.value = res.data || {}
-  if (Object.values(figureSummary.value).some(s => s.pending > 0) && activeSubTab.value === 'documents') {
-    figureSummaryTimer = setTimeout(loadFigureSummary, 8000)
+  if (Object.values(figureSummary.value).some(s => s.pending > 0 || s.extracting > 0) && activeSubTab.value === 'documents') {
+    figureSummaryTimer = setTimeout(loadFigureSummary, 5000)
   }
 }
 onBeforeUnmount(() => clearTimeout(figureSummaryTimer))
@@ -5227,7 +5248,39 @@ onMounted(() => {
   margin: 0 0 0 4px;
 }
 
+.kb-figure-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  color: var(--text-primary, inherit);
+}
+.kb-figure-progress > i {
+  color: var(--accent-blue, #3b82f6);
+}
+.kb-figure-progress-bar {
+  margin-left: auto;
+  flex: 0 0 160px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+.kb-figure-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-blue, #3b82f6);
+  transition: width 0.4s;
+}
 .doc-figure-tag {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   gap: 4px;

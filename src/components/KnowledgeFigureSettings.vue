@@ -151,7 +151,7 @@ const props = defineProps({
   canManage: { type: Boolean, default: false },
   isSuperAdmin: { type: Boolean, default: false }
 })
-const emit = defineEmits(['close', 'saved'])
+const emit = defineEmits(['close', 'saved', 'started'])
 const { showToast } = useToast()
 
 const dlg = ref(null)
@@ -292,7 +292,8 @@ async function startBackfill() {
       say('error', '补处理没有开始', res.message || '')
       return
     }
-    say('running', '已开始补处理', `排队识别 ${res.data?.queued ?? 0} 张${res.data?.documentsToExtract ? `，提取 ${res.data.documentsToExtract} 个文档` : ''}`, { sticky: true })
+    say('running', '已开始补处理', `排队识别 ${res.data?.queued ?? 0} 张${res.data?.documentsToExtract ? `，提取 ${res.data.documentsToExtract} 个文档` : ''}。可以关掉弹窗，进度会显示在文档列表上`, { sticky: true })
+    emit('started')
     pollProgress(Math.max(1, (res.data?.queued || 0)))
   } finally {
     busy.value = false
