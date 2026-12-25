@@ -22,14 +22,6 @@
 
     <div v-if="!data" class="kop-empty"><i class="fa-solid fa-spinner fa-spin"></i></div>
     <template v-else>
-      <p v-if="!s.total" class="kop-note">
-        {{ data.from }} ～ {{ data.to }} {{ channelText }}没有对话记录。
-        <template v-if="data.debugTotal">
-          调试页有 {{ data.debugTotal }} 轮对话，默认不算在线上里。
-          <button type="button" class="kop-link" @click="channel = 'debug'">切到「调试」看</button>
-        </template>
-        <template v-else>看板从这一版起开始记录，之前的对话不统计。</template>
-      </p>
 
       <div class="kop-cards">
         <div class="kop-card">
