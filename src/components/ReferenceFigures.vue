@@ -2,8 +2,8 @@
   <section v-if="items.length" class="rf" aria-label="参考图片">
     <header class="rf-head">
       <i class="fa-regular fa-images" aria-hidden="true"></i>
-      <span class="rf-title">参考图片</span>
-      <span class="rf-sub">来自检索到的原文</span>
+      <span class="rf-title">{{ title }}</span>
+      <span class="rf-sub">{{ subtitle }}</span>
     </header>
     <ul class="rf-grid">
       <li v-for="(f, i) in items" :key="f.figureId || f.figure_id || i">
@@ -22,6 +22,7 @@
             <span v-else class="rf-missing"><i class="fa-regular fa-image" aria-hidden="true"></i> 资料已不可用</span>
           </span>
           <span class="rf-caption">{{ label(f) }}</span>
+          <span v-if="showRelation && relation(f)" class="rf-rel">{{ relation(f) }}</span>
           <span class="rf-source"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> {{ docName(f) }}</span>
         </button>
       </li>
@@ -55,8 +56,15 @@
 import { computed, ref, nextTick } from 'vue'
 
 const props = defineProps({
-  attachments: { type: Array, default: () => [] }
+  attachments: { type: Array, default: () => [] },
+  title: { type: String, default: '参考图片' },
+  subtitle: { type: String, default: '来自检索到的原文' },
+  // 召回测试里显示关联方式（图注 / 手动 / 识别）
+  showRelation: { type: Boolean, default: false }
 })
+
+const RELATION = { CAPTION: '按图注关联', MANUAL: '手动关联', OCR: 'OCR 识别关联', VLM: '模型识别关联' }
+const relation = f => RELATION[f.relationType || f.relation_type] || ''
 
 const items = computed(() => (props.attachments || []).filter(a => a && (a.url || a.thumbnailUrl || a.thumbnail_url)))
 const dlg = ref(null)
@@ -130,6 +138,7 @@ function patchLightDismiss(d) {
 .rf-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .rf-missing { font-size: 12px; color: var(--text-muted); }
 .rf-caption { font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rf-rel { align-self: flex-start; padding: 0 6px; border-radius: 999px; font-size: 11px; line-height: 18px; background: rgba(59, 130, 246, .12); color: var(--accent-blue, #3b82f6); }
 .rf-source { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .rf-dialog {

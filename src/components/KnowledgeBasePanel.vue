@@ -780,6 +780,15 @@
                     <span v-if="doc.chunkSettings" class="chunk-doc-tag" :title="'上传时使用自定义分块，重建索引沿用'">
                       <i class="fa-solid fa-scissors"></i> {{ chunkSettingsLabel(doc.chunkSettings) }}
                     </span>
+                    <span
+                      v-if="figureSummary[doc.id]"
+                      class="doc-figure-tag"
+                      :class="{ busy: figureSummary[doc.id].pending > 0 }"
+                      :title="`图片 ${figureSummary[doc.id].total} 张，已关联 ${figureSummary[doc.id].linked} 张` + (figureSummary[doc.id].pending ? `，${figureSummary[doc.id].pending} 张识别中` : '')"
+                    >
+                      <i :class="figureSummary[doc.id].pending ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-image'"></i>
+                      {{ figureSummary[doc.id].pending ? `识别中 ${figureSummary[doc.id].total - figureSummary[doc.id].pending}/${figureSummary[doc.id].total}` : `图 ${figureSummary[doc.id].linked}/${figureSummary[doc.id].total}` }}
+                    </span>
                   </div>
                 </td>
                 <td>
@@ -1703,6 +1712,14 @@
                   <i class="fa-solid" :class="expandedChunks.has(cIdx) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </button>
               </div>
+
+              <ReferenceFigures
+                v-if="retrievalFigures[chunk.chunkId]"
+                :attachments="retrievalFigures[chunk.chunkId]"
+                title="会带出的图片"
+                subtitle="回答用到这个分块时附上"
+                show-relation
+              />
 
               <!-- 卡片底部操作 -->
               <div class="chunk-card-footer">
@@ -2696,6 +2713,7 @@ import KnowledgeEvalPanel from './KnowledgeEvalPanel.vue'
 import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
 import KnowledgeDocumentDetail from './KnowledgeDocumentDetail.vue'
 import KnowledgeFigureSettings from './KnowledgeFigureSettings.vue'
+import ReferenceFigures from './ReferenceFigures.vue'
 import KnowledgeQaReview from './KnowledgeQaReview.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
 import AliasGenDialog from './AliasGenDialog.vue'
@@ -3170,6 +3188,17 @@ const showParamDrawer = ref(true)
 const retrievalQuery = ref('')
 const testingRetrieval = ref(false)
 const retrievalResult = ref(null)
+// 图文知识库：召回测试里每条命中分块会带出的图（chunkId → 图片）
+const retrievalFigures = ref({})
+async function loadRetrievalFigures(chunks) {
+  retrievalFigures.value = {}
+  if (selectedKb.value?.contentMode !== 'TEXT_IMAGE' || !chunks.length) return
+  const refs = chunks.filter(c => c.chunkId).map(c => ({
+    chunkId: c.chunkId, parentChunkId: c.parentChunkId || null, figureId: c.metadata?.figureId || null
+  }))
+  const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/figures/for-chunks`, { chunks: refs })
+  if (res.success) retrievalFigures.value = res.data || {}
+}
 const costStats = ref(null)
 const loadingCostStats = ref(false)
 const retrievalVersions = ref([])
@@ -3284,6 +3313,7 @@ const grantDialogOpen = ref(false)
 const figureSettingsOpen = ref(false)
 function onFigureSettingsSaved(data) {
   if (selectedKb.value && data?.contentMode) selectedKb.value.contentMode = data.contentMode
+  loadFigureSummary()
 }
 // 文档详情（分块与元数据）
 const docDetailId = ref('')
@@ -4006,6 +4036,7 @@ async function executeRetrievalTest(queryText) {
 
   if (res.success && res.data) {
     retrievalResult.value = res.data
+    loadRetrievalFigures(res.data.chunks || [])
     const hitCount = res.data.chunks?.length || 0
     if (hitCount > 0) {
       showToast(`检索完成：成功召回 ${hitCount} 个匹配分块（耗时 ${res.data.latencyMs} ms）`, 'success')
@@ -4169,8 +4200,28 @@ async function loadDocuments() {
     if (selectedKb.value) {
       selectedKb.value.documentCount = res.data.total
     }
+    loadFigureSummary()
   }
 }
+
+// 图文知识库：文档列表上的配图进度（documentId → { total, linked, pending }）；还有在识别的图时 8 秒后再刷新
+const figureSummary = ref({})
+let figureSummaryTimer = null
+async function loadFigureSummary() {
+  clearTimeout(figureSummaryTimer)
+  const kb = selectedKb.value
+  if (!kb || kb.contentMode !== 'TEXT_IMAGE') {
+    figureSummary.value = {}
+    return
+  }
+  const res = await http.get(`/api/knowledge-bases/${kb.id}/figures/summary`)
+  if (!res.success || selectedKb.value?.id !== kb.id) return
+  figureSummary.value = res.data || {}
+  if (Object.values(figureSummary.value).some(s => s.pending > 0) && activeSubTab.value === 'documents') {
+    figureSummaryTimer = setTimeout(loadFigureSummary, 8000)
+  }
+}
+onBeforeUnmount(() => clearTimeout(figureSummaryTimer))
 
 function debounceDocSearch() {
   clearTimeout(docSearchTimer)
@@ -5168,6 +5219,23 @@ onMounted(() => {
   margin: 0 0 0 4px;
 }
 
+.doc-figure-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 19px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  white-space: nowrap;
+}
+.doc-figure-tag.busy {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--accent-blue, #3b82f6);
+}
 .kb-figure-on {
   margin-left: 4px;
   padding: 0 6px;
