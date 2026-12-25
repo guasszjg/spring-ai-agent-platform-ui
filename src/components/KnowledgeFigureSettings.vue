@@ -190,7 +190,7 @@ watch(() => props.open, async v => {
 async function load() {
   const res = await http.get(`${base.value}/figure-settings`)
   if (!res.success) {
-    say('error', '加载图文设置失败', res.message || '')
+    say('error', '加载图文设置失败', res.message || '服务出错，请稍后再试或查看后端日志')
     return
   }
   apply(res.data)
@@ -242,7 +242,7 @@ async function doSave() {
     })
     ask.value = null
     if (!res.success) {
-      say('error', '保存失败', res.message || '')
+      say('error', '保存失败', res.message || '服务出错，请稍后再试或查看后端日志')
       return
     }
     apply(res.data)
@@ -264,7 +264,7 @@ async function backfill() {
     busy.value = false
   }
   if (!est.success) {
-    say('error', '无法补处理', est.message || '')
+    say('error', '无法补处理', est.message || '服务出错，请稍后再试或查看后端日志')
     return
   }
   const d = est.data
@@ -289,7 +289,7 @@ async function startBackfill() {
     const res = await http.post(`${base.value}/figures/recognize`, { scope: 'PENDING', confirm: true })
     ask.value = null
     if (!res.success) {
-      say('error', '补处理没有开始', res.message || '')
+      say('error', '补处理没有开始', res.message || '服务出错，请稍后再试或查看后端日志')
       return
     }
     say('running', '已开始补处理', `排队识别 ${res.data?.queued ?? 0} 张${res.data?.documentsToExtract ? `，提取 ${res.data.documentsToExtract} 个文档` : ''}。可以关掉弹窗，进度会显示在文档列表上`, { sticky: true })
