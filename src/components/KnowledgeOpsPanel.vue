@@ -64,17 +64,35 @@
           <strong>每日趋势</strong>
           <span class="kop-legend"><i class="lg-bar"></i>轮次 <i class="lg-hit"></i>直答率 <i class="lg-miss"></i>未命中率</span>
         </div>
-        <svg class="kop-chart" :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" role="img" aria-label="每日趋势">
-          <line v-for="g in [0.25, 0.5, 0.75]" :key="g" :x1="0" :x2="W" :y1="H - 18 - g * (H - 28)" :y2="H - 18 - g * (H - 28)" class="kop-grid" />
-          <g v-for="(d, i) in trend" :key="d.day">
-            <rect :x="x(i) - barW / 2" :y="H - 18 - barH(d.total)" :width="barW" :height="barH(d.total)" class="kop-bar">
-              <title>{{ d.day }}：{{ d.total }} 轮，直答率 {{ pct(d.directRate) }}，未命中率 {{ pct(d.missRate) }}</title>
-            </rect>
-            <text v-if="showLabel(i)" :x="x(i)" :y="H - 4" class="kop-axis">{{ d.day.slice(5) }}</text>
-          </g>
-          <polyline :points="line('directRate')" class="kop-line-hit" />
-          <polyline :points="line('missRate')" class="kop-line-miss" />
-        </svg>
+        <div ref="chartBox" class="kop-chart-box">
+          <svg class="kop-chart" :width="W" :height="H" :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="每日趋势">
+            <!-- 左轴：轮次；右轴：比例 -->
+            <g v-for="g in [0, 0.5, 1]" :key="g">
+              <line :x1="PL" :x2="W - PR" :y1="y(g)" :y2="y(g)" class="kop-grid" />
+              <text :x="PL - 8" :y="y(g) + 4" class="kop-axis kop-axis-l">{{ Math.round(maxTotal * g) }}</text>
+              <text :x="W - PR + 8" :y="y(g) + 4" class="kop-axis kop-axis-r">{{ g * 100 }}%</text>
+            </g>
+            <g v-for="(d, i) in trend" :key="d.day">
+              <rect :x="x(i) - barW / 2" :y="y(d.total / maxTotal)" :width="barW" :height="Math.max(0, y(0) - y(d.total / maxTotal))" rx="3" class="kop-bar" />
+              <text v-if="d.total" :x="x(i)" :y="y(d.total / maxTotal) - 5" class="kop-axis kop-bar-num">{{ d.total }}</text>
+              <text v-if="showLabel(i)" :x="x(i)" :y="H - 6" class="kop-axis">{{ d.day.slice(5) }}</text>
+            </g>
+            <polyline :points="line('directRate')" class="kop-line-hit" />
+            <polyline :points="line('missRate')" class="kop-line-miss" />
+            <g v-for="(d, i) in trend" :key="'p' + d.day">
+              <circle v-if="d.directRate != null" :cx="x(i)" :cy="y(d.directRate)" r="3.5" class="kop-dot-hit" />
+              <circle v-if="d.missRate != null" :cx="x(i)" :cy="y(d.missRate)" r="3.5" class="kop-dot-miss" />
+              <!-- 整列透明热区，悬停显示当天数字 -->
+              <rect :x="x(i) - step / 2" :y="PT" :width="step" :height="y(0) - PT" class="kop-hot" @mouseenter="hover = i" @mouseleave="hover = -1" />
+            </g>
+          </svg>
+          <div v-if="hover >= 0 && trend[hover]" class="kop-tip" :style="{ left: Math.min(x(hover) + 12, W - 170) + 'px' }">
+            <strong>{{ trend[hover].day }}</strong>
+            <span>轮次 {{ trend[hover].total }}</span>
+            <span>直答率 {{ pct(trend[hover].directRate) }}</span>
+            <span>未命中率 {{ pct(trend[hover].missRate) }}</span>
+          </div>
+        </div>
       </div>
 
       <!-- 第二屏：可处理的问题 -->
@@ -136,7 +154,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import LogCorrectionDialog from './LogCorrectionDialog.vue'
@@ -204,25 +222,43 @@ function ms(v) {
   return v >= 1000 ? (v / 1000).toFixed(1) + 's' : v + 'ms'
 }
 
-// ---------- 趋势图 ----------
-const W = 720
-const H = 150
-const maxTotal = computed(() => Math.max(1, ...trend.value.map(d => d.total)))
-const barW = computed(() => Math.max(4, Math.min(28, (W - 20) / Math.max(1, trend.value.length) * 0.6)))
+// ---------- 趋势图：按容器实际宽度画，文字不会被拉伸 ----------
+const chartBox = ref(null)
+const W = ref(720)
+const H = 190
+const PL = 36
+const PR = 44
+const PT = 18
+const PB = 26
+const hover = ref(-1)
+let ro = null
+const maxTotal = computed(() => {
+  const m = Math.max(1, ...trend.value.map(d => d.total))
+  return m <= 4 ? 4 : Math.ceil(m / 2) * 2
+})
+const step = computed(() => (W.value - PL - PR) / Math.max(1, trend.value.length))
+const barW = computed(() => Math.max(6, Math.min(36, step.value * 0.5)))
 function x(i) {
-  const n = Math.max(1, trend.value.length)
-  return 10 + (W - 20) * (i + 0.5) / n
+  return PL + step.value * (i + 0.5)
 }
-function barH(v) {
-  return v ? Math.max(2, v / maxTotal.value * (H - 28)) : 0
+function y(ratio) {
+  return PT + (1 - Math.max(0, Math.min(1, ratio))) * (H - PT - PB)
 }
 function line(key) {
-  return trend.value.map((d, i) => d[key] == null ? null : `${x(i)},${H - 18 - d[key] * (H - 28)}`).filter(Boolean).join(' ')
+  return trend.value.map((d, i) => d[key] == null ? null : `${x(i)},${y(d[key])}`).filter(Boolean).join(' ')
 }
 function showLabel(i) {
   const n = trend.value.length
-  return n <= 10 || i % Math.ceil(n / 8) === 0 || i === n - 1
+  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W.value - PL - PR) / 56))))
+  return i % every === 0 || i === n - 1
 }
+watch(chartBox, el => {
+  ro?.disconnect()
+  if (!el) return
+  ro = new ResizeObserver(entries => { W.value = Math.max(320, Math.floor(entries[0].contentRect.width)) })
+  ro.observe(el)
+})
+onBeforeUnmount(() => ro?.disconnect())
 
 function openCorrection(r) {
   corr.value = { agentId: r.agentId || props.agentId, conversationId: r.conversationId, messageId: r.messageId }
@@ -257,13 +293,24 @@ onMounted(load)
 .lg-bar { background: color-mix(in srgb, var(--accent-blue) 30%, transparent); }
 .lg-hit { height: 2px !important; background: var(--accent-emerald); }
 .lg-miss { height: 2px !important; background: var(--accent-amber, #d97706); }
-.kop-chart { width: 100%; height: 160px; }
-.kop-grid { stroke: var(--border-color); stroke-dasharray: 3 4; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.kop-bar { fill: color-mix(in srgb, var(--accent-blue) 30%, transparent); }
-.kop-axis { font-size: 10px; fill: var(--text-muted); text-anchor: middle; }
-.kop-line-hit, .kop-line-miss { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.kop-chart-box { position: relative; width: 100%; }
+.kop-chart { display: block; }
+.kop-grid { stroke: var(--border-color); stroke-dasharray: 3 4; stroke-width: 1; }
+.kop-bar { fill: color-mix(in srgb, var(--accent-blue) 28%, transparent); }
+.kop-axis { font-size: 11px; fill: var(--text-muted); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.kop-axis-l { text-anchor: end; }
+.kop-axis-r { text-anchor: start; }
+.kop-bar-num { fill: var(--text-secondary); }
+.kop-line-hit, .kop-line-miss { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .kop-line-hit { stroke: var(--accent-emerald); }
 .kop-line-miss { stroke: var(--accent-amber, #d97706); }
+.kop-dot-hit, .kop-dot-miss { stroke: var(--bg-card); stroke-width: 1.5; }
+.kop-dot-hit { fill: var(--accent-emerald); }
+.kop-dot-miss { fill: var(--accent-amber, #d97706); }
+.kop-hot { fill: transparent; cursor: default; }
+.kop-hot:hover { fill: color-mix(in srgb, var(--accent-blue) 6%, transparent); }
+.kop-tip { position: absolute; top: 8px; display: flex; flex-direction: column; gap: 2px; min-width: 150px; padding: 8px 10px; font-size: 12px; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); pointer-events: none; }
+.kop-tip strong { color: var(--text-primary); }
 .kop-tabs { display: flex; gap: 6px; }
 .kop-tabs button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; font: inherit; font-size: 12.5px; color: var(--text-secondary); background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 999px; cursor: pointer; }
 .kop-tabs button.active { color: var(--brand-text, var(--accent-blue)); border-color: var(--brand, var(--accent-blue)); font-weight: 600; }
