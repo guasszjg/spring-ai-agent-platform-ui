@@ -1974,13 +1974,15 @@
     </div>
     <!-- 模态框 1: 创建/编辑知识库 -->
     <div class="modal-backdrop" :class="{ open: kbModalOpen }">
-      <div class="modal-dialog" style="max-width: 680px;">
+      <div class="modal-dialog kb-form-dialog">
         <div class="modal-header">
           <h3>{{ kbForm.id ? '编辑知识库配置' : (kbForm.provider === 'SPRING_AI' ? '新建通用知识库' : '新建 Dify 知识库') }}</h3>
           <button class="btn-modal-close" @click="kbModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveKnowledgeBase">
-          <div class="modal-body">
+          <div class="modal-body kb-form-cols">
+            <!-- 左栏：基本信息 -->
+            <div class="kb-form-col">
             <div class="form-group">
               <label class="form-label">知识库名称 *</label>
               <input v-model="kbForm.name" class="form-control-styled" placeholder="例如：产品知识库、售后排障手册..." required>
@@ -2030,6 +2032,19 @@
               </div>
             </div>
 
+            <div class="form-group">
+              <label class="form-label">业务功能与描述</label>
+              <textarea
+                v-model="kbForm.description"
+                class="form-control-styled"
+                rows="5"
+                placeholder="详细说明此知识库包含的资料范围及使用场景..."
+              ></textarea>
+            </div>
+            </div>
+
+            <!-- 右栏：检索设置 -->
+            <div class="kb-form-col">
             <!-- 检索设置 (混合检索 / 向量检索 / 全文检索) -->
             <div class="form-group">
               <label class="form-label">检索方式 *</label>
@@ -2192,18 +2207,11 @@
               </div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">业务功能与描述</label>
-              <textarea
-                v-model="kbForm.description"
-                class="form-control-styled"
-                rows="3"
-                placeholder="详细说明此知识库包含的资料范围及使用场景..."
-              ></textarea>
             </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn-secondary" @click="kbModalOpen = false">取消</button>
+
             <button type="submit" class="btn-create-agent" :disabled="savingKb">
               <i :class="savingKb ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
               <span>{{ savingKb ? '正在提交 Dify 同步...' : (kbForm.id ? '保存配置修改' : '立即创建知识库') }}</span>
@@ -5235,6 +5243,38 @@ onMounted(() => {
 .doc-figure-tag.busy {
   background: rgba(59, 130, 246, 0.12);
   color: var(--accent-blue, #3b82f6);
+}
+.kb-form-dialog {
+  max-width: min(1080px, 95vw) !important;
+}
+.kb-form-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 0 28px;
+  align-items: start;
+}
+.kb-form-col {
+  min-width: 0;
+}
+.kb-form-col + .kb-form-col {
+  padding-left: 28px;
+  border-left: 1px solid var(--border-color);
+}
+.kb-form-col .retrieval-method-grid {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.kb-form-col .retrieval-method-grid .retrieval-card-desc {
+  margin-top: 2px;
+}
+@media (max-width: 860px) {
+  .kb-form-cols {
+    grid-template-columns: 1fr;
+  }
+  .kb-form-col + .kb-form-col {
+    padding-left: 0;
+    border-left: none;
+  }
 }
 .kb-figure-on {
   margin-left: 4px;
