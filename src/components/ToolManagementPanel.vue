@@ -601,6 +601,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
@@ -746,7 +747,7 @@ async function saveMaxToolRounds() {
 
 async function saveSharePublic() {
   if (!sharePublicEnabled.value) {
-    if (!confirm('关闭后，所有「公开」分享链接立即失效（访问码链接不受影响），确定关闭吗？')) {
+    if (!await confirmDialog('关闭后，所有「公开」分享链接立即失效（访问码链接不受影响），确定关闭吗？')) {
       sharePublicEnabled.value = true
       return
     }
@@ -964,7 +965,7 @@ async function toggleEnabled(tool, enabled) {
 
 async function removeTool(tool) {
   if (!props.canManage || tool.builtin) return
-  if (!window.confirm(`确定删除自定义工具「${tool.title || tool.name}」？调试页已添加的引用将失效。`)) return
+  if (!await confirmDialog(`确定删除自定义工具「${tool.title || tool.name}」？调试页已添加的引用将失效。`)) return
   deleting.value = tool.id
   const res = await http.del(`/api/platform-tools/${tool.id}`)
   deleting.value = ''
@@ -1176,7 +1177,7 @@ async function applyAssistantUiEffect(effect) {
       if (operation === 'http_enable' || operation === 'http_disable') {
         const enabled = operation === 'http_enable'
         if (!props.canManage || tool.builtin || !!tool.enabled === enabled) return false
-        if (!window.confirm(`确认${enabled ? '启用' : '停用'}「${tool.title || tool.name}」？`)) return true
+        if (!await confirmDialog(`确认${enabled ? '启用' : '停用'}「${tool.title || tool.name}」？`)) return true
         return toggleEnabled(tool, enabled)
       }
       if (operation !== 'http_edit' || !props.canManage || tool.builtin) return false

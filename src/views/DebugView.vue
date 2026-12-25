@@ -1625,6 +1625,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { http } from '../api/http'
@@ -2137,9 +2138,9 @@ function syncAllPublishedSnapshots(data, { syncDrafts = true } = {}) {
   }
 }
 
-function discardAllDrafts() {
+async function discardAllDrafts() {
   if (!agent.value || !draftDirty.value) return
-  if (!confirm(`确定放弃当前未发布的草稿修改（${dirtyItems.value.join('、')}），恢复为线上已发布配置吗？`)) return
+  if (!await confirmDialog(`确定放弃当前未发布的草稿修改（${dirtyItems.value.join('、')}），恢复为线上已发布配置吗？`)) return
   syncAllPublishedSnapshots(agent.value, { syncDrafts: true })
   showToast('已放弃全部草稿修改，恢复为线上配置', 'info', 2200)
 }
@@ -3215,10 +3216,10 @@ async function selectVersion(v) {
   }
 }
 
-function loadVersionToDraft() {
+async function loadVersionToDraft() {
   const v = selectedVersion.value
   if (!v) return
-  if (promptDirty.value && prompt.value !== v.systemPrompt && !confirm('当前草稿有未发布的修改，载入后将被替换，继续吗？')) return
+  if (promptDirty.value && prompt.value !== v.systemPrompt && !await confirmDialog('当前草稿有未发布的修改，载入后将被替换，继续吗？')) return
   prompt.value = v.systemPrompt || ''
   versionsOpen.value = false
   showToast(`已将 v${v.versionNo} 载入草稿，调试确认后点「发布上线」`, 'success', 2500)

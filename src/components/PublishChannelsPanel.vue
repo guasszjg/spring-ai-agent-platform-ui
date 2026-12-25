@@ -428,6 +428,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { computed, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -662,7 +663,7 @@ async function resetCode(ch) {
   const hint = props.channelType === 'WECHAT_PERSONAL'
     ? '重置后将生成新的回调地址与桥接密钥，旧地址与旧密钥立即失效，确定继续吗？'
     : '重置后将生成新的回调地址，旧地址立即失效（需同步更新第三方平台后台），确定继续吗？'
-  if (!window.confirm(hint)) return
+  if (!await confirmDialog(hint)) return
   busyId.value = ch.id
   try {
     const res = await http.post(`/api/agents/${encodeURIComponent(props.agent.id)}/publish-channels/${encodeURIComponent(ch.id)}/reset-code`)
@@ -679,7 +680,7 @@ async function resetCode(ch) {
 }
 
 async function remove(ch) {
-  if (!window.confirm(`确定删除发布渠道「${ch.name}」吗？删除后回调地址立即失效。`)) return
+  if (!await confirmDialog(`确定删除发布渠道「${ch.name}」吗？删除后回调地址立即失效。`)) return
   busyId.value = ch.id
   try {
     const res = await http.del(`/api/agents/${encodeURIComponent(props.agent.id)}/publish-channels/${encodeURIComponent(ch.id)}`)

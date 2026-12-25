@@ -277,6 +277,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import GatewayPagination from './gateway/GatewayPagination.vue'
 import { useClientPagination } from '../composables/useClientPagination'
@@ -494,7 +495,7 @@ async function copy(text, msg) {
 
 // ==================== 停用 / 启用 / 重置 / 删除 ====================
 async function run(l, action, confirmText, okText) {
-  if (confirmText && !confirm(confirmText)) return null
+  if (confirmText && !await confirmDialog(confirmText)) return null
   busyId.value = l.id
   try {
     const res = action === 'delete'

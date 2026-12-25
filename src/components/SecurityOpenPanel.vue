@@ -1630,6 +1630,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
@@ -2569,7 +2570,7 @@ const RESET_SCOPES = {
 async function resetControlCalls(scope) {
   const spec = RESET_SCOPES[scope]
   if (controlsModal.resetting || !controlsModal.client || !spec) return
-  if (!window.confirm(spec.confirm)) return
+  if (!await confirmDialog(spec.confirm)) return
   controlsModal.resetting = true
   try {
     const res = await http.post(`/api/security/clients/${encodeURIComponent(controlsModal.client.id)}/controls/reset-calls?scope=${scope}`)
@@ -3059,7 +3060,7 @@ async function testAlertWebhook(r) {
 }
 
 async function deleteAlertRule(r) {
-  if (!confirm(`确定删除告警规则「${r.name}」吗？`)) return
+  if (!await confirmDialog(`确定删除告警规则「${r.name}」吗？`)) return
   const res = await http.del(`/api/security/alerts/rules/${r.id}`)
   if (res.success) {
     showToast('告警规则已删除', 'success')

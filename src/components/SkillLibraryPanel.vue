@@ -299,6 +299,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { CloudUpload, FileText } from 'lucide-vue-next'
@@ -459,8 +460,8 @@ async function openEdit(skill) {
   if (!toolCatalog.value.length) loadToolCatalog()
 }
 
-function closeEditor() {
-  if (!readonly.value && snapshot() !== formSnapshot && !window.confirm('有未保存的修改，确定关闭？')) return
+async function closeEditor() {
+  if (!readonly.value && snapshot() !== formSnapshot && !await confirmDialog('有未保存的修改，确定关闭？')) return
   editorOpen.value = false
 }
 
@@ -511,7 +512,7 @@ async function toggle(skill, enabled) {
 
 async function remove(skill) {
   const usage = skill.agentCount ? `，${skill.agentCount} 个智能体关联了它，删除后会自动取消关联` : ''
-  if (!window.confirm(`确定删除技能「${skill.name}」${usage}？版本记录会一起删除，不能恢复。`)) return
+  if (!await confirmDialog(`确定删除技能「${skill.name}」${usage}？版本记录会一起删除，不能恢复。`)) return
   busy.value = skill.id
   const res = await http.del(`/api/skills/${skill.id}`)
   busy.value = ''
@@ -609,7 +610,7 @@ async function openVersions(skill) {
 }
 
 async function restore(v) {
-  if (!window.confirm(`把「${versionsSkill.value.name}」恢复到 v${v.version}？会生成一个新版本，当前内容仍保留在版本记录里。`)) return
+  if (!await confirmDialog(`把「${versionsSkill.value.name}」恢复到 v${v.version}？会生成一个新版本，当前内容仍保留在版本记录里。`)) return
   restoring.value = true
   const res = await http.post(`/api/skills/${versionsSkill.value.id}/versions/${v.version}/restore`)
   restoring.value = false
@@ -659,7 +660,7 @@ async function applyAssistantUiEffect(effect) {
       if (operation === 'skill_enable' || operation === 'skill_disable') {
         const enabled = operation === 'skill_enable'
         if (!skill.canManage || !!skill.enabled === enabled) return false
-        if (!window.confirm(`确认${enabled ? '启用' : '停用'}「${skill.name}」？`)) return true
+        if (!await confirmDialog(`确认${enabled ? '启用' : '停用'}「${skill.name}」？`)) return true
         return toggle(skill, enabled)
       }
       if (operation !== 'skill_edit' || !skill.canManage) return false

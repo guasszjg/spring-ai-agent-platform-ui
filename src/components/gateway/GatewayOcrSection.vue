@@ -218,6 +218,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../../composables/useAssistantUiBridge'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
@@ -422,7 +423,7 @@ async function activateOcr(item) {
 }
 
 async function removeOcr(item) {
-  if (!confirm(`确定删除 OCR 配置【${item.name}】吗？`)) return
+  if (!await confirmDialog(`确定删除 OCR 配置【${item.name}】吗？`)) return
   const res = await http.delete(`/api/model-gateway/ocr/${item.id}`)
   if (res.success) {
     showToast('OCR 配置已删除', 'success')

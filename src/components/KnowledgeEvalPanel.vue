@@ -241,6 +241,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -434,7 +435,7 @@ async function saveCase() {
 }
 
 async function removeCase(item) {
-  if (!confirm(`确定删除题目「${item.query}」吗？`)) return
+  if (!await confirmDialog(`确定删除题目「${item.query}」吗？`)) return
   const res = await http.delete(`${base.value}/eval-cases/${item.id}`)
   if (res.success) await loadCases()
   else showToast(res.message || '删除失败', 'error')
@@ -501,7 +502,7 @@ async function startRun() {
 }
 
 async function removeRun(run) {
-  if (!confirm(`确定删除评测记录「${run.label || '未命名配置'}」吗？`)) return
+  if (!await confirmDialog(`确定删除评测记录「${run.label || '未命名配置'}」吗？`)) return
   const res = await http.delete(`${base.value}/eval-runs/${run.id}`)
   if (res.success) {
     if (selected.value && selected.value.id === run.id) selected.value = null

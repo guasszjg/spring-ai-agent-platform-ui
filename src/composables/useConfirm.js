@@ -43,10 +43,21 @@ const state = reactive({
   resolve: null
 })
 
+const DANGER = /删除|撤销|重置|清空|放弃|停用|关闭|吊销|移除|丢弃|覆盖|替换/
+
+/** 直接传一句话时：第一个问句当标题，其余当说明；涉及删除、撤销等时用红色按钮 */
+function fromText(text) {
+  const s = String(text || '').trim()
+  const m = s.match(/^([^\n？?]{2,60}[？?])\s*([\s\S]*)$/)
+  const title = m ? m[1] : (s.length <= 40 && !s.includes('\n') ? s : '请确认')
+  const message = m ? m[2].trim() : (title === s ? '' : s)
+  return { title, message, tone: DANGER.test(s) ? 'danger' : 'primary' }
+}
+
 function show(mode, options) {
   // 上一个还开着时按取消处理，避免 Promise 一直挂着
   if (state.open && state.resolve) state.resolve(mode === 'prompt' ? null : false)
-  const o = typeof options === 'string' ? { message: options } : (options || {})
+  const o = typeof options === 'string' ? fromText(options) : (options || {})
   return new Promise((resolve) => {
     Object.assign(state, {
       open: true,

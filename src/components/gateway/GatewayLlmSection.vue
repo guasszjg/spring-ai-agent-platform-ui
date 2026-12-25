@@ -497,6 +497,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft, spotlightElement } from '../../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
@@ -1061,7 +1062,7 @@ async function toggle(p, enabled) {
 }
 
 async function removeCustom(p) {
-  if (!confirm(`确定删除通道【${p.name}】吗？`)) return
+  if (!await confirmDialog(`确定删除通道【${p.name}】吗？`)) return
   const res = await http.delete(`/api/model-gateway/providers/${p.id}`)
   if (res.success) {
     showToast('通道已删除', 'success')

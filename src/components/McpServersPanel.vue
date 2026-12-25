@@ -224,6 +224,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useClientPagination } from '../composables/useClientPagination'
@@ -458,7 +459,7 @@ async function toggleServer(server, enabled) {
 }
 
 async function removeServer(server) {
-  if (!window.confirm(`确定删除 MCP 服务「${server.name}」？它的 ${server.toolCount} 个工具会一起删除，智能体里已选用的将失效。`)) return
+  if (!await confirmDialog(`确定删除 MCP 服务「${server.name}」？它的 ${server.toolCount} 个工具会一起删除，智能体里已选用的将失效。`)) return
   busy.value = server.id
   const res = await http.del(`/api/mcp-servers/${server.id}`)
   busy.value = ''
@@ -474,7 +475,7 @@ async function toggleTool(server, tool, event) {
   const enabled = event.target.checked
   const body = { enabled }
   if (enabled && tool.writeOperation) {
-    const ok = window.confirm(`「${tool.title || tool.toolName}」是写操作类工具，可能创建、修改或删除数据。\n启用后，选用它的智能体可以在对话中直接执行，不会再逐次确认。确定启用？`)
+    const ok = await confirmDialog(`「${tool.title || tool.toolName}」是写操作类工具，可能创建、修改或删除数据。\n启用后，选用它的智能体可以在对话中直接执行，不会再逐次确认。确定启用？`)
     if (!ok) {
       event.target.checked = false
       return
@@ -517,7 +518,7 @@ async function applyAssistantUiEffect(effect) {
       if (operation === 'mcp_enable' || operation === 'mcp_disable') {
         const enabled = operation === 'mcp_enable'
         if (!!server.enabled === enabled) return false
-        if (!window.confirm(`确认${enabled ? '启用' : '停用'}「${server.name}」？`)) return true
+        if (!await confirmDialog(`确认${enabled ? '启用' : '停用'}「${server.name}」？`)) return true
         return toggleServer(server, enabled)
       }
       if (operation !== 'mcp_edit') return false

@@ -213,6 +213,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../../composables/useAssistantUiBridge'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
@@ -365,7 +366,7 @@ async function activate(item) {
 
 async function remove(item) {
   const warning = item.isActive ? '这是当前生效的模型，删除后使用 Rerank 模式的通用知识库会退回融合排序。\n' : ''
-  if (!confirm(`${warning}确定删除 Rerank 配置【${item.name}】吗？`)) return
+  if (!await confirmDialog(`${warning}确定删除 Rerank 配置【${item.name}】吗？`)) return
   const res = await http.delete(`/api/model-gateway/reranks/${item.id}`)
   if (res.success) {
     showToast('配置已删除', 'success')

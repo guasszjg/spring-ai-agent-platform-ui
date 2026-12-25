@@ -50,6 +50,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { computed, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -126,7 +127,7 @@ async function grant(userId, level) {
 }
 
 async function revoke(g) {
-  if (!window.confirm(`撤销 ${g.granteeUsername || g.granteeUserId} 的授权？对方绑了这个库的智能体会立即无法调用。`)) return
+  if (!await confirmDialog(`撤销 ${g.granteeUsername || g.granteeUserId} 的授权？对方绑了这个库的智能体会立即无法调用。`)) return
   busy.value = g.granteeUserId
   try {
     const res = await http.delete(`${base.value}/${encodeURIComponent(g.granteeUserId)}`)

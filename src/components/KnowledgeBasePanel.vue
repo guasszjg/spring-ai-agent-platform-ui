@@ -2655,6 +2655,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '../composables/useConfirm'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { clearAssistantResource, setAssistantResource } from '../composables/useAssistantContext'
 import {
@@ -3073,7 +3074,7 @@ let rebuildPollFailures = 0
 async function startRebuildIndex() {
   const kb = selectedKb.value
   if (!kb?.id || rebuildRunning.value) return
-  const ok = window.confirm(
+  const ok = await confirmDialog(
     `重建「${kb.name}」的索引？\n\n将重新解析 ${kb.documentCount || 0} 个文件文档，并为文件和 ${kb.faqCount || 0} 条 FAQ 重新生成向量。\n\n` +
     '任务在后台执行。全部重建成功后，知识库会更新索引使用的模型名称。'
   )
@@ -4470,7 +4471,7 @@ function selectAllFaqPage() {
 async function runFaqBatch(action) {
   const n = faqSelected.value.length
   if (!n) return
-  if (action === 'delete' && !confirm(`删除选中的 ${n} 条 FAQ？删除后检索不到，无法恢复。`)) return
+  if (action === 'delete' && !await confirmDialog(`删除选中的 ${n} 条 FAQ？删除后检索不到，无法恢复。`)) return
   faqBatchBusy.value = true
   const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/faqs/batch`, {
     action,
@@ -4891,7 +4892,7 @@ async function saveFaq() {
   // 改了标准问且已有相似问法：明确确认保留还是撤销
   if (faqForm.id && faqForm.originalAliases.length && faqForm.question.trim() !== faqForm.originalQuestion
       && sameAliasList(aliases, faqForm.originalAliases)) {
-    const keep = window.confirm(`标准问已修改，这条 FAQ 有 ${aliases.length} 个相似问法：\n\n${aliases.join('\n')}\n\n`
+    const keep = await confirmDialog(`标准问已修改，这条 FAQ 有 ${aliases.length} 个相似问法：\n\n${aliases.join('\n')}\n\n`
       + '「确定」保留这些问法，「取消」全部撤销。')
     if (!keep) aliases = []
   }
