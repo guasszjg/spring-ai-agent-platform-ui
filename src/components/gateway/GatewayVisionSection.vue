@@ -110,63 +110,132 @@
     </p>
 
     <!-- 添加图片理解模型 -->
-    <div class="modal-backdrop" :class="{ open: addOpen }">
-      <div class="modal-dialog gv-modal">
-        <div class="modal-header">
-          <h3>添加图片理解模型</h3>
-          <button class="btn-modal-close" @click="addOpen = false"><i class="fa-solid fa-xmark"></i></button>
-        </div>
+    <div class="modal-backdrop" :class="{ open: addOpen }" @click.self="closeAdd">
+      <div class="modal-dialog gva" role="dialog" aria-labelledby="gva-title">
         <form @submit.prevent="add">
-          <div class="modal-body">
-            <div class="gv-seg">
-              <button type="button" :class="{ active: addForm.source === 'new' }" @click="addForm.source = 'new'">填写地址</button>
-              <button type="button" :class="{ active: addForm.source === 'existing' }" :disabled="!channels.length" @click="addForm.source = 'existing'">用已有通道</button>
+          <header class="gva-head">
+            <div class="gva-head-icon"><i class="fa-solid fa-eye"></i></div>
+            <div class="gva-head-text">
+              <h3 id="gva-title">添加图片理解模型</h3>
+              <p>接入一个能看懂图片的模型，用于图文知识库识图和图片数据集。</p>
             </div>
-            <template v-if="addForm.source === 'existing'">
-              <div class="form-group">
-                <label class="form-label">通道</label>
-                <select v-model="addForm.providerId" class="form-control-styled" required @change="addForm.model = ''">
-                  <option value="" disabled>选择大语言模型通道</option>
-                  <option v-for="p in channels" :key="p.id" :value="p.id">{{ p.name }}</option>
-                </select>
-                <p class="gateway-field-hint">只列出 OpenAI 兼容的通道。</p>
+            <button type="button" class="gva-close" aria-label="关闭" :disabled="busy" @click="closeAdd"><i class="fa-solid fa-xmark"></i></button>
+          </header>
+
+          <div class="gva-body">
+            <!-- 1. 来源 -->
+            <section class="gva-section">
+              <div class="gva-label">模型来源</div>
+              <div class="gva-sources" role="radiogroup">
+                <button type="button" role="radio" class="gva-source" :class="{ active: addForm.source === 'new' }"
+                        :aria-checked="addForm.source === 'new'" @click="addForm.source = 'new'">
+                  <span class="gva-source-icon"><i class="fa-solid fa-server"></i></span>
+                  <span class="gva-source-text">
+                    <strong>自建模型</strong>
+                    <em>填写接口地址，支持 vLLM、llama.cpp、Ollama</em>
+                  </span>
+                  <i class="gva-check fa-solid fa-circle-check"></i>
+                </button>
+                <button type="button" role="radio" class="gva-source" :class="{ active: addForm.source === 'existing' }"
+                        :aria-checked="addForm.source === 'existing'" :disabled="!channels.length" @click="addForm.source = 'existing'">
+                  <span class="gva-source-icon"><i class="fa-solid fa-layer-group"></i></span>
+                  <span class="gva-source-text">
+                    <strong>已有通道</strong>
+                    <em>{{ channels.length ? `从 ${channels.length} 个大语言模型通道中选择` : '还没有可用的通道' }}</em>
+                  </span>
+                  <i class="gva-check fa-solid fa-circle-check"></i>
+                </button>
               </div>
-            </template>
-            <template v-else>
-              <div class="form-group">
-                <label class="form-label">接口地址</label>
-                <input v-model="addForm.baseUrl" class="form-control-styled" placeholder="例如：http://192.168.1.20:8000/v1" required>
-                <p class="gateway-field-hint">OpenAI 兼容接口（vLLM、llama.cpp、Ollama 的 /v1 等），填到 /v1 为止。</p>
+            </section>
+
+            <!-- 2. 连接 -->
+            <section class="gva-section">
+              <div class="gva-label">连接</div>
+              <div class="gva-card">
+                <template v-if="addForm.source === 'new'">
+                  <label class="gva-field">
+                    <span class="gva-field-name">接口地址<b>*</b></span>
+                    <span class="gva-input">
+                      <i class="fa-solid fa-link"></i>
+                      <input v-model="addForm.baseUrl" placeholder="http://192.168.1.20:8000/v1" spellcheck="false" autocomplete="off" required>
+                    </span>
+                    <span class="gva-tip">OpenAI 兼容接口，填到 /v1 为止</span>
+                  </label>
+                  <div class="gva-row">
+                    <label class="gva-field">
+                      <span class="gva-field-name">API Key<i>可选</i></span>
+                      <span class="gva-input">
+                        <i class="fa-solid fa-key"></i>
+                        <input v-model="addForm.apiKey" :type="showKey ? 'text' : 'password'" placeholder="本地部署可留空"
+                               autocomplete="new-password" spellcheck="false">
+                        <button type="button" class="gva-eye" :aria-label="showKey ? '隐藏' : '显示'" @click="showKey = !showKey">
+                          <i :class="showKey ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
+                        </button>
+                      </span>
+                    </label>
+                    <label class="gva-field">
+                      <span class="gva-field-name">显示名称<i>可选</i></span>
+                      <span class="gva-input">
+                        <i class="fa-solid fa-tag"></i>
+                        <input v-model="addForm.name" :placeholder="autoName" maxlength="100">
+                      </span>
+                    </label>
+                  </div>
+                </template>
+                <template v-else>
+                  <label class="gva-field">
+                    <span class="gva-field-name">通道<b>*</b></span>
+                    <span class="gva-input gva-select">
+                      <i class="fa-solid fa-layer-group"></i>
+                      <select v-model="addForm.providerId" required @change="addForm.model = ''">
+                        <option value="" disabled>选择通道</option>
+                        <option v-for="p in channels" :key="p.id" :value="p.id">{{ p.name }}</option>
+                      </select>
+                      <i class="fa-solid fa-chevron-down gva-caret"></i>
+                    </span>
+                    <span v-if="selectedChannel?.baseUrl" class="gva-tip gva-mono">{{ selectedChannel.baseUrl }}</span>
+                  </label>
+                </template>
+
+                <div class="gva-divider"></div>
+
+                <label class="gva-field">
+                  <span class="gva-field-name">模型名称<b>*</b></span>
+                  <span class="gva-input">
+                    <i class="fa-solid fa-cube"></i>
+                    <input v-model="addForm.model" placeholder="qwen2.5-vl-7b-instruct" spellcheck="false" autocomplete="off" required>
+                  </span>
+                  <span class="gva-tip">和服务端加载的模型名一致，可以在接口的 /v1/models 里查到</span>
+                </label>
+                <div v-if="modelChips.length" class="gva-chips">
+                  <button v-for="m in modelChips" :key="m" type="button" class="gva-chip" :class="{ active: addForm.model === m }" @click="addForm.model = m">{{ m }}</button>
+                </div>
               </div>
-              <div class="form-group">
-                <label class="form-label">API Key</label>
-                <input v-model="addForm.apiKey" class="form-control-styled" type="password" autocomplete="new-password" placeholder="本地部署没有就留空">
-              </div>
-              <div class="form-group">
-                <label class="form-label">名称</label>
-                <input v-model="addForm.name" class="form-control-styled" :placeholder="autoName">
-                <p class="gateway-field-hint">会建一个只用来看图的通道，在「大语言模型」里也能看到和修改。</p>
-              </div>
-            </template>
-            <div class="form-group">
-              <label class="form-label">模型</label>
-              <input v-model="addForm.model" class="form-control-styled" list="gv-model-options" placeholder="例如：qwen-vl-max、qwen2.5-vl-7b-instruct" required>
-              <datalist id="gv-model-options">
-                <option v-for="m in addModelOptions" :key="m" :value="m"></option>
-              </datalist>
-              <p class="gateway-field-hint">可以从通道的模型列表里选，也可以直接填写；不在列表里的会一并加入通道。</p>
-            </div>
-            <label class="gateway-enable-row">
-              <input v-model="addForm.testAfter" type="checkbox">
-              <span>添加后马上做一次看图测试</span>
+            </section>
+
+            <!-- 3. 测试 -->
+            <label class="gva-test">
+              <span class="gva-test-text">
+                <strong>添加后立即测试</strong>
+                <em>发一张红色圆形的图片，确认模型真的看得懂</em>
+              </span>
+              <span class="gva-switch">
+                <input v-model="addForm.testAfter" type="checkbox">
+                <span></span>
+              </span>
             </label>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="addOpen = false">取消</button>
+
+          <footer class="gva-foot">
+            <span class="gva-foot-note">
+              <template v-if="addForm.source === 'new'"><i class="fa-solid fa-circle-info"></i> 会新建一个通道，在「大语言模型」里也能管理</template>
+            </span>
+            <button type="button" class="btn-secondary" :disabled="busy" @click="closeAdd">取消</button>
             <button type="submit" class="btn-create-agent" :disabled="!canAdd">
-              <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>添加</span>
+              <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-plus'"></i>
+              <span>{{ busy ? '正在添加…' : addForm.testAfter ? '添加并测试' : '添加' }}</span>
             </button>
-          </div>
+          </footer>
         </form>
       </div>
     </div>
@@ -215,6 +284,19 @@ const defaultItem = computed(() => items.value.find(i => i.isDefault) || null)
 const fallbackItem = computed(() => items.value.find(i => i.isFallback) || null)
 const channels = computed(() => providers.value.filter(p => p.protocol !== 'CUSTOM_HTTP' && p.configured))
 const addModelOptions = computed(() => channels.value.find(p => p.id === addForm.providerId)?.modelList || [])
+const selectedChannel = computed(() => channels.value.find(p => p.id === addForm.providerId) || null)
+const showKey = ref(false)
+// 已有通道：列出它的模型（带 vl 的排前面）；自建：给几个常见名称参考
+const COMMON_VL = ['qwen2.5-vl-7b-instruct', 'qwen2.5-vl-32b-instruct', 'qwen3-vl-8b-instruct', 'internvl3-8b', 'minicpm-v']
+const modelChips = computed(() => {
+  if (addForm.source === 'new') return COMMON_VL
+  const list = [...addModelOptions.value]
+  const isVl = m => /vl|vision|v-|minicpm|internvl|llava|ocr/i.test(m)
+  return list.sort((a, b) => Number(isVl(b)) - Number(isVl(a))).slice(0, 10)
+})
+function closeAdd() {
+  if (!busy.value) addOpen.value = false
+}
 
 function probeLabel(it) {
   return { SUCCESS: '能看图', WRONG: '没认对', FAILED: '调用失败' }[it.probeStatus] || '未测试'
@@ -254,6 +336,7 @@ function openAdd() {
   Object.assign(addForm, {
     source: 'new', providerId: channels.value[0]?.id || '', model: '', testAfter: true, baseUrl: '', apiKey: '', name: ''
   })
+  showKey.value = false
   addOpen.value = true
 }
 
@@ -392,8 +475,79 @@ onMounted(refresh)
 .gv-probe-msg { max-width: 320px; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--accent-rose, #f43f5e); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .gv-hint { margin: 10px 2px 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
 .gv-modal { max-width: 520px; width: 100%; }
-.gv-seg { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); }
-.gv-seg button { padding: 5px 14px; font: inherit; font-size: 13px; color: var(--text-secondary); background: transparent; border: none; border-radius: 8px; cursor: pointer; }
-.gv-seg button.active { color: var(--text-primary); font-weight: 600; background: var(--bg-card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
-.gv-seg button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- 添加图片理解模型弹窗 ---------- */
+.gva { width: min(600px, 94vw); max-width: 600px; padding: 0; overflow: hidden; border-radius: 16px; }
+.gva form { display: flex; flex-direction: column; max-height: min(86vh, 760px); }
+.gva-head { display: flex; align-items: flex-start; gap: 14px; padding: 22px 24px 18px; border-bottom: 1px solid var(--border-color); }
+.gva-head-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 17px; border-radius: 12px; color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.gva-head-text { flex: 1; min-width: 0; }
+.gva-head-text h3 { margin: 0; font-size: 16px; font-weight: 650; color: var(--text-primary); }
+.gva-head-text p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--text-muted); }
+.gva-close { flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--text-muted); background: transparent; border: none; border-radius: 8px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.gva-close:hover { color: var(--text-primary); background: var(--bg-input); }
+.gva-body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 20px; padding: 20px 24px 22px; }
+.gva-section { display: flex; flex-direction: column; gap: 10px; }
+.gva-label { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-muted); }
+
+.gva-sources { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gva-source { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px; text-align: left; font: inherit; color: inherit; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
+.gva-source:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border-color)); }
+.gva-source.active { border-color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 5%, var(--bg-card)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.gva-source:disabled { opacity: 0.5; cursor: not-allowed; }
+.gva-source-icon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; font-size: 14px; border-radius: 9px; color: var(--text-secondary); background: var(--bg-input); transition: color 0.15s, background 0.15s; }
+.gva-source.active .gva-source-icon { color: #fff; background: var(--accent-blue); }
+.gva-source-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-right: 16px; }
+.gva-source-text strong { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.gva-source-text em { font-style: normal; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+.gva-check { position: absolute; top: 12px; right: 12px; font-size: 14px; color: var(--accent-blue); opacity: 0; transform: scale(0.7); transition: opacity 0.15s, transform 0.15s; }
+.gva-source.active .gva-check { opacity: 1; transform: scale(1); }
+
+.gva-card { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-input); }
+.gva-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gva-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.gva-field-name { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); }
+.gva-field-name b { font-weight: 500; color: var(--accent-rose, #f43f5e); }
+.gva-field-name i { margin-left: 2px; padding: 0 6px; font-style: normal; font-size: 10.5px; line-height: 16px; border-radius: 8px; color: var(--text-muted); background: var(--bg-card); border: 1px solid var(--border-color); }
+.gva-input { position: relative; display: flex; align-items: center; height: 38px; padding: 0 10px 0 34px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 9px; transition: border-color 0.15s, box-shadow 0.15s; }
+.gva-input:focus-within { border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 14%, transparent); }
+.gva-input > i:first-child { position: absolute; left: 12px; font-size: 12.5px; color: var(--text-muted); pointer-events: none; }
+.gva-input input, .gva-input select { flex: 1; min-width: 0; height: 100%; padding: 0; font: inherit; font-size: 13.5px; color: var(--text-primary); background: transparent; border: none; outline: none; }
+.gva-input input::placeholder { color: var(--text-muted); opacity: 0.75; }
+.gva-select select { appearance: none; cursor: pointer; padding-right: 20px; }
+.gva-caret { position: absolute; right: 12px; font-size: 10px; color: var(--text-muted); pointer-events: none; }
+.gva-eye { flex: none; width: 26px; height: 26px; display: grid; place-items: center; margin-right: -4px; color: var(--text-muted); background: transparent; border: none; border-radius: 6px; cursor: pointer; }
+.gva-eye:hover { color: var(--text-primary); background: var(--bg-input); }
+.gva-tip { font-size: 11.5px; color: var(--text-muted); }
+.gva-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gva-divider { height: 1px; margin: 2px 0; background: var(--border-color); }
+.gva-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.gva-chip { max-width: 100%; padding: 3px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.gva-chip:hover { color: var(--accent-blue); border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border-color)); }
+.gva-chip.active { color: var(--accent-blue); border-color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 8%, var(--bg-card)); }
+
+.gva-test { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; }
+.gva-test-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.gva-test-text strong { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.gva-test-text em { font-style: normal; font-size: 12px; color: var(--text-muted); }
+.gva-switch { position: relative; flex: none; width: 38px; height: 22px; }
+.gva-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.gva-switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--border-color); transition: background 0.2s; pointer-events: none; }
+.gva-switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
+.gva-switch input:checked + span { background: var(--accent-blue); }
+.gva-switch input:checked + span::after { transform: translateX(16px); }
+.gva-switch input:focus-visible + span { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 25%, transparent); }
+
+.gva-foot { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--border-color); background: var(--bg-input); }
+.gva-foot-note { flex: 1; min-width: 0; font-size: 12px; color: var(--text-muted); }
+.gva-foot-note i { margin-right: 4px; }
+.gva-foot .btn-create-agent, .gva-foot .btn-secondary { height: 36px; }
+
+@media (max-width: 560px) {
+  .gva-sources, .gva-row { grid-template-columns: 1fr; }
+  .gva-foot-note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gva *, .gva *::after { transition: none !important; }
+}
 </style>
