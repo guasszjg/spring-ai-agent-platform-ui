@@ -684,6 +684,10 @@
               <p v-if="chunkForm.custom" class="chunk-settings-hint">
                 子块越小检索越准、给模型的上下文越碎；问答类、条目类资料建议普通分块并按条目长度设大小。设置不确定时先点「预览分块」看效果。
               </p>
+              <label v-if="pendingHasPdf" class="chunk-radio chunk-qa-auto">
+                <input v-model="pdfOcr" type="checkbox">
+                PDF 强制 OCR（每页转成图片再识别文字，不读 PDF 自带的文字层。适合扫描件、复制出来是乱码或排版很乱的 PDF；比直接读文字慢，每页要调一次 OCR，最多 100 页）
+              </label>
               <label class="chunk-radio chunk-qa-auto">
                 <input v-model="autoExtractQa" type="checkbox">
                 上传后自动提取问答对（用模型网关里「后台生成」的默认模型在后台运行，没设置时用 AI 助手通道；结果进「问答对审核」，确认后才写入 FAQ；会产生模型调用费用）
@@ -4181,12 +4185,17 @@ function removePendingFile(idx) {
 const CHUNK_DEFAULTS = { mode: 'PARENT_CHILD', splitThreshold: 450, childSize: 350, childOverlap: 60, parentSize: 1200, parentOverlap: 150 }
 const chunkForm = reactive({ custom: false, ...CHUNK_DEFAULTS })
 const autoExtractQa = ref(false)
+const pdfOcr = ref(false)
+const pendingHasPdf = computed(() => pendingFiles.value.some(f => /\.pdf$/i.test(f?.name || '')))
 const previewLoading = ref(false)
 const chunkPreview = ref(null)
 function chunkSettingsPayload() {
-  if (isDifyPage.value || !chunkForm.custom) return null
+  if (isDifyPage.value) return null
+  const ocr = pdfOcr.value && pendingHasPdf.value
+  if (!chunkForm.custom && !ocr) return null
   const { custom, ...settings } = chunkForm
-  return JSON.stringify(settings)
+  const base = chunkForm.custom ? settings : { ...CHUNK_DEFAULTS }
+  return JSON.stringify(ocr ? { ...base, pdfOcr: true } : base)
 }
 async function openChunkPreview(file) {
   const targetId = selectedKb.value?.id
@@ -4211,7 +4220,10 @@ function chunkSettingsLabel(json) {
   if (!json) return ''
   try {
     const s = JSON.parse(json)
-    return s.mode === 'FLAT' ? `普通分块 ${s.childSize} 字` : `父子分块 子块 ${s.childSize} / 父块 ${s.parentSize} 字`
+    const custom = ['mode', 'splitThreshold', 'childSize', 'childOverlap', 'parentSize', 'parentOverlap']
+      .some(k => s[k] != null && s[k] !== CHUNK_DEFAULTS[k])
+    const chunk = !custom ? '' : s.mode === 'FLAT' ? `普通分块 ${s.childSize} 字` : `父子分块 子块 ${s.childSize} / 父块 ${s.parentSize} 字`
+    return [s.pdfOcr ? '强制 OCR' : '', chunk].filter(Boolean).join(' · ') || '默认分块'
   } catch {
     return '自定义分块'
   }

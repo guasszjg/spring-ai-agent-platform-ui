@@ -88,7 +88,7 @@
         <dt>格式</dt><dd>{{ (doc.fileFormat || doc.extension || '').toUpperCase() || '-' }}</dd>
         <dt>文件大小</dt><dd>{{ formatSize(doc.fileSize) }}</dd>
         <dt>状态</dt><dd><span class="kdd-state" :class="statusClass">{{ statusLabel }}</span></dd>
-        <dt>解析方式</dt><dd>{{ parserLabel }}{{ doc.isScanned ? '（扫描件，已走 OCR）' : '' }}</dd>
+        <dt>解析方式</dt><dd>{{ settings.pdfOcr ? 'PDF 强制 OCR（每页转图片识别）' : parserLabel + (doc.isScanned ? '（扫描件，已走 OCR）' : '') }}</dd>
         <dt>原文长度</dt><dd>{{ doc.wordCount ? doc.wordCount.toLocaleString() + ' 字' : '-' }}</dd>
         <dt>处理方式</dt><dd>分块存储</dd>
         <dt>分块方式</dt><dd>{{ settings.mode === 'FLAT' ? '普通分块' : '父子分块' }}{{ detail.customChunking ? '（自定义）' : '（默认）' }}</dd>
@@ -190,6 +190,10 @@
               <label><span>父块重叠（字）</span><input v-model.number="form.parentOverlap" type="number" min="0"></label>
             </template>
           </div>
+          <label v-if="isPdf" class="kdd-radio kdd-ocr">
+            <input v-model="form.pdfOcr" type="checkbox">
+            <span>强制 OCR：每页转成图片再识别文字，不读 PDF 自带的文字层。适合扫描件或复制出来是乱码的 PDF；每页调一次 OCR，最多 100 页</span>
+          </label>
           <p class="kdd-hint">用上传时保存的原件重新解析、切片和向量化，替换这个文档现有的全部分块；手动停用过的分块会恢复为启用。只影响这一个文档。</p>
         </div>
         <div class="modal-footer">
@@ -233,12 +237,13 @@ const expanded = ref(new Set())
 const reparseOpen = ref(false)
 const reparsing = ref(false)
 const DEFAULTS = { mode: 'PARENT_CHILD', splitThreshold: 450, childSize: 350, childOverlap: 60, parentSize: 1200, parentOverlap: 150 }
-const form = reactive({ custom: false, ...DEFAULTS })
+const form = reactive({ custom: false, pdfOcr: false, ...DEFAULTS })
 let timer = null
 
 const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}/documents/${encodeURIComponent(props.docId)}`)
 const doc = computed(() => detail.value?.document || null)
 const settings = computed(() => detail.value?.chunkSettings || DEFAULTS)
+const isPdf = computed(() => /\.pdf$/i.test(doc.value?.name || '') || String(doc.value?.fileFormat || doc.value?.extension || '').toLowerCase() === 'pdf')
 const isSpringAi = computed(() => String(detail.value?.provider || '').toUpperCase() === 'SPRING_AI')
 const totalPages = computed(() => Math.max(1, Math.ceil(chunkTotal.value / size)))
 const statusLabel = computed(() => {
@@ -419,7 +424,7 @@ async function exportChunks() {
 
 function openReparse() {
   const s = settings.value
-  Object.assign(form, { custom: !!detail.value?.customChunking, ...DEFAULTS, ...s })
+  Object.assign(form, { ...DEFAULTS, ...s, custom: !!detail.value?.customChunking, pdfOcr: !!s.pdfOcr })
   reparseOpen.value = true
 }
 
@@ -427,8 +432,10 @@ async function submitReparse() {
   if (reparsing.value) return
   reparsing.value = true
   try {
-    const { custom, ...s } = form
-    const res = await http.post(`${base.value}/reparse`, { chunkSettings: custom ? s : null })
+    const { custom, pdfOcr, ...s } = form
+    const ocr = pdfOcr && isPdf.value
+    const chunk = custom ? s : (ocr ? { ...DEFAULTS } : null)
+    const res = await http.post(`${base.value}/reparse`, { chunkSettings: chunk ? (ocr ? { ...chunk, pdfOcr: true } : chunk) : null })
     if (!res.success) {
       showToast(res.message || '重新解析失败', 'error', 6000)
       return
@@ -508,6 +515,8 @@ dd .kdd-state { margin-left: 0; }
 .kdd-link.danger { color: var(--accent-rose, #e11d48); }
 .kdd-muted { color: var(--text-muted); font-size: 12px; }
 .kdd-radio { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.kdd-ocr { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); }
+.kdd-ocr input { margin-top: 3px; }
 .kdd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 12px; }
 .kdd-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
 .kdd-hint { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin: 12px 0 0; }
