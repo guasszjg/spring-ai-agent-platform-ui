@@ -83,10 +83,17 @@
               <span></span>
             </label>
           </div>
-          <div class="kdd-chunk-content" :class="{ expanded: expanded.has(c.id) }">{{ c.content }}</div>
-          <button v-if="c.content && c.content.length > 300" type="button" class="kdd-more" @click="toggleExpand(c.id)">
+          <div class="kdd-chunk-content" :class="{ expanded: expanded.has(c.id) }" :data-chunk-id="c.id">{{ c.content }}</div>
+          <button v-if="overflowing.has(c.id) || expanded.has(c.id)" type="button" class="kdd-more" @click="toggleExpand(c.id)">
             {{ expanded.has(c.id) ? '收起' : '展开全部' }}
           </button>
+          <ReferenceFigures
+            v-if="chunkFigures[c.id]"
+            :attachments="chunkFigures[c.id]"
+            title="关联的图片"
+            subtitle="回答用到这个分块时附上"
+            show-relation
+          />
         </div>
       </div>
 
@@ -226,12 +233,13 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import { downloadFile } from '../utils/download'
 import ChunkIndexGenDialog from './ChunkIndexGenDialog.vue'
 import KnowledgeFigureList from './KnowledgeFigureList.vue'
+import ReferenceFigures from './ReferenceFigures.vue'
 
 const props = defineProps({
   kbId: { type: String, required: true },
@@ -255,6 +263,12 @@ const loading = ref(false)
 const busy = ref('')
 const exporting = ref(false)
 const expanded = ref(new Set())
+// 内容超出折叠高度的分块（按实际渲染高度判断，换行多的短分块也算）
+const overflowing = ref(new Set())
+// 图文知识库：每个分块直接关联的图片（chunkId → 图片）
+const chunkFigures = ref({})
+// 文档详情晚于分块返回时，等知道是自建知识库再取图
+watch(() => detail.value?.provider, () => loadChunkFigures())
 const reparseOpen = ref(false)
 const reparsing = ref(false)
 const DEFAULTS = { mode: 'PARENT_CHILD', splitThreshold: 450, childSize: 350, childOverlap: 60, parentSize: 1200, parentOverlap: 150 }
@@ -385,12 +399,31 @@ async function loadChunks() {
     if (res.success) {
       chunks.value = res.data?.records || []
       chunkTotal.value = res.data?.total || 0
+      measureOverflow()
+      loadChunkFigures()
     } else {
       showToast(res.message || '加载分块失败', 'error')
     }
   } finally {
     loading.value = false
   }
+}
+
+async function measureOverflow() {
+  await nextTick()
+  const next = new Set()
+  document.querySelectorAll('.kdd-chunk-content[data-chunk-id]').forEach(el => {
+    if (el.scrollHeight > el.clientHeight + 2) next.add(el.dataset.chunkId)
+  })
+  overflowing.value = next
+}
+
+async function loadChunkFigures() {
+  chunkFigures.value = {}
+  if (!isSpringAi.value || !chunks.value.length) return
+  const refs = chunks.value.map(c => ({ chunkId: c.id, parentChunkId: null, figureId: null }))
+  const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/figures/for-chunks`, { chunks: refs })
+  if (res.success) chunkFigures.value = res.data || {}
 }
 
 function reload() {
