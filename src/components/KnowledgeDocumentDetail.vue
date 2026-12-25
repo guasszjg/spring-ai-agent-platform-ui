@@ -65,7 +65,9 @@
         :kb-id="kbId"
         :doc-id="docId"
         :can-manage="!!detail?.canManage"
+        :version="figuresVersion"
         @count="figureCount = $event"
+        @changed="loadChunkFigures"
       />
 
       <div v-show="view === 'chunks'" class="kdd-list">
@@ -83,17 +85,24 @@
               <span></span>
             </label>
           </div>
-          <div class="kdd-chunk-content" :class="{ expanded: expanded.has(c.id) }" :data-chunk-id="c.id">{{ c.content }}</div>
-          <button v-if="overflowing.has(c.id) || expanded.has(c.id)" type="button" class="kdd-more" @click="toggleExpand(c.id)">
-            {{ expanded.has(c.id) ? '收起' : '展开全部' }}
-          </button>
-          <ReferenceFigures
-            v-if="chunkFigures[c.id]"
-            :attachments="chunkFigures[c.id]"
-            title="关联的图片"
-            subtitle="回答用到这个分块时附上"
-            show-relation
-          />
+          <div class="kdd-chunk-body" :class="{ split: imageMode }">
+            <div class="kdd-chunk-text">
+              <div class="kdd-chunk-content" :class="{ expanded: expanded.has(c.id) }" :data-chunk-id="c.id">{{ c.content }}</div>
+              <button v-if="overflowing.has(c.id) || expanded.has(c.id)" type="button" class="kdd-more" @click="toggleExpand(c.id)">
+                {{ expanded.has(c.id) ? '收起' : '展开全部' }}
+              </button>
+            </div>
+            <ChunkFigurePanel
+              v-if="imageMode"
+              :kb-id="kbId"
+              :doc-id="docId"
+              :chunk-id="c.id"
+              :chunk-no="c.index"
+              :figures="chunkFigures[c.id] || []"
+              :can-manage="!!detail?.canManage"
+              @changed="onFiguresChanged"
+            />
+          </div>
         </div>
       </div>
 
@@ -239,7 +248,7 @@ import { useToast } from '../composables/useToast'
 import { downloadFile } from '../utils/download'
 import ChunkIndexGenDialog from './ChunkIndexGenDialog.vue'
 import KnowledgeFigureList from './KnowledgeFigureList.vue'
-import ReferenceFigures from './ReferenceFigures.vue'
+import ChunkFigurePanel from './ChunkFigurePanel.vue'
 
 const props = defineProps({
   kbId: { type: String, required: true },
@@ -267,8 +276,21 @@ const expanded = ref(new Set())
 const overflowing = ref(new Set())
 // 图文知识库：每个分块直接关联的图片（chunkId → 图片）
 const chunkFigures = ref({})
+// 图文模式才显示分块右侧的图片栏
+const imageMode = ref(false)
+// 分块和图片两个页签改了关联后互相刷新
+const figuresVersion = ref(0)
+function onFiguresChanged() {
+  loadChunkFigures()
+  figuresVersion.value++
+}
 // 文档详情晚于分块返回时，等知道是自建知识库再取图
-watch(() => detail.value?.provider, () => loadChunkFigures())
+watch(() => detail.value?.provider, async () => {
+  if (!isSpringAi.value) return
+  const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/figure-settings`)
+  imageMode.value = res.success && res.data?.contentMode === 'TEXT_IMAGE'
+  loadChunkFigures()
+})
 const reparseOpen = ref(false)
 const reparsing = ref(false)
 const DEFAULTS = { mode: 'PARENT_CHILD', splitThreshold: 450, childSize: 350, childOverlap: 60, parentSize: 1200, parentOverlap: 150 }
@@ -420,7 +442,7 @@ async function measureOverflow() {
 
 async function loadChunkFigures() {
   chunkFigures.value = {}
-  if (!isSpringAi.value || !chunks.value.length) return
+  if (!isSpringAi.value || !imageMode.value || !chunks.value.length) return
   const refs = chunks.value.map(c => ({ chunkId: c.id, parentChunkId: null, figureId: null }))
   const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/figures/for-chunks`, { chunks: refs })
   if (res.success) chunkFigures.value = res.data || {}
@@ -555,7 +577,14 @@ dd .kdd-state { margin-left: 0; }
 .kdd-switch span::before { content: ''; position: absolute; width: 12px; height: 12px; left: 2px; top: 2px; border-radius: 50%; background: #fff; transition: .2s; }
 .kdd-switch input:checked + span { background: var(--accent-blue, #3b82f6); }
 .kdd-switch input:checked + span::before { transform: translateX(14px); }
-.kdd-chunk-content { margin-top: 6px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: hidden; }
+.kdd-chunk-body { margin-top: 6px; }
+.kdd-chunk-body.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 260px); gap: 14px; align-items: start; }
+.kdd-chunk-body.split .kdd-chunk-text { min-width: 0; padding-right: 14px; border-right: 1px solid var(--border-color); }
+@media (max-width: 900px) {
+  .kdd-chunk-body.split { grid-template-columns: 1fr; }
+  .kdd-chunk-body.split .kdd-chunk-text { padding-right: 0; border-right: none; }
+}
+.kdd-chunk-content { margin-top: 0; font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: hidden; }
 .kdd-chunk-content.expanded { max-height: none; }
 .kdd-more { border: none; background: none; color: var(--accent-blue, #3b82f6); cursor: pointer; font-size: 12px; padding: 4px 0 0; }
 .kdd-empty { padding: 30px; text-align: center; color: var(--text-muted); font-size: 13px; }

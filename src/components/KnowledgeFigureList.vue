@@ -113,7 +113,7 @@
                   <span class="kfl-chip">{{ relationLabel(l.relationType) }}<template v-if="l.score != null && l.relationType !== 'CAPTION' && l.relationType !== 'MANUAL'"> {{ Number(l.score).toFixed(2) }}</template></span>
                   <span class="kfl-no-inline">#{{ l.chunkNo || '?' }}</span>
                   <span class="kfl-snippet">{{ l.snippet || '分块已不存在' }}</span>
-                  <button v-if="canManage && l.relationType === 'MANUAL'" type="button" class="kfl-link danger" :disabled="busy" @click="removeManual(l.chunkId)">移除</button>
+                  <button v-if="canManage" type="button" class="kfl-link danger" :disabled="busy" title="取消后不再自动关联回来" @click="removeLink(l.chunkId)">取消关联</button>
                 </li>
               </ul>
               <p v-else class="kfl-muted">没有关联，回答不会带这张图。</p>
@@ -145,9 +145,11 @@ import GatewayPagination from './gateway/GatewayPagination.vue'
 const props = defineProps({
   kbId: { type: String, required: true },
   docId: { type: String, required: true },
-  canManage: { type: Boolean, default: false }
+  canManage: { type: Boolean, default: false },
+  // 分块页签改了关联时加一，这里重新加载
+  version: { type: Number, default: 0 }
 })
-const emit = defineEmits(['count'])
+const emit = defineEmits(['count', 'changed'])
 const { showToast } = useToast()
 
 const figures = ref([])
@@ -187,6 +189,7 @@ const pageItems = computed(() => filtered.value.slice((page.value - 1) * pageSiz
 
 watch(() => props.docId, () => { page.value = 1; load() }, { immediate: true })
 watch(pageSize, () => { page.value = 1 })
+watch(() => props.version, () => load())
 onBeforeUnmount(() => { clearTimeout(pollTimer); clearTimeout(pickTimer) })
 
 async function load() {
@@ -213,7 +216,8 @@ async function load() {
 
 const LINK = {
   LINKED: ['已关联', 'ok'], PENDING: ['处理中', 'info'], NO_CAPTION_NO_RECOGNIZER: ['无图注、无识别方式', 'warn'],
-  NO_TEXT: ['未识别到文字', 'muted'], NO_MATCH: ['未匹配', 'muted'], SKIPPED_LIMIT: ['超出上限', 'muted'], FAILED: ['识别失败', 'warn']
+  NO_TEXT: ['未识别到文字', 'muted'], NO_MATCH: ['未匹配', 'muted'], SKIPPED_LIMIT: ['超出上限', 'muted'], FAILED: ['识别失败', 'warn'],
+  MANUAL_NONE: ['已手动取消关联', 'muted']
 }
 const linkLabel = f => (f.enabled ? (LINK[f.linkStatus]?.[0] || f.linkStatus) : '已停用')
 const linkTone = f => (f.enabled ? (LINK[f.linkStatus]?.[1] || 'muted') : 'muted')
@@ -260,6 +264,7 @@ async function patch(body, okText) {
     }
     if (okText) tell('success', okText)
     await load()
+    emit('changed')
     return true
   } finally {
     busy.value = false
@@ -274,16 +279,28 @@ async function saveCaption() {
   if (await patch({ caption: captionDraft.value }, '图注已保存')) captionDraft.value = active.value?.caption || ''
 }
 
-function manualIds() {
-  return active.value.links.filter(l => l.relationType === 'MANUAL').map(l => l.chunkId)
+async function linkCall(promise, okText) {
+  busy.value = true
+  try {
+    const res = await promise
+    if (!res.success) {
+      tell('error', res.message || '操作失败')
+      return
+    }
+    tell('success', okText)
+    await load()
+    emit('changed')
+  } finally {
+    busy.value = false
+  }
 }
 
 function addManual(chunkId) {
-  patch({ chunkIds: [...manualIds(), chunkId] }, '已关联')
+  linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId }), '已关联')
 }
 
-function removeManual(chunkId) {
-  patch({ chunkIds: manualIds().filter(id => id !== chunkId) }, '已移除')
+function removeLink(chunkId) {
+  linkCall(http.delete(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links/${encodeURIComponent(chunkId)}`), '已取消关联，以后不会再自动关联到这一段')
 }
 
 function searchChunksLater() {
