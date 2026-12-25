@@ -100,12 +100,13 @@
         <div class="kop-panel-head">
           <div class="kop-tabs">
             <button v-for="t in TABS" :key="t.value" type="button" :class="{ active: tab === t.value }" @click="tab = t.value">
-              {{ t.label }}<span class="kop-count">{{ (data[t.value] || []).length }}</span>
+              {{ t.label }}<span class="kop-count">{{ data.listCounts?.[t.value] ?? 0 }}</span>
             </button>
           </div>
           <span class="kop-muted">{{ TAB_HINT[tab] }}</span>
         </div>
-        <div v-if="!rows.length" class="kop-empty-sm">暂无数据</div>
+        <div v-if="listLoading && !rows.length" class="kop-empty-sm"><i class="fa-solid fa-spinner fa-spin"></i></div>
+        <div v-else-if="!rows.length" class="kop-empty-sm">暂无数据</div>
         <table v-else class="kop-table">
           <thead>
             <tr>
@@ -138,6 +139,21 @@
             </tr>
           </tbody>
         </table>
+        <div v-if="listTotal" class="logs-pager">
+          <div class="logs-pager-info">
+            <span>共 {{ listTotal }} 条</span>
+            <select v-model.number="listSize" class="logs-size-select">
+              <option :value="10">10 条/页</option>
+              <option :value="20">20 条/页</option>
+              <option :value="50">50 条/页</option>
+            </select>
+          </div>
+          <div class="logs-pager-controls">
+            <button type="button" :disabled="listPage <= 1" @click="listPage--"><i class="fa-solid fa-chevron-left"></i> 上一页</button>
+            <span class="logs-page-indicator">第 {{ listPage }} / {{ listPages }} 页</span>
+            <button type="button" :disabled="listPage >= listPages" @click="listPage++">下一页 <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
       </div>
       <p v-if="data.writeFailures" class="kop-muted">提示：服务启动以来有 {{ data.writeFailures }} 轮没能写入统计，数字可能偏少。</p>
     </template>
@@ -196,7 +212,12 @@ const corr = ref(null)
 
 const s = computed(() => data.value?.summary || {})
 const trend = computed(() => data.value?.trend || [])
-const rows = computed(() => data.value?.[tab.value] || [])
+const rows = ref([])
+const listTotal = ref(0)
+const listPage = ref(1)
+const listSize = ref(10)
+const listLoading = ref(false)
+const listPages = computed(() => Math.max(1, Math.ceil(listTotal.value / listSize.value)))
 const channelText = computed(() => CHANNELS.find(c => c.value === channel.value)?.label || '')
 
 const url = computed(() => props.kbId
@@ -212,6 +233,23 @@ async function load() {
     return
   }
   data.value = res.data
+  loadList()
+}
+
+async function loadList() {
+  listLoading.value = true
+  const res = await http.get(`${url.value}/list`, {
+    type: tab.value, days: days.value, channel: channel.value, agentId: props.kbId ? filterAgent.value : '',
+    page: listPage.value, size: listSize.value
+  })
+  listLoading.value = false
+  if (!res.success) {
+    showToast(res.message || '加载失败', 'error')
+    return
+  }
+  rows.value = res.data?.records || []
+  listTotal.value = res.data?.total || 0
+  if (!rows.value.length && listPage.value > 1) listPage.value = Math.max(1, listPages.value)
 }
 
 function pct(v) {
@@ -264,7 +302,10 @@ function openCorrection(r) {
   corr.value = { agentId: r.agentId || props.agentId, conversationId: r.conversationId, messageId: r.messageId }
 }
 
-watch([days, channel, filterAgent], load)
+watch([days, channel, filterAgent], () => { listPage.value = 1; load() })
+watch(tab, () => { listPage.value = 1; loadList() })
+watch(listSize, () => { listPage.value = 1; loadList() })
+watch(listPage, loadList)
 watch(() => props.kbId + props.agentId, () => { filterAgent.value = ''; load() })
 onMounted(load)
 </script>
