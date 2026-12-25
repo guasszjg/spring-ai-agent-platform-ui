@@ -39,18 +39,23 @@
         <input v-model="keyword" type="search" placeholder="按图注、页码、图中文字筛选" aria-label="筛选图片">
         <form method="dialog"><button type="submit" class="cfp-x" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
       </header>
+      <ul class="cfp-legend" aria-label="颜色说明">
+        <li class="on"><i aria-hidden="true"></i>已关联本分块 {{ countBy.on }}</li>
+        <li class="other"><i aria-hidden="true"></i>已关联其他分块 {{ countBy.other }}</li>
+        <li class="none"><i aria-hidden="true"></i>未关联 {{ countBy.none }}</li>
+      </ul>
       <div class="cfp-picker-body">
         <p v-if="loadingAll" class="cfp-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 加载中…</p>
         <p v-else-if="!pickList.length" class="cfp-empty">没有符合条件的图片</p>
         <ul v-else class="cfp-grid">
           <li v-for="f in pickList" :key="f.id">
-            <button type="button" class="cfp-pick" :class="{ on: linkedIds.has(f.id) }" :aria-pressed="linkedIds.has(f.id)"
+            <button type="button" class="cfp-pick" :class="pickState(f)" :aria-pressed="linkedIds.has(f.id)"
                     :disabled="busy" @click="toggle(f)">
               <span class="cfp-pick-img"><img :src="f.thumbnailUrl" :alt="pickLabel(f)" loading="lazy" decoding="async"></span>
               <span class="cfp-pick-cap">#{{ f.figureNo }} {{ pickLabel(f) }}</span>
               <span class="cfp-pick-state">
-                <i :class="linkedIds.has(f.id) ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle'" aria-hidden="true"></i>
-                {{ linkedIds.has(f.id) ? '已关联，点击取消' : (f.links.length ? `已关联其他 ${f.links.length} 个分块` : '点击关联') }}
+                <i :class="{ on: 'fa-solid fa-circle-check', other: 'fa-solid fa-link', none: 'fa-regular fa-circle' }[pickState(f)]" aria-hidden="true"></i>
+                {{ { on: '已关联本分块，点击取消', other: `已关联其他 ${f.links.length} 个分块，点击也关联到这里`, none: '未关联，点击关联' }[pickState(f)] }}
               </span>
             </button>
           </li>
@@ -92,6 +97,14 @@ const pickList = computed(() => {
   if (!kw) return all.value
   return all.value.filter(f => [f.caption, f.sectionTitle, f.recognizedText, f.pageNumber ? `第${f.pageNumber}页 ${f.pageNumber}` : '']
     .some(v => v && String(v).toLowerCase().includes(kw)))
+})
+
+/** on：已关联本分块；other：只关联了其他分块；none：没有任何关联 */
+const pickState = f => (linkedIds.value.has(f.id) ? 'on' : (f.links.length ? 'other' : 'none'))
+const countBy = computed(() => {
+  const c = { on: 0, other: 0, none: 0 }
+  all.value.forEach(f => { c[pickState(f)]++ })
+  return c
 })
 
 const RELATION = { CAPTION: '按图注', MANUAL: '手动', OCR: 'OCR 识别', VLM: '模型识别' }
@@ -217,7 +230,16 @@ async function toggle(f) {
 .cfp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 10px; }
 .cfp-pick { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 6px; text-align: start; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); cursor: pointer; }
 .cfp-pick:hover { border-color: var(--accent-blue, #3b82f6); }
-.cfp-pick.on { border-color: var(--accent-blue, #3b82f6); background: rgba(59, 130, 246, .06); box-shadow: 0 0 0 1px var(--accent-blue, #3b82f6) inset; }
+.cfp-pick.on { border-color: var(--accent-blue, #3b82f6); background: rgba(59, 130, 246, .07); box-shadow: 0 0 0 1px var(--accent-blue, #3b82f6) inset; }
+.cfp-pick.other { border-color: rgba(217, 119, 6, .55); background: rgba(245, 158, 11, .07); }
+.cfp-pick.other .cfp-pick-state { color: #b45309; }
+.cfp-pick.none .cfp-pick-state { color: var(--text-muted); }
+.cfp-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 10px 20px 0; font-size: 12px; color: var(--text-muted); }
+.cfp-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.cfp-legend i { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--border-color); }
+.cfp-legend .on i { border-color: var(--accent-blue, #3b82f6); background: rgba(59, 130, 246, .25); }
+.cfp-legend .other i { border-color: #d97706; background: rgba(245, 158, 11, .25); }
+.cfp-legend .none i { background: var(--bg-card, #fff); }
 .cfp-pick-img { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: var(--bg-input, rgba(148, 163, 184, .12)); }
 .cfp-pick-img img { width: 100%; height: 100%; object-fit: contain; }
 .cfp-pick-cap { font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
