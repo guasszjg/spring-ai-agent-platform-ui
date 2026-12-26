@@ -4,6 +4,7 @@
       <span class="kfl-summary">
         {{ figures.length }} 张图片 · 已关联 {{ linkedCount }}<template v-if="pendingCount"> · 识别中 {{ pendingCount }}</template>
         <button v-if="reviewCount" type="button" class="kfl-review-pill" @click="filter = 'REVIEW'; page = 1">待确认 {{ reviewCount }}</button>
+        <span v-if="skippedText" class="kfl-skipped">· 另有 {{ skippedTotal }} 张没收录：{{ skippedText }}</span>
       </span>
       <div class="kfl-tools">
         <select v-model="filter" aria-label="按状态筛选" @change="page = 1">
@@ -220,6 +221,22 @@ const linkedCount = computed(() => figures.value.filter(f => f.linkStatus === 'L
 const pendingCount = computed(() => figures.value.filter(f => f.recognitionStatus === 'PENDING').length)
 const needsReview = f => !!f?.linkReview && f.linkStatus === 'LINKED' && f.enabled
 const reviewCount = computed(() => figures.value.filter(needsReview).length)
+// 取图时没收录的：封面背景和每页重复的图标、太小的图标、读不出的图、超过上限
+const skipped = ref(null)
+const skippedTotal = computed(() => {
+  const s = skipped.value
+  return s ? (s.decorative || 0) + (s.tooSmall || 0) + (s.failed || 0) + (s.overLimit || 0) : 0
+})
+const skippedText = computed(() => {
+  const s = skipped.value
+  if (!skippedTotal.value) return ''
+  return [
+    s.decorative ? `封面、背景或每页重复的图标 ${s.decorative} 张` : '',
+    s.tooSmall ? `太小的图标 ${s.tooSmall} 张` : '',
+    s.failed ? `读不出的图 ${s.failed} 张` : '',
+    s.overLimit ? `超过每个文档图片上限 ${s.overLimit} 张` : ''
+  ].filter(Boolean).join('，')
+})
 const filtered = computed(() => figures.value.filter(f => {
   if (filter.value === 'REVIEW') return needsReview(f)
   if (filter.value === 'LINKED') return f.linkStatus === 'LINKED'
@@ -246,6 +263,9 @@ async function load() {
     }
     figures.value = res.data || []
     emit('count', figures.value.length)
+    http.get(`${kbBase.value}/figures/summary`).then(s => {
+      skipped.value = s.success ? (s.data?.[props.docId] || null) : null
+    }).catch(() => {})
     if (active.value) {
       active.value = figures.value.find(f => f.id === active.value.id) || active.value
       if (dlgNotice.value?.tone === 'running' && active.value.recognitionStatus !== 'PENDING') tell('success', '识别完成')
@@ -450,6 +470,7 @@ function recognizeDoc() {
 .kfl-chip.info { background: rgba(59, 130, 246, .12); color: var(--accent-blue, #3b82f6); }
 .kfl-chip.warn { background: rgba(245, 158, 11, .14); color: #b45309; }
 .kfl-review-pill { margin-left: 6px; padding: 0 8px; border: none; border-radius: 999px; font: inherit; font-size: 12px; line-height: 20px; cursor: pointer; background: rgba(245, 158, 11, .14); color: #b45309; }
+.kfl-skipped { margin-left: 6px; }
 .kfl-review-pill:hover { background: rgba(245, 158, 11, .24); }
 .kfl-review-pill:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
 .kfl-evidence { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; }
