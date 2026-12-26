@@ -15,6 +15,9 @@
           <option value="OFF">已停用</option>
         </select>
         <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button>
+        <button v-if="figures.length" type="button" class="btn-secondary" :disabled="exporting" title="每张图一行：页码、位置、前后文字、当前关联、依据和候选，用 Excel 打开逐页核对" @click="exportTable">
+          <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-csv'" aria-hidden="true"></i> 导出对照表
+        </button>
         <button v-if="canManage && figures.length" type="button" class="btn-secondary" :disabled="busy" @click="recognizeDoc">
           <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 识别本文档图片
         </button>
@@ -179,6 +182,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
 import { confirmDialog } from '../composables/useConfirm'
+import { downloadFile } from '../utils/download'
 import GatewayPagination from './gateway/GatewayPagination.vue'
 
 const props = defineProps({
@@ -364,6 +368,17 @@ async function linkCall(promise, okText) {
 
 function addManual(chunkId) {
   linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId }), '已关联')
+}
+
+const exporting = ref(false)
+async function exportTable() {
+  exporting.value = true
+  try {
+    const ok = await downloadFile(`${kbBase.value}/documents/${encodeURIComponent(props.docId)}/figures/export`, '图片对照表.csv')
+    if (!ok) showToast('导出失败', 'error')
+  } finally {
+    exporting.value = false
+  }
 }
 
 async function confirmCandidate(c) {
