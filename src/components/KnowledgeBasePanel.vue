@@ -638,10 +638,18 @@
               </div>
               <div class="dropzone-text">
                 <div class="dropzone-primary">
-                  {{ uploading ? '正在上传文档…' : '拖拽文档到此处，或点击浏览本地文件' }}
+                  <template v-if="uploading">
+                    {{ uploadTransferPercent < 100
+                      ? `正在上传文件… ${uploadTransferPercent}%`
+                      : (isDifyPage ? '文件已传完，等待 Dify 接收…' : '文件已传完，正在提交后台解析与建索引…') }}
+                  </template>
+                  <template v-else>拖拽文档到此处，或点击浏览本地文件</template>
+                </div>
+                <div v-if="uploading" class="upload-transfer-bar" role="progressbar" :aria-valuenow="uploadTransferPercent" aria-valuemin="0" aria-valuemax="100">
+                  <span :style="{ width: Math.max(4, uploadTransferPercent) + '%' }"></span>
                 </div>
                 <div class="dropzone-hint">
-                  {{ isDifyPage ? '上传后由 Dify 处理和索引文档' : '上传后由平台解析、切片并建立索引' }}
+                  {{ isDifyPage ? '上传后由 Dify 处理和索引文档' : '上传后自动转入后台解析、切片并建立向量索引，可在下方查看实时百分比进度' }}
                 </div>
               </div>
             </div>
@@ -720,7 +728,7 @@
               </button>
               <button class="btn-create-agent" :disabled="uploading" @click="executeUpload">
                 <i :class="uploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-arrow-up-from-bracket'"></i>
-                <span>{{ uploading ? '上传处理中...' : '立即确认上传' }}</span>
+                <span>{{ uploading ? (uploadTransferPercent < 100 ? `上传中 ${uploadTransferPercent}%` : '提交处理中...') : '立即确认上传' }}</span>
               </button>
             </div>
           </div>
@@ -746,6 +754,16 @@
                 <option value="error">异常失败 (Error)</option>
               </select>
             </div>
+          </div>
+
+          <!-- 文档异步建立向量索引总进度条 -->
+          <div v-if="!isDifyPage && activeIndexingItems.length > 0" class="kb-index-progress" role="status" aria-live="polite">
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            <span class="kb-index-progress-text">{{ indexingBannerSummary.text }}</span>
+            <span class="kb-index-progress-pct">{{ indexingBannerSummary.percent }}%</span>
+            <span class="kb-index-progress-bar" aria-hidden="true">
+              <span :style="{ width: Math.max(2, indexingBannerSummary.percent) + '%' }"></span>
+            </span>
           </div>
 
           <!-- 图文知识库：后台还在提取 / 识别图片时显示总进度，关掉图文设置弹窗也能看到 -->
@@ -817,7 +835,21 @@
                   <span v-else>-</span>
                 </td>
                 <td>
-                  <span class="badge-status" :class="getDocStatusBadge(doc.indexingStatus)">
+                  <div v-if="!isDifyPage && isDocIndexing(doc) && getDocLiveProgress(doc)" class="doc-index-progress-cell" :title="getDocProgressTooltip(doc)">
+                    <span class="badge-status" :class="getDocStatusBadge(doc.indexingStatus)">
+                      <span class="status-dot"></span>
+                      <span>{{ getDocLiveProgress(doc).stageLabel || getDocStatusLabel(doc.indexingStatus) }} {{ getDocLiveProgress(doc).percent }}%</span>
+                    </span>
+                    <div class="doc-index-mini-bar" aria-hidden="true">
+                      <span :style="{ width: Math.max(3, getDocLiveProgress(doc).percent) + '%' }"></span>
+                    </div>
+                  </div>
+                  <span
+                    v-else
+                    class="badge-status"
+                    :class="getDocStatusBadge(doc.indexingStatus)"
+                    :title="doc.indexingStatus === 'error' && doc.errorMessage ? doc.errorMessage : ''"
+                  >
                     <span class="status-dot"></span>
                     <span>{{ getDocStatusLabel(doc.indexingStatus) }}</span>
                   </span>
@@ -4215,17 +4247,18 @@ function formatEngineSource(source) {
 
 // ==================== 文档管理逻辑 ====================
 
-async function loadDocuments() {
+async function loadDocuments(silent = false) {
   if (!selectedKb.value) return
-  loadingDocs.value = true
-  const res = await http.get(`/api/knowledge-bases/${selectedKb.value.id}/documents`, {
+  const kbId = selectedKb.value.id
+  if (!silent) loadingDocs.value = true
+  const res = await http.get(`/api/knowledge-bases/${kbId}/documents`, {
     keyword: docSearchKeyword.value,
     status: docStatusFilter.value,
     page: docPage.value,
     size: docPageSize.value
   })
-  loadingDocs.value = false
-  if (res.success && res.data) {
+  if (!silent) loadingDocs.value = false
+  if (res.success && res.data && selectedKb.value?.id === kbId) {
     docList.value = res.data.records || []
     docTotalCount.value = res.data.total || 0
     docTotalPages.value = Math.max(1, Math.ceil(res.data.total / docPageSize.value))
@@ -4233,6 +4266,12 @@ async function loadDocuments() {
       selectedKb.value.documentCount = res.data.total
     }
     loadFigureSummary()
+    if (!silent && !isDifyPage.value) {
+      const hasInFlight = docList.value.some(d => isDocIndexing(d))
+      if (hasInFlight || activeIndexingItems.value.length > 0) {
+        pollIndexingProgress(kbId, true)
+      }
+    }
   }
 }
 
@@ -4371,6 +4410,150 @@ function chunkSettingsLabel(json) {
 }
 
 let uploadIndexTimer = null
+let indexingProgressTimer = null
+let lastActiveIndexingIds = new Set()
+const uploadTransferPercent = ref(0)
+const indexingProgressList = ref([])
+
+const indexingProgressMap = computed(() => {
+  const m = new Map()
+  for (const item of indexingProgressList.value) {
+    if (item?.documentId) m.set(item.documentId, item)
+  }
+  return m
+})
+
+const activeIndexingItems = computed(() =>
+  indexingProgressList.value.filter(item => item && item.stage !== 'COMPLETED' && item.stage !== 'FAILED')
+)
+
+const indexingBannerSummary = computed(() => {
+  const items = activeIndexingItems.value
+  if (!items.length) return { percent: 0, text: '' }
+  const current = items.find(i => i.stage !== 'QUEUED') || items[0]
+  const avgPercent = Math.round(items.reduce((sum, i) => sum + (Number(i.percent) || 0), 0) / items.length)
+  const detail = formatIndexingStageDetail(current)
+  if (items.length === 1) {
+    return {
+      percent: Number(current.percent) || 0,
+      text: `正在建立向量索引：${current.documentName} · ${detail}（后台处理中，可离开页面）`
+    }
+  }
+  return {
+    percent: avgPercent,
+    text: `正在建立向量索引（剩余 ${items.length} 篇）：当前「${current.documentName}」· ${detail}（后台处理中，可离开页面）`
+  }
+})
+
+function isDocIndexing(doc) {
+  const s = String(doc?.indexingStatus || '').toLowerCase()
+  return s === 'waiting' || s === 'indexing' || s === 'queuing'
+}
+
+function getDocLiveProgress(doc) {
+  if (!doc) return null
+  const snap = indexingProgressMap.value.get(doc.id)
+  if (snap && snap.stage !== 'COMPLETED' && snap.stage !== 'FAILED') {
+    return snap
+  }
+  if (doc.indexingPercent !== null && doc.indexingPercent !== undefined) {
+    return {
+      stage: doc.indexingStage,
+      stageLabel: doc.indexingStageLabel,
+      percent: Number(doc.indexingPercent) || 0,
+      done: Number(doc.indexingDone) || 0,
+      total: Number(doc.indexingTotal) || 0
+    }
+  }
+  return null
+}
+
+function formatIndexingStageDetail(item) {
+  if (!item) return '处理中'
+  const label = item.stageLabel || '处理中'
+  if (item.stage === 'EMBEDDING' && item.total > 0) {
+    return `${label} ${item.done}/${item.total} 个分块`
+  }
+  if (item.stage === 'OCR' && item.total > 0) {
+    return `${label} ${item.done}/${item.total} 页`
+  }
+  return label
+}
+
+function getDocProgressTooltip(doc) {
+  const p = getDocLiveProgress(doc)
+  if (!p) return ''
+  return `${formatIndexingStageDetail(p)} (${p.percent}%)`
+}
+
+function stopIndexingProgressPolling() {
+  clearTimeout(indexingProgressTimer)
+  indexingProgressTimer = null
+}
+
+async function pollIndexingProgress(kbId, immediate = false) {
+  stopIndexingProgressPolling()
+  if (!kbId || isDifyPage.value) return
+  const run = async () => {
+    if (!props.active || selectedKb.value?.id !== kbId || activeSubTab.value !== 'documents') {
+      stopIndexingProgressPolling()
+      return
+    }
+    const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(kbId)}/documents/indexing-progress`)
+    if (!res.success || selectedKb.value?.id !== kbId) return
+    const list = Array.isArray(res.data) ? res.data : []
+    indexingProgressList.value = list
+
+    const currentActiveIds = new Set(
+      list.filter(i => i && i.stage !== 'COMPLETED' && i.stage !== 'FAILED').map(i => i.documentId)
+    )
+    let anyFinished = false
+    for (const prevId of lastActiveIndexingIds) {
+      if (!currentActiveIds.has(prevId)) {
+        anyFinished = true
+        break
+      }
+    }
+    lastActiveIndexingIds = currentActiveIds
+
+    if (anyFinished) {
+      await loadDocuments(true)
+      loadKnowledgeBases()
+    }
+
+    const stillInFlight = currentActiveIds.size > 0 || docList.value.some(d => isDocIndexing(d))
+    if (stillInFlight && props.active && selectedKb.value?.id === kbId && activeSubTab.value === 'documents') {
+      indexingProgressTimer = setTimeout(run, 1500)
+    } else if (currentActiveIds.size === 0 && list.some(i => i.stage === 'COMPLETED' || i.stage === 'FAILED')) {
+      // 有文档在首次轮询前就已完成时确保列表刷新到最新状态
+      if (docList.value.some(d => isDocIndexing(d))) {
+        await loadDocuments(true)
+        loadKnowledgeBases()
+      }
+    }
+  }
+  if (immediate) {
+    await run()
+  } else {
+    indexingProgressTimer = setTimeout(run, 1200)
+  }
+}
+
+watch(() => selectedKb.value?.id, () => {
+  stopIndexingProgressPolling()
+  indexingProgressList.value = []
+  lastActiveIndexingIds = new Set()
+})
+
+watch(activeSubTab, (tab) => {
+  if (tab === 'documents' && selectedKb.value?.id && !isDifyPage.value) {
+    if (docList.value.some(d => isDocIndexing(d)) || activeIndexingItems.value.length > 0) {
+      pollIndexingProgress(selectedKb.value.id, true)
+    }
+  } else {
+    stopIndexingProgressPolling()
+  }
+})
 
 function followUploadedDocuments(kbId, documentIds, remaining = 20) {
   clearTimeout(uploadIndexTimer)
@@ -4380,37 +4563,47 @@ function followUploadedDocuments(kbId, documentIds, remaining = 20) {
   if (!pending) return
   uploadIndexTimer = setTimeout(async () => {
     if (!props.active || selectedKb.value?.id !== kbId || activeSubTab.value !== 'documents') return
-    await loadDocuments()
+    await loadDocuments(true)
     if (selectedKb.value?.id === kbId) followUploadedDocuments(kbId, documentIds, remaining - 1)
   }, 3000)
 }
 
-onBeforeUnmount(() => clearTimeout(uploadIndexTimer))
+onBeforeUnmount(() => {
+  clearTimeout(uploadIndexTimer)
+  stopIndexingProgressPolling()
+})
 
 async function executeUpload() {
   const targetId = selectedKb.value?.id
   if (!targetId || !pendingFiles.value.length || uploading.value) return
   uploading.value = true
+  uploadTransferPercent.value = 0
+  const useAsync = !isDifyPage.value
+  const wantAutoQa = autoExtractQa.value && !isDifyPage.value
   const formData = new FormData()
   pendingFiles.value.forEach(file => formData.append('files', file))
   const chunkSettings = chunkSettingsPayload()
   if (chunkSettings) formData.append('chunkSettings', chunkSettings)
+  if (useAsync) {
+    formData.append('async', 'true')
+    if (wantAutoQa) formData.append('autoExtractQa', 'true')
+  }
   try {
-    const res = await http.upload('/api/knowledge-bases/' + encodeURIComponent(targetId) + '/documents/upload', formData)
+    const res = await http.uploadWithProgress(
+      '/api/knowledge-bases/' + encodeURIComponent(targetId) + '/documents/upload',
+      formData,
+      (percent) => { uploadTransferPercent.value = percent }
+    )
     if (!res.success) {
       showToast(res.message || '文档上传失败', 'error', 6000)
       return
     }
-    showToast('文件已提交，可在文档列表查看索引状态', 'success')
-    if (autoExtractQa.value && !isDifyPage.value) {
-      const docs = Array.isArray(res.data) ? res.data : []
-      let started = 0
-      for (const d of docs) {
-        const r = await http.post(`/api/knowledge-bases/${encodeURIComponent(targetId)}/documents/${encodeURIComponent(d.id)}/qa-extract`, {})
-        if (r.success) started++
-        else showToast(`「${d.name}」提取问答对没有启动：${r.message || '未知原因'}`, 'error', 6000)
-      }
-      if (started) showToast(`已在后台提取 ${started} 个文档的问答对，完成后到「问答对审核」确认`, 'info', 5000)
+    const docs = Array.isArray(res.data) ? res.data : []
+    if (useAsync) {
+      const qaTip = wantAutoQa ? '，索引完成后将自动提取问答对' : ''
+      showToast(`已接收 ${docs.length} 个文档，正在后台建立向量索引（可在下方查看实时百分比进度${qaTip}）`, 'success', 5000)
+    } else {
+      showToast('文件已提交，可在文档列表查看索引状态', 'success')
     }
     if (selectedKb.value?.id === targetId) {
       pendingFiles.value = []
@@ -4419,11 +4612,17 @@ async function executeUpload() {
       docStatusFilter.value = ''
       await loadDocuments()
       if (selectedKb.value?.id === targetId) {
-        followUploadedDocuments(targetId, (Array.isArray(res.data) ? res.data : []).map(doc => doc.id))
+        if (useAsync) {
+          docs.forEach(d => { if (d?.id) lastActiveIndexingIds.add(d.id) })
+          pollIndexingProgress(targetId, true)
+        } else {
+          followUploadedDocuments(targetId, docs.map(doc => doc.id))
+        }
       }
     }
   } finally {
     uploading.value = false
+    uploadTransferPercent.value = 0
   }
 }
 
@@ -5276,6 +5475,85 @@ onMounted(() => {
   height: 100%;
   background: var(--accent-blue, #3b82f6);
   transition: width 0.4s;
+}
+.upload-transfer-bar {
+  width: min(320px, 80vw);
+  height: 6px;
+  margin: 8px auto 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  overflow: hidden;
+}
+.upload-transfer-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-blue, #3b82f6), #6366f1);
+  transition: width 0.2s ease;
+}
+.kb-index-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  color: var(--text-primary, inherit);
+}
+.kb-index-progress > i {
+  color: #6366f1;
+  flex-shrink: 0;
+}
+.kb-index-progress-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kb-index-progress-pct {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #4f46e5;
+  flex-shrink: 0;
+}
+.kb-index-progress-bar {
+  flex: 0 0 160px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.kb-index-progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  transition: width 0.35s ease;
+}
+.doc-index-progress-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.doc-index-mini-bar {
+  width: 96px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  overflow: hidden;
+}
+.doc-index-mini-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  transition: width 0.35s ease;
 }
 .doc-figure-tag {
   border: none;

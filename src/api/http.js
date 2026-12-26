@@ -175,7 +175,7 @@ export const http = {
       resolve({ success: false, message: '网络请求失败，请检查网络连接或文件大小限制' })
     }
     xhr.ontimeout = () => {
-      resolve({ success: false, message: '视频上传超时，请稍后重试或改用外部视频链接' })
+      resolve({ success: false, message: '文件上传超时，请稍后重试' })
     }
     xhr.send(formData)
   })
