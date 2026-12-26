@@ -36,8 +36,8 @@
     <dialog ref="pickDlg" class="cfp-picker" closedby="any" aria-labelledby="cfp-pick-title">
       <header class="cfp-picker-head">
         <div class="cfp-picker-title">
-          <h1 id="cfp-pick-title">关联图片</h1>
-          <span>分块 #{{ chunkNo }} · 点图片关联，再点一次取消</span>
+          <h1 id="cfp-pick-title">{{ preview ? `图片 #${preview.figureNo}` : '关联图片' }}</h1>
+          <span>分块 #{{ chunkNo }} · 点图片查看详情，确认后关联</span>
         </div>
         <label class="cfp-search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -46,6 +46,60 @@
         <form method="dialog"><button type="submit" class="cfp-x" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
       </header>
 
+      <!-- 预览：左边大图，右边识别文字、描述、已关联的分块，看清楚了再确认 -->
+      <template v-if="preview">
+        <div class="cfp-pv">
+          <figure class="cfp-pv-stage">
+            <img :src="preview.url" :alt="pickLabel(preview)" :width="preview.width || undefined" :height="preview.height || undefined">
+            <figcaption>#{{ preview.figureNo }} · {{ preview.pageNumber ? `第 ${preview.pageNumber} 页` : (preview.sectionTitle || '文档插图') }}
+              · {{ preview.width }} × {{ preview.height }}</figcaption>
+          </figure>
+          <div class="cfp-pv-info">
+            <span class="cfp-pv-state" :class="pickState(preview)">
+              <i :class="{ on: 'fa-solid fa-circle-check', other: 'fa-solid fa-link', none: 'fa-regular fa-circle' }[pickState(preview)]" aria-hidden="true"></i>
+              {{ { on: '已关联本分块', other: `已关联其他 ${preview.links.length} 个分块`, none: '未关联' }[pickState(preview)] }}
+            </span>
+            <div v-if="preview.caption" class="cfp-pv-block">
+              <h2>图注</h2>
+              <p>{{ preview.caption }}</p>
+            </div>
+            <div class="cfp-pv-block">
+              <h2>图中文字</h2>
+              <pre v-if="preview.recognizedText" class="cfp-pv-text">{{ preview.recognizedText }}</pre>
+              <p v-else class="cfp-empty">{{ preview.recognitionStatus === 'PENDING' ? '识别中…' : '没有识别出文字' }}</p>
+            </div>
+            <div v-if="preview.description" class="cfp-pv-block">
+              <h2>画面描述</h2>
+              <p class="cfp-pv-desc">{{ preview.description }}</p>
+            </div>
+            <div class="cfp-pv-block">
+              <h2>已关联的分块</h2>
+              <ul v-if="preview.links.length" class="cfp-pv-links">
+                <li v-for="l in preview.links" :key="l.chunkId" :class="{ me: l.chunkId === chunkId }">
+                  <b>#{{ l.chunkNo || '?' }}</b>
+                  <span>{{ l.chunkId === chunkId ? '本分块' : (l.contextTitle || l.snippet || '') }}</span>
+                </li>
+              </ul>
+              <p v-else class="cfp-empty">还没有关联到任何分块</p>
+            </div>
+          </div>
+        </div>
+        <footer class="cfp-picker-foot">
+          <button type="button" class="btn-secondary" @click="preview = null">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 返回列表
+          </button>
+          <p v-if="msg" class="cfp-msg" :class="msg.tone" role="status" aria-live="polite">{{ msg.text }}</p>
+          <span class="cfp-spacer"></span>
+          <button v-if="pickState(preview) === 'on'" type="button" class="btn-secondary cfp-danger" :disabled="busy" @click="toggle(preview)">
+            <i class="fa-solid fa-link-slash" aria-hidden="true"></i> 取消关联
+          </button>
+          <button v-else type="button" class="btn-create-agent" :disabled="busy" autofocus @click="toggle(preview)">
+            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-link'" aria-hidden="true"></i> 确认关联到分块 #{{ chunkNo }}
+          </button>
+        </footer>
+      </template>
+
+      <template v-else>
       <div class="cfp-tabs" role="tablist" aria-label="按关联状态筛选">
         <button v-for="s in STATES" :key="s.key" type="button" role="tab" class="cfp-tab" :class="[s.key, { active: stateFilter === s.key }]"
                 :aria-selected="stateFilter === s.key" @click="stateFilter = s.key; page = 1">
@@ -59,7 +113,7 @@
         <ul v-else class="cfp-grid">
           <li v-for="f in pageItems" :key="f.id">
             <button type="button" class="cfp-pick" :class="pickState(f)" :aria-pressed="pickState(f) === 'on'"
-                    :title="stateText(f)" :disabled="busy" @click="toggle(f)">
+                    :title="stateText(f) + '。点击查看详情'" :disabled="busy" @click="preview = f">
               <span class="cfp-pick-img">
                 <img :src="f.thumbnailUrl" :alt="pickLabel(f)" loading="lazy" decoding="async">
                 <span v-if="pickState(f) !== 'none'" class="cfp-badge" :class="pickState(f)">
@@ -85,6 +139,7 @@
           unit="张"
         />
       </footer>
+      </template>
     </dialog>  </aside>
 </template>
 
@@ -112,6 +167,8 @@ const all = ref([])
 const loadingAll = ref(false)
 const keyword = ref('')
 const stateFilter = ref('all')
+// 选图时先预览：看清图中文字和已关联的分块，再确认关联
+const preview = ref(null)
 const page = ref(1)
 const pageSize = ref(20)
 const STATES = [
@@ -206,6 +263,7 @@ async function openPicker() {
   keyword.value = ''
   stateFilter.value = 'all'
   page.value = 1
+  preview.value = null
   msg.value = null
   showModal(pickDlg.value)
   await loadAll()
@@ -222,8 +280,10 @@ async function toggle(f) {
       tell('error', res.message || '操作失败')
       return
     }
-    tell('success', linked ? `已取消 #${f.figureNo} 的关联` : `已关联 #${f.figureNo}`)
+    tell('success', linked ? `已取消 #${f.figureNo} 的关联` : `已关联 #${f.figureNo} 到本分块`)
     await loadAll()
+    // 预览中：换成刷新后的数据，按钮跟着变成「取消关联」/「确认关联」
+    if (preview.value) preview.value = all.value.find(x => x.id === f.id) || null
     emit('changed')
   } finally {
     busy.value = false
@@ -296,4 +356,26 @@ async function toggle(f) {
 .cfp-pick-cap b { color: var(--text-primary, inherit); font-weight: 600; margin-right: 2px; }
 .cfp-picker-foot { display: flex; align-items: center; gap: 12px; padding: 10px 22px 14px; border-top: 1px solid var(--border-color); }
 .cfp-picker-foot :deep(.pagination-container) { margin: 0 0 0 auto; padding: 0; border: none; background: none; }
-.cfp-picker-foot .cfp-msg { margin: 0; }</style>
+.cfp-picker-foot .cfp-msg { margin: 0; }
+.cfp-spacer { flex: 1; }
+.cfp-danger { color: #e11d48 !important; border-color: rgba(225, 29, 72, .4) !important; }
+.cfp-pv { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--border-color); }
+.cfp-pv-stage { margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--bg-input, rgba(148, 163, 184, .08)); border-right: 1px solid var(--border-color); }
+.cfp-pv-stage img { max-width: 100%; max-height: 58vh; width: auto; height: auto; object-fit: contain; border-radius: 8px; background: #fff; }
+.cfp-pv-stage figcaption { font-size: 12px; color: var(--text-muted); }
+.cfp-pv-info { padding: 16px 22px; display: flex; flex-direction: column; gap: 14px; overflow: auto; max-height: 62vh; min-width: 0; }
+.cfp-pv-state { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: rgba(148, 163, 184, .16); color: var(--text-muted); }
+.cfp-pv-state.on { background: rgba(16, 185, 129, .12); color: #059669; }
+.cfp-pv-state.other { background: rgba(245, 158, 11, .14); color: #b45309; }
+.cfp-pv-block h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.cfp-pv-block p { margin: 0; font-size: 13px; line-height: 1.6; }
+.cfp-pv-text { margin: 0; padding: 8px 10px; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 12.5px; line-height: 1.6; border-radius: 8px; background: var(--bg-input, rgba(148, 163, 184, .1)); }
+.cfp-pv-desc { color: var(--text-secondary, var(--text-muted)); }
+.cfp-pv-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cfp-pv-links li { display: flex; gap: 8px; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 12.5px; min-width: 0; }
+.cfp-pv-links li.me { border-color: #10b981; background: rgba(16, 185, 129, .06); }
+.cfp-pv-links span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary, var(--text-muted)); }
+@media (max-width: 820px) {
+  .cfp-pv { grid-template-columns: 1fr; }
+  .cfp-pv-stage { border-right: none; border-bottom: 1px solid var(--border-color); }
+}</style>
