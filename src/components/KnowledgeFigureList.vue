@@ -2,7 +2,7 @@
   <div class="kfl">
     <div class="kfl-toolbar">
       <span class="kfl-summary">
-        {{ figures.length }} 张图片 · 已关联 {{ linkedCount }}<template v-if="pendingCount"> · 识别中 {{ pendingCount }}</template>
+        {{ figures.length }} 张图片 · 已关联 {{ linkedCount }}<template v-if="unlinkedCount"> · 未关联 {{ unlinkedCount }}</template><template v-if="excludedCount"> · 人工取消 {{ excludedCount }}</template><template v-if="pendingCount"> · 识别中 {{ pendingCount }}</template>
         <button v-if="reviewCount" type="button" class="kfl-review-pill" @click="filter = 'REVIEW'; page = 1">待确认 {{ reviewCount }}</button>
         <span v-if="skippedText" class="kfl-skipped">· 另有 {{ skippedTotal }} 张没收录：{{ skippedText }}</span>
       </span>
@@ -14,6 +14,19 @@
           <option value="UNLINKED">未关联</option>
           <option value="OFF">已停用</option>
         </select>
+        <select v-if="filter === 'REVIEW'" v-model="reason" aria-label="按待确认原因筛选" @change="page = 1">
+          <option value="">全部原因</option>
+          <option v-for="r in reasonOptions" :key="r.value" :value="r.value">{{ r.label }}（{{ r.count }}）</option>
+        </select>
+        <select v-if="sectionOptions.length > 1" v-model="section" class="kfl-section" aria-label="按章节筛选" @change="page = 1">
+          <option value="">全部章节</option>
+          <option v-for="s in sectionOptions" :key="s" :value="s">{{ s }}</option>
+        </select>
+        <span v-if="hasPages" class="kfl-pages">
+          <input v-model.number="pageFrom" type="number" min="1" inputmode="numeric" placeholder="起页" aria-label="起始页码" @change="page = 1">
+          <span aria-hidden="true">–</span>
+          <input v-model.number="pageTo" type="number" min="1" inputmode="numeric" placeholder="止页" aria-label="结束页码" @change="page = 1">
+        </span>
         <button v-if="canManage && filter === 'REVIEW' && confirmableCount" type="button" class="btn-secondary" :disabled="busy" @click="confirmAll">
           <i class="fa-solid fa-check-double" aria-hidden="true"></i> 全部按当前关联确认（{{ confirmableCount }}）
         </button>
@@ -236,7 +249,7 @@ const linkedCount = computed(() => figures.value.filter(f => f.linkStatus === 'L
 const pendingCount = computed(() => figures.value.filter(f => f.recognitionStatus === 'PENDING').length)
 const needsReview = f => !!f?.linkReview && f.enabled && (f.linkStatus === 'LINKED' || f.linkReview === 'REMAP')
 // 待确认里已有关联、可以直接按当前关联确认的
-const confirmableCount = computed(() => figures.value.filter(f => needsReview(f) && f.links.length).length)
+const confirmableCount = computed(() => filtered.value.filter(f => needsReview(f) && f.links.length).length)
 const timeText = s => { const d = new Date(s); return Number.isNaN(d.getTime()) ? s : d.toLocaleString('zh-CN', { hour12: false }) }
 const reviewCount = computed(() => figures.value.filter(needsReview).length)
 // 没关联、但有按图里文字给出的建议分块
@@ -257,8 +270,30 @@ const skippedText = computed(() => {
     s.overLimit ? `超过每个文档图片上限 ${s.overLimit} 张` : ''
   ].filter(Boolean).join('，')
 })
+const unlinkedCount = computed(() => figures.value.filter(f => f.enabled && f.linkStatus !== 'LINKED' && f.linkStatus !== 'MANUAL_NONE').length)
+const excludedCount = computed(() => figures.value.filter(f => f.linkStatus === 'MANUAL_NONE').length)
+// 待确认按原因、章节、页码筛选
+const reason = ref('')
+const section = ref('')
+const pageFrom = ref('')
+const pageTo = ref('')
+const REASON_LABEL = { SPLIT: '两段交界', NO_BEFORE: '找不到紧前正文', REMAP: '重建后没找回' }
+const reasonOptions = computed(() => Object.entries(REASON_LABEL)
+  .map(([value, label]) => ({ value, label, count: figures.value.filter(f => needsReview(f) && f.linkReview === value).length }))
+  .filter(r => r.count))
+const sectionOptions = computed(() => [...new Set(figures.value.map(f => f.sectionTitle).filter(Boolean))])
+const hasPages = computed(() => figures.value.some(f => f.pageNumber))
+const inRange = f => {
+  const from = Number(pageFrom.value) || 0
+  const to = Number(pageTo.value) || 0
+  if (!from && !to) return true
+  if (!f.pageNumber) return false
+  return (!from || f.pageNumber >= from) && (!to || f.pageNumber <= to)
+}
 const filtered = computed(() => figures.value.filter(f => {
-  if (filter.value === 'REVIEW') return needsReview(f)
+  if (section.value && f.sectionTitle !== section.value) return false
+  if (!inRange(f)) return false
+  if (filter.value === 'REVIEW') return needsReview(f) && (!reason.value || f.linkReview === reason.value)
   if (filter.value === 'LINKED') return f.linkStatus === 'LINKED'
   if (filter.value === 'UNLINKED') return f.linkStatus !== 'LINKED'
   if (filter.value === 'OFF') return !f.enabled
@@ -398,7 +433,8 @@ async function exportTable() {
 }
 
 async function confirmAll() {
-  const ids = figures.value.filter(f => needsReview(f) && f.links.length).map(f => f.id)
+  // 只确认当前筛出来的（原因、章节、页码）
+  const ids = filtered.value.filter(f => needsReview(f) && f.links.length).map(f => f.id)
   if (!ids.length) return
   const ok = await confirmDialog({
     title: `确认 ${ids.length} 张图的当前关联？`,
@@ -504,7 +540,10 @@ function recognizeDoc() {
 <style scoped>
 .kfl-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .kfl-summary { font-size: 13px; color: var(--text-muted); }
-.kfl-tools { display: flex; gap: 8px; align-items: center; }
+.kfl-section { max-width: 220px; }
+.kfl-pages { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: 12px; }
+.kfl-pages input { width: 64px; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); }
+.kfl-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .kfl-tools select { padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); }
 .kfl-empty { padding: 36px 20px; text-align: center; color: var(--text-muted); font-size: 13px; }
 .kfl-empty > i { font-size: 28px; opacity: .5; }
