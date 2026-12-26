@@ -1,6 +1,6 @@
 <template>
   <section v-if="items.length" class="rf" aria-label="参考图片">
-    <header class="rf-head">
+    <header v-if="title || subtitle" class="rf-head">
       <i class="fa-regular fa-images" aria-hidden="true"></i>
       <span class="rf-title">{{ title }}</span>
       <span class="rf-sub">{{ subtitle }}</span>

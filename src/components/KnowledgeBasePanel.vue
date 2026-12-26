@@ -1622,6 +1622,22 @@
             </div>
           </div>
 
+          <!-- 图文知识库：整次回答最终会带的图（和逐条分块预览分开） -->
+          <section v-if="retrievalFinal" class="retrieval-final-figures" aria-label="回答最终会带的图片">
+            <div class="rff-head">
+              <i class="fa-regular fa-images" aria-hidden="true"></i>
+              <b>回答最终会带的图片</b>
+              <span class="rff-note">{{ finalSelectionText(retrievalFinal.report) }}</span>
+            </div>
+            <ReferenceFigures
+              v-if="retrievalFinal.attachments?.length"
+              :attachments="retrievalFinal.attachments"
+              title=""
+              subtitle=""
+              show-relation
+            />
+          </section>
+
           <!-- 结果切片列表 -->
           <div v-if="retrievalResult && retrievalResult.chunks && retrievalResult.chunks.length > 0" class="retrieval-chunks-grid">
             <div
@@ -3222,14 +3238,39 @@ const testingRetrieval = ref(false)
 const retrievalResult = ref(null)
 // 图文知识库：召回测试里每条命中分块会带出的图（chunkId → 图片）
 const retrievalFigures = ref({})
+// 整次回答的选图结果：{ attachments, report }
+const retrievalFinal = ref(null)
 async function loadRetrievalFigures(chunks) {
   retrievalFigures.value = {}
+  retrievalFinal.value = null
   if (selectedKb.value?.contentMode !== 'TEXT_IMAGE' || !chunks.length) return
   const refs = chunks.filter(c => c.chunkId).map(c => ({
-    chunkId: c.chunkId, parentChunkId: c.parentChunkId || null, figureId: c.metadata?.figureId || null
+    chunkId: c.chunkId, parentChunkId: c.parentChunkId || null, figureId: c.metadata?.figureId || null, score: c.score ?? null
   }))
-  const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/figures/for-chunks`, { chunks: refs, query: retrievalResult.value?.query || null })
+  const body = { chunks: refs, query: retrievalResult.value?.query || null }
+  const base = `/api/knowledge-bases/${selectedKb.value.id}/figures`
+  const [res, fin] = await Promise.all([http.post(`${base}/for-chunks`, body), http.post(`${base}/final-selection`, body)])
   if (res.success) retrievalFigures.value = res.data || {}
+  if (fin.success) retrievalFinal.value = fin.data || null
+}
+const FIGURE_SKIP_TEXT = {
+  DISABLED: '已停用', NOT_RELEVANT: '和问题没有相同的词', SAME_IMAGE: '同一张图已带', LIMIT: '超过每次最多 3 张',
+  SIBLING_ONLY: '只是同一父块的其他段落', TEXT_ONLY_KB: '纯文字知识库', DOC_DISABLED: '文档已停用'
+}
+function finalSelectionText(r) {
+  if (!r) return ''
+  if (r.result === 'NO_CHUNKS') return '没有可配图的分块'
+  const parts = [`看排名前 ${r.chunks ?? 0} 段`]
+  if (r.droppedChunks) parts.push(`其余 ${r.droppedChunks} 段排名靠后或分数不到第一名的 70%，不配图`)
+  if (r.result === 'NO_LINKS') parts.push('这几段都没有关联图片')
+  else parts.push(`带 ${(r.picked || []).length} 张`)
+  const skipped = r.skipped || []
+  if (skipped.length) {
+    const byReason = {}
+    for (const s of skipped) byReason[s.reason] = (byReason[s.reason] || 0) + 1
+    parts.push('没带：' + Object.entries(byReason).map(([k, n]) => `${FIGURE_SKIP_TEXT[k] || k} ${n} 张`).join('、'))
+  }
+  return parts.join('；')
 }
 const costStats = ref(null)
 const loadingCostStats = ref(false)
@@ -5297,6 +5338,22 @@ onMounted(() => {
   background: rgba(59, 130, 246, 0.12);
   color: var(--accent-blue, #3b82f6);
 }
+.retrieval-final-figures {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-card, #fff);
+}
+.rff-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.rff-head > i { color: var(--accent-blue, #3b82f6); }
+.rff-note { font-size: 12px; color: var(--text-muted); }
 .doc-figure-tag.review {
   background: rgba(245, 158, 11, 0.14);
   color: #b45309;

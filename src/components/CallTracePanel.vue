@@ -447,7 +447,30 @@ const DETAIL_LABELS = {
   provider: '引擎类型',
   knowledgeBase: '知识库名称',
   tokens: '重排 Token',
-  errors: '异常信息'
+  errors: '异常信息',
+  figures: '回答配图',
+  figureSelection: '配图说明'
+}
+
+// 回答配图为什么带了这几张、其余为什么没带
+const FIGURE_SKIP = {
+  DISABLED: '已停用', NOT_RELEVANT: '和问题没有相同的词', SAME_IMAGE: '同一张图已带', LIMIT: '超过每次最多 3 张',
+  SIBLING_ONLY: '只是同一父块的其他段落', TEXT_ONLY_KB: '知识库是纯文字模式', DOC_DISABLED: '文档已停用'
+}
+const FIGURE_RESULT = { NO_CHUNKS: '没有可配图的切片', NO_LINKS: '命中的切片都没有关联图片', ALL_FILTERED: '关联的图都被选图规则过滤' }
+function figureSelectionText(r) {
+  const parts = [`看了 ${r.chunks ?? 0} 段`]
+  if (r.droppedChunks) parts.push(`排在后面或分数低的 ${r.droppedChunks} 段不看`)
+  if (r.linkedChunks != null) parts.push(`其中 ${r.linkedChunks} 段有关联图`)
+  parts.push(`带了 ${(r.picked || []).length} 张`)
+  if (r.result) parts.push(FIGURE_RESULT[r.result] || r.result)
+  const skipped = r.skipped || []
+  if (skipped.length) {
+    const byReason = {}
+    for (const s of skipped) byReason[s.reason] = (byReason[s.reason] || 0) + 1
+    parts.push('没带：' + Object.entries(byReason).map(([k, n]) => `${FIGURE_SKIP[k] || k} ${n} 张`).join('、'))
+  }
+  return parts.join(' · ')
 }
 
 function detailEntries(step) {
@@ -458,6 +481,8 @@ function detailEntries(step) {
     if (key === 'topChunks' || val === undefined || val === null || val === '') continue
     let display = val
     if (key === 'ttftMs') display = formatMs(val)
+    else if (key === 'figureSelection' && typeof val === 'object') display = figureSelectionText(val)
+    else if (key === 'figures' && Array.isArray(val)) display = `${val.length} 张`
     else if (typeof val === 'boolean') display = val ? '是' : '否'
     else if (Array.isArray(val)) display = val.join('、')
     else if (typeof val === 'object') display = JSON.stringify(val)
