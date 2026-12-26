@@ -794,14 +794,14 @@
                       v-if="figureSummary[doc.id] && (figureSummary[doc.id].total || figureSummary[doc.id].extracting)"
                       type="button"
                       class="doc-figure-tag"
-                      :class="{ busy: figureSummary[doc.id].pending > 0 || figureSummary[doc.id].extracting > 0 }"
-                      :title="figureSummary[doc.id].extracting ? '正在从文档里取出图片' : `图片 ${figureSummary[doc.id].total} 张，已关联 ${figureSummary[doc.id].linked} 张` + (figureSummary[doc.id].pending ? `，${figureSummary[doc.id].pending} 张识别中` : '') + '。点击查看'"
+                      :class="{ busy: figureSummary[doc.id].pending > 0 || figureSummary[doc.id].extracting > 0, review: !figureSummary[doc.id].pending && !figureSummary[doc.id].extracting && figureSummary[doc.id].review > 0 }"
+                      :title="figureSummary[doc.id].extracting ? '正在从文档里取出图片' : `图片 ${figureSummary[doc.id].total} 张，已关联 ${figureSummary[doc.id].linked} 张` + (figureSummary[doc.id].pending ? `，${figureSummary[doc.id].pending} 张识别中` : '') + (figureSummary[doc.id].review ? `，${figureSummary[doc.id].review} 张位置不确定，待确认` : '') + '。点击查看'"
                       @click="openDocDetail(doc)"
                     >
                       <i :class="figureSummary[doc.id].pending || figureSummary[doc.id].extracting ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-image'"></i>
                       <template v-if="figureSummary[doc.id].extracting">提取图片中</template>
                       <template v-else-if="figureSummary[doc.id].pending">识别中 {{ figureSummary[doc.id].total - figureSummary[doc.id].pending }}/{{ figureSummary[doc.id].total }}</template>
-                      <template v-else>图 {{ figureSummary[doc.id].linked }}/{{ figureSummary[doc.id].total }}</template>
+                      <template v-else>图 {{ figureSummary[doc.id].linked }}/{{ figureSummary[doc.id].total }}<template v-if="figureSummary[doc.id].review"> · 待确认 {{ figureSummary[doc.id].review }}</template></template>
                     </button>
                   </div>
                 </td>
@@ -5296,6 +5296,10 @@ onMounted(() => {
 .doc-figure-tag.busy {
   background: rgba(59, 130, 246, 0.12);
   color: var(--accent-blue, #3b82f6);
+}
+.doc-figure-tag.review {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
 }
 .kb-form-dialog {
   max-width: min(1080px, 95vw) !important;

@@ -3,10 +3,12 @@
     <div class="kfl-toolbar">
       <span class="kfl-summary">
         {{ figures.length }} 张图片 · 已关联 {{ linkedCount }}<template v-if="pendingCount"> · 识别中 {{ pendingCount }}</template>
+        <button v-if="reviewCount" type="button" class="kfl-review-pill" @click="filter = 'REVIEW'; page = 1">待确认 {{ reviewCount }}</button>
       </span>
       <div class="kfl-tools">
         <select v-model="filter" aria-label="按状态筛选" @change="page = 1">
           <option value="">全部</option>
+          <option value="REVIEW">待确认</option>
           <option value="LINKED">已关联</option>
           <option value="UNLINKED">未关联</option>
           <option value="OFF">已停用</option>
@@ -35,6 +37,7 @@
           <span class="kfl-cap">{{ captionOf(f) }}</span>
           <span class="kfl-meta">
             <span class="kfl-chip" :class="linkTone(f)">{{ linkLabel(f) }}</span>
+            <span v-if="needsReview(f)" class="kfl-chip warn">待确认</span>
             <span v-if="f.links.length" class="kfl-muted">{{ f.links.length }} 个分块</span>
           </span>
         </button>
@@ -106,6 +109,41 @@
               <p v-if="active.description" class="kfl-desc"><b>画面描述</b>（模型生成，只用于召回，不交给问答模型）：{{ active.description }}</p>
             </div>
 
+            <section v-if="active.evidence" class="kfl-evidence" :class="{ review: needsReview(active) }" aria-labelledby="kfl-ev-title">
+              <div id="kfl-ev-title" class="kfl-block-title">
+                关联依据
+                <span class="kfl-chip" :class="needsReview(active) ? 'warn' : ''">{{ ruleLabel(active.evidence.rule) }}</span>
+              </div>
+              <p v-if="needsReview(active)" class="kfl-ev-ask">
+                <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+                <span>{{ reviewText(active.linkReview) }}{{ canManage ? '请选出图片属于哪一段；都不对就在下面搜索。' : '' }}</span>
+              </p>
+              <ul v-if="active.evidence.notes?.length" class="kfl-ev-notes">
+                <li v-for="(n, i) in active.evidence.notes" :key="i">{{ n }}</li>
+              </ul>
+              <ul v-if="active.evidence.candidates?.length" class="kfl-cands">
+                <li v-for="c in active.evidence.candidates" :key="c.source + c.chunkId" :class="{ current: isLinked(c.chunkId) }">
+                  <div class="kfl-cand-head">
+                    <span class="kfl-chip">{{ sourceLabel(c.source) }}<template v-if="c.score != null"> {{ Number(c.score).toFixed(2) }}</template></span>
+                    <span class="kfl-no-inline">#{{ c.chunkNo || '?' }}</span>
+                    <span v-if="c.contextTitle" class="kfl-muted kfl-ellipsis">{{ c.contextTitle }}</span>
+                    <span v-if="isLinked(c.chunkId)" class="kfl-chip ok">当前关联</span>
+                  </div>
+                  <p class="kfl-cand-text" :title="c.snippet || ''">{{ c.snippet || '分块已不存在' }}</p>
+                  <div v-if="canManage && needsReview(active) && c.exists" class="kfl-cand-actions">
+                    <template v-if="confirming === c.chunkId">
+                      <span class="kfl-muted">只保留这一段，其余关联取消，以后不再自动改动</span>
+                      <button type="button" class="btn-secondary" :disabled="busy" @click="confirming = null">取消</button>
+                      <button type="button" class="btn-create-agent" :disabled="busy" @click="confirmCandidate(c)">确认</button>
+                    </template>
+                    <button v-else type="button" class="btn-secondary" :disabled="busy" @click="confirming = c.chunkId">
+                      <i class="fa-solid fa-check" aria-hidden="true"></i> 就是这一段
+                    </button>
+                  </div>
+                </li>
+              </ul>
+            </section>
+
             <div class="kfl-block">
               <div class="kfl-block-title">关联的分块</div>
               <ul v-if="active.links.length" class="kfl-links">
@@ -166,6 +204,8 @@ const pickResults = ref([])
 // 图片详情弹窗里的确认和结果提示
 const dlgAsk = ref(null)
 const dlgNotice = ref(null)
+// 待确认里正在确认的候选分块
+const confirming = ref(null)
 let noticeTimer = null
 function tell(tone, text) {
   clearTimeout(noticeTimer)
@@ -178,7 +218,10 @@ let pollTimer = null
 const kbBase = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}`)
 const linkedCount = computed(() => figures.value.filter(f => f.linkStatus === 'LINKED').length)
 const pendingCount = computed(() => figures.value.filter(f => f.recognitionStatus === 'PENDING').length)
+const needsReview = f => !!f?.linkReview && f.linkStatus === 'LINKED' && f.enabled
+const reviewCount = computed(() => figures.value.filter(needsReview).length)
 const filtered = computed(() => figures.value.filter(f => {
+  if (filter.value === 'REVIEW') return needsReview(f)
   if (filter.value === 'LINKED') return f.linkStatus === 'LINKED'
   if (filter.value === 'UNLINKED') return f.linkStatus !== 'LINKED'
   if (filter.value === 'OFF') return !f.enabled
@@ -223,6 +266,9 @@ const linkLabel = f => (f.enabled ? (LINK[f.linkStatus]?.[0] || f.linkStatus) : 
 const linkTone = f => (f.enabled ? (LINK[f.linkStatus]?.[1] || 'muted') : 'muted')
 const recLabel = f => ({ NONE: '未识别', PENDING: '识别中', TEXT: '有文字', NO_TEXT: '无文字', FAILED: '识别失败', SKIPPED: '已跳过' }[f.recognitionStatus] || f.recognitionStatus)
 const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动', POSITION: '按位置' }[t] || t)
+const ruleLabel = r => ({ TEXT_NEAR: '按位置，图里文字校正', BEFORE: '按紧前正文', AFTER: '按紧后正文', TEXT: '按图里文字', CAPTION: '按图注', MANUAL: '人工', NONE: '未关联' }[r] || r || '-')
+const sourceLabel = s => ({ BEFORE: '紧前正文', AFTER: '紧后正文', TEXT: '图里文字', CAPTION: '图注', MANUAL: '人工' }[s] || s)
+const reviewText = r => ({ NO_BEFORE: '找不到图片紧前的正文，位置不确定。', SPLIT: '图片在两段交界处，图里文字也分不出属于哪段。' }[r] || '位置不确定。')
 const captionOf = f => f.caption || [f.sectionTitle, f.pageNumber ? `第 ${f.pageNumber} 页` : ''].filter(Boolean).join(' · ') || `图片 #${f.figureNo}`
 const isLinked = id => !!active.value?.links.some(l => l.chunkId === id)
 
@@ -239,6 +285,7 @@ async function openDetail(f) {
   pickResults.value = []
   dlgAsk.value = null
   dlgNotice.value = null
+  confirming.value = null
   await nextTick()
   const d = dlg.value
   if (!lightDismissPatched && !('closedBy' in HTMLDialogElement.prototype)) {
@@ -297,6 +344,11 @@ async function linkCall(promise, okText) {
 
 function addManual(chunkId) {
   linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId }), '已关联')
+}
+
+async function confirmCandidate(c) {
+  await linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId: c.chunkId, replace: true }), `已确认：图片属于 #${c.chunkNo || '?'}`)
+  confirming.value = null
 }
 
 function removeLink(chunkId) {
@@ -397,6 +449,21 @@ function recognizeDoc() {
 .kfl-chip.ok { background: rgba(16, 185, 129, .13); color: #059669; }
 .kfl-chip.info { background: rgba(59, 130, 246, .12); color: var(--accent-blue, #3b82f6); }
 .kfl-chip.warn { background: rgba(245, 158, 11, .14); color: #b45309; }
+.kfl-review-pill { margin-left: 6px; padding: 0 8px; border: none; border-radius: 999px; font: inherit; font-size: 12px; line-height: 20px; cursor: pointer; background: rgba(245, 158, 11, .14); color: #b45309; }
+.kfl-review-pill:hover { background: rgba(245, 158, 11, .24); }
+.kfl-review-pill:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
+.kfl-evidence { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; }
+.kfl-evidence.review { border-color: rgba(245, 158, 11, .45); background: rgba(245, 158, 11, .05); }
+.kfl-ev-ask { margin: 0; display: flex; gap: 6px; align-items: baseline; font-size: 12.5px; line-height: 1.6; color: #b45309; }
+.kfl-ev-notes { margin: 0; padding-inline-start: 18px; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.kfl-cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.kfl-cands li { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card, #fff); min-width: 0; }
+.kfl-cands li.current { border-color: rgba(16, 185, 129, .45); }
+.kfl-cand-head { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; }
+.kfl-cand-text { margin: 0; font-size: 12.5px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.kfl-cand-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kfl-cand-actions .btn-create-agent { padding: 4px 12px; font-size: 12px; }
+.kfl-cand-actions .btn-secondary { padding: 4px 10px; font-size: 12px; }
 
 .kfl-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(1080px, 95vw); max-height: 92vh; padding: 0; border: none; border-radius: 16px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); box-shadow: 0 24px 60px rgba(15, 23, 42, .32); }
 .kfl-dialog:modal { overscroll-behavior: contain; }
