@@ -110,7 +110,7 @@
               <div class="kfl-block-title">关联的分块</div>
               <ul v-if="active.links.length" class="kfl-links">
                 <li v-for="l in active.links" :key="l.chunkId">
-                  <span class="kfl-chip">{{ relationLabel(l.relationType) }}<template v-if="l.score != null && l.relationType !== 'CAPTION' && l.relationType !== 'MANUAL'"> {{ Number(l.score).toFixed(2) }}</template></span>
+                  <span class="kfl-chip">{{ relationLabel(l.relationType) }}<template v-if="l.score != null && l.relationType !== 'CAPTION' && l.relationType !== 'MANUAL' && l.relationType !== 'POSITION'"> {{ Number(l.score).toFixed(2) }}</template></span>
                   <span class="kfl-no-inline">#{{ l.chunkNo || '?' }}</span>
                   <span class="kfl-snippet">{{ l.snippet || '分块已不存在' }}</span>
                   <button v-if="canManage" type="button" class="kfl-link danger" :disabled="busy" title="取消后不再自动关联回来" @click="removeLink(l.chunkId)">取消关联</button>
@@ -222,7 +222,7 @@ const LINK = {
 const linkLabel = f => (f.enabled ? (LINK[f.linkStatus]?.[0] || f.linkStatus) : '已停用')
 const linkTone = f => (f.enabled ? (LINK[f.linkStatus]?.[1] || 'muted') : 'muted')
 const recLabel = f => ({ NONE: '未识别', PENDING: '识别中', TEXT: '有文字', NO_TEXT: '无文字', FAILED: '识别失败', SKIPPED: '已跳过' }[f.recognitionStatus] || f.recognitionStatus)
-const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动' }[t] || t)
+const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动', POSITION: '按位置' }[t] || t)
 const captionOf = f => f.caption || [f.sectionTitle, f.pageNumber ? `第 ${f.pageNumber} 页` : ''].filter(Boolean).join(' · ') || `图片 #${f.figureNo}`
 const isLinked = id => !!active.value?.links.some(l => l.chunkId === id)
 

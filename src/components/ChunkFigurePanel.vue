@@ -201,7 +201,7 @@ const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / 
 const pageItems = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const stateText = f => ({ on: '已关联本分块，点击取消', other: `已关联其他 ${f.links.length} 个分块，点击也关联到这里`, none: '未关联，点击关联' }[pickState(f)])
 
-const RELATION = { CAPTION: '按图注', MANUAL: '手动', OCR: 'OCR 识别', VLM: '模型识别' }
+const RELATION = { CAPTION: '按图注', MANUAL: '手动', POSITION: '按位置', OCR: 'OCR 识别', VLM: '模型识别' }
 const relation = t => RELATION[t] || '关联'
 const label = f => f.caption || [f.sectionTitle, f.pageNumber ? `第 ${f.pageNumber} 页` : ''].filter(Boolean).join(' · ') || '文档插图'
 const pickLabel = f => f.caption || (f.pageNumber ? `第 ${f.pageNumber} 页` : f.sectionTitle || '')

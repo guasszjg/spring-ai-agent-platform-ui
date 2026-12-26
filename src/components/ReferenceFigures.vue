@@ -63,7 +63,7 @@ const props = defineProps({
   showRelation: { type: Boolean, default: false }
 })
 
-const RELATION = { CAPTION: '按图注关联', MANUAL: '手动关联', OCR: 'OCR 识别关联', VLM: '模型识别关联' }
+const RELATION = { CAPTION: '按图注关联', MANUAL: '手动关联', POSITION: '按位置关联', OCR: 'OCR 识别关联', VLM: '模型识别关联' }
 const relation = f => RELATION[f.relationType || f.relation_type] || ''
 
 const items = computed(() => (props.attachments || []).filter(a => a && (a.url || a.thumbnailUrl || a.thumbnail_url)))
