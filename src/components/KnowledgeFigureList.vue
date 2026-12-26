@@ -5,6 +5,7 @@
         {{ figures.length }} 张图片 · 已关联 {{ linkedCount }}<template v-if="unlinkedCount"> · 未关联 {{ unlinkedCount }}</template><template v-if="excludedCount"> · 人工取消 {{ excludedCount }}</template><template v-if="pendingCount"> · 识别中 {{ pendingCount }}</template>
         <button v-if="reviewCount" type="button" class="kfl-review-pill" @click="filter = 'REVIEW'; page = 1">待确认 {{ reviewCount }}</button>
         <span v-if="skippedText" class="kfl-skipped">· 另有 {{ skippedTotal }} 张没收录：{{ skippedText }}</span>
+        <span v-if="statsText" class="kfl-stats">{{ statsText }}</span>
       </span>
       <div class="kfl-tools">
         <select v-model="filter" aria-label="按状态筛选" @change="page = 1">
@@ -145,6 +146,9 @@
               <p v-if="active.decidedBy || active.decidedAt" class="kfl-ev-decided">
                 <i class="fa-solid fa-user-check" aria-hidden="true"></i>
                 人工处理：{{ active.decidedBy || '—' }}<template v-if="active.decidedAt"> · {{ timeText(active.decidedAt) }}</template>
+                <button v-if="canManage && active.canUndo" type="button" class="kfl-link" :disabled="busy" title="恢复上一步人工修改之前的关联；再点一次是重做" @click="undo">
+                  <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销上一步
+                </button>
               </p>
               <ul v-if="active.evidence.notes?.length" class="kfl-ev-notes">
                 <li v-for="(n, i) in active.evidence.notes" :key="i">{{ n }}</li>
@@ -259,6 +263,19 @@ const skipped = ref(null)
 const skippedTotal = computed(() => {
   const s = skipped.value
   return s ? (s.decorative || 0) + (s.tooSmall || 0) + (s.failed || 0) + (s.overLimit || 0) : 0
+})
+// 处理统计：取图耗时、识别调用（花钱的）、缓存命中、token、识别耗时
+const secText = ms => (ms >= 60000 ? `${(ms / 60000).toFixed(1)} 分钟` : `${(ms / 1000).toFixed(1)} 秒`)
+const statsText = computed(() => {
+  const s = skipped.value
+  if (!s || s.extractMs == null) return ''
+  const parts = [`取图 ${secText(s.extractMs)}`]
+  if (s.recognizeCalls) parts.push(`识别调用模型 ${s.recognizeCalls} 次`)
+  if (s.cacheHits) parts.push(`命中缓存 ${s.cacheHits} 张`)
+  if (s.tokens) parts.push(`${s.tokens.toLocaleString('zh-CN')} tokens`)
+  if (s.recognizeMs) parts.push(`识别 ${secText(s.recognizeMs)}`)
+  if (s.recognizeFailed) parts.push(`失败 ${s.recognizeFailed} 张`)
+  return '· ' + parts.join(' · ')
 })
 const skippedText = computed(() => {
   const s = skipped.value
@@ -379,7 +396,7 @@ async function openDetail(f) {
 async function patch(body, okText) {
   busy.value = true
   try {
-    const res = await http.patch(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}`, body)
+    const res = await http.patch(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}`, { ...body, version: active.value.version })
     if (!res.success) {
       tell('error', res.message || '保存失败')
       return false
@@ -407,6 +424,8 @@ async function linkCall(promise, okText) {
     const res = await promise
     if (!res.success) {
       tell('error', res.message || '操作失败')
+      // 别人刚改过时，刷新拿到最新状态
+      await load()
       return
     }
     tell('success', okText)
@@ -418,7 +437,7 @@ async function linkCall(promise, okText) {
 }
 
 function addManual(chunkId) {
-  linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId }), '已关联')
+  linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId, version: active.value.version }), '已关联')
 }
 
 const exporting = ref(false)
@@ -458,12 +477,17 @@ async function confirmAll() {
 }
 
 async function confirmCandidate(c) {
-  await linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId: c.chunkId, replace: true }), `已确认：图片属于 #${c.chunkNo || '?'}`)
+  await linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId: c.chunkId, replace: true, version: active.value.version }), `已确认：图片属于 #${c.chunkNo || '?'}`)
   confirming.value = null
 }
 
 function removeLink(chunkId) {
-  linkCall(http.delete(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links/${encodeURIComponent(chunkId)}`), '已取消关联，以后不会再自动关联到这一段')
+  const v = active.value.version ? `?version=${encodeURIComponent(active.value.version)}` : ''
+  linkCall(http.delete(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links/${encodeURIComponent(chunkId)}${v}`), '已取消关联，以后不会再自动关联到这一段')
+}
+
+function undo() {
+  linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/undo`, { version: active.value.version }), '已撤销上一步')
 }
 
 function searchChunksLater() {
@@ -564,7 +588,8 @@ function recognizeDoc() {
 .kfl-chip.info { background: rgba(59, 130, 246, .12); color: var(--accent-blue, #3b82f6); }
 .kfl-chip.warn { background: rgba(245, 158, 11, .14); color: #b45309; }
 .kfl-review-pill { margin-left: 6px; padding: 0 8px; border: none; border-radius: 999px; font: inherit; font-size: 12px; line-height: 20px; cursor: pointer; background: rgba(245, 158, 11, .14); color: #b45309; }
-.kfl-skipped { margin-left: 6px; }
+.kfl-skipped, .kfl-stats { margin-left: 6px; }
+.kfl-ev-decided .kfl-link { margin-left: auto; }
 .kfl-review-pill:hover { background: rgba(245, 158, 11, .24); }
 .kfl-review-pill:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
 .kfl-evidence { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; }
