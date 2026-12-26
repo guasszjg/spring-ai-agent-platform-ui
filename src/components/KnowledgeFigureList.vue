@@ -14,6 +14,9 @@
           <option value="UNLINKED">未关联</option>
           <option value="OFF">已停用</option>
         </select>
+        <button v-if="canManage && filter === 'REVIEW' && confirmableCount" type="button" class="btn-secondary" :disabled="busy" @click="confirmAll">
+          <i class="fa-solid fa-check-double" aria-hidden="true"></i> 全部按当前关联确认（{{ confirmableCount }}）
+        </button>
         <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button>
         <button v-if="figures.length" type="button" class="btn-secondary" :disabled="exporting" title="每张图一行：页码、位置、前后文字、当前关联、依据和候选，用 Excel 打开逐页核对" @click="exportTable">
           <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-csv'" aria-hidden="true"></i> 导出对照表
@@ -126,6 +129,10 @@
                 <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
                 <span>没有自动关联。下面是图里文字最像的几段，{{ canManage ? '确认是哪一段就点「关联到这一段」；都不对就在下面搜索。' : '供参考。' }}</span>
               </p>
+              <p v-if="active.decidedBy || active.decidedAt" class="kfl-ev-decided">
+                <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+                人工处理：{{ active.decidedBy || '—' }}<template v-if="active.decidedAt"> · {{ timeText(active.decidedAt) }}</template>
+              </p>
               <ul v-if="active.evidence.notes?.length" class="kfl-ev-notes">
                 <li v-for="(n, i) in active.evidence.notes" :key="i">{{ n }}</li>
               </ul>
@@ -227,7 +234,10 @@ let pollTimer = null
 const kbBase = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}`)
 const linkedCount = computed(() => figures.value.filter(f => f.linkStatus === 'LINKED').length)
 const pendingCount = computed(() => figures.value.filter(f => f.recognitionStatus === 'PENDING').length)
-const needsReview = f => !!f?.linkReview && f.linkStatus === 'LINKED' && f.enabled
+const needsReview = f => !!f?.linkReview && f.enabled && (f.linkStatus === 'LINKED' || f.linkReview === 'REMAP')
+// 待确认里已有关联、可以直接按当前关联确认的
+const confirmableCount = computed(() => figures.value.filter(f => needsReview(f) && f.links.length).length)
+const timeText = s => { const d = new Date(s); return Number.isNaN(d.getTime()) ? s : d.toLocaleString('zh-CN', { hour12: false }) }
 const reviewCount = computed(() => figures.value.filter(needsReview).length)
 // 没关联、但有按图里文字给出的建议分块
 const suggesting = f => !!f && f.enabled && f.linkStatus !== 'LINKED' && f.linkStatus !== 'MANUAL_NONE' && !!f.evidence?.candidates?.length
@@ -298,7 +308,7 @@ const recLabel = f => ({ NONE: '未识别', PENDING: '识别中', TEXT: '有文�
 const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动', POSITION: '按位置' }[t] || t)
 const ruleLabel = r => ({ TEXT_NEAR: '按位置，图里文字校正', BEFORE: '按紧前正文', AFTER: '按紧后正文', TEXT: '按图里文字', CAPTION: '按图注', MANUAL: '人工', NONE: '未关联' }[r] || r || '-')
 const sourceLabel = s => ({ BEFORE: '紧前正文', AFTER: '紧后正文', TEXT: '图里文字', CAPTION: '图注', MANUAL: '人工', SUGGEST: '建议' }[s] || s)
-const reviewText = r => ({ NO_BEFORE: '找不到图片紧前的正文，位置不确定。', SPLIT: '图片在两段交界处，图里文字也分不出属于哪段。' }[r] || '位置不确定。')
+const reviewText = r => ({ NO_BEFORE: '找不到图片紧前的正文，位置不确定。', SPLIT: '图片在两段交界处，图里文字也分不出属于哪段。', REMAP: '分块重建后，原来人工关联的那一段找不到了，或有几段一样。' }[r] || '位置不确定。')
 const captionOf = f => f.caption || [f.sectionTitle, f.pageNumber ? `第 ${f.pageNumber} 页` : ''].filter(Boolean).join(' · ') || `图片 #${f.figureNo}`
 const isLinked = id => !!active.value?.links.some(l => l.chunkId === id)
 
@@ -384,6 +394,30 @@ async function exportTable() {
     if (!ok) showToast('导出失败', 'error')
   } finally {
     exporting.value = false
+  }
+}
+
+async function confirmAll() {
+  const ids = figures.value.filter(f => needsReview(f) && f.links.length).map(f => f.id)
+  if (!ids.length) return
+  const ok = await confirmDialog({
+    title: `确认 ${ids.length} 张图的当前关联？`,
+    message: '这些图现在挂的分块都记为人工确认，不再列入待确认，以后补处理、重新比对都不再改动。重建后没找回关联的图不在其中，要逐张选。',
+    confirmText: '全部确认'
+  })
+  if (!ok) return
+  busy.value = true
+  try {
+    const res = await http.post(`${kbBase.value}/figures/confirm-current`, { figureIds: ids })
+    if (!res.success) {
+      showToast(res.message || '确认失败', 'error')
+      return
+    }
+    showToast(`已确认 ${res.data?.confirmed ?? ids.length} 张`, 'success')
+    await load()
+    emit('changed')
+  } finally {
+    busy.value = false
   }
 }
 
@@ -498,6 +532,7 @@ function recognizeDoc() {
 .kfl-evidence.review { border-color: rgba(245, 158, 11, .45); background: rgba(245, 158, 11, .05); }
 .kfl-ev-ask { margin: 0; display: flex; gap: 6px; align-items: baseline; font-size: 12.5px; line-height: 1.6; color: #b45309; }
 .kfl-ev-ask.muted { color: var(--text-muted); }
+.kfl-ev-decided { margin: 0; display: flex; gap: 6px; align-items: baseline; font-size: 12px; color: #059669; }
 .kfl-ev-notes { margin: 0; padding-inline-start: 18px; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
 .kfl-cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .kfl-cands li { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card, #fff); min-width: 0; }
