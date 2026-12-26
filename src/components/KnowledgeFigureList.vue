@@ -122,6 +122,10 @@
                 <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
                 <span>{{ reviewText(active.linkReview) }}{{ canManage ? '请选出图片属于哪一段；都不对就在下面搜索。' : '' }}</span>
               </p>
+              <p v-else-if="suggesting(active)" class="kfl-ev-ask muted">
+                <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+                <span>没有自动关联。下面是图里文字最像的几段，{{ canManage ? '确认是哪一段就点「关联到这一段」；都不对就在下面搜索。' : '供参考。' }}</span>
+              </p>
               <ul v-if="active.evidence.notes?.length" class="kfl-ev-notes">
                 <li v-for="(n, i) in active.evidence.notes" :key="i">{{ n }}</li>
               </ul>
@@ -134,14 +138,14 @@
                     <span v-if="isLinked(c.chunkId)" class="kfl-chip ok">当前关联</span>
                   </div>
                   <p class="kfl-cand-text" :title="c.snippet || ''">{{ c.snippet || '分块已不存在' }}</p>
-                  <div v-if="canManage && needsReview(active) && c.exists" class="kfl-cand-actions">
+                  <div v-if="canManage && (needsReview(active) || suggesting(active)) && c.exists" class="kfl-cand-actions">
                     <template v-if="confirming === c.chunkId">
                       <span class="kfl-muted">只保留这一段，其余关联取消，以后不再自动改动</span>
                       <button type="button" class="btn-secondary" :disabled="busy" @click="confirming = null">取消</button>
                       <button type="button" class="btn-create-agent" :disabled="busy" @click="confirmCandidate(c)">确认</button>
                     </template>
                     <button v-else type="button" class="btn-secondary" :disabled="busy" @click="confirming = c.chunkId">
-                      <i class="fa-solid fa-check" aria-hidden="true"></i> 就是这一段
+                      <i class="fa-solid fa-check" aria-hidden="true"></i> {{ needsReview(active) ? '就是这一段' : '关联到这一段' }}
                     </button>
                   </div>
                 </li>
@@ -225,6 +229,8 @@ const linkedCount = computed(() => figures.value.filter(f => f.linkStatus === 'L
 const pendingCount = computed(() => figures.value.filter(f => f.recognitionStatus === 'PENDING').length)
 const needsReview = f => !!f?.linkReview && f.linkStatus === 'LINKED' && f.enabled
 const reviewCount = computed(() => figures.value.filter(needsReview).length)
+// 没关联、但有按图里文字给出的建议分块
+const suggesting = f => !!f && f.enabled && f.linkStatus !== 'LINKED' && f.linkStatus !== 'MANUAL_NONE' && !!f.evidence?.candidates?.length
 // 取图时没收录的：封面背景和每页重复的图标、太小的图标、读不出的图、超过上限
 const skipped = ref(null)
 const skippedTotal = computed(() => {
@@ -291,7 +297,7 @@ const linkTone = f => (f.enabled ? (LINK[f.linkStatus]?.[1] || 'muted') : 'muted
 const recLabel = f => ({ NONE: '未识别', PENDING: '识别中', TEXT: '有文字', NO_TEXT: '无文字', FAILED: '识别失败', SKIPPED: '已跳过' }[f.recognitionStatus] || f.recognitionStatus)
 const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动', POSITION: '按位置' }[t] || t)
 const ruleLabel = r => ({ TEXT_NEAR: '按位置，图里文字校正', BEFORE: '按紧前正文', AFTER: '按紧后正文', TEXT: '按图里文字', CAPTION: '按图注', MANUAL: '人工', NONE: '未关联' }[r] || r || '-')
-const sourceLabel = s => ({ BEFORE: '紧前正文', AFTER: '紧后正文', TEXT: '图里文字', CAPTION: '图注', MANUAL: '人工' }[s] || s)
+const sourceLabel = s => ({ BEFORE: '紧前正文', AFTER: '紧后正文', TEXT: '图里文字', CAPTION: '图注', MANUAL: '人工', SUGGEST: '建议' }[s] || s)
 const reviewText = r => ({ NO_BEFORE: '找不到图片紧前的正文，位置不确定。', SPLIT: '图片在两段交界处，图里文字也分不出属于哪段。' }[r] || '位置不确定。')
 const captionOf = f => f.caption || [f.sectionTitle, f.pageNumber ? `第 ${f.pageNumber} 页` : ''].filter(Boolean).join(' · ') || `图片 #${f.figureNo}`
 const isLinked = id => !!active.value?.links.some(l => l.chunkId === id)
@@ -491,6 +497,7 @@ function recognizeDoc() {
 .kfl-evidence { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; }
 .kfl-evidence.review { border-color: rgba(245, 158, 11, .45); background: rgba(245, 158, 11, .05); }
 .kfl-ev-ask { margin: 0; display: flex; gap: 6px; align-items: baseline; font-size: 12.5px; line-height: 1.6; color: #b45309; }
+.kfl-ev-ask.muted { color: var(--text-muted); }
 .kfl-ev-notes { margin: 0; padding-inline-start: 18px; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
 .kfl-cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .kfl-cands li { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card, #fff); min-width: 0; }
