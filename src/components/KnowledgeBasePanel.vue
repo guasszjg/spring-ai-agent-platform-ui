@@ -628,7 +628,7 @@
               ref="fileInputRef"
               type="file"
               multiple
-              accept=".markdown,.pdf,.vtt,.properties,.csv,.html,.htm,.xlsx,.xls,.mdx,.docx,.txt,.md"
+              accept=".markdown,.pdf,.vtt,.properties,.csv,.html,.htm,.xlsx,.xls,.mdx,.docx,.pptx,.zip,.txt,.md"
               style="display: none;"
               @change="handleFileSelect"
             >
