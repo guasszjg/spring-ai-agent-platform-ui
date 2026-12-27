@@ -22,7 +22,7 @@
     <div v-else-if="!figures.length" class="kfl-empty">
       <i class="fa-regular fa-image" aria-hidden="true"></i>
       <p>这个文档还没有提取图片。</p>
-      <p class="kfl-muted">知识库要先在「图文设置」切换到图文关联，再「补处理图片」或重新上传。只处理 Word 和文字层 PDF 里的位图。</p>
+      <p class="kfl-muted">知识库要先在「图文设置」切换到图文关联，再「补处理图片」或重新上传。处理 Word、文字层 PDF、PPTX 里的位图，以及 Markdown / HTML 的 zip 包里的本地图片。</p>
     </div>
     <div v-else-if="!filtered.length" class="kfl-empty">没有符合条件的图片</div>
     <ul v-else class="kfl-grid">
@@ -217,7 +217,7 @@ async function load() {
 const LINK = {
   LINKED: ['已关联', 'ok'], PENDING: ['处理中', 'info'], NO_CAPTION_NO_RECOGNIZER: ['无图注、无识别方式', 'warn'],
   NO_TEXT: ['未识别到文字', 'muted'], NO_MATCH: ['未匹配', 'muted'], SKIPPED_LIMIT: ['超出上限', 'muted'], FAILED: ['识别失败', 'warn'],
-  MANUAL_NONE: ['已手动取消关联', 'muted']
+  MANUAL_NONE: ['已手动取消关联', 'muted'], STANDALONE: ['图片库独立知识', 'ok']
 }
 const hasShortRecognizedText = f => f?.linkStatus === 'NO_TEXT' && (f.recognitionStatus === 'TEXT' || Boolean(f.recognizedText && f.recognizedText.trim()))
 const linkLabel = f => {

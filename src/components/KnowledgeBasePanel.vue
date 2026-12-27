@@ -608,7 +608,7 @@
             <div>
               <h4 class="upload-guide-title"><i class="fa-solid fa-cloud-arrow-up text-blue"></i> 上传文档入库</h4>
               <p class="upload-guide-sub">
-                支持 <strong>MARKDOWN、PDF、VTT、PROPERTIES、CSV、HTML、HTM、XLSX、XLS、MDX、DOCX、TXT、MD</strong> 等格式；单批最多 <strong>5</strong> 个文件，单个文件不超过 <strong>15 MB</strong>。
+                支持 <strong>MARKDOWN、PDF、VTT、PROPERTIES、CSV、HTML、HTM、XLSX、XLS、MDX、DOCX、TXT、MD</strong><template v-if="selectedKb?.provider === 'SPRING_AI'">、<strong>PPTX</strong>，以及 Markdown / HTML 和图片打成的 <strong>ZIP</strong> 包</template> 等格式；单批最多 <strong>5</strong> 个文件，单个文件不超过 <strong>15 MB</strong>。
               </p>
             </div>
             <div class="upload-steps-indicator">
@@ -638,7 +638,7 @@
               ref="fileInputRef"
               type="file"
               multiple
-              accept=".markdown,.pdf,.vtt,.properties,.csv,.html,.htm,.xlsx,.xls,.mdx,.docx,.pptx,.zip,.txt,.md"
+              :accept="selectedKb?.provider === 'SPRING_AI' ? '.markdown,.pdf,.vtt,.properties,.csv,.html,.htm,.xlsx,.xls,.mdx,.docx,.pptx,.zip,.txt,.md' : '.markdown,.pdf,.vtt,.properties,.csv,.html,.htm,.xlsx,.xls,.mdx,.docx,.txt,.md'"
               style="display: none;"
               @change="handleFileSelect"
             >

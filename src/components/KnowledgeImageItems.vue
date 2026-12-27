@@ -113,7 +113,9 @@
               <label v-if="canManage" class="kii-switch"><input type="checkbox" :checked="active.enabled" :disabled="busy" @change="toggle"> 启用</label>
             </div>
             <p v-if="active.recognitionStatus === 'FAILED' && active.errorMessage" class="kii-warn">{{ active.errorMessage }}</p>
-            <p v-if="!active.searchable" class="kii-warn">现在没有说明、识别文字和描述，这张图不会被检索到。请写一句说明。</p>
+            <p v-if="active.enabled && !active.searchable && active.recognitionStatus !== 'PENDING'" class="kii-warn">
+              {{ active.hasContent ? '检索索引没有建好（可能是向量服务出错），这张图暂时搜不到。请稍后点「保存」重试，或重建索引。' : '现在没有说明、识别文字和描述，这张图不会被检索到。请写一句说明。' }}
+            </p>
 
             <label class="kii-field">
               <span>说明（人工填写，会和图中文字一起交给回答模型）</span>
@@ -188,11 +190,15 @@ let stagedSeq = 0
 
 const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}/image-items`)
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
+// 索引没建好时内容没改也允许点「保存」重试
 const dirty = computed(() => !!active.value
-  && (captionDraft.value !== (active.value.caption || '') || descriptionDraft.value !== (active.value.description || '')))
+  && (captionDraft.value !== (active.value.caption || '') || descriptionDraft.value !== (active.value.description || '')
+    || (active.value.hasContent && !active.value.searchable && active.value.enabled)))
 
 watch(() => props.kbId, () => { page.value = 1; clearStaged(); load() }, { immediate: true })
-watch([page, pageSize], load)
+watch(page, load)
+// 改每页条数：回到第 1 页（已在第 1 页时直接重新加载）
+watch(pageSize, () => { if (page.value !== 1) page.value = 1; else load() })
 onBeforeUnmount(() => {
   clearTimeout(pollTimer)
   clearTimeout(noticeTimer)
@@ -245,7 +251,7 @@ async function load() {
 const STATE = { NONE: '未识别', PENDING: '识别中', TEXT: '已识别', NO_TEXT: '图中无文字', FAILED: '识别失败', SKIPPED: '已跳过' }
 function stateLabel(f) {
   if (!f.enabled) return '已停用'
-  if (!f.searchable && f.recognitionStatus !== 'PENDING') return '没有可检索内容'
+  if (!f.searchable && f.recognitionStatus !== 'PENDING') return f.hasContent ? '索引未建好' : '没有可检索内容'
   return STATE[f.recognitionStatus] || f.recognitionStatus
 }
 function stateTone(f) {
