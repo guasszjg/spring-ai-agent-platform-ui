@@ -513,6 +513,16 @@
           <span>业务问答与 FAQ ({{ selectedKb?.faqCount || 0 }})</span>
         </button>
         <button
+          v-if="selectedKb?.provider === 'SPRING_AI' && !isDifyPage"
+          class="kb-subtab-btn"
+          :class="{ active: activeSubTab === 'images' }"
+          title="直接上传图片，每张图是一条独立知识"
+          @click="activeSubTab = 'images'"
+        >
+          <i class="fa-regular fa-images"></i>
+          <span>图片库</span>
+        </button>
+        <button
           class="kb-subtab-btn"
           :class="{ active: activeSubTab === 'retrieval-test' }"
           @click="openRetrievalTestTab"
@@ -1871,6 +1881,16 @@
         />
       </div>
 
+      <div v-if="activeSubTab === 'images' && selectedKb" class="kb-tab-content">
+        <KnowledgeImageItems
+          :key="'images-' + selectedKb.id"
+          :kb-id="selectedKb.id"
+          :can-manage="canManageKb(selectedKb)"
+          :text-image-mode="selectedKb.contentMode === 'TEXT_IMAGE'"
+          @changed="loadFigureSummary"
+        />
+      </div>
+
       <div v-if="activeSubTab === 'ops' && selectedKb" class="kb-tab-content">
         <KnowledgeOpsPanel :key="'ops-' + selectedKb.id" :kb-id="selectedKb.id" />
       </div>
@@ -2767,6 +2787,7 @@ import KnowledgeEvalPanel from './KnowledgeEvalPanel.vue'
 import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
 import KnowledgeDocumentDetail from './KnowledgeDocumentDetail.vue'
 import KnowledgeFigureSettings from './KnowledgeFigureSettings.vue'
+import KnowledgeImageItems from './KnowledgeImageItems.vue'
 import ReferenceFigures from './ReferenceFigures.vue'
 import KnowledgeQaReview from './KnowledgeQaReview.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
@@ -2838,7 +2859,7 @@ watch(viewLayout, async (mode) => {
   if (!persistLayoutReady) return
   await http.put('/api/auth/preferences', { kbViewLayout: mode })
 })
-const activeSubTab = ref('documents') // 'documents' | 'faqs' | 'retrieval-test' | 'evaluation' | 'cost-governance'
+const activeSubTab = ref('documents') // 'documents' | 'faqs' | 'images' | 'retrieval-test' | 'evaluation' | 'cost-governance'
 const selectedKb = ref(null)
 // 图文知识库：文档列表上的图片处理进度（documentId → { total, linked, pending, extracting }）；处理中每 5 秒刷新
 const figureSummary = ref({})
