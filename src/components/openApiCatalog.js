@@ -420,13 +420,14 @@ export const OPEN_API_GROUPS = [
         method: 'POST',
         path: '/knowledge-bases/{id}/retrieve',
         scope: 'kb:read',
-        description: '用一个问题检索知识库，返回召回的切片及得分，用于验证知识库效果。检索方式与阈值使用知识库自身的配置。',
+        description: '用一个问题检索知识库，返回召回的切片及得分，用于验证知识库效果。检索方式与阈值使用知识库自身的配置。传 with_figures=true 时（图文关联知识库）data 改为对象：chunks 为切片数组；attachments 为按对话回答规则整次会带的图（最多 3 张，字段同对话接口的 attachments）；chunk_attachments 为每个切片自己关联的图（切片 ID → 图片数组）。不传 with_figures 时返回切片数组，和以前一样。图片地址带签名、和凭证绑定，默认 12 小时有效。',
         pathParams: [
           { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
         ],
         bodyFields: [
           { name: 'query', type: 'string', required: true, default: '广告机怎么发布节目？', description: '检索问题' },
-          { name: 'top_k', type: 'integer', required: false, default: '3', description: '返回的切片数' }
+          { name: 'top_k', type: 'integer', required: false, default: '3', description: '返回的切片数' },
+          { name: 'with_figures', type: 'boolean', required: false, default: 'false', description: '同时返回图文知识库的参考图片（也兼容 withFigures）' }
         ],
         exampleBody: body({ query: '广告机怎么发布节目？', top_k: 3 }),
         exampleResponse: ok([
@@ -589,6 +590,92 @@ export const OPEN_API_GROUPS = [
           { name: 'faqId', type: 'string', required: true, default: 'faq-5d21', description: '问答对 ID' }
         ],
         exampleResponse: ok({ faq_id: 'faq-5d21' }, '删除问答成功')
+      },
+      {
+        id: 'kb-image-list',
+        name: '查询图片库',
+        method: 'GET',
+        path: '/knowledge-bases/{id}/image-items',
+        scope: 'kb:read',
+        description: '图文关联知识库里直接上传的图片（每张图是一条独立知识）。summary 为全部图片的统计；searchable 表示检索内容已建好。图片地址带签名、和凭证绑定，默认 12 小时有效。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
+        ],
+        queryParams: [
+          { name: 'keyword', type: 'string', required: false, default: '', description: '按文件名、说明、描述、图中文字搜索' },
+          { name: 'status', type: 'string', required: false, default: '', description: '空为全部；PENDING 识别中、FAILED 识别失败、NO_RESULT 没有可检索内容、DISABLED 已停用' },
+          { name: 'page', type: 'integer', required: false, default: '1', description: '页码' },
+          { name: 'size', type: 'integer', required: false, default: '24', description: '每页条数，最多 100' }
+        ],
+        exampleResponse: ok({ total: 1, page: 1, size: 24, items: [{"id": "fig-7c2e91a04b3d5f6e8a10", "documentId": "doc-5e1a2b3c4d5e6f708192", "name": "B1层导视图.png", "caption": "万象城 B1 层导视图，含停车场入口和电梯位置", "description": "商场楼层平面导视图……", "descriptionEdited": false, "recognizedText": "B1 停车场 电梯 洗手间", "recognitionStatus": "TEXT", "recognizer": "VLM", "recognizerModel": "qwen3-vl-plus", "errorMessage": null, "searchable": true, "hasContent": true, "enabled": true, "width": 1600, "height": 1200, "sizeBytes": 482113, "createdAt": "2026-12-28T10:20:00", "url": "https://ai.example.com/figures/fig-7c2e91a04b3d5f6e8a10?exp=1793643200&k=key-1a2b&sig=...", "thumbnailUrl": "https://ai.example.com/figures/fig-7c2e91a04b3d5f6e8a10/thumb?exp=1793643200&k=key-1a2b&sig=..."}], summary: { total: 1, pending: 0, failed: 0, noResult: 0, disabled: 0 } })
+      },
+      {
+        id: 'kb-image-upload',
+        name: '上传图片到图片库 (Multipart)',
+        method: 'POST',
+        path: '/knowledge-bases/{id}/image-items',
+        scope: 'kb:write',
+        isMultipart: true,
+        description: '知识库要是自研知识库且已切到图文关联。表单字段 files 可重复，一次最多 20 张，单张 10 MB，支持 PNG、JPG、GIF、BMP、WEBP，宽高不小于 24 像素；同一知识库里内容相同的图不重复收。captions 可重复，按顺序对应每张图的说明（可不传）。有识别模型时上传后在后台识别，没有时只按说明检索。不合格的图写在 rejected 里，不影响其他图。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
+        ],
+        bodyFields: [
+          { name: 'files', type: 'file', required: true, default: '', description: '图片文件，字段名 files，可重复' },
+          { name: 'captions', type: 'string', required: false, default: '', description: '说明，可重复，和 files 按顺序对应' }
+        ],
+        exampleResponse: ok({ created: [{ id: 'fig-7c2e91a04b3d5f6e8a10', name: 'B1层导视图.png' }], rejected: [{ name: 'logo.png', reason: '知识库里已经有这张图片' }], recognizing: 1, recognizerAvailable: true }, '图片已上传')
+      },
+      {
+        id: 'kb-image-update',
+        name: '修改图片库的图',
+        method: 'PUT',
+        path: '/knowledge-bases/{id}/image-items/{figureId}',
+        scope: 'kb:write',
+        description: '只改传入的字段。description 传空字符串表示清空并恢复由识别模型生成；人工改过的描述不会被重新识别覆盖。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' },
+          { name: 'figureId', type: 'string', required: true, default: 'fig-7c2e91a04b3d5f6e8a10', description: '图片 ID' }
+        ],
+        bodyFields: [
+          { name: 'caption', type: 'string', required: false, default: '万象城 B1 层导视图', description: '说明（最多 500 字），会和图中文字一起交给回答模型' },
+          { name: 'description', type: 'string', required: false, default: '', description: '描述（最多 2000 字），只用来帮助检索，不交给回答模型' },
+          { name: 'enabled', type: 'boolean', required: false, default: 'true', description: '启用或停用' }
+        ],
+        exampleBody: body({ caption: '万象城 B1 层导视图，含停车场入口和电梯位置' }),
+        exampleResponse: ok({"id": "fig-7c2e91a04b3d5f6e8a10", "documentId": "doc-5e1a2b3c4d5e6f708192", "name": "B1层导视图.png", "caption": "万象城 B1 层导视图，含停车场入口和电梯位置", "description": "商场楼层平面导视图……", "descriptionEdited": false, "recognizedText": "B1 停车场 电梯 洗手间", "recognitionStatus": "TEXT", "recognizer": "VLM", "recognizerModel": "qwen3-vl-plus", "errorMessage": null, "searchable": true, "hasContent": true, "enabled": true, "width": 1600, "height": 1200, "sizeBytes": 482113, "createdAt": "2026-12-28T10:20:00", "url": "https://ai.example.com/figures/fig-7c2e91a04b3d5f6e8a10?exp=1793643200&k=key-1a2b&sig=...", "thumbnailUrl": "https://ai.example.com/figures/fig-7c2e91a04b3d5f6e8a10/thumb?exp=1793643200&k=key-1a2b&sig=..."}, '已保存')
+      },
+      {
+        id: 'kb-image-batch',
+        name: '批量修改图片库',
+        method: 'POST',
+        path: '/knowledge-bases/{id}/image-items/batch',
+        scope: 'kb:write',
+        description: '一次最多 200 张。enabled 一起启停；caption 配合 caption_mode 改说明：REPLACE 换成这句（默认）、PREFIX 加在前面、APPEND 加在后面、CLEAR 清空。两样都不传返回 400。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
+        ],
+        bodyFields: [
+          { name: 'ids', type: 'array[string]', required: true, default: '["fig-7c2e91a04b3d5f6e8a10"]', description: '图片 ID 列表' },
+          { name: 'enabled', type: 'boolean', required: false, default: '', description: '启用或停用' },
+          { name: 'caption', type: 'string', required: false, default: '万象城', description: '说明文字' },
+          { name: 'caption_mode', type: 'string', required: false, default: 'PREFIX', description: 'REPLACE / PREFIX / APPEND / CLEAR（也兼容 captionMode）' }
+        ],
+        exampleBody: body({ ids: ['fig-7c2e91a04b3d5f6e8a10'], caption: '万象城', caption_mode: 'PREFIX' }),
+        exampleResponse: ok({ changed: 1 }, '已修改')
+      },
+      {
+        id: 'kb-image-delete',
+        name: '删除图片库的图',
+        method: 'DELETE',
+        path: '/knowledge-bases/{id}/image-items/{figureId}',
+        scope: 'kb:write',
+        description: '连同说明、识别结果、检索内容和文件一起删除，不能恢复。批量删除用 POST /knowledge-bases/{id}/image-items/delete，body 为 {"ids": [...]}，先检查全部 ID，要么全删要么都不删。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' },
+          { name: 'figureId', type: 'string', required: true, default: 'fig-7c2e91a04b3d5f6e8a10', description: '图片 ID' }
+        ],
+        exampleResponse: ok({ deleted: 1 }, '已删除')
       }
     ]
   },
