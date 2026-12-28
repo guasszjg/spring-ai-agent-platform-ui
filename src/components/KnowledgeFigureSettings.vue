@@ -105,11 +105,18 @@
                 <div class="kfs-card">
                 <label class="kfs-switch">
                   <input v-model="form.textRetrieval" type="checkbox" role="switch">
-                  <span><b>图中文字参与检索</b><small>图里才有的型号、错误码也能搜到。开启后召回可能变化</small></span>
+                  <span><b>图中文字参与检索</b><small>文档里的图：图里才有的型号、错误码也能搜到。开启后召回可能变化</small></span>
                 </label>
-                <label class="kfs-switch kfs-sub" :class="{ off: !form.textRetrieval }">
-                  <input v-model="form.descriptionRetrieval" type="checkbox" role="switch" :disabled="!form.textRetrieval">
-                  <span><b>图片描述参与召回</b><small>没有文字的照片、示意图也能被找到；描述只用于召回，不交给问答模型</small></span>
+                <label class="kfs-switch">
+                  <input v-model="form.descriptionRetrieval" type="checkbox" role="switch">
+                  <span>
+                    <b>图片描述参与召回</b>
+                    <small>没有文字的照片、示意图也能按描述找到；描述只用于召回，不交给问答模型</small>
+                    <small class="kfs-note" :class="{ warn: form.descriptionRetrieval && !form.textRetrieval }">
+                      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                      图片库的图只看这一项；文档里的图还要开启上面的「图中文字参与检索」{{ form.descriptionRetrieval && !form.textRetrieval ? '，现在文档里的图不会按描述召回' : '' }}
+                    </small>
+                  </span>
                 </label>
                 </div>
                 <div class="kfs-card">
@@ -562,9 +569,11 @@ function onCancel() {
 .kfs-card:hover { border-color: color-mix(in srgb, var(--accent-blue, #3b82f6) 40%, var(--border-color)); }
 .kfs-card > .kfs-switch { border: none; border-radius: 0; }
 .kfs-card > * + * { border-top: 1px solid var(--border-color); }
-/* 子项：开关和上面的标题文字对齐（14 内边距 + 32 开关 + 12 间距） */
-.kfs-card > .kfs-switch.kfs-sub, .kfs-card > .kfs-vec { padding-left: 58px; }
-.kfs-switch.kfs-sub.off { opacity: .6; }
+/* 卡片里的补充内容：和上面的标题文字对齐（14 内边距 + 32 开关 + 12 间距） */
+.kfs-card > .kfs-vec { padding-left: 58px; }
+.kfs-switch small.kfs-note { margin-top: 4px; color: var(--text-secondary, var(--text-muted)); }
+.kfs-switch small.kfs-note.warn { color: var(--accent-amber, #d97706); }
+.kfs-switch small.kfs-note i { margin-right: 3px; }
 .kfs-switch input { appearance: none; flex-shrink: 0; width: 32px; height: 18px; margin-top: 1px; border-radius: 999px; background: #cbd5e1; position: relative; cursor: inherit; transition: background .2s; }
 .kfs-switch input::before { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: translate .2s; }
 .kfs-switch input:checked { background: var(--accent-blue, #3b82f6); }
