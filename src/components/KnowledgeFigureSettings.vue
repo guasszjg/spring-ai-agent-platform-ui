@@ -84,9 +84,9 @@
             <label class="kfs-switch">
               <input v-model="form.vlmReview" type="checkbox" role="switch">
               <span>
-                <b>拿不准位置的图交给模型看图选一段</b>
-                <small v-if="view.reviewer">用 {{ view.reviewer.model }}{{ view.reviewer.cloud ? '（云端，按量计费）' : '' }}。只处理「待确认」的图，每张调用一次，复核过的不再调用；模型说都不像时仍留给人确认</small>
-                <small v-else>没有可用的多模态模型：{{ view.reviewerReason || '先在左边选图片识别模型' }}</small>
+                <b>让模型看图，帮你确认图片属于哪一段</b>
+                <small v-if="view.reviewer">图片位置拿不准（待确认）时，把图片和几段候选文字交给图片识别模型，由它选出最合适的一段，减少人工确认。每张待确认的图只调用一次{{ view.reviewer.cloud ? '，按量计费' : '' }}；选不出来的仍留给人确认</small>
+                <small v-else>需要能看图的识别模型，请先在左边设置图片识别模型</small>
               </span>
             </label>
           </fieldset>
