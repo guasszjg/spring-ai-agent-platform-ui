@@ -102,6 +102,7 @@
             <!-- 检索 -->
             <div role="tabpanel" aria-labelledby="kfs-tab-search" :hidden="tab !== 'search'">
               <fieldset class="kfs-fields" :disabled="!canManage">
+                <div class="kfs-card">
                 <label class="kfs-switch">
                   <input v-model="form.textRetrieval" type="checkbox" role="switch">
                   <span><b>图中文字参与检索</b><small>图里才有的型号、错误码也能搜到。开启后召回可能变化</small></span>
@@ -110,6 +111,8 @@
                   <input v-model="form.descriptionRetrieval" type="checkbox" role="switch" :disabled="!form.textRetrieval">
                   <span><b>图片描述参与召回</b><small>没有文字的照片、示意图也能被找到；描述只用于召回，不交给问答模型</small></span>
                 </label>
+                </div>
+                <div class="kfs-card">
                 <label class="kfs-switch">
                   <input v-model="form.vectorSearch" type="checkbox" role="switch">
                   <span>
@@ -118,11 +121,10 @@
                     <small v-else>{{ view.vectorReason || '需要先在模型网关设置图片向量模型' }}</small>
                   </span>
                 </label>
-              </fieldset>
               <div v-if="form.vectorSearch" class="kfs-vec" :class="{ warn: view.vectorSearch && view.vectorReason }">
                 <div class="kfs-vec-row">
                   <label class="kfs-inline" for="kfs-threshold">相似度门槛</label>
-                  <input id="kfs-threshold" v-model.number="form.vectorThreshold" class="kfs-num" type="number" min="0.05" max="0.95" step="0.01" inputmode="decimal" :disabled="!canManage">
+                  <input id="kfs-threshold" v-model.number="form.vectorThreshold" class="kfs-num" type="number" min="0.05" max="0.95" step="0.01" inputmode="decimal">
                   <small>越高越准，找到的越少</small>
                   <span class="kfs-spacer"></span>
                   <button v-if="view.vectorSearch && !view.vectorReason" type="button" class="kfs-link" @click="searchOpen = true">
@@ -146,6 +148,8 @@
                 </template>
                 <small v-else class="kfs-vec-label">保存后开始在后台计算图片向量。</small>
               </div>
+                </div>
+              </fieldset>
             </div>
 
             <!-- 复核与授权 -->
@@ -536,12 +540,12 @@ function onCancel() {
 .kfs-stats dt { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
 .kfs-stats dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
 .kfs-hint { margin: -4px 0 0; font-size: 12px; color: var(--accent-amber, #d97706); }
-.kfs-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border-color); overflow-x: auto; }
+.kfs-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border-color); overflow: auto hidden; scrollbar-width: none; }
 .kfs-tabs [role="tab"] { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 9px 12px; border: none; background: none; color: var(--text-muted); font-size: 13px; cursor: pointer; border-radius: 8px 8px 0 0; }
 .kfs-tabs [role="tab"]:hover { color: var(--text-primary, inherit); background: var(--bg-input, rgba(148, 163, 184, .1)); }
 .kfs-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent-blue, #3b82f6); outline-offset: -2px; }
 .kfs-tabs [aria-selected="true"] { color: var(--accent-blue, #3b82f6); }
-.kfs-tabs [aria-selected="true"]::after { content: ''; position: absolute; inset: auto 8px -1px; border-block-end: 2px solid var(--accent-blue, #3b82f6); }
+.kfs-tabs [aria-selected="true"]::after { content: ''; position: absolute; inset: auto 8px 0; border-block-end: 2px solid var(--accent-blue, #3b82f6); }
 .kfs-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
 .kfs-panels { min-block-size: 248px; }
 .kfs-panels > [role="tabpanel"]:not([hidden]) { display: flex; flex-direction: column; gap: 10px; }
@@ -554,7 +558,12 @@ function onCancel() {
 .kfs-switch { display: flex; gap: 12px; align-items: flex-start; padding: 11px 14px; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: border-color .15s; }
 .kfs-switch:hover { border-color: color-mix(in srgb, var(--accent-blue, #3b82f6) 40%, var(--border-color)); }
 .kfs-switch.locked { cursor: default; }
-.kfs-switch.kfs-sub { margin-left: 22px; }
+.kfs-card { border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; transition: border-color .15s; }
+.kfs-card:hover { border-color: color-mix(in srgb, var(--accent-blue, #3b82f6) 40%, var(--border-color)); }
+.kfs-card > .kfs-switch { border: none; border-radius: 0; }
+.kfs-card > * + * { border-top: 1px solid var(--border-color); }
+/* 子项：开关和上面的标题文字对齐（14 内边距 + 32 开关 + 12 间距） */
+.kfs-card > .kfs-switch.kfs-sub, .kfs-card > .kfs-vec { padding-left: 58px; }
 .kfs-switch.kfs-sub.off { opacity: .6; }
 .kfs-switch input { appearance: none; flex-shrink: 0; width: 32px; height: 18px; margin-top: 1px; border-radius: 999px; background: #cbd5e1; position: relative; cursor: inherit; transition: background .2s; }
 .kfs-switch input::before { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: translate .2s; }
@@ -567,7 +576,7 @@ function onCancel() {
 .kfs-status.ok i { color: #10b981; margin-top: 3px; }
 .kfs-status.warn { background: rgba(245, 158, 11, .12); }
 .kfs-status.warn i { color: #d97706; margin-top: 3px; }
-.kfs-vec { display: flex; flex-direction: column; gap: 8px; margin-left: 22px; padding: 10px 14px; border-radius: 12px; background: var(--bg-input, rgba(148, 163, 184, .1)); font-size: 12.5px; }
+.kfs-vec { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; background: var(--bg-input, rgba(148, 163, 184, .06)); font-size: 12.5px; }
 .kfs-vec.warn { background: rgba(245, 158, 11, .12); }
 .kfs-vec-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .kfs-vec-row b { font-variant-numeric: tabular-nums; }
