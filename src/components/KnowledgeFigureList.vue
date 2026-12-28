@@ -45,7 +45,7 @@
     <div v-else-if="!figures.length" class="kfl-empty">
       <i class="fa-regular fa-image" aria-hidden="true"></i>
       <p>这个文档还没有提取图片。</p>
-      <p class="kfl-muted">知识库要先在「图文设置」切换到图文关联，再「补处理图片」或重新上传。只处理 Word 和文字层 PDF 里的位图。</p>
+      <p class="kfl-muted">知识库要先在「图文设置」切换到图文关联，再「补处理图片」或重新上传。处理 Word、文字层 PDF、PPTX 里的位图，以及 Markdown / HTML 的 zip 包里的本地图片。</p>
     </div>
     <div v-else-if="!filtered.length" class="kfl-empty">没有符合条件的图片</div>
     <ul v-else class="kfl-grid">
@@ -57,7 +57,7 @@
           </span>
           <span class="kfl-cap">{{ captionOf(f) }}</span>
           <span class="kfl-meta">
-            <span class="kfl-chip" :class="linkTone(f)">{{ linkLabel(f) }}</span>
+            <span class="kfl-chip" :class="linkTone(f)" :title="linkTitle(f)">{{ linkLabel(f) }}</span>
             <span v-if="needsReview(f)" class="kfl-chip warn">待确认</span>
             <span v-if="f.links.length" class="kfl-muted">{{ f.links.length }} 个分块</span>
           </span>
@@ -89,7 +89,7 @@
           </figure>
           <div class="kfl-info">
             <div class="kfl-row">
-              <span class="kfl-chip" :class="linkTone(active)">{{ linkLabel(active) }}</span>
+              <span class="kfl-chip" :class="linkTone(active)" :title="linkTitle(active)">{{ linkLabel(active) }}</span>
               <span class="kfl-chip">{{ recLabel(active) }}</span>
               <label v-if="canManage" class="kfl-switch">
                 <input type="checkbox" role="switch" :checked="active.enabled" :disabled="busy" @change="toggleEnabled">
@@ -352,9 +352,19 @@ async function load() {
 const LINK = {
   LINKED: ['已关联', 'ok'], PENDING: ['处理中', 'info'], NO_CAPTION_NO_RECOGNIZER: ['无图注、无识别方式', 'warn'],
   NO_TEXT: ['未识别到文字', 'muted'], NO_MATCH: ['未匹配', 'muted'], SKIPPED_LIMIT: ['超出上限', 'muted'], FAILED: ['识别失败', 'warn'],
-  MANUAL_NONE: ['已手动取消关联', 'muted']
+  MANUAL_NONE: ['已手动取消关联', 'muted'], STANDALONE: ['图片库独立知识', 'ok']
 }
-const linkLabel = f => (f.enabled ? (LINK[f.linkStatus]?.[0] || f.linkStatus) : '已停用')
+const hasShortRecognizedText = f => f?.linkStatus === 'NO_TEXT' && (f.recognitionStatus === 'TEXT' || Boolean(f.recognizedText && f.recognizedText.trim()))
+const linkLabel = f => {
+  if (!f.enabled) return '已停用'
+  if (hasShortRecognizedText(f)) return '文字过少未关联'
+  return LINK[f.linkStatus]?.[0] || f.linkStatus
+}
+const linkTitle = f => {
+  if (!f?.enabled) return ''
+  if (hasShortRecognizedText(f)) return '图中原样识别出的文字不足 10 字（或有效词过少），为避免配错分块未自动关联；可点「重新识别」或手动关联分块'
+  return ''
+}
 const linkTone = f => (f.enabled ? (LINK[f.linkStatus]?.[1] || 'muted') : 'muted')
 const recLabel = f => ({ NONE: '未识别', PENDING: '识别中', TEXT: '有文字', NO_TEXT: '无文字', FAILED: '识别失败', SKIPPED: '已跳过' }[f.recognitionStatus] || f.recognitionStatus)
 const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动', POSITION: '按位置' }[t] || t)
