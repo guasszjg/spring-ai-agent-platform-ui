@@ -35,6 +35,9 @@
         <button v-if="figures.length" type="button" class="btn-secondary" :disabled="exporting" title="每张图一行：页码、位置、前后文字、当前关联、依据和候选，用 Excel 打开逐页核对" @click="exportTable">
           <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-csv'" aria-hidden="true"></i> 导出对照表
         </button>
+        <button v-if="canManage && reviewCount" type="button" class="btn-secondary" :disabled="busy" title="把待确认的图和候选段落交给多模态模型看图选一段" @click="vlmReview">
+          <i class="fa-solid fa-eye" aria-hidden="true"></i> 模型复核待确认的图
+        </button>
         <button v-if="canManage && failedCount" type="button" class="btn-secondary" :disabled="busy" @click="retryFailed">
           <i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i> 重试识别失败的（{{ failedCount }}）
         </button>
@@ -389,8 +392,8 @@ const linkTitle = f => {
 }
 const linkTone = f => (f.enabled ? (LINK[f.linkStatus]?.[1] || 'muted') : 'muted')
 const recLabel = f => ({ NONE: '未识别', PENDING: '识别中', TEXT: '有文字', NO_TEXT: '无文字', FAILED: '识别失败', SKIPPED: '已跳过' }[f.recognitionStatus] || f.recognitionStatus)
-const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动', POSITION: '按位置' }[t] || t)
-const ruleLabel = r => ({ TEXT_NEAR: '按位置，图里文字校正', BEFORE: '按紧前正文', AFTER: '按紧后正文', TEXT: '按图里文字', CAPTION: '按图注', MANUAL: '人工', NONE: '未关联' }[r] || r || '-')
+const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动', POSITION: '按位置', VLM_REVIEW: '模型复核' }[t] || t)
+const ruleLabel = r => ({ VLM_REVIEW: '模型复核', TEXT_NEAR: '按位置，图里文字校正', BEFORE: '按紧前正文', AFTER: '按紧后正文', TEXT: '按图里文字', CAPTION: '按图注', MANUAL: '人工', NONE: '未关联' }[r] || r || '-')
 const sourceLabel = s => ({ BEFORE: '紧前正文', AFTER: '紧后正文', TEXT: '图里文字', CAPTION: '图注', MANUAL: '人工', SUGGEST: '建议' }[s] || s)
 const reviewText = r => ({ NO_BEFORE: '找不到图片紧前的正文，位置不确定。', SPLIT: '图片在两段交界处，图里文字也分不出属于哪段。', REMAP: '分块重建后，原来人工关联的那一段找不到了，或有几段一样。' }[r] || '位置不确定。')
 const captionOf = f => f.caption || [f.sectionTitle, f.pageNumber ? `第 ${f.pageNumber} 页` : ''].filter(Boolean).join(' · ') || `图片 #${f.figureNo}`
@@ -588,6 +591,44 @@ async function recognize(scope, extra, title) {
 
 function recognizeOne() {
   recognize('FIGURE', { figureId: active.value.id }, '重新识别这张图？')
+}
+
+// 视觉模型复核：先估算张数和模型，确认后在后台做
+async function vlmReview() {
+  busy.value = true
+  let est
+  try {
+    est = await http.post(`${kbBase.value}/figures/vlm-review`, { documentId: props.docId, confirm: false })
+  } finally {
+    busy.value = false
+  }
+  if (!est.success) {
+    showToast(est.message || '无法复核', 'error')
+    return
+  }
+  const d = est.data
+  if (!d.reviewer) {
+    showToast(d.reason ? `没有可用的多模态模型：${d.reason}` : '没有可用的多模态模型', 'error', 6000)
+    return
+  }
+  if (!d.figures) {
+    showToast('待确认的图都复核过了，或者没有候选段落', 'info')
+    return
+  }
+  const ok = await confirmDialog({
+    title: `用模型复核 ${d.figures} 张待确认的图？`,
+    message: `每张调用一次 ${d.reviewer.model}${d.reviewer.cloud ? '（云端，按量计费）' : ''}，共 ${d.calls} 次，在后台进行。模型选中的会自动挂上，说都不像的仍留在待确认。`,
+    confirmText: '开始复核'
+  })
+  if (!ok) return
+  busy.value = true
+  try {
+    const res = await http.post(`${kbBase.value}/figures/vlm-review`, { documentId: props.docId, confirm: true })
+    showToast(res.success ? `已开始复核 ${res.data?.queued ?? ''} 张，完成后刷新查看` : (res.message || '操作失败'), res.success ? 'success' : 'error')
+    if (res.success) setTimeout(load, 8000)
+  } finally {
+    busy.value = false
+  }
 }
 
 function retryFailed() {

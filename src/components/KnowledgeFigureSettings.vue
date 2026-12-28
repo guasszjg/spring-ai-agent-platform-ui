@@ -79,6 +79,18 @@
             </label>
           </fieldset>
 
+          <h2>视觉模型复核</h2>
+          <fieldset class="kfs-fields" :disabled="!canManage || form.contentMode !== 'TEXT_IMAGE'">
+            <label class="kfs-switch">
+              <input v-model="form.vlmReview" type="checkbox" role="switch">
+              <span>
+                <b>拿不准位置的图交给模型看图选一段</b>
+                <small v-if="view.reviewer">用 {{ view.reviewer.model }}{{ view.reviewer.cloud ? '（云端，按量计费）' : '' }}。只处理「待确认」的图，每张调用一次，复核过的不再调用；模型说都不像时仍留给人确认</small>
+                <small v-else>没有可用的多模态模型：{{ view.reviewerReason || '先在左边选图片识别模型' }}</small>
+              </span>
+            </label>
+          </fieldset>
+
           <h2>云端识图</h2>
           <label class="kfs-switch" :class="{ locked: !isSuperAdmin }">
             <input v-model="form.cloudAllowed" type="checkbox" role="switch" :disabled="!isSuperAdmin || form.contentMode !== 'TEXT_IMAGE'">
@@ -157,7 +169,7 @@ const { showToast } = useToast()
 const dlg = ref(null)
 const view = ref(null)
 const busy = ref(false)
-const form = reactive({ contentMode: 'TEXT', imageRecognition: 'AUTO', providerId: '', model: '', imageLimit: null, cloudAllowed: false, textRetrieval: false, descriptionRetrieval: true })
+const form = reactive({ contentMode: 'TEXT', imageRecognition: 'AUTO', providerId: '', model: '', imageLimit: null, cloudAllowed: false, textRetrieval: false, descriptionRetrieval: true, vlmReview: false })
 const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}`)
 
 const modelKey = computed({
@@ -201,7 +213,8 @@ function apply(d) {
   Object.assign(form, {
     contentMode: d.contentMode, imageRecognition: d.imageRecognition || 'AUTO',
     providerId: d.providerId || '', model: d.model || '', imageLimit: d.imageLimit ?? null,
-    cloudAllowed: !!d.cloudAllowed, textRetrieval: !!d.textRetrieval, descriptionRetrieval: d.descriptionRetrieval !== false
+    cloudAllowed: !!d.cloudAllowed, textRetrieval: !!d.textRetrieval, descriptionRetrieval: d.descriptionRetrieval !== false,
+    vlmReview: !!d.vlmReview
   })
 }
 
