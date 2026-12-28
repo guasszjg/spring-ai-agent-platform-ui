@@ -387,9 +387,9 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <td><code>code</code></td>
-                    <td><span class="type-pill">integer</span></td>
-                    <td>业务状态码，成功统一为 <code>200</code>，异常对应 HTTP 状态码</td>
+                    <td><code>success</code></td>
+                    <td><span class="type-pill">boolean</span></td>
+                    <td>是否成功；失败时 HTTP 状态码同时为 4xx / 5xx，<code>data.code</code> 为错误码</td>
                   </tr>
                   <tr>
                     <td><code>message</code></td>
@@ -399,7 +399,12 @@
                   <tr>
                     <td><code>data</code></td>
                     <td><span class="type-pill">object | array</span></td>
-                    <td>业务响应载荷对象，详见下方成功示例</td>
+                    <td>业务数据，字段见下方说明和成功示例</td>
+                  </tr>
+                  <tr v-for="r in currentEndpoint.responseFields || []" :key="'rf-'+r.name">
+                    <td><code>{{ r.name }}</code></td>
+                    <td><span class="type-pill">{{ r.type }}</span></td>
+                    <td>{{ r.description }}</td>
                   </tr>
                 </tbody>
               </table>

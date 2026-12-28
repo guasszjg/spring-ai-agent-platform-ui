@@ -76,6 +76,35 @@ export const OPEN_API_GROUPS = [
           system_prompt: '你是{{store_name}}的广告机售后助手，只回答设备操作和故障问题，回答分步骤，不超过 150 字。',
           prompt_mode: 'replace'
         }),
+        responseFields: [
+          { name: 'data.conversation_id', type: 'string', description: '会话 ID；接着追问时传回' },
+          { name: 'data.message_id', type: 'string', description: '本轮回答的消息 ID' },
+          { name: 'data.reply', type: 'string', description: '回答正文' },
+          { name: 'data.images', type: 'array[string]', description: '命中带图 FAQ 时，得分最高那条 FAQ 的图片完整地址，最多 9 张；没有时为空数组' },
+          { name: 'data.videos', type: 'array[string]', description: '命中带视频 FAQ 时的视频完整地址，最多 3 个' },
+          { name: 'data.attachments[]', type: 'array[object]', description: '图文知识库的参考图片，最多 3 张，按资料排名排序；没有图或命中护栏时为空数组' },
+          { name: 'data.attachments[].type', type: 'string', description: '固定为 KNOWLEDGE_FIGURE' },
+          { name: 'data.attachments[].figure_id', type: 'string', description: '图片 ID；重新取图后同一处图片 ID 不变' },
+          { name: 'data.attachments[].document_name', type: 'string', description: '图片所在的文档名' },
+          { name: 'data.attachments[].page_number', type: 'integer | null', description: '所在页（PDF 页码、PPTX 幻灯片序号），Word 等没有页码时为 null' },
+          { name: 'data.attachments[].section_title', type: 'string | null', description: '所在章节（最近两级标题）' },
+          { name: 'data.attachments[].caption', type: 'string | null', description: '图注，如「图 3-2 节目发布界面」，没有时为 null' },
+          { name: 'data.attachments[].relation_type', type: 'string', description: '图片怎么关联到这段资料：CAPTION 图注、POSITION 按位置、MANUAL 人工、OCR / VLM 按图里文字比对' },
+          { name: 'data.attachments[].url', type: 'string', description: '原图完整地址，带签名、和本次凭证绑定，默认 12 小时有效，凭证吊销后失效；可直接用 img 显示' },
+          { name: 'data.attachments[].thumbnail_url', type: 'string', description: '缩略图地址（最长边 360 像素），规则同 url' },
+          { name: 'data.navigation', type: 'object', description: '导航成功时才有：device_id、poi_id、destination、summary、map_url' },
+          { name: 'data.model', type: 'string', description: '回答用的模型；FAQ 直答为 faq-direct，没命中固定回答为 faq-miss' },
+          { name: 'data.tool_called', type: 'string | null', description: '本轮调用的工具名，没调用为 null' },
+          { name: 'data.answer_source', type: 'string', description: 'model 模型回答、faq FAQ 直答、faq_miss 没命中时的固定回答' },
+          { name: 'data.faq_id', type: 'string', description: 'answer_source 为 faq 时，命中的 FAQ ID' },
+          { name: 'data.web_searched', type: 'boolean', description: '是否成功调用了联网搜索工具' },
+          { name: 'data.web_search_count', type: 'integer', description: '成功的联网搜索次数' },
+          { name: 'data.web_search_limited', type: 'string', description: '终端联网次数用完时才有：daily 今日用完、total 总数用完' },
+          { name: 'data.tokens_used', type: 'integer', description: '本轮消耗的 token 数；FAQ 直答为 0' },
+          { name: 'data.latency_ms', type: 'integer', description: '本轮耗时（毫秒）' },
+          { name: 'data.created_at', type: 'integer', description: '回答时间（Unix 秒）' },
+          { name: 'data.request_id', type: 'string', description: '请求 ID，排查问题时提供' }
+        ],
         exampleResponse: ok({
           conversation_id: 'conv-5f0c2a9e81d34b7a',
           message_id: 'msg-1a2b3c4d',
@@ -430,6 +459,29 @@ export const OPEN_API_GROUPS = [
           { name: 'with_figures', type: 'boolean', required: false, default: 'false', description: '同时返回图文知识库的参考图片（也兼容 withFigures）' }
         ],
         exampleBody: body({ query: '广告机怎么发布节目？', top_k: 3 }),
+        responseFields: [
+          { name: 'data[]（不带 with_figures）', type: 'array[object]', description: '召回的切片，按得分从高到低' },
+          { name: 'data.chunks[]（带 with_figures）', type: 'array[object]', description: '召回的切片，字段同下' },
+          { name: '…chunkId', type: 'string', description: '切片 ID' },
+          { name: '…documentId', type: 'string', description: '所属文档 ID' },
+          { name: '…sourceName', type: 'string', description: '来源文档名' },
+          { name: '…pageNumber', type: 'integer | null', description: '页码（有时才返回）' },
+          { name: '…content', type: 'string', description: '切片正文' },
+          { name: '…score', type: 'number', description: '最终得分（0～1）' },
+          { name: '…vectorScore / keywordScore', type: 'number', description: '向量、关键词各自的得分' },
+          { name: '…matchType', type: 'string', description: 'VECTOR、KEYWORD 或 HYBRID' },
+          { name: 'data.attachments[]', type: 'array[object]', description: '图文知识库的参考图片，带 with_figures 时才有：按对话回答规则整次会带的图，最多 3 张；纯文字知识库为空数组' },
+          { name: 'data.attachments[].type', type: 'string', description: '固定为 KNOWLEDGE_FIGURE' },
+          { name: 'data.attachments[].figure_id', type: 'string', description: '图片 ID；重新取图后同一处图片 ID 不变' },
+          { name: 'data.attachments[].document_name', type: 'string', description: '图片所在的文档名' },
+          { name: 'data.attachments[].page_number', type: 'integer | null', description: '所在页（PDF 页码、PPTX 幻灯片序号），Word 等没有页码时为 null' },
+          { name: 'data.attachments[].section_title', type: 'string | null', description: '所在章节（最近两级标题）' },
+          { name: 'data.attachments[].caption', type: 'string | null', description: '图注，如「图 3-2 节目发布界面」，没有时为 null' },
+          { name: 'data.attachments[].relation_type', type: 'string', description: '图片怎么关联到这段资料：CAPTION 图注、POSITION 按位置、MANUAL 人工、OCR / VLM 按图里文字比对' },
+          { name: 'data.attachments[].url', type: 'string', description: '原图完整地址，带签名、和本次凭证绑定，默认 12 小时有效，凭证吊销后失效；可直接用 img 显示' },
+          { name: 'data.attachments[].thumbnail_url', type: 'string', description: '缩略图地址（最长边 360 像素），规则同 url' },
+          { name: 'data.chunk_attachments', type: 'object', description: '带 with_figures 时才有：切片 ID → 这个切片自己关联的图片数组（字段同 attachments），没有图的切片不出现' }
+        ],
         exampleResponse: ok([
           {
             chunkId: 'chk-91a0',
@@ -607,6 +659,23 @@ export const OPEN_API_GROUPS = [
           { name: 'page', type: 'integer', required: false, default: '1', description: '页码' },
           { name: 'size', type: 'integer', required: false, default: '24', description: '每页条数，最多 100' }
         ],
+        responseFields: [
+          { name: 'data.total', type: 'integer', description: '符合条件的图片数' },
+          { name: 'data.items[].id', type: 'string', description: '图片 ID，修改、删除时用' },
+          { name: 'data.items[].name', type: 'string', description: '上传时的文件名' },
+          { name: 'data.items[].caption', type: 'string | null', description: '人工说明，会和图中文字一起交给回答模型' },
+          { name: 'data.items[].description', type: 'string | null', description: '描述（模型生成或人工写），只帮助检索，不交给回答模型' },
+          { name: 'data.items[].descriptionEdited', type: 'boolean', description: '描述人工改过；重新识别不会覆盖' },
+          { name: 'data.items[].recognizedText', type: 'string | null', description: '识别出的图中原样文字' },
+          { name: 'data.items[].recognitionStatus', type: 'string', description: 'NONE 未识别、PENDING 识别中、TEXT 已识别、NO_TEXT 图中无文字、FAILED 识别失败' },
+          { name: 'data.items[].errorMessage', type: 'string | null', description: '识别失败的原因' },
+          { name: 'data.items[].searchable', type: 'boolean', description: '检索内容已建好、能被搜到' },
+          { name: 'data.items[].hasContent', type: 'boolean', description: '有说明、图中文字或描述其中之一；都没有时搜不到' },
+          { name: 'data.items[].enabled', type: 'boolean', description: '是否启用' },
+          { name: 'data.items[].width / height / sizeBytes', type: 'integer', description: '宽、高（像素）和文件大小（字节）' },
+          { name: 'data.items[].url / thumbnailUrl', type: 'string', description: '原图、缩略图完整地址，带签名、和凭证绑定，默认 12 小时有效' },
+          { name: 'data.summary', type: 'object', description: '全部图片的统计：total、pending 识别中、failed 失败、noResult 没有可检索内容、disabled 已停用' }
+        ],
         exampleResponse: ok({ total: 1, page: 1, size: 24, items: [{"id": "fig-7c2e91a04b3d5f6e8a10", "documentId": "doc-5e1a2b3c4d5e6f708192", "name": "B1层导视图.png", "caption": "万象城 B1 层导视图，含停车场入口和电梯位置", "description": "商场楼层平面导视图……", "descriptionEdited": false, "recognizedText": "B1 停车场 电梯 洗手间", "recognitionStatus": "TEXT", "recognizer": "VLM", "recognizerModel": "qwen3-vl-plus", "errorMessage": null, "searchable": true, "hasContent": true, "enabled": true, "width": 1600, "height": 1200, "sizeBytes": 482113, "createdAt": "2026-12-28T10:20:00", "url": "https://ai.example.com/figures/fig-7c2e91a04b3d5f6e8a10?exp=1793643200&k=key-1a2b&sig=...", "thumbnailUrl": "https://ai.example.com/figures/fig-7c2e91a04b3d5f6e8a10/thumb?exp=1793643200&k=key-1a2b&sig=..."}], summary: { total: 1, pending: 0, failed: 0, noResult: 0, disabled: 0 } })
       },
       {
@@ -623,6 +692,12 @@ export const OPEN_API_GROUPS = [
         bodyFields: [
           { name: 'files', type: 'file', required: true, default: '', description: '图片文件，字段名 files，可重复' },
           { name: 'captions', type: 'string', required: false, default: '', description: '说明，可重复，和 files 按顺序对应' }
+        ],
+        responseFields: [
+          { name: 'data.created[]', type: 'array[object]', description: '上传成功的图：id、name' },
+          { name: 'data.rejected[]', type: 'array[object]', description: '没收下的图：name、reason（格式不支持、超过大小、太小、重复等）' },
+          { name: 'data.recognizing', type: 'integer', description: '已排队在后台识别的张数' },
+          { name: 'data.recognizerAvailable', type: 'boolean', description: '有没有可用的识别模型；没有时只按说明检索' }
         ],
         exampleResponse: ok({ created: [{ id: 'fig-7c2e91a04b3d5f6e8a10', name: 'B1层导视图.png' }], rejected: [{ name: 'logo.png', reason: '知识库里已经有这张图片' }], recognizing: 1, recognizerAvailable: true }, '图片已上传')
       },
