@@ -608,7 +608,7 @@
             <div>
               <h4 class="upload-guide-title"><i class="fa-solid fa-cloud-arrow-up text-blue"></i> 上传文档入库</h4>
               <p class="upload-guide-sub">
-                支持 <strong>MARKDOWN、PDF、VTT、PROPERTIES、CSV、HTML、HTM、XLSX、XLS、MDX、DOCX、TXT、MD</strong><template v-if="selectedKb?.provider === 'SPRING_AI'">、<strong>PPTX</strong>，以及 Markdown / HTML 和图片打成的 <strong>ZIP</strong> 包</template> 等格式；单批最多 <strong>5</strong> 个文件，单个文件不超过 <strong>15 MB</strong>。
+                支持 <strong>MARKDOWN、PDF、VTT、PROPERTIES、CSV、HTML、HTM、XLSX、XLS、MDX、DOCX、TXT、MD</strong><template v-if="selectedKb?.provider === 'SPRING_AI'">、<strong>PPTX</strong>，以及 Markdown / HTML 和图片打成的 <strong>ZIP</strong> 包</template> 等格式；单批最多 <strong>5</strong> 个文件，单个文件不超过 <strong>{{ selectedKb?.provider === 'SPRING_AI' ? 50 : 15 }} MB</strong>。
               </p>
             </div>
             <div class="upload-steps-indicator">
@@ -4431,8 +4431,10 @@ function addFilesToPending(files) {
       showToast(`文件「${file.name}」格式不受支持，已跳过`, 'error')
       continue
     }
-    if (file.size > 15 * 1024 * 1024) {
-      showToast(`文件「${file.name}」超过 15MB 限制，已跳过`, 'error')
+    // 自研知识库 50 MB（后端 app.knowledge.max-file-mb），Dify 知识库 15 MB
+    const limitMb = selectedKb.value?.provider === 'SPRING_AI' ? 50 : 15
+    if (file.size > limitMb * 1024 * 1024) {
+      showToast(`文件「${file.name}」超过 ${limitMb}MB 限制，已跳过`, 'error')
       continue
     }
     pendingFiles.value.push(file)

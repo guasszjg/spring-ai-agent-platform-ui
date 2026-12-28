@@ -398,7 +398,7 @@ export const OPEN_API_GROUPS = [
         path: '/knowledge-bases/{id}/documents',
         scope: 'kb:write',
         isMultipart: true,
-        description: '上传一个文件，平台自动解析、切片并向量化。单个文件不超过 15 MB；支持 PDF、DOCX、XLSX、XLS、CSV、HTML、HTM、TXT、MD、MDX、MARKDOWN、VTT、PROPERTIES。扫描版 PDF 需要在模型网关配置 OCR。',
+        description: '上传一个文件，平台自动解析、切片并向量化。单个文件不超过 50 MB（Dify 知识库 15 MB）；支持 PDF、DOCX、XLSX、XLS、CSV、HTML、HTM、TXT、MD、MDX、MARKDOWN、VTT、PROPERTIES。扫描版 PDF 需要在模型网关配置 OCR。',
         pathParams: [
           { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
         ],
