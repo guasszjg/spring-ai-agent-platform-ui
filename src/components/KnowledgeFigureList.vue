@@ -35,6 +35,9 @@
         <button v-if="figures.length" type="button" class="btn-secondary" :disabled="exporting" title="每张图一行：页码、位置、前后文字、当前关联、依据和候选，用 Excel 打开逐页核对" @click="exportTable">
           <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-csv'" aria-hidden="true"></i> 导出对照表
         </button>
+        <button v-if="canManage && failedCount" type="button" class="btn-secondary" :disabled="busy" @click="retryFailed">
+          <i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i> 重试识别失败的（{{ failedCount }}）
+        </button>
         <button v-if="canManage && figures.length" type="button" class="btn-secondary" :disabled="busy" @click="recognizeDoc">
           <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 识别本文档图片
         </button>
@@ -84,8 +87,23 @@
         </header>
         <div class="kfl-dbody">
           <figure class="kfl-stage">
-            <img :src="active.url" :alt="captionOf(active)" :width="active.width || undefined" :height="active.height || undefined">
-            <figcaption class="kfl-muted">{{ active.width }} × {{ active.height }} · {{ sizeText(active.sizeBytes) }}</figcaption>
+            <div v-if="active.pageNumber && !pageBroken" class="kfl-stage-tabs" role="group" aria-label="查看方式">
+              <button type="button" :aria-pressed="!showPage" @click="showPage = false">图片</button>
+              <button type="button" :aria-pressed="showPage" @click="showPage = true">原页第 {{ active.pageNumber }} 页</button>
+            </div>
+            <img
+              v-if="showPage && !pageBroken"
+              :src="`${kbBase}/figures/${encodeURIComponent(active.id)}/page-preview?v=${encodeURIComponent(active.version || '')}`"
+              :alt="`第 ${active.pageNumber} 页原页，蓝框是图片位置`"
+              class="kfl-page"
+              decoding="async"
+              @error="pageBroken = true; showPage = false"
+            >
+            <img v-else :src="active.url" :alt="captionOf(active)" :width="active.width || undefined" :height="active.height || undefined">
+            <figcaption class="kfl-muted">
+              <template v-if="showPage && !pageBroken">蓝框是图片在这一页的位置</template>
+              <template v-else>{{ active.width }} × {{ active.height }} · {{ sizeText(active.sizeBytes) }}</template>
+            </figcaption>
           </figure>
           <div class="kfl-info">
             <div class="kfl-row">
@@ -239,6 +257,9 @@ const dlgAsk = ref(null)
 const dlgNotice = ref(null)
 // 待确认里正在确认的候选分块
 const confirming = ref(null)
+// 详情里看 PDF 原页（蓝框标出图片位置）；不是 PDF 或取不到时按钮隐藏
+const showPage = ref(false)
+const pageBroken = ref(false)
 let noticeTimer = null
 function tell(tone, text) {
   clearTimeout(noticeTimer)
@@ -251,6 +272,7 @@ let pollTimer = null
 const kbBase = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}`)
 const linkedCount = computed(() => figures.value.filter(f => f.linkStatus === 'LINKED').length)
 const pendingCount = computed(() => figures.value.filter(f => f.recognitionStatus === 'PENDING').length)
+const failedCount = computed(() => figures.value.filter(f => f.recognitionStatus === 'FAILED').length)
 const needsReview = f => !!f?.linkReview && f.enabled && (f.linkStatus === 'LINKED' || f.linkReview === 'REMAP')
 // 待确认里已有关联、可以直接按当前关联确认的
 const confirmableCount = computed(() => filtered.value.filter(f => needsReview(f) && f.links.length).length)
@@ -388,6 +410,8 @@ async function openDetail(f) {
   dlgAsk.value = null
   dlgNotice.value = null
   confirming.value = null
+  showPage.value = false
+  pageBroken.value = false
   await nextTick()
   const d = dlg.value
   if (!lightDismissPatched && !('closedBy' in HTMLDialogElement.prototype)) {
@@ -566,6 +590,10 @@ function recognizeOne() {
   recognize('FIGURE', { figureId: active.value.id }, '重新识别这张图？')
 }
 
+function retryFailed() {
+  recognize('FAILED', { documentId: props.docId }, `重试识别失败的 ${failedCount.value} 张图？`)
+}
+
 function recognizeDoc() {
   recognize('DOCUMENT', { documentId: props.docId }, '识别本文档的图片？')
 }
@@ -629,6 +657,11 @@ function recognizeDoc() {
 .kfl-dclose button:hover { background: var(--bg-input, rgba(148, 163, 184, .15)); color: var(--text-primary, inherit); }
 .kfl-dbody { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 0; overflow: auto; }
 .kfl-stage { margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--bg-input, rgba(148, 163, 184, .08)); border-right: 1px solid var(--border-color); }
+.kfl-stage-tabs { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg-card, #fff); border: 1px solid var(--border-color); align-self: center; }
+.kfl-stage-tabs button { border: none; background: transparent; padding: 4px 12px; border-radius: 6px; font: inherit; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+.kfl-stage-tabs button[aria-pressed='true'] { background: var(--accent-blue, #3b82f6); color: #fff; }
+.kfl-stage-tabs button:focus-visible { outline: 2px solid var(--accent-blue, #3b82f6); outline-offset: 1px; }
+.kfl-stage img.kfl-page { max-height: 72vh; box-shadow: 0 2px 10px rgba(15, 23, 42, .12); }
 .kfl-stage img { max-width: 100%; max-height: 66vh; width: auto; height: auto; object-fit: contain; border-radius: 6px; background: #fff; }
 .kfl-info { padding: 16px 22px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: auto; max-height: 76vh; }
 .kfl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

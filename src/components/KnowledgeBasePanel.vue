@@ -783,6 +783,9 @@
               图片处理中：<template v-if="figureProgress.extracting">{{ figureProgress.extracting }} 个文档在提取图片<template v-if="figureProgress.pending">；</template></template><template v-if="figureProgress.pending">识别还剩 {{ figureProgress.pending }} 张（共 {{ figureProgress.total }} 张）</template>。在后台进行，可以离开页面。
             </span>
             <span class="kb-figure-progress-bar" aria-hidden="true"><span :style="{ width: (figureProgress.total ? Math.round((figureProgress.total - figureProgress.pending) / figureProgress.total * 100) : 5) + '%' }"></span></span>
+            <button v-if="canManageKb(selectedKb)" type="button" class="kb-figure-cancel" :disabled="cancellingFigures" @click="cancelFigureTasks">
+              {{ cancellingFigures ? '取消中…' : '取消' }}
+            </button>
           </div>
 
           <table class="agent-table">
@@ -4337,6 +4340,23 @@ async function loadDocuments(silent = false) {
   }
 }
 
+const cancellingFigures = ref(false)
+// 取消排队中的取图和识别：正在调用模型的那一张会做完，旧图片保留
+async function cancelFigureTasks() {
+  const kb = selectedKb.value
+  if (!kb) return
+  if (!(await confirmDialog({ title: '取消图片处理？', message: '排队中的取图和识别都不再做，已经处理好的保留。正在识别的那一张会做完。之后可以再点「补处理图片」。', confirmText: '取消处理' }))) return
+  cancellingFigures.value = true
+  try {
+    const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/figures/cancel`, {})
+    if (res.success) showToast(`已取消：${res.data?.extract || 0} 个文档不再取图，${res.data?.recognize || 0} 张图不再识别`, 'success')
+    else showToast(res.message || '取消失败', 'error')
+    loadFigureSummary()
+  } finally {
+    cancellingFigures.value = false
+  }
+}
+
 async function loadFigureSummary() {
   clearTimeout(figureSummaryTimer)
   const kb = selectedKb.value
@@ -5520,6 +5540,25 @@ onMounted(() => {
   background: rgba(59, 130, 246, 0.08);
   border: 1px solid rgba(59, 130, 246, 0.25);
   color: var(--text-primary, inherit);
+}
+.kb-figure-cancel {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 3px 12px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 999px;
+  background: var(--bg-card, #fff);
+  color: var(--accent-blue, #3b82f6);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.kb-figure-cancel:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.1);
+}
+.kb-figure-cancel:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .kb-figure-progress > i {
   color: var(--accent-blue, #3b82f6);

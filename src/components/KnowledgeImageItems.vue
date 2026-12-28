@@ -1,5 +1,16 @@
 <template>
-  <div class="kii">
+  <div
+    class="kii"
+    :class="{ dropping }"
+    @dragenter.prevent="onDragEnter"
+    @dragover.prevent="onDragOver"
+    @dragleave="onDragLeave"
+    @drop.prevent="onDrop"
+  >
+    <div v-if="dropping" class="kii-drop" aria-hidden="true">
+      <i class="fa-solid fa-cloud-arrow-up"></i>
+      <span>松开鼠标，把图片加到待上传</span>
+    </div>
     <div class="kii-intro">
       <i class="fa-regular fa-image" aria-hidden="true"></i>
       <p>
@@ -30,6 +41,30 @@
         </button>
         <input ref="fileInput" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.bmp,.webp,image/*" @change="onPicked">
       </div>
+    </div>
+    <p v-if="canManage && textImageMode && !staged.length" class="kii-hint">也可以把图片直接拖到这里。</p>
+
+    <div v-if="canManage && items.length" class="kii-batch" :class="{ on: selected.size }">
+      <label class="kii-check">
+        <input type="checkbox" :checked="allOnPage" :indeterminate.prop="someOnPage" aria-label="选中本页全部" @change="toggleAll">
+        <span>{{ selected.size ? `已选 ${selected.size} 张` : '选择本页' }}</span>
+      </label>
+      <template v-if="selected.size">
+        <button type="button" class="btn-secondary" :disabled="busy" @click="batch({ enabled: true }, '已启用')">启用</button>
+        <button type="button" class="btn-secondary" :disabled="busy" @click="batch({ enabled: false }, '已停用')">停用</button>
+        <span class="kii-batch-cap">
+          <select v-model="batchMode" aria-label="说明的修改方式">
+            <option value="REPLACE">说明改成</option>
+            <option value="PREFIX">说明前加上</option>
+            <option value="APPEND">说明后加上</option>
+            <option value="CLEAR">清空说明</option>
+          </select>
+          <input v-if="batchMode !== 'CLEAR'" v-model="batchCaption" type="text" maxlength="500" placeholder="例如：万象城 B1 层" aria-label="说明文字" @keyup.enter="applyCaption">
+          <button type="button" class="btn-secondary" :disabled="busy || (batchMode !== 'CLEAR' && !batchCaption.trim())" @click="applyCaption">应用</button>
+        </span>
+        <button type="button" class="kii-link danger" :disabled="busy" @click="removeSelected">删除</button>
+        <button type="button" class="kii-link" @click="selected = new Set()">取消选择</button>
+      </template>
     </div>
 
     <p v-if="!textImageMode" class="kii-warn">
@@ -73,7 +108,10 @@
       <p>{{ summary.total ? '没有符合条件的图片' : '还没有上传图片' }}</p>
     </div>
     <ul v-else class="kii-grid">
-      <li v-for="f in items" :key="f.id">
+      <li v-for="f in items" :key="f.id" class="kii-item" :class="{ picked: selected.has(f.id) }">
+        <label v-if="canManage" class="kii-pick" :title="selected.has(f.id) ? '取消选择' : '选择'">
+          <input type="checkbox" :checked="selected.has(f.id)" :aria-label="`选择 ${f.caption || f.name}`" @change="toggleOne(f.id)">
+        </label>
         <button type="button" class="kii-card" :class="{ off: !f.enabled }" @click="openDetail(f)">
           <span class="kii-thumb">
             <img :src="f.thumbnailUrl" :alt="f.caption || f.name" :width="f.width || 320" :height="f.height || 240" loading="lazy" decoding="async">
@@ -187,6 +225,89 @@ const notice = ref(null)
 let noticeTimer = null
 let pollTimer = null
 let stagedSeq = 0
+// 批量操作：选中的图片 ID（只在当前页内，翻页、筛选时清空）
+const selected = ref(new Set())
+const batchMode = ref('REPLACE')
+const batchCaption = ref('')
+const allOnPage = computed(() => items.value.length > 0 && items.value.every(f => selected.value.has(f.id)))
+const someOnPage = computed(() => selected.value.size > 0 && !allOnPage.value)
+function toggleOne(id) {
+  const s = new Set(selected.value)
+  s.has(id) ? s.delete(id) : s.add(id)
+  selected.value = s
+}
+function toggleAll() {
+  selected.value = allOnPage.value ? new Set() : new Set(items.value.map(f => f.id))
+}
+async function batch(body, okText) {
+  const ids = [...selected.value]
+  if (!ids.length) return
+  busy.value = true
+  try {
+    const res = await http.post(`${base.value}/batch`, { ids, ...body })
+    if (!res.success) {
+      showToast(res.message || '修改失败', 'error')
+      return
+    }
+    showToast(`${okText} ${res.data?.changed ?? ids.length} 张`, 'success')
+    emit('changed')
+    await load()
+  } finally {
+    busy.value = false
+  }
+}
+function applyCaption() {
+  if (batchMode.value !== 'CLEAR' && !batchCaption.value.trim()) return
+  batch({ caption: batchMode.value === 'CLEAR' ? '' : batchCaption.value.trim(), captionMode: batchMode.value }, '已改说明')
+    .then(() => { batchCaption.value = '' })
+}
+async function removeSelected() {
+  const ids = [...selected.value]
+  if (!ids.length) return
+  if (!(await confirmDialog({ title: `删除选中的 ${ids.length} 张图片？`, message: '说明、识别结果和检索内容都会删除，不能恢复。', confirmText: '删除', tone: 'danger' }))) return
+  busy.value = true
+  try {
+    const res = await http.post(`${base.value}/delete`, { ids })
+    if (!res.success) {
+      showToast(res.message || '删除失败', 'error')
+      return
+    }
+    showToast(`已删除 ${res.data?.deleted ?? ids.length} 张`, 'success')
+    selected.value = new Set()
+    emit('changed')
+    await load()
+  } finally {
+    busy.value = false
+  }
+}
+// 拖拽上传：拖进来时整块高亮，松开后和「上传图片」选的一样进待上传列表
+const dropping = ref(false)
+let dragDepth = 0
+const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files')
+function onDragEnter(e) {
+  if (!props.canManage || !hasFiles(e)) return
+  dragDepth++
+  dropping.value = true
+}
+function onDragOver(e) {
+  if (!props.canManage || !hasFiles(e)) return
+  e.dataTransfer.dropEffect = props.textImageMode ? 'copy' : 'none'
+}
+function onDragLeave() {
+  if (!dropping.value) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (!dragDepth) dropping.value = false
+}
+function onDrop(e) {
+  dragDepth = 0
+  dropping.value = false
+  if (!props.canManage || !hasFiles(e)) return
+  if (!props.textImageMode) {
+    showToast('先在「图文设置」里切换到图文关联', 'warning')
+    return
+  }
+  addFiles(Array.from(e.dataTransfer.files || []).filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|gif|bmp|webp)$/i.test(f.name)))
+}
 
 const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}/image-items`)
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
@@ -218,6 +339,7 @@ function reload() {
 
 async function load() {
   clearTimeout(pollTimer)
+  selected.value = new Set()
   if (!props.kbId) return
   loading.value = true
   try {
@@ -278,6 +400,10 @@ function pickFiles() {
 function onPicked(e) {
   const files = Array.from(e.target.files || [])
   e.target.value = ''
+  addFiles(files)
+}
+
+function addFiles(files) {
   const problems = []
   for (const file of files) {
     if (staged.value.length >= MAX_FILES) {
@@ -430,6 +556,20 @@ async function remove() {
 </script>
 
 <style scoped>
+.kii { position: relative; }
+.kii-drop { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 2px dashed var(--accent-blue, #3b82f6); border-radius: 14px; background: color-mix(in srgb, var(--bg-card, #fff) 88%, transparent); color: var(--accent-blue, #3b82f6); font-size: 14px; pointer-events: none; }
+.kii-drop i { font-size: 30px; }
+.kii-hint { margin: -4px 0 10px; font-size: 12px; color: var(--text-muted); }
+.kii-batch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; padding: 6px 10px; border-radius: 10px; font-size: 13px; }
+.kii-batch.on { background: var(--bg-input, rgba(148, 163, 184, .1)); }
+.kii-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-muted); }
+.kii-check input, .kii-pick input { accent-color: var(--accent-blue, #3b82f6); inline-size: 1.1em; aspect-ratio: 1; margin: 0; cursor: pointer; }
+.kii-batch-cap { display: inline-flex; align-items: center; gap: 6px; }
+.kii-batch-cap select, .kii-batch-cap input { padding: 5px 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background: var(--bg-card, #fff); color: var(--text-primary, inherit); }
+.kii-batch-cap input { width: 200px; }
+.kii-item { position: relative; }
+.kii-pick { position: absolute; top: 14px; left: 14px; z-index: 1; display: grid; place-items: center; padding: 4px; border-radius: 6px; background: color-mix(in srgb, var(--bg-card, #fff) 85%, transparent); box-shadow: 0 1px 3px rgba(15, 23, 42, .15); cursor: pointer; }
+.kii-item.picked .kii-card { border-color: var(--accent-blue, #3b82f6); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue, #3b82f6) 30%, transparent); }
 .kii-intro { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px; background: var(--bg-input, rgba(148, 163, 184, .1)); font-size: 12.5px; line-height: 1.7; color: var(--text-muted); }
 .kii-intro > i { margin-top: 3px; font-size: 16px; }
 .kii-intro p { margin: 0; }
