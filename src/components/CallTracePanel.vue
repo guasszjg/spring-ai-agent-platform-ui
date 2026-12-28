@@ -388,7 +388,8 @@ const STAGE_META = {
   RERANK: { label: '重排', color: 'amber' },
   TOOL: { label: '工具', color: 'emerald' },
   ROUTE: { label: '路由', color: 'amber' },
-  LLM: { label: '模型', color: 'blue' }
+  LLM: { label: '模型', color: 'blue' },
+  VISION: { label: '看图', color: 'purple' }
 }
 
 function stageLabel(stage) {
@@ -400,6 +401,11 @@ function stageColorKey(stage) {
 }
 
 const DETAIL_LABELS = {
+  figureId: '使用的图',
+  caption: '图注',
+  visionModel: '图片理解模型',
+  usedToday: '今天已看图',
+  dailyLimit: '每天上限',
   model: '使用模型',
   dimension: '向量维度',
   query: '检索词',
