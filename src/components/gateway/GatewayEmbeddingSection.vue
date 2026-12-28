@@ -2,11 +2,16 @@
   <div class="gateway-section-content">
     <GatewayActiveCard
       icon="fa-solid fa-dna"
-      primary-label="生效中"
+      primary-label="文字向量"
       :primary="activeEmbedding ? { name: activeEmbedding.name, model: activeEmbedding.modelName, meta: [activeEmbedding.provider, (activeEmbedding.dimension || 1024) + ' 维', activeEmbedding.baseUrl || 'https://api.openai.com/v1'].filter(Boolean) } : null"
-      :fallback-enabled="false"
-      note="向量模型不设备用：不同模型算出的向量不通用，换模型后已入库的文档要重建索引。"
+      fallback-label="图片向量"
+      :fallback="imageEmbedding ? { name: imageEmbedding.name, model: imageEmbedding.modelName } : null"
+      fallback-active-hint="知识库开了「以图检索」时，用它按画面内容找图；和文字向量分开，换它不用重建文字索引"
+      fallback-empty-hint="可选。给勾了「能处理图片」的模型点「设为图片向量」"
+      fallback-clear-title="不再用作图片向量"
+      :busy="loading"
       empty-text="未设置（降级使用平台特征投影）"
+      @clear-fallback="clearImageEmbedding"
     >
       <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
         <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
@@ -34,7 +39,7 @@
             <th style="min-width: 150px;">向量模型 (Model)</th>
             <th style="min-width: 90px;">维度</th>
             <th style="min-width: 100px;">连通状态</th>
-            <th style="min-width: 120px;">当前生效状态</th>
+            <th style="min-width: 150px;">当前生效状态</th>
             <th style="min-width: 180px; text-align:right;">操作管理</th>
           </tr>
         </thead>
@@ -59,6 +64,7 @@
                   <div class="table-agent-title">{{ e.name }}</div>
                   <div class="table-agent-code">
                     <span class="spec-badge" style="padding: 1px 5px;">{{ e.provider }}</span>
+                    <span v-if="e.imageInput" class="spec-badge emb-image-badge" title="能处理图片，可用作图片向量"><i class="fa-regular fa-image"></i> 图文</span>
                     <span v-if="e.apiKeyMasked" class="gateway-key-mask" style="margin-left: 4px;">{{ e.apiKeyMasked }}</span>
                   </div>
                 </div>
@@ -80,10 +86,18 @@
               </div>
             </td>
             <td>
-              <span v-if="e.isActive" class="active-badge-tag embedding-active-badge"><i class="fa-solid fa-circle-check"></i> 当前生效中</span>
-              <button v-else class="btn-activate-action" title="设为当前生效的向量模型" @click="activateEmbedding(e)">
-                <i class="fa-solid fa-bolt"></i> 设为生效
-              </button>
+              <div class="emb-state-cell">
+                <span v-if="e.isActive" class="active-badge-tag embedding-active-badge"><i class="fa-solid fa-circle-check"></i> 文字生效中</span>
+                <button v-else-if="e.requestFormat !== 'DASHSCOPE_MM'" class="btn-activate-action" title="设为文字向量模型（知识库检索用）" @click="activateEmbedding(e)">
+                  <i class="fa-solid fa-bolt"></i> 设为生效
+                </button>
+                <template v-if="e.imageInput">
+                  <span v-if="e.imageActive" class="active-badge-tag emb-image-active"><i class="fa-regular fa-image"></i> 图片向量</span>
+                  <button v-else class="btn-activate-action" title="用它给图片算向量（以图检索）" @click="activateImageEmbedding(e)">
+                    <i class="fa-regular fa-image"></i> 设为图片向量
+                  </button>
+                </template>
+              </div>
             </td>
             <td style="text-align:right;">
               <div class="agent-actions" style="justify-content:flex-end;">
@@ -144,6 +158,8 @@
                 <button type="button" class="preset-pill" @click="applyEmbPreset('zhipu')">智谱 AI</button>
                 <button type="button" class="preset-pill" @click="applyEmbPreset('ollama')">本地 Ollama (bge-m3)</button>
                 <button type="button" class="preset-pill" @click="applyEmbPreset('header-relay')">Header 鉴权中转</button>
+                <button type="button" class="preset-pill" @click="applyEmbPreset('vllm-mm')">本地 vLLM 多模态</button>
+                <button type="button" class="preset-pill" @click="applyEmbPreset('dashscope-mm')">百炼多模态</button>
               </div>
             </div>
 
@@ -175,8 +191,29 @@
             </div>
 
             <label class="gateway-enable-row">
+              <input v-model="embForm.imageInput" type="checkbox" @change="embTestResult = null">
+              <span>能处理图片（多模态向量模型，可用作「图片向量」做以图检索）</span>
+            </label>
+            <div v-if="embForm.imageInput" class="form-group">
+              <label class="form-label" for="emb-format">图片请求格式</label>
+              <select id="emb-format" v-model="embForm.requestFormat" class="form-control-styled" @change="embTestResult = null">
+                <option value="VLLM_CHAT">vLLM 部署（/v1/embeddings 带 messages）</option>
+                <option value="DASHSCOPE_MM">阿里云百炼多模态向量接口</option>
+                <option value="JINA">Jina 兼容（input 传 text / image 对象）</option>
+              </select>
+              <p class="gateway-field-hint">
+                OpenAI 的向量接口只收文字，传图片要按服务自己的格式。测试连通性会用一段文字和一张小图各算一次，检查维度一致。
+                <template v-if="embForm.requestFormat === 'DASHSCOPE_MM'">这种格式只能用作图片向量，不能当文字向量模型。</template>
+              </p>
+            </div>
+
+            <label v-if="embForm.requestFormat !== 'DASHSCOPE_MM' || !embForm.imageInput" class="gateway-enable-row">
               <input v-model="embForm.isActive" type="checkbox">
-              <span>保存后直接设为系统全局生效的向量模型</span>
+              <span>保存后直接设为系统全局生效的文字向量模型</span>
+            </label>
+            <label v-if="embForm.imageInput" class="gateway-enable-row">
+              <input v-model="embForm.imageActive" type="checkbox">
+              <span>保存后设为图片向量模型</span>
             </label>
 
             </section>
@@ -325,10 +362,14 @@ const embForm = reactive({
   dimension: 1024,
   isActive: true,
   enabled: true,
+  imageInput: false,
+  requestFormat: 'VLLM_CHAT',
+  imageActive: false,
   headers: [] // { name, value, saved }：saved 表示服务端已保存过该请求头，值留空即保持不变
 })
 
 const activeEmbedding = computed(() => embeddings.value.find((e) => e.isActive))
+const imageEmbedding = computed(() => embeddings.value.find((e) => e.imageActive && e.imageInput))
 
 // 与后端 EmbeddingConfigService.resolveEndpoint 一致：最后一段以 embeddings 结尾时视为完整地址
 const embEndpointPreview = computed(() => {
@@ -336,6 +377,12 @@ const embEndpointPreview = computed(() => {
   url = url.replace(/\/+$/, '')
   const path = url.split('?')[0]
   const last = path.substring(path.lastIndexOf('/') + 1).toLowerCase()
+  if (embForm.imageInput && embForm.requestFormat === 'DASHSCOPE_MM') {
+    // 和后端 MultimodalEmbeddingClient.endpoint 一致：同一主机上的多模态向量接口
+    if (url.includes('multimodal-embedding')) return url
+    const m = url.match(/^(https?:\/\/[^/]+)/)
+    return (m ? m[1] : 'https://dashscope.aliyuncs.com') + '/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding'
+  }
   return last.endsWith('embeddings') ? url : url + '/embeddings'
 })
 
@@ -381,6 +428,26 @@ function applyEmbPreset(type) {
     embForm.baseUrl = 'http://localhost:11434/v1'
     embForm.modelName = 'bge-m3'
     embForm.dimension = 1024
+  } else if (type === 'vllm-mm') {
+    embForm.name = '本地多模态向量'
+    embForm.provider = 'CUSTOM'
+    embForm.baseUrl = 'http://127.0.0.1:8002/v1'
+    embForm.modelName = 'Qwen3-VL-Embedding-2B'
+    embForm.dimension = 2048
+    embForm.imageInput = true
+    embForm.requestFormat = 'VLLM_CHAT'
+    embForm.isActive = false
+    embForm.imageActive = true
+  } else if (type === 'dashscope-mm') {
+    embForm.name = '百炼多模态向量'
+    embForm.provider = 'DASHSCOPE'
+    embForm.baseUrl = 'https://dashscope.aliyuncs.com/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding'
+    embForm.modelName = 'qwen3-vl-embedding'
+    embForm.dimension = 2560
+    embForm.imageInput = true
+    embForm.requestFormat = 'DASHSCOPE_MM'
+    embForm.isActive = false
+    embForm.imageActive = true
   } else if (type === 'header-relay') {
     // 中转服务常见写法：完整接口地址 + 请求头鉴权，不需要 API Key。地址和模型由使用者填写
     embForm.name = 'Header 鉴权向量中转'
@@ -407,6 +474,9 @@ function openCreateEmbedding() {
     dimension: 1024,
     isActive: embeddings.value.length === 0,
     enabled: true,
+    imageInput: false,
+    requestFormat: 'VLLM_CHAT',
+    imageActive: false,
     headers: []
   })
   embTestResult.value = null
@@ -425,6 +495,9 @@ function openEditEmbedding(item) {
     dimension: item.dimension || 1024,
     isActive: item.isActive,
     enabled: item.enabled,
+    imageInput: !!item.imageInput,
+    requestFormat: item.requestFormat || 'VLLM_CHAT',
+    imageActive: !!item.imageActive,
     headers: (item.customHeaderNames || []).map(name => ({ name, value: '', saved: true }))
   })
   embTestResult.value = null
@@ -443,7 +516,9 @@ async function testEmbeddingInModal() {
     baseUrl: embForm.baseUrl.trim(),
     apiKey: embForm.apiKey.trim(),
     modelName: embForm.modelName.trim(),
-    customHeaders: embHeadersPayload()
+    customHeaders: embHeadersPayload(),
+    imageInput: embForm.imageInput,
+    requestFormat: embForm.imageInput ? embForm.requestFormat : null
   })
   testingEmb.value = false
   embTestResult.value = {
@@ -481,8 +556,11 @@ async function saveEmbedding() {
     apiKey: embForm.apiKey.trim(),
     modelName: embForm.modelName.trim(),
     dimension: Number(embForm.dimension) || 1024,
-    isActive: embForm.isActive,
+    isActive: embForm.imageInput && embForm.requestFormat === 'DASHSCOPE_MM' ? false : embForm.isActive,
     enabled: embForm.enabled,
+    imageInput: embForm.imageInput,
+    requestFormat: embForm.imageInput ? embForm.requestFormat : 'OPENAI',
+    imageActive: embForm.imageInput && embForm.imageActive,
     customHeaders: embHeadersPayload()
   }
   const res = embForm.id
@@ -505,6 +583,29 @@ async function activateEmbedding(item) {
     await loadEmbeddings()
   } else {
     showToast(res.message || '激活失败', 'error')
+  }
+}
+
+async function activateImageEmbedding(item) {
+  const res = await http.post(`/api/model-gateway/embeddings/${item.id}/activate-image`)
+  if (res.success) {
+    showToast(`已把【${item.name}】设为图片向量模型。开了「以图检索」的知识库会在后台补算图片向量`, 'success')
+    await loadEmbeddings()
+  } else {
+    showToast(res.message || '设置失败', 'error')
+  }
+}
+
+async function clearImageEmbedding() {
+  const item = imageEmbedding.value
+  if (!item) return
+  if (!await confirmDialog(`不再用【${item.name}】做图片向量？以图检索会停用，已算好的图片向量保留，换回来时还能用。`)) return
+  const res = await http.post(`/api/model-gateway/embeddings/${item.id}/clear-image`)
+  if (res.success) {
+    showToast('已取消图片向量模型', 'success')
+    await loadEmbeddings()
+  } else {
+    showToast(res.message || '操作失败', 'error')
   }
 }
 
@@ -577,6 +678,14 @@ onMounted(refresh)
 <style scoped src="../../assets/gateway.css"></style>
 
 <style scoped>
+.emb-state-cell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.emb-image-badge { margin-left: 4px; padding: 1px 6px; color: var(--accent-purple, #7c3aed); }
+.active-badge-tag.emb-image-active {
+  border-color: color-mix(in srgb, var(--accent-purple, #7c3aed) 45%, transparent);
+  background: color-mix(in srgb, var(--accent-purple, #7c3aed) 14%, transparent);
+  color: var(--accent-purple, #7c3aed);
+  font-weight: 700;
+}
 .active-badge-tag.embedding-active-badge {
   border-color: color-mix(in srgb, var(--accent-emerald) 45%, transparent);
   background: color-mix(in srgb, var(--accent-emerald) 15%, transparent);

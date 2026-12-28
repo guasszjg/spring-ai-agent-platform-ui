@@ -89,7 +89,7 @@ export const OPEN_API_GROUPS = [
           { name: 'data.attachments[].page_number', type: 'integer | null', description: '所在页（PDF 页码、PPTX 幻灯片序号），Word 等没有页码时为 null' },
           { name: 'data.attachments[].section_title', type: 'string | null', description: '所在章节（最近两级标题）' },
           { name: 'data.attachments[].caption', type: 'string | null', description: '图注，如「图 3-2 节目发布界面」，没有时为 null' },
-          { name: 'data.attachments[].relation_type', type: 'string', description: '图片怎么关联到这段资料：CAPTION 图注、POSITION 按位置、MANUAL 人工、OCR / VLM 按图里文字比对' },
+          { name: 'data.attachments[].relation_type', type: 'string', description: '图片怎么关联到这段资料：CAPTION 图注、POSITION 按位置、MANUAL 人工、OCR / VLM 按图里文字比对、IMAGE_VECTOR 按画面找到（知识库开了以图检索）' },
           { name: 'data.attachments[].url', type: 'string', description: '原图完整地址，带签名、和本次凭证绑定，默认 12 小时有效，凭证吊销后失效；可直接用 img 显示' },
           { name: 'data.attachments[].thumbnail_url', type: 'string', description: '缩略图地址（最长边 360 像素），规则同 url' },
           { name: 'data.navigation', type: 'object', description: '导航成功时才有：device_id、poi_id、destination、summary、map_url' },
@@ -477,7 +477,7 @@ export const OPEN_API_GROUPS = [
           { name: 'data.attachments[].page_number', type: 'integer | null', description: '所在页（PDF 页码、PPTX 幻灯片序号），Word 等没有页码时为 null' },
           { name: 'data.attachments[].section_title', type: 'string | null', description: '所在章节（最近两级标题）' },
           { name: 'data.attachments[].caption', type: 'string | null', description: '图注，如「图 3-2 节目发布界面」，没有时为 null' },
-          { name: 'data.attachments[].relation_type', type: 'string', description: '图片怎么关联到这段资料：CAPTION 图注、POSITION 按位置、MANUAL 人工、OCR / VLM 按图里文字比对' },
+          { name: 'data.attachments[].relation_type', type: 'string', description: '图片怎么关联到这段资料：CAPTION 图注、POSITION 按位置、MANUAL 人工、OCR / VLM 按图里文字比对、IMAGE_VECTOR 按画面找到（知识库开了以图检索）' },
           { name: 'data.attachments[].url', type: 'string', description: '原图完整地址，带签名、和本次凭证绑定，默认 12 小时有效，凭证吊销后失效；可直接用 img 显示' },
           { name: 'data.attachments[].thumbnail_url', type: 'string', description: '缩略图地址（最长边 360 像素），规则同 url' },
           { name: 'data.chunk_attachments', type: 'object', description: '带 with_figures 时才有：切片 ID → 这个切片自己关联的图片数组（字段同 attachments），没有图的切片不出现' }
@@ -493,6 +493,49 @@ export const OPEN_API_GROUPS = [
             vectorScore: 0.82,
             keywordScore: 0.64,
             matchType: 'HYBRID'
+          }
+        ])
+      },
+      {
+        id: 'kb-figure-search',
+        name: '以图检索',
+        method: 'POST',
+        path: '/knowledge-bases/{id}/figures/search',
+        scope: 'kb:read',
+        description: '按画面内容找图：传一句话（query）找相关的图，或传一张图（image）找相似的图，两个都传时按图片找。知识库要是图文关联模式，并在「图文设置」里打开「以图检索」；平台要设置图片向量模型。返回最像的几张，按相似度从高到低，passed 表示达到知识库设置的相似度门槛（对话回答只会带达到门槛的图）。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: 'kb-7f3a91c2', description: '知识库 ID' }
+        ],
+        bodyFields: [
+          { name: 'query', type: 'string', required: false, default: '电源接线示意图', description: '要找的图的描述；和 image 至少传一个' },
+          { name: 'image', type: 'string', required: false, default: '', description: '图片的 base64，或 data:image/png;base64,... 形式，10 MB 以内' },
+          { name: 'top_k', type: 'integer', required: false, default: '5', description: '返回几张，1～20' }
+        ],
+        exampleBody: body({ query: '电源接线示意图', top_k: 5 }),
+        responseFields: [
+          { name: 'data[]', type: 'array[object]', description: '找到的图，按相似度从高到低；图片字段和对话接口的 attachments 一样' },
+          { name: 'data[].figure_id', type: 'string', description: '图片 ID' },
+          { name: 'data[].score', type: 'number', description: '相似度（-1～1，越大越像）' },
+          { name: 'data[].passed', type: 'boolean', description: '是否达到知识库的相似度门槛' },
+          { name: 'data[].document_name', type: 'string', description: '图片所在的文档名' },
+          { name: 'data[].page_number', type: 'integer | null', description: '所在页，没有页码时为 null' },
+          { name: 'data[].caption', type: 'string | null', description: '图注' },
+          { name: 'data[].relation_type', type: 'string', description: '固定为 IMAGE_VECTOR（按画面找到）' },
+          { name: 'data[].url', type: 'string', description: '原图地址，带签名、和本次凭证绑定，默认 12 小时有效' },
+          { name: 'data[].thumbnail_url', type: 'string', description: '缩略图地址，规则同 url' }
+        ],
+        exampleResponse: ok([
+          {
+            type: 'KNOWLEDGE_FIGURE',
+            figure_id: 'fig-2b81c0',
+            document_name: '广告机使用手册.pdf',
+            page_number: 8,
+            caption: '图 2-3 电源接线',
+            relation_type: 'IMAGE_VECTOR',
+            url: 'https://agent.example.com/figures/fig-2b81c0?exp=…&k=…&sig=…',
+            thumbnail_url: 'https://agent.example.com/figures/fig-2b81c0/thumb?exp=…&k=…&sig=…',
+            score: 0.52,
+            passed: true
           }
         ])
       },

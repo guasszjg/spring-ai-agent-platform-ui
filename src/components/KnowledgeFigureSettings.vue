@@ -91,6 +91,42 @@
             </label>
           </fieldset>
 
+          <h2>以图检索</h2>
+          <fieldset class="kfs-fields" :disabled="!canManage || form.contentMode !== 'TEXT_IMAGE'">
+            <label class="kfs-switch">
+              <input v-model="form.vectorSearch" type="checkbox" role="switch">
+              <span>
+                <b>按画面内容找图</b>
+                <small v-if="view.vectorModel">没有文字的照片、示意图也能按问题找到；回答配图没满时，补上最像的图（最多 2 张）。每张图先算一次图片向量{{ view.vectorModel.cloud ? '，按量计费' : '' }}，文字索引不受影响</small>
+                <small v-else>{{ view.vectorReason || '需要先在模型网关设置图片向量模型' }}</small>
+              </span>
+            </label>
+            <label v-if="form.vectorSearch" class="kfs-field kfs-inline">
+              <span>相似度门槛</span>
+              <input v-model.number="form.vectorThreshold" type="number" min="0.05" max="0.95" step="0.01" inputmode="decimal">
+              <small>越高越准，找到的越少。可以点「试一试」看分数再调</small>
+            </label>
+          </fieldset>
+          <div v-if="view.vectorSearch" class="kfs-vec" :class="{ warn: view.vectorReason }">
+            <template v-if="view.vectorReason">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <span>{{ view.vectorReason }}</span>
+            </template>
+            <template v-else>
+              <div class="kfs-vec-row">
+                <span>已算向量 <b>{{ view.vectorizedCount }}</b> 张<template v-if="view.vectorPending"> · 待算 <b>{{ view.vectorPending }}</b> 张</template></span>
+                <span class="kfs-spacer"></span>
+                <button v-if="canManage && view.vectorPending && !vectorRunning" type="button" class="kfs-link" :disabled="busy" @click="buildVectors">补算图片向量</button>
+                <button type="button" class="kfs-link" @click="searchOpen = true">试一试</button>
+              </div>
+              <template v-if="vectorRunning">
+                <label class="kfs-vec-label" for="kfs-vec-progress">正在后台计算 {{ view.vectorProgress.done }} / {{ view.vectorProgress.total }}</label>
+                <progress id="kfs-vec-progress" class="kfs-progress" :max="view.vectorProgress.total || 1" :value="view.vectorProgress.done"></progress>
+              </template>
+              <small v-else-if="view.vectorProgress?.lastError" class="kfs-vec-err">上次计算有失败：{{ view.vectorProgress.lastError }}</small>
+            </template>
+          </div>
+
           <h2>云端识图</h2>
           <label class="kfs-switch" :class="{ locked: !isSuperAdmin }">
             <input v-model="form.cloudAllowed" type="checkbox" role="switch" :disabled="!isSuperAdmin || form.contentMode !== 'TEXT_IMAGE'">
@@ -149,6 +185,7 @@
         </button>
       </footer>
     </form>
+    <FigureVectorSearch :open="searchOpen" :kb-id="kbId" :threshold="Number(view?.vectorThreshold) || 0.4" @close="searchOpen = false" />
   </dialog>
 </template>
 
@@ -156,6 +193,7 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
+import FigureVectorSearch from './FigureVectorSearch.vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -169,7 +207,9 @@ const { showToast } = useToast()
 const dlg = ref(null)
 const view = ref(null)
 const busy = ref(false)
-const form = reactive({ contentMode: 'TEXT', imageRecognition: 'AUTO', providerId: '', model: '', imageLimit: null, cloudAllowed: false, textRetrieval: false, descriptionRetrieval: true, vlmReview: false })
+const form = reactive({ contentMode: 'TEXT', imageRecognition: 'AUTO', providerId: '', model: '', imageLimit: null, cloudAllowed: false, textRetrieval: false, descriptionRetrieval: true, vlmReview: false, vectorSearch: false, vectorThreshold: 0.4 })
+const searchOpen = ref(false)
+const vectorRunning = computed(() => !!view.value?.vectorProgress?.running)
 const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbId)}`)
 
 const modelKey = computed({
@@ -214,8 +254,11 @@ function apply(d) {
     contentMode: d.contentMode, imageRecognition: d.imageRecognition || 'AUTO',
     providerId: d.providerId || '', model: d.model || '', imageLimit: d.imageLimit ?? null,
     cloudAllowed: !!d.cloudAllowed, textRetrieval: !!d.textRetrieval, descriptionRetrieval: d.descriptionRetrieval !== false,
-    vlmReview: !!d.vlmReview
+    vlmReview: !!d.vlmReview,
+    vectorSearch: !!d.vectorSearch,
+    vectorThreshold: Number(d.vectorThreshold) || 0.4
   })
+  if (d.vectorProgress?.running) pollVectors()
 }
 
 // 弹窗内的确认（ask）和结果 / 进度提示（notice）
@@ -251,7 +294,8 @@ async function doSave() {
       ...form,
       providerId: form.providerId || null,
       model: form.model || null,
-      imageLimit: form.imageLimit || null
+      imageLimit: form.imageLimit || null,
+      vectorThreshold: form.vectorSearch ? clampThreshold(form.vectorThreshold) : null
     })
     ask.value = null
     if (!res.success) {
@@ -264,6 +308,74 @@ async function doSave() {
   } finally {
     busy.value = false
   }
+}
+
+function clampThreshold(v) {
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.min(0.95, Math.max(0.05, Math.round(n * 100) / 100)) : 0.4
+}
+
+/** 补算图片向量：先估算张数，确认后在后台算，这里显示进度 */
+async function buildVectors() {
+  busy.value = true
+  notice.value = null
+  let est
+  try {
+    est = await http.post(`${base.value}/figures/vectors/build`, { confirm: false })
+  } finally {
+    busy.value = false
+  }
+  if (!est.success) {
+    say('error', '无法补算图片向量', est.message || '服务出错，请稍后再试或查看后端日志')
+    return
+  }
+  const d = est.data
+  if (!d.pending) {
+    say('info', '没有要补算的图片', '所有图片都已算过向量')
+    return
+  }
+  ask.value = {
+    title: '补算图片向量',
+    lines: [`给 ${d.pending} 张图片算向量，用 ${d.model}${d.cloud ? '（云端，按量计费）' : '（本地）'}`, '在后台进行，关掉弹窗也会继续；新加的图以后会自动补算。'],
+    confirmText: '开始补算',
+    run: startVectors
+  }
+}
+
+async function startVectors() {
+  busy.value = true
+  try {
+    const res = await http.post(`${base.value}/figures/vectors/build`, { confirm: true })
+    ask.value = null
+    if (!res.success) {
+      say('error', '补算没有开始', res.message || '服务出错，请稍后再试或查看后端日志')
+      return
+    }
+    say('running', '已开始补算图片向量', '进度显示在「以图检索」下面', { sticky: false })
+    pollVectors()
+  } finally {
+    busy.value = false
+  }
+}
+
+let vectorTimer = null
+onBeforeUnmount(() => clearTimeout(vectorTimer))
+function pollVectors() {
+  clearTimeout(vectorTimer)
+  vectorTimer = setTimeout(async () => {
+    if (!props.open) return
+    const res = await http.get(`${base.value}/figure-settings`)
+    if (!res.success) return
+    const keep = { ...form }
+    view.value = { ...res.data }
+    Object.assign(form, keep)
+    if (res.data.vectorProgress?.running) {
+      pollVectors()
+    } else if (notice.value?.tone === 'running' && notice.value?.title.includes('图片向量')) {
+      const p = res.data.vectorProgress || {}
+      say(p.failed ? 'info' : 'success', '图片向量算好了', `成功 ${p.done || 0} 张${p.failed ? `，失败 ${p.failed} 张` : ''}`)
+    }
+  }, 2000)
 }
 
 /** 补处理：先在弹窗里列出要做什么，确认后在后台执行，并在这里显示进度 */
@@ -391,6 +503,15 @@ function onCancel() {
 .kfs-stats dt { font-size: 11px; color: var(--text-muted); }
 .kfs-stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .kfs-hint { margin: 0; font-size: 12px; color: var(--accent-amber, #d97706); }
+.kfs-inline small { font-size: 11px; color: var(--text-muted); }
+.kfs-vec { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--bg-input, rgba(148, 163, 184, .1)); font-size: 12.5px; }
+.kfs-vec.warn { flex-direction: row; align-items: flex-start; gap: 8px; background: rgba(245, 158, 11, .12); }
+.kfs-vec.warn i { color: #d97706; margin-top: 3px; }
+.kfs-vec-row { display: flex; align-items: center; gap: 12px; }
+.kfs-vec-row b { font-variant-numeric: tabular-nums; }
+.kfs-vec-label { font-size: 11.5px; color: var(--text-muted); }
+.kfs-vec-err { font-size: 11.5px; color: var(--accent-amber, #d97706); }
+.kfs-progress { inline-size: 100%; block-size: 6px; accent-color: var(--accent-blue, #3b82f6); }
 .kfs-ask, .kfs-notice { display: flex; align-items: flex-start; gap: 10px; margin: 0 22px 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6; }
 .kfs-ask { background: rgba(59, 130, 246, .08); border: 1px solid rgba(59, 130, 246, .35); }
 .kfs-ask > i { color: var(--accent-blue, #3b82f6); margin-top: 3px; }

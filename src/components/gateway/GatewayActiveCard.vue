@@ -16,16 +16,16 @@
       </div>
 
       <div v-if="fallbackEnabled" class="gac-slot">
-        <span class="gac-label is-fallback"><span class="gac-dot"></span>备用</span>
+        <span class="gac-label is-fallback"><span class="gac-dot"></span>{{ fallbackLabel }}</span>
         <div v-if="fallback" class="gac-main">
           <span class="gac-name" :title="fallback.name">{{ fallback.name }}</span>
           <code v-if="fallback.model" class="gac-model" :title="fallback.model">{{ fallback.model }}</code>
-          <button type="button" class="gac-x" title="取消备用" :disabled="busy" @click="$emit('clear-fallback')">
+          <button type="button" class="gac-x" :title="fallbackClearTitle" :disabled="busy" @click="$emit('clear-fallback')">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
         <div v-else class="gac-empty">未设置</div>
-        <div class="gac-meta"><span>{{ fallback ? '默认调用失败时改用它' : '在列表里给测试通过的项「设为备用」' }}</span></div>
+        <div class="gac-meta"><span>{{ fallback ? (fallbackActiveHint || '默认调用失败时改用它') : (fallbackEmptyHint || '在列表里给测试通过的项「设为备用」') }}</span></div>
       </div>
 
       <div v-else-if="note" class="gac-slot gac-slot-note">
@@ -45,6 +45,10 @@ defineProps({
   primary: { type: Object, default: null },
   fallback: { type: Object, default: null },
   fallbackEnabled: { type: Boolean, default: true },
+  fallbackLabel: { type: String, default: '备用' },
+  fallbackActiveHint: { type: String, default: '' },
+  fallbackEmptyHint: { type: String, default: '' },
+  fallbackClearTitle: { type: String, default: '取消备用' },
   emptyText: { type: String, default: '未设置' },
   note: { type: String, default: '' },
   busy: { type: Boolean, default: false }
