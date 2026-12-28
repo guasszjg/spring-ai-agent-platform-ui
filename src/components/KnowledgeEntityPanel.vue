@@ -35,6 +35,10 @@
         <ul class="kep-names">
           <li v-for="(it, i) in tryResult.items" :key="i">{{ it.name }}<small v-if="it.location">{{ it.location }}</small></li>
         </ul>
+        <details class="kep-block">
+          <summary>交给模型的名单原文</summary>
+          <p>{{ tryResult.block }}</p>
+        </details>
       </template>
       <template v-else>{{ tryResult.reason }}</template>
     </div>
@@ -300,6 +304,9 @@ onMounted(load)
 .kep-names { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .kep-names li { padding: 3px 9px; border-radius: 8px; background: var(--bg-card, #fff); border: 1px solid var(--border-color); font-size: 12.5px; }
 .kep-names small { margin-left: 6px; color: var(--text-muted); }
+.kep-block { margin-top: 8px; font-size: 12px; color: var(--text-secondary, var(--text-muted)); }
+.kep-block summary { cursor: pointer; color: var(--accent-blue, #3b82f6); }
+.kep-block p { margin: 6px 0 0; line-height: 1.7; white-space: pre-wrap; }
 .kep-toolbar { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .kep-filters, .kep-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .kep-filters input { width: 240px; }
