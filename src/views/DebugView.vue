@@ -2105,14 +2105,27 @@ function serializeToolsSnapshot(list) {
     name: t?.name || '',
     enabled: !!t?.enabled,
     description: t?.description || '',
-    config: t?.config ? {
-      count: t.config.count ?? 5,
-      freshness: t.config.freshness || 'noLimit',
-      summary: t.config.summary ?? true,
-      timezone: t.config.timezone || 'Asia/Shanghai',
-      format: t.config.format || 'yyyy-MM-dd HH:mm:ss'
-    } : null
+    config: toolConfigSnapshot(t?.config)
   })))
+}
+
+/**
+ * 工具配置快照：MCP 工具的配置只有参数绑定（按参数名排序，改了绑定就算草稿）；
+ * 其他工具比较搜索条数、时区等，也带上参数绑定。没有任何设置时为 null，空配置和没配置算一样。
+ */
+function toolConfigSnapshot(config) {
+  const entries = Object.entries(config?.paramBindings || {}).filter(([, v]) => v).sort(([a], [b]) => a.localeCompare(b))
+  const bindings = entries.length ? Object.fromEntries(entries) : null
+  const others = Object.keys(config || {}).filter(k => k !== 'paramBindings')
+  if (!others.length) return bindings ? { paramBindings: bindings } : null
+  return {
+    count: config.count ?? 5,
+    freshness: config.freshness || 'noLimit',
+    summary: config.summary ?? true,
+    timezone: config.timezone || 'Asia/Shanghai',
+    format: config.format || 'yyyy-MM-dd HH:mm:ss',
+    paramBindings: bindings
+  }
 }
 
 function modelSettingsFromAgent(data) {
@@ -3497,9 +3510,11 @@ function applyAgentSettings(data) {
   settings.temperature.value = data.temperature ?? 1
   settings.maxTokens.value = data.maxTokens ?? 4096
   settings.topP.value = data.topP ?? 1
-  appliedSettings.temperature.value = settings.temperature.value
-  appliedSettings.maxTokens.value = settings.maxTokens.value
-  appliedSettings.topP.value = settings.topP.value
+  // 智能体保存过的生成参数默认生效，调试和线上用同一组值
+  settings.temperature.enabled = data.temperature != null
+  settings.maxTokens.enabled = data.maxTokens != null
+  settings.topP.enabled = data.topP != null
+  ;['temperature', 'maxTokens', 'topP'].forEach((key) => Object.assign(appliedSettings[key], settings[key]))
   const turns = data.memoryTurns ?? 0
   settings.memory.enabled = turns > 0
   settings.memory.value = turns > 0 ? turns : 3
@@ -3517,18 +3532,7 @@ function loadPersistedSettings(agentId) {
     if (!raw) return
     const parsed = JSON.parse(raw)
     // 仅恢复纯调试开关与未落库的高级参数；会随「发布上线」落库的字段一律以服务端线上值为准，避免刚进页面就标为草稿
-    if (parsed.temperature) {
-      appliedSettings.temperature.enabled = !!parsed.temperature.enabled
-      settings.temperature.enabled = appliedSettings.temperature.enabled
-    }
-    if (parsed.maxTokens) {
-      appliedSettings.maxTokens.enabled = !!parsed.maxTokens.enabled
-      settings.maxTokens.enabled = appliedSettings.maxTokens.enabled
-    }
-    if (parsed.topP) {
-      appliedSettings.topP.enabled = !!parsed.topP.enabled
-      settings.topP.enabled = appliedSettings.topP.enabled
-    }
+    // 温度、最大标记、Top P 以智能体保存的为准，不从本地缓存恢复
     ;['n', 'frequencyPenalty', 'responseFormat', 'webSearch', 'extraHeaders'].forEach((key) => {
       if (parsed[key]) {
         Object.assign(appliedSettings[key], parsed[key])
