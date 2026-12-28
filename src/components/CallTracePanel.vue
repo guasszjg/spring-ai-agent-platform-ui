@@ -418,6 +418,7 @@ const DETAIL_LABELS = {
   threshold: '相似度阈值',
   vectorHits: '向量召回数',
   keywordHits: '关键词召回数',
+  keywordDroppedByCoverage: '只命中常见词被舍弃',
   candidates: '融合候选数',
   inputCandidates: '重排输入条数',
   outputCandidates: '重排输出条数',
