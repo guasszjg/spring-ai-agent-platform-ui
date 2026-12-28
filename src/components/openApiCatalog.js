@@ -53,7 +53,7 @@ export const OPEN_API_GROUPS = [
         method: 'POST',
         path: '/chat-messages',
         scope: 'chat',
-        description: '向智能体提问。导航成功时，data.navigation（阻塞）或 message_end.navigation（流式顶层）包含 device_id、poi_id、destination、summary、map_url。直接加载地图地址，无该字段时不要展示旧地图。blocking 返回完整 JSON；streaming 以 SSE 边生成边推送，事件依次为 message（answer 为一段文本，依次拼接）、message_end（含 images、videos，metadata 里有 model、tokens_used、latency_ms、web_searched、web_search_count），输出命中护栏时为 guardrail，失败时为 error。平台按本轮指定的知识库检索，省略该字段时使用智能体的默认绑定，并进行输入和输出安全检查。示例中的智能体 ID、知识库 ID 和变量名需替换为实际配置。回答命中带图或视频的 FAQ 时，images（最多 9 张）与 videos（最多 3 个）分别返回得分最高那条 FAQ 的完整媒体网址（无则为空数组），终端可直接显示或播放。智能体开启「FAQ 优先直答」且本次命中 FAQ 时，平台直接返回 FAQ 标准答案、不调用模型：answer_source 为 faq 并带 faq_id，model 为 faq-direct，tokens_used 为 0；设置了「没命中时固定回答」且没命中 FAQ 时 answer_source 为 faq_miss（返回固定回答，model 为 faq-miss）；其他情况 answer_source 为 model。',
+        description: '向智能体提问。导航成功时，data.navigation（阻塞）或 message_end.navigation（流式顶层）包含 device_id、poi_id、destination、summary、map_url。直接加载地图地址，无该字段时不要展示旧地图。blocking 返回完整 JSON；streaming 以 SSE 边生成边推送，事件依次为 message（answer 为一段文本，依次拼接）、message_end（含 images、videos、attachments，metadata 里有 model、tokens_used、latency_ms、web_searched、web_search_count），输出命中护栏时为 guardrail，失败时为 error。平台按本轮指定的知识库检索，省略该字段时使用智能体的默认绑定，并进行输入和输出安全检查。示例中的智能体 ID、知识库 ID 和变量名需替换为实际配置。回答命中带图或视频的 FAQ 时，images（最多 9 张）与 videos（最多 3 个）分别返回得分最高那条 FAQ 的完整媒体网址（无则为空数组），终端可直接显示或播放。智能体开启「FAQ 优先直答」且本次命中 FAQ 时，平台直接返回 FAQ 标准答案、不调用模型：answer_source 为 faq 并带 faq_id，model 为 faq-direct，tokens_used 为 0；设置了「没命中时固定回答」且没命中 FAQ 时 answer_source 为 faq_miss（返回固定回答，model 为 faq-miss）；其他情况 answer_source 为 model。attachments 返回图文知识库的参考图片（最多 3 张，按回答用到的资料排序）：type（KNOWLEDGE_FIGURE）、figure_id、document_name、page_number、section_title、caption、relation_type（CAPTION 图注 / POSITION 按位置 / MANUAL 人工 / OCR / VLM 识别）、url（原图）、thumbnail_url（缩略图）。图片地址带签名，和本次调用的凭证绑定，默认 12 小时内有效（app.figures.url-ttl-hours），凭证吊销后失效；没有图或回答命中护栏时为空数组。',
         bodyFields: [
           { name: 'agent_id', type: 'string', required: false, default: 'agent-2e839a1c', description: '目标智能体 ID 或编码（兼容 agentId）。凭证范围只有一个智能体时可省略' },
           { name: 'message', type: 'string', required: true, default: '广告机怎么发布节目？', description: '用户问题（兼容 query、prompt、input、content、question）' },
@@ -82,6 +82,19 @@ export const OPEN_API_GROUPS = [
           reply: '发布节目分三步：1. 在节目管理中选择节目；2. 进入日程安排设置播放时间；3. 选择终端并点击发布。',
           images: ['https://ai.example.com/uploads/knowledge/img_1793600000000_a1b2c3d4.png'],
           videos: ['https://ai.example.com/uploads/knowledge/vid_1793600000000_e5f6a7b8.mp4'],
+          attachments: [
+            {
+              type: 'KNOWLEDGE_FIGURE',
+              figure_id: 'fig-3f9a2c7d1e8b4a6c5d0e',
+              document_name: '广告机使用手册.pdf',
+              page_number: 18,
+              section_title: '节目管理 › 节目发布',
+              caption: '图 3-2 节目发布界面',
+              relation_type: 'POSITION',
+              url: 'https://ai.example.com/figures/fig-3f9a2c7d1e8b4a6c5d0e?exp=1793643200&k=key-1a2b&sig=9c1f…',
+              thumbnail_url: 'https://ai.example.com/figures/fig-3f9a2c7d1e8b4a6c5d0e/thumb?exp=1793643200&k=key-1a2b&sig=4be0…'
+            }
+          ],
           model: 'deepseek-flash',
           tool_called: null,
           answer_source: 'model',
