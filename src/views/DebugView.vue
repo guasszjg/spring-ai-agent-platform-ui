@@ -361,7 +361,7 @@
           </div>
 
           <!-- 检索与 FAQ 直答策略面板 -->
-          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty || kbModeDirty }">
+          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty || kbModeDirty || visionDirty }">
             <!-- Row 1: 检索方式 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
@@ -555,34 +555,41 @@
 
             <div class="kb-strategy-divider"></div>
 
-            <!-- Row 3: 按需看图（M3）：保存即生效，不走草稿 -->
+            <!-- Row 3: 按需看图（M3）：和 FAQ 直答一样是草稿，发布上线后线上生效 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
                 <span id="vision-answer-label" class="kb-strategy-label is-strong">按需看图</span>
                 <i
                   class="fa-regular fa-circle-question kb-help-icon"
-                  title="问到位置、颜色、哪个按钮这类要看图才答得出的问题时，把检索到的原图和资料一起交给图片理解模型回答。模型在「模型网关 › 按用途设置默认模型 › 图片理解」里设置；云端模型要图片所在知识库开启「允许云端识图」。"
+                  title="问到位置、颜色、哪个按钮这类要看图才答得出的问题时，把检索到的原图和资料一起交给图片理解模型回答，其他问题照常文字回答。模型在「模型网关 › 按用途设置默认模型 › 图片理解」里设置；云端模型要图片所在知识库开启「允许云端识图」。修改后仅本页调试生效，发布上线后线上生效。"
                 ></i>
+                <span
+                  v-if="visionDirty"
+                  class="faq-draft-pill"
+                  title="只在本页调试生效，点「发布上线」后线上才生效"
+                >未发布</span>
+                <button
+                  v-if="visionDirty"
+                  type="button"
+                  class="faq-draft-revert"
+                  title="恢复为已发布的设置"
+                  @click.prevent="revertVisionDraft"
+                >撤销</button>
               </div>
-              <label class="switch switch-sm" :class="{ busy: visionSaving }">
+              <label class="switch switch-sm">
                 <input
+                  v-model="visionDraft.visionAnswer"
                   type="checkbox"
                   role="switch"
                   aria-labelledby="vision-answer-label"
-                  :checked="visionAnswerOn"
-                  :disabled="visionSaving"
-                  @change="saveVisionAnswer($event.target.checked)"
                 >
                 <span class="slider-toggle"></span>
               </label>
             </div>
-            <p class="kb-strategy-note" :class="{ 'is-warn': visionAnswerOn && knowledgeMode === 'AGENTIC' && routedSupportsTools }">
-              <template v-if="visionAnswerOn && knowledgeMode === 'AGENTIC' && routedSupportsTools">
-                <i class="fa-solid fa-circle-info"></i> 按需看图只在「先检索后回答」时生效。
-              </template>
-              <template v-else>检索到配图、问题又要看图时才用，其他问题照常文字回答。修改立即生效，不用发布。</template>
+            <p v-if="visionAgenticWarn" class="kb-strategy-note is-warn">
+              <i class="fa-solid fa-circle-info"></i> 按需看图只在「先检索后回答」时生效。
             </p>
-            <div v-if="visionAnswerOn" class="faq-sub-settings">
+            <div v-if="visionDraft.visionAnswer" class="faq-sub-settings">
               <div class="faq-sub-row">
                 <div class="kb-strategy-label-group">
                   <label class="faq-sub-label" for="vision-daily-limit">每天最多看图</label>
@@ -594,15 +601,14 @@
                 <div class="faq-threshold-control">
                   <input
                     id="vision-daily-limit"
-                    v-model.number="visionLimitDraft"
+                    v-model.number="visionDraft.visionDailyLimit"
                     type="number"
                     min="1"
                     max="100000"
                     step="1"
                     inputmode="numeric"
                     class="faq-threshold-input vision-limit-input"
-                    :disabled="visionSaving"
-                    @change="saveVisionLimit"
+                    @change="clampVisionLimit"
                   >
                   <span class="faq-sub-label">次</span>
                 </div>
@@ -2046,7 +2052,8 @@ async function copyToMyAgent() {
       knowledgeBaseIds: [...boundKbIds.value],
       knowledgeMode: knowledgeMode.value,
       skillIds: [...boundSkillIds.value],
-      ...faqDraftPayload()
+      ...faqDraftPayload(),
+      ...visionDraftPayload()
     })
     showToast(`已复制为「${res.data.name}」，正在打开…`, 'success', 1800)
     window.location.assign(`/debug/${res.data.id}`)
@@ -2161,6 +2168,7 @@ const dirtyItems = computed(() => {
   if (kbDirty.value) items.push('知识库关联')
   if (kbModeDirty.value) items.push('检索方式')
   if (faqDirectDirty.value) items.push('FAQ 优先直答')
+  if (visionDirty.value) items.push('按需看图')
   if (skillsDirty.value) items.push('技能')
   if (toolsDirty.value) items.push('工具')
   return items
@@ -2181,6 +2189,7 @@ function syncAllPublishedSnapshots(data, { syncDrafts = true } = {}) {
     prompt.value = publishedPrompt.value
     syncRouteFromAgent(data)
     Object.assign(faqDraft, faqSettingsFrom(data))
+    Object.assign(visionDraft, visionSettingsFrom(data))
     promptVariables.value = publishedPromptVariables.value.map(v => ({ ...v, options: [...v.options] }))
     syncVariableValuesFromDefs(promptVariables.value, true)
     boundKbIds.value = [...publishedKbIds.value]
@@ -2649,45 +2658,45 @@ watch(faqPublished, (pub, old) => {
   faqDraftAgentId = id
 }, { immediate: true })
 
-// 按需看图（M3）：开关和每日次数直接保存到智能体，不走草稿
+// 按需看图（M3）：和 FAQ 直答一样是草稿——本页修改只随调试请求生效，「发布上线」后才写入智能体
 const VISION_DEFAULT_LIMIT = 200
-const visionAnswerOn = computed(() => !!agent.value?.visionAnswer)
-const visionSaving = ref(false)
-const visionLimitDraft = ref(VISION_DEFAULT_LIMIT)
-watch(() => [agent.value?.id, agent.value?.visionDailyLimit], () => {
-  visionLimitDraft.value = agent.value?.visionDailyLimit || VISION_DEFAULT_LIMIT
-}, { immediate: true })
-
-async function saveVisionAnswer(enabled, dailyLimit) {
-  if (!agent.value?.id || visionSaving.value) return
-  visionSaving.value = true
-  try {
-    const body = { enabled }
-    if (dailyLimit != null) body.daily_limit = dailyLimit
-    const res = await http.patch(`/api/agents/${agent.value.id}/vision-answer`, body)
-    if (res?.success) {
-      agent.value = { ...agent.value, visionAnswer: !!res.data?.visionAnswer, visionDailyLimit: res.data?.visionDailyLimit ?? null }
-      showToast(dailyLimit != null ? `已改为每天最多看图 ${dailyLimit} 次` : (res.message || (enabled ? '已开启按需看图' : '已关闭按需看图')), 'success', 2200)
-    } else {
-      showToast(res?.message || '保存失败', 'error')
-    }
-  } catch (e) {
-    showToast(e?.message || '保存失败', 'error')
-  } finally {
-    visionSaving.value = false
-    visionLimitDraft.value = agent.value?.visionDailyLimit || VISION_DEFAULT_LIMIT
+function visionSettingsFrom(a) {
+  const n = Number(a?.visionDailyLimit)
+  return {
+    visionAnswer: !!a?.visionAnswer,
+    visionDailyLimit: Number.isFinite(n) && n >= 1 ? n : VISION_DEFAULT_LIMIT
   }
 }
-
-function saveVisionLimit() {
-  const v = Math.round(Number(visionLimitDraft.value))
-  if (!Number.isFinite(v) || v < 1 || v > 100000) {
-    showToast('每天最多看图次数在 1～100000 之间', 'warning', 2200)
-    visionLimitDraft.value = agent.value?.visionDailyLimit || VISION_DEFAULT_LIMIT
-    return
+function sameVisionSettings(x, y) {
+  return x.visionAnswer === y.visionAnswer && Number(x.visionDailyLimit) === Number(y.visionDailyLimit)
+}
+const visionPublished = computed(() => visionSettingsFrom(agent.value))
+const visionDraft = reactive(visionSettingsFrom(null))
+const visionDirty = computed(() => !sameVisionSettings(visionDraft, visionPublished.value))
+const visionAgenticWarn = computed(() => visionDraft.visionAnswer && knowledgeMode.value === 'AGENTIC' && routedSupportsTools.value)
+let visionDraftAgentId = null
+watch(visionPublished, (pub, old) => {
+  const id = agent.value?.id || null
+  if (id !== visionDraftAgentId || !old || sameVisionSettings(visionDraft, old)) {
+    Object.assign(visionDraft, pub)
   }
-  if (v === (agent.value?.visionDailyLimit || VISION_DEFAULT_LIMIT)) return
-  saveVisionAnswer(true, v)
+  visionDraftAgentId = id
+}, { immediate: true })
+
+function revertVisionDraft() {
+  Object.assign(visionDraft, visionPublished.value)
+}
+
+function clampVisionLimit() {
+  const v = Math.round(Number(visionDraft.visionDailyLimit))
+  visionDraft.visionDailyLimit = Number.isFinite(v) ? Math.min(100000, Math.max(1, v)) : VISION_DEFAULT_LIMIT
+}
+
+function visionDraftPayload() {
+  return {
+    visionAnswer: visionDraft.visionAnswer,
+    visionDailyLimit: Number(visionDraft.visionDailyLimit)
+  }
 }
 
 function revertFaqDraft() {
@@ -3000,6 +3009,8 @@ async function sendChat() {
     prompt: prompt.value,
     routeDraft: routeDraftPayload(),
     faqDirectDraft: faqDraftPayload(),
+    visionAnswerDraft: visionDraft.visionAnswer,
+    visionDailyLimitDraft: Number(visionDraft.visionDailyLimit),
     knowledgeBaseIdsDraft: [...boundKbIds.value],
     knowledgeModeDraft: knowledgeMode.value,
     skillIdsDraft: [...boundSkillIds.value],
@@ -3248,7 +3259,8 @@ async function publish(note) {
     knowledgeBaseIds: [...boundKbIds.value],
     knowledgeMode: knowledgeMode.value,
     skillIds: [...boundSkillIds.value],
-    ...faqDraftPayload()
+    ...faqDraftPayload(),
+    ...visionDraftPayload()
   })
   if (res.success && res.data) {
     // 同步待发布的 Bocha 密钥草稿
