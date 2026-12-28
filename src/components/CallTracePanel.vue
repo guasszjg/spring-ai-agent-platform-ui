@@ -389,7 +389,8 @@ const STAGE_META = {
   TOOL: { label: '工具', color: 'emerald' },
   ROUTE: { label: '路由', color: 'amber' },
   LLM: { label: '模型', color: 'blue' },
-  VISION: { label: '看图', color: 'purple' }
+  VISION: { label: '看图', color: 'purple' },
+  CHECK: { label: '核对', color: 'amber' }
 }
 
 function stageLabel(stage) {
@@ -401,6 +402,17 @@ function stageColorKey(stage) {
 }
 
 const DETAIL_LABELS = {
+  entityList: '平台整理的名单',
+  fusionWeights: '融合权重（向量 : 关键词）',
+  weightMode: '自动调权重',
+  retryTerms: '二次检索核心词',
+  retryHits: '二次检索命中',
+  queryTokens: '问题分词',
+  subTerms: '长词拆分',
+  listed: '名单条数',
+  extraNames: '名单外的名称',
+  missingNames: '漏掉的名称',
+  unknownNames: '资料里没有的名称',
   figureId: '使用的图',
   caption: '图注',
   visionModel: '图片理解模型',

@@ -523,6 +523,16 @@
           <span>图片库</span>
         </button>
         <button
+          v-if="selectedKb?.provider === 'SPRING_AI' && !isDifyPage"
+          class="kb-subtab-btn"
+          :class="{ active: activeSubTab === 'entities' }"
+          title="文档里固定格式的记录整理成的条目，用于「有哪些」「多少家」这类问题"
+          @click="activeSubTab = 'entities'"
+        >
+          <i class="fa-solid fa-table-list"></i>
+          <span>结构化条目</span>
+        </button>
+        <button
           class="kb-subtab-btn"
           :class="{ active: activeSubTab === 'retrieval-test' }"
           @click="openRetrievalTestTab"
@@ -1900,6 +1910,14 @@
         />
       </div>
 
+      <div v-if="activeSubTab === 'entities' && selectedKb" class="kb-tab-content">
+        <KnowledgeEntityPanel
+          :key="'entities-' + selectedKb.id"
+          :kb-id="selectedKb.id"
+          :can-manage="canManageKb(selectedKb)"
+        />
+      </div>
+
       <div v-if="activeSubTab === 'images' && selectedKb" class="kb-tab-content">
         <KnowledgeImageItems
           :key="'images-' + selectedKb.id"
@@ -2807,6 +2825,7 @@ import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
 import KnowledgeDocumentDetail from './KnowledgeDocumentDetail.vue'
 import KnowledgeFigureSettings from './KnowledgeFigureSettings.vue'
 import KnowledgeImageItems from './KnowledgeImageItems.vue'
+import KnowledgeEntityPanel from './KnowledgeEntityPanel.vue'
 import ReferenceFigures from './ReferenceFigures.vue'
 import KnowledgeQaReview from './KnowledgeQaReview.vue'
 import FaqBatchImport from './FaqBatchImport.vue'
