@@ -715,6 +715,14 @@
             <i class="fa-solid fa-circle-info"></i>
             当前模型通道「{{ routedChannel || '默认通道' }}」没有开启工具调用，这些工具在对话中不会生效。可到「模型网关」编辑通道后开启。
           </p>
+          <ToolLoadingPanel
+            v-if="tools.length && routedSupportsTools"
+            v-model="toolLoadingDraft"
+            :dirty="toolLoadingDirty"
+            :tools="tools"
+            :agent-id="agent?.id || ''"
+            @revert="revertToolLoading"
+          />
           <p v-for="hint in duplicateToolHints" :key="hint" class="section-hint tools-channel-hint">
             <i class="fa-solid fa-triangle-exclamation"></i>
             {{ hint }}，建议只保留一个，避免模型选择不稳定和重复计费。
@@ -1744,6 +1752,8 @@ import NavigationMap from '../components/NavigationMap.vue'
 import FaqMediaGallery from '../components/FaqMediaGallery.vue'
 import ReferenceFigures from '../components/ReferenceFigures.vue'
 import CallTracePanel from '../components/CallTracePanel.vue'
+import ToolLoadingPanel from '../components/ToolLoadingPanel.vue'
+import { sameToolLoading, toolLoadingFrom, toolLoadingPayload } from '../utils/toolLoading'
 import { describeRoute, modelOn, routeChoiceFromAgent, sameRouteChoice, emptyRouteChoice } from '../utils/chatRoute'
 import { clearAssistantResource, setAssistantPage, setAssistantResource } from '../composables/useAssistantContext'
 import {
@@ -2217,6 +2227,7 @@ const dirtyItems = computed(() => {
   if (faqDirectDirty.value) items.push('FAQ 优先直答')
   if (visionDirty.value) items.push('按需看图')
   if (entityModeDirty.value) items.push('名单回答')
+  if (toolLoadingDirty.value) items.push('工具加载')
   if (skillsDirty.value) items.push('技能')
   if (toolsDirty.value) items.push('工具')
   return items
@@ -2239,6 +2250,7 @@ function syncAllPublishedSnapshots(data, { syncDrafts = true } = {}) {
     Object.assign(faqDraft, faqSettingsFrom(data))
     Object.assign(visionDraft, visionSettingsFrom(data))
     entityModeDraft.value = entityModeFrom(data)
+    toolLoadingDraft.value = toolLoadingFrom(data.toolLoading)
     promptVariables.value = publishedPromptVariables.value.map(v => ({ ...v, options: [...v.options] }))
     syncVariableValuesFromDefs(promptVariables.value, true)
     boundKbIds.value = [...publishedKbIds.value]
@@ -2745,8 +2757,26 @@ function visionDraftPayload() {
   return {
     visionAnswer: visionDraft.visionAnswer,
     visionDailyLimit: Number(visionDraft.visionDailyLimit),
-    entityAnswerMode: entityModeDraft.value
+    entityAnswerMode: entityModeDraft.value,
+    toolLoading: toolLoadingPayload(toolLoadingDraft.value)
   }
+}
+
+// 工具加载（全量 / 智能）：和其它设置一样是草稿，发布上线后线上生效
+const toolLoadingPublished = computed(() => toolLoadingFrom(agent.value?.toolLoading))
+const toolLoadingDraft = ref(toolLoadingFrom(null))
+const toolLoadingDirty = computed(() => !sameToolLoading(toolLoadingDraft.value, toolLoadingPublished.value))
+let toolLoadingAgentId = null
+watch(toolLoadingPublished, (pub, old) => {
+  const id = agent.value?.id || null
+  if (id !== toolLoadingAgentId || !old || sameToolLoading(toolLoadingDraft.value, old)) {
+    toolLoadingDraft.value = toolLoadingFrom(pub)
+  }
+  toolLoadingAgentId = id
+}, { immediate: true })
+
+function revertToolLoading() {
+  toolLoadingDraft.value = toolLoadingFrom(toolLoadingPublished.value)
 }
 
 // 结构化名单的回答方式：没设置过的老智能体按「模型整理」
@@ -3082,6 +3112,7 @@ async function sendChat() {
     visionAnswerDraft: visionDraft.visionAnswer,
     visionDailyLimitDraft: Number(visionDraft.visionDailyLimit),
     entityAnswerModeDraft: entityModeDraft.value,
+    toolLoadingDraft: JSON.stringify(toolLoadingDraft.value),
     knowledgeBaseIdsDraft: [...boundKbIds.value],
     knowledgeModeDraft: knowledgeMode.value,
     skillIdsDraft: [...boundSkillIds.value],

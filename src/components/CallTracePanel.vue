@@ -391,7 +391,8 @@ const STAGE_META = {
   LLM: { label: '模型', color: 'blue' },
   VISION: { label: '看图', color: 'purple' },
   CHECK: { label: '核对', color: 'amber' },
-  ENTITY_DIRECT: { label: '直答', color: 'emerald' }
+  ENTITY_DIRECT: { label: '直答', color: 'emerald' },
+  TOOL_ROUTE: { label: '工具', color: 'purple' }
 }
 
 function stageLabel(stage) {
@@ -403,6 +404,18 @@ function stageColorKey(stage) {
 }
 
 const DETAIL_LABELS = {
+  loadMode: '工具加载方式',
+  toolCandidates: '可用工具数',
+  loadedCount: '本轮下发',
+  loadedTools: '下发的工具',
+  skippedTools: '没下发的工具',
+  noToolScore: '「不需要工具」相似度',
+  fallback: '回退原因',
+  embeddingCalls: '向量请求次数',
+  cachedVectors: '命中缓存的向量',
+  routeMs: '选择耗时（毫秒）',
+  allToolTokens: '全部工具说明 Token',
+  sentToolTokens: '本轮工具说明 Token',
   confirmedCount: '可以确认',
   possibleCount: '还不能确认',
   excludedCount: '人工排除',
