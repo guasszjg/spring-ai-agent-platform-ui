@@ -109,9 +109,43 @@
             <button type="button" class="wf-btn" @click="addCase">添加条件</button>
           </template>
 
-          <label v-else-if="selected.data.type === 'REPLY'" class="wf-field">回复内容
-            <textarea v-model="selected.data.config.text" rows="5" maxlength="4000"></textarea>
+          <template v-else-if="selected.data.type === 'REPLY'">
+            <label class="wf-field">回复什么
+              <select :value="selected.data.config.from || ''" @change="setReplySource($event.target.value)">
+                <option value="">固定文字</option>
+                <option v-for="n in answerNodes" :key="n.id" :value="n.id">{{ NODE_TYPES[n.data.type].label }} {{ n.id }} 的回答</option>
+              </select>
+            </label>
+            <label v-if="!selected.data.config.from" class="wf-field">回复内容
+              <textarea v-model="selected.data.config.text" rows="5" maxlength="4000"></textarea>
+            </label>
+          </template>
+
+          <label v-else-if="selected.data.type === 'TEMPLATE'" class="wf-field">模板内容
+            <textarea v-model="selected.data.config.text" rows="6" maxlength="4000"></textarea>
           </label>
+
+          <template v-else-if="selected.data.type === 'LLM'">
+            <label class="wf-field">给模型的要求
+              <textarea v-model="selected.data.config.prompt" rows="5" maxlength="4000"></textarea>
+            </label>
+            <label class="wf-check"><input v-model="selected.data.config.inheritAgentPrompt" type="checkbox"> 带上智能体的提示词</label>
+            <label class="wf-check"><input v-model="selected.data.config.useHistory" type="checkbox"> 带上对话历史</label>
+            <label class="wf-field">只按哪份资料回答
+              <select v-model="selected.data.config.evidence">
+                <option value="">不带资料</option>
+                <option v-for="n in retrieveNodes" :key="n.id" :value="n.id">知识检索 {{ n.id }}</option>
+              </select>
+            </label>
+            <p class="wf-hint">用智能体自己的模型通道，不带工具。</p>
+          </template>
+
+          <p v-else-if="selected.data.type === 'FAQ'" class="wf-hint">用智能体绑定的通用知识库匹配 FAQ。命中时下游可以直接回复标准答案和图片，不调用模型。</p>
+          <p v-else-if="selected.data.type === 'RETRIEVE'" class="wf-hint">用智能体绑定的知识库检索。查到的资料交给下游的大模型节点。</p>
+
+          <p v-if="['REPLY', 'TEMPLATE', 'LLM'].includes(selected.data.type) && !selected.data.config.from" class="wf-hint">
+            可以引用：<code v-for="v in references" :key="v" class="wf-ref">{{ v }}</code>
+          </p>
 
           <label v-for="port in portsOf(selected.data.type, selected.data.config)" :key="port" class="wf-field">
             「{{ portLabel(selected.data.type, port) }}」的下一步
@@ -126,6 +160,12 @@
         <form class="wf-card" @submit.prevent="run">
           <h2>试运行</h2>
           <label class="wf-field">问题<input v-model.trim="message" type="text" required maxlength="4000" autocomplete="off" enterkeyhint="go"></label>
+          <label class="wf-field">测试智能体
+            <select v-model="testAgentId">
+              <option value="">不选（只能跑不查资料、不调模型的流程）</option>
+              <option v-for="a in sources" :key="a.id" :value="a.id">{{ a.name }}</option>
+            </select>
+          </label>
           <label v-for="input in declaredInputs" :key="input.name" class="wf-field">
             {{ input.name }}{{ input.required ? '（必填）' : '' }}
             <select v-if="input.type === 'boolean'" v-model="inputValues[input.name]">
@@ -136,7 +176,7 @@
             <input v-else v-model="inputValues[input.name]" :type="input.type === 'number' ? 'number' : 'text'" step="any" autocomplete="off">
           </label>
           <button type="submit" class="wf-btn primary" :disabled="running">{{ running ? '运行中…' : '运行' }}</button>
-          <p class="wf-hint">只跑开始、条件、固定回复、结束。不调用模型，不写会话。</p>
+          <p class="wf-hint">选了智能体会真的查它的知识库、调用模型，会花费用量。不写会话和统计。</p>
         </form>
 
         <section v-if="result" class="wf-card" aria-live="polite">
@@ -169,7 +209,7 @@
         <button type="button" class="wf-link" @click="versionsDialog.close()">关闭</button>
       </header>
       <div class="wf-dialog-body">
-        <p class="wf-note">现在只记录绑定哪个版本。智能体对话还按原来的方式回答，按图回答在下一批上线。</p>
+        <p class="wf-note">绑定后，这个智能体的对话按所选版本的流程回答。目前支持调试页和开放接口。</p>
         <p v-if="dialogError" class="wf-error" role="alert">{{ dialogError }}</p>
 
         <section aria-labelledby="wf-ver-list">
@@ -249,7 +289,13 @@ import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import { edgeOf, flowNode, fromDefinition, NODE_TYPES, portsOf, toDefinition } from '../utils/workflowGraph'
 
-const ADDABLE = ['BRANCH', 'REPLY', 'END']
+const ADDABLE = ['FAQ', 'RETRIEVE', 'LLM', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
+const PORT_LABELS = {
+  FAQ: { hit: '命中', miss: '没命中', error: '出错' },
+  RETRIEVE: { found: '查到了', empty: '没查到', error: '出错' },
+  LLM: { next: '生成好了', error: '出错' }
+}
+const testAgentId = ref('')
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
 // 节点量好尺寸后才能按内容缩放；加载是异步的，所以每次载入图时重新适应一次
@@ -307,14 +353,45 @@ const variables = computed(() => [
   ...declaredInputs.value.map(i => ({ field: `inputs.${i.name}`, label: i.name }))
 ])
 
+const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'LLM', 'TEMPLATE'].includes(n.data.type)))
+const retrieveNodes = computed(() => nodes.value.filter(n => n.data.type === 'RETRIEVE'))
+const references = computed(() => {
+  const list = []
+  for (const n of nodes.value) {
+    if (n.id === selectedId.value) continue
+    if (n.data.type === 'START') {
+      list.push(`{{${n.id}.message}}`)
+      for (const i of n.data.config.inputs || []) if (i.name) list.push(`{{${n.id}.inputs.${i.name}}}`)
+    } else if (n.data.type === 'FAQ') list.push(`{{${n.id}.answer}}`)
+    else if (['RETRIEVE', 'LLM', 'TEMPLATE'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
+  }
+  return list
+})
+
+function setReplySource(value) {
+  const config = selected.value.data.config
+  if (value) {
+    config.from = value
+    delete config.text
+  } else {
+    delete config.from
+    config.text = ''
+  }
+}
+
 function summary(data) {
-  if (data.type === 'REPLY') return data.config.text || '（还没写内容）'
+  if (data.type === 'REPLY') return data.config.from ? `回复 ${data.config.from} 的回答` : data.config.text || '（还没写内容）'
+  if (data.type === 'TEMPLATE') return data.config.text || '（还没写内容）'
+  if (data.type === 'LLM') return data.config.evidence ? `只按 ${data.config.evidence} 的资料回答` : '直接让模型回答'
+  if (data.type === 'FAQ') return '匹配常见问题'
+  if (data.type === 'RETRIEVE') return '查知识库'
   if (data.type === 'BRANCH') return `${data.config.cases?.length || 0} 个条件`
   if (data.type === 'START') return `${data.config.inputs?.length || 0} 个输入变量`
   return '返回回复'
 }
 
 function portLabel(type, port) {
+  if (PORT_LABELS[type]) return PORT_LABELS[type][port]
   if (type !== 'BRANCH') return '下一步'
   return port === 'default' ? '其他情况' : port
 }
@@ -331,7 +408,8 @@ function freeName(prefix, used) {
 
 function addNode(type) {
   const id = freeName(type.toLowerCase(), nodes.value.map(n => n.id))
-  const config = type === 'REPLY' ? { text: '' }
+  const config = type === 'REPLY' || type === 'TEMPLATE' ? { text: '' }
+    : type === 'LLM' ? { prompt: '', inheritAgentPrompt: true, useHistory: true, evidence: '' }
     : type === 'BRANCH' ? { cases: [{ port: 'case1', left: { from: startId(), field: 'message' }, op: 'contains', right: '' }] }
       : {}
   const offset = nodes.value.length * 24
@@ -425,6 +503,7 @@ async function load() {
   conflict.value = false
   saveFailed.value = false
   loaded.value = true
+  http.get('/api/agents', { page: 1, size: 200 }).then(a => { sources.value = a.data?.records || [] })
 }
 
 function reload() {
@@ -604,7 +683,7 @@ async function run() {
     inputs[input.name] = input.type === 'boolean' ? value === 'true' : input.type === 'number' ? Number(value) : String(value)
   }
   running.value = true
-  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs })
+  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, agentId: testAgentId.value })
   running.value = false
   if (res.success) {
     result.value = res.data
@@ -647,7 +726,7 @@ onUnmounted(() => {
 .wf-actions { margin-inline-start: auto; display: flex; gap: 8px; }
 .wf-error { margin: 0; padding: 8px 18px; font-size: 13px; background: rgba(244, 63, 94, .14); color: var(--accent-rose); }
 .wf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr) 320px; }
-.wf-palette { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-inline-end: 1px solid var(--border-color); overflow: auto; }
+.wf-palette { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-inline-end: 1px solid var(--border-color); overflow: auto; }
 .wf-palette h2, .wf-card h2 { margin: 0; font-size: 13px; }
 .wf-canvas { min-height: 0; min-width: 0; }
 .wf-side { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 96px; border-inline-start: 1px solid var(--border-color); overflow: auto; }
@@ -673,6 +752,7 @@ onUnmounted(() => {
 .wf-row label.wf-check { flex-direction: row; align-items: center; }
 .wf-side input:not([type="checkbox"]), .wf-side select, .wf-side textarea { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; min-width: 0; }
 .wf-side textarea { resize: vertical; }
+.wf-ref { display: inline-block; margin: 2px 4px 0 0; padding: 1px 5px; border-radius: 5px; background: var(--bg-input); user-select: all; }
 .wf-reply { margin: 0; font-size: 14px; white-space: pre-wrap; }
 .wf-path { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.8; }
 .wf-path small { display: block; color: var(--text-muted); }
@@ -706,4 +786,5 @@ onUnmounted(() => {
 .wf-inline { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; inline-size: 100%; }
 .wf-inline label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
 .wf-dialog input, .wf-dialog select { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; }
+.wf-side .wf-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
 </style>

@@ -391,7 +391,8 @@ const STAGE_META = {
   LLM: { label: '模型', color: 'blue' },
   VISION: { label: '看图', color: 'purple' },
   CHECK: { label: '核对', color: 'amber' },
-  ENTITY_DIRECT: { label: '直答', color: 'emerald' }
+  ENTITY_DIRECT: { label: '直答', color: 'emerald' },
+  WORKFLOW: { label: '流程', color: 'purple' }
 }
 
 function stageLabel(stage) {
@@ -403,6 +404,10 @@ function stageColorKey(stage) {
 }
 
 const DETAIL_LABELS = {
+  nodeId: '节点',
+  nodeType: '节点类型',
+  port: '走向',
+  costMs: '耗时（毫秒）',
   confirmedCount: '可以确认',
   possibleCount: '还不能确认',
   excludedCount: '人工排除',

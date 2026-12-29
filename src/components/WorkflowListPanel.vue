@@ -88,6 +88,7 @@
         <fieldset>
           <legend>从哪里开始</legend>
           <label class="wl-radio"><input v-model="draft.template" type="radio" value="BLANK"> 空白流程（只有开始和结束）</label>
+          <label class="wl-radio"><input v-model="draft.template" type="radio" value="MEMBER"> 会员问答（FAQ → 知识库 → 模型）</label>
           <label class="wl-radio"><input v-model="draft.template" type="radio" value="DEMO"> 示例流程（按条件回两种话）</label>
         </fieldset>
         <p v-if="createError" class="wl-error" role="alert">{{ createError }}</p>

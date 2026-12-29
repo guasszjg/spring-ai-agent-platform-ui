@@ -3,12 +3,19 @@
 export const NODE_TYPES = {
   START: { label: '开始', icon: 'fa-play' },
   BRANCH: { label: '条件', icon: 'fa-code-branch' },
-  REPLY: { label: '固定回复', icon: 'fa-comment-dots' },
+  FAQ: { label: 'FAQ 匹配', icon: 'fa-circle-question' },
+  RETRIEVE: { label: '知识检索', icon: 'fa-magnifying-glass' },
+  LLM: { label: '大模型', icon: 'fa-microchip' },
+  TEMPLATE: { label: '模板', icon: 'fa-file-lines' },
+  REPLY: { label: '回复', icon: 'fa-comment-dots' },
   END: { label: '结束', icon: 'fa-flag-checkered' }
 }
 
 export function portsOf(type, config) {
   if (type === 'END') return []
+  if (type === 'FAQ') return ['hit', 'miss', 'error']
+  if (type === 'RETRIEVE') return ['found', 'empty', 'error']
+  if (type === 'LLM') return ['next', 'error']
   if (type === 'BRANCH') return [...(config.cases || []).map(c => c.port).filter(Boolean), 'default']
   return ['next']
 }
