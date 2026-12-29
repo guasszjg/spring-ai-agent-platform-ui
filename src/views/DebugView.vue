@@ -361,7 +361,7 @@
           </div>
 
           <!-- 检索与 FAQ 直答策略面板 -->
-          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty || kbModeDirty || visionDirty }">
+          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty || kbModeDirty || visionDirty || entityModeDirty }">
             <!-- Row 1: 检索方式 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
@@ -555,7 +555,41 @@
 
             <div class="kb-strategy-divider"></div>
 
-            <!-- Row 3: 按需看图（M3）：和 FAQ 直答一样是草稿，发布上线后线上生效 -->
+            <!-- Row 3: 结构化名单的回答方式：草稿，发布上线后线上生效 -->
+            <div class="kb-strategy-row">
+              <div class="kb-strategy-label-group">
+                <span class="kb-strategy-label is-strong">名单回答</span>
+                <i
+                  class="fa-regular fa-circle-question kb-help-icon"
+                  title="知识库里有结构化条目（店铺、商品等）时，问「有哪些」「有几家」怎么回答。模型整理：名单交给模型组织语言；自动：问数量和明确名单时平台直接列出，问推荐、比较时交给模型；平台直接回答：只要筛出条目就由平台列出，不调用模型，超过 10 条分页。"
+                ></i>
+                <span v-if="entityModeDirty" class="faq-draft-pill" title="只在本页调试生效，点「发布上线」后线上才生效">未发布</span>
+                <button
+                  v-if="entityModeDirty"
+                  type="button"
+                  class="faq-draft-revert"
+                  title="恢复为已发布的设置"
+                  @click.prevent="entityModeDraft = entityModePublished"
+                >撤销</button>
+              </div>
+              <div class="kb-seg-control" role="radiogroup" aria-label="名单回答方式">
+                <button
+                  v-for="opt in ENTITY_MODE_OPTIONS"
+                  :key="opt.value"
+                  type="button"
+                  role="radio"
+                  class="kb-seg-btn"
+                  :class="{ active: entityModeDraft === opt.value }"
+                  :aria-checked="entityModeDraft === opt.value"
+                  :title="opt.tip"
+                  @click="entityModeDraft = opt.value"
+                >{{ opt.label }}</button>
+              </div>
+            </div>
+
+            <div class="kb-strategy-divider"></div>
+
+            <!-- Row 4: 按需看图（M3）：和 FAQ 直答一样是草稿，发布上线后线上生效 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
                 <span id="vision-answer-label" class="kb-strategy-label is-strong">按需看图</span>
@@ -2182,6 +2216,7 @@ const dirtyItems = computed(() => {
   if (kbModeDirty.value) items.push('检索方式')
   if (faqDirectDirty.value) items.push('FAQ 优先直答')
   if (visionDirty.value) items.push('按需看图')
+  if (entityModeDirty.value) items.push('名单回答')
   if (skillsDirty.value) items.push('技能')
   if (toolsDirty.value) items.push('工具')
   return items
@@ -2203,6 +2238,7 @@ function syncAllPublishedSnapshots(data, { syncDrafts = true } = {}) {
     syncRouteFromAgent(data)
     Object.assign(faqDraft, faqSettingsFrom(data))
     Object.assign(visionDraft, visionSettingsFrom(data))
+    entityModeDraft.value = entityModeFrom(data)
     promptVariables.value = publishedPromptVariables.value.map(v => ({ ...v, options: [...v.options] }))
     syncVariableValuesFromDefs(promptVariables.value, true)
     boundKbIds.value = [...publishedKbIds.value]
@@ -2708,9 +2744,30 @@ function clampVisionLimit() {
 function visionDraftPayload() {
   return {
     visionAnswer: visionDraft.visionAnswer,
-    visionDailyLimit: Number(visionDraft.visionDailyLimit)
+    visionDailyLimit: Number(visionDraft.visionDailyLimit),
+    entityAnswerMode: entityModeDraft.value
   }
 }
+
+// 结构化名单的回答方式：没设置过的老智能体按「模型整理」
+const ENTITY_MODE_OPTIONS = [
+  { value: 'MODEL', label: '模型整理', tip: '名单交给模型组织语言' },
+  { value: 'AUTO', label: '自动', tip: '问数量、问明确名单时平台直接列出；问推荐、比较时交给模型' },
+  { value: 'DIRECT', label: '平台直接回答', tip: '筛出条目就由平台列出，不调用模型，超过 10 条分页' }
+]
+function entityModeFrom(a) {
+  const m = String(a?.entityAnswerMode || '').toUpperCase()
+  return m === 'AUTO' || m === 'DIRECT' ? m : 'MODEL'
+}
+const entityModePublished = computed(() => entityModeFrom(agent.value))
+const entityModeDraft = ref('MODEL')
+const entityModeDirty = computed(() => entityModeDraft.value !== entityModePublished.value)
+let entityModeAgentId = null
+watch(entityModePublished, (pub, old) => {
+  const id = agent.value?.id || null
+  if (id !== entityModeAgentId || !old || entityModeDraft.value === old) entityModeDraft.value = pub
+  entityModeAgentId = id
+}, { immediate: true })
 
 function revertFaqDraft() {
   Object.assign(faqDraft, faqPublished.value)
@@ -3024,6 +3081,7 @@ async function sendChat() {
     faqDirectDraft: faqDraftPayload(),
     visionAnswerDraft: visionDraft.visionAnswer,
     visionDailyLimitDraft: Number(visionDraft.visionDailyLimit),
+    entityAnswerModeDraft: entityModeDraft.value,
     knowledgeBaseIdsDraft: [...boundKbIds.value],
     knowledgeModeDraft: knowledgeMode.value,
     skillIdsDraft: [...boundSkillIds.value],

@@ -390,7 +390,8 @@ const STAGE_META = {
   ROUTE: { label: '路由', color: 'amber' },
   LLM: { label: '模型', color: 'blue' },
   VISION: { label: '看图', color: 'purple' },
-  CHECK: { label: '核对', color: 'amber' }
+  CHECK: { label: '核对', color: 'amber' },
+  ENTITY_DIRECT: { label: '直答', color: 'emerald' }
 }
 
 function stageLabel(stage) {
@@ -402,6 +403,19 @@ function stageColorKey(stage) {
 }
 
 const DETAIL_LABELS = {
+  confirmedCount: '可以确认',
+  possibleCount: '还不能确认',
+  excludedCount: '人工排除',
+  brandCount: '不同名称数',
+  mode: '回答方式',
+  page: '页码',
+  shown: '本次列出',
+  modelCalls: '模型调用次数',
+  confirmed: '可以确认',
+  possible: '还不能确认',
+  excluded: '人工排除',
+  complete: '名单完整放下',
+  tokens: '名单占用 Token',
   entityList: '平台整理的名单',
   fusionWeights: '融合权重（向量 : 关键词）',
   weightMode: '自动调权重',

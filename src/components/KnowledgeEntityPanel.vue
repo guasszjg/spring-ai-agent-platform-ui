@@ -4,7 +4,8 @@
       <i class="fa-solid fa-table-list" aria-hidden="true"></i>
       <p>
         文档里「【名称】分类：…；位置：…」这种固定格式的记录，入库后自动整理成结构化条目。
-        问「有哪些火锅店」「C区3楼有几家餐厅」时，平台按条目整理出完整名单交给模型，不靠检索碰运气；回答后还会核对名称是否都在资料里。
+        问「有哪些火锅店」「C区3楼有几家餐厅」时，平台按条目整理名单：名称或分类里写明的算「可以确认」，
+        只有合并分类（如「火锅/烤肉店」）或多家相同描述的只算「可能相关」，不计入确定数量。可以人工确认或排除，重新提取后保留。
       </p>
     </div>
 
@@ -16,6 +17,8 @@
       <div class="kep-stats">
         <span>共 <b>{{ allCount }}</b> 条</span>
         <span>参与回答 <b>{{ activeCount }}</b></span>
+        <span v-if="templatedCount">有相同描述 <b>{{ templatedCount }}</b></span>
+        <span v-if="decidedCount">人工处理 <b>{{ decidedCount }}</b></span>
         <span v-if="pendingDocuments">待提取文档 <b>{{ pendingDocuments }}</b></span>
       </div>
     </div>
@@ -30,11 +33,21 @@
     </form>
     <div v-if="tryResult" class="kep-try-result" :class="{ miss: !tryResult.matched }" role="status" aria-live="polite">
       <template v-if="tryResult.matched">
-        <b>{{ tryResult.intent === 'COUNT' ? '按数量回答' : '按名单回答' }}：</b>按「{{ (tryResult.usedTerms || []).join('、') }}」筛出 {{ tryResult.count }} 条
-        <span v-if="tryResult.secondary" class="kep-tag">在其他字段里找到</span>
-        <ul class="kep-names">
-          <li v-for="(it, i) in tryResult.items" :key="i">{{ it.name }}<small v-if="it.location">{{ it.location }}</small></li>
-        </ul>
+        <b>{{ tryResult.intent === 'COUNT' ? '问数量' : '问名单' }}：</b>按「{{ (tryResult.usedTerms || []).join('、') }}」筛选
+        <span v-if="tryResult.secondary" class="kep-tag">只在介绍里找到</span>
+        <div v-for="g in tryGroups" :key="g.key" class="kep-group" :class="g.key">
+          <div class="kep-group-head">{{ g.title }} <b>{{ g.items.length }}</b></div>
+          <ul class="kep-names">
+            <li v-for="(it, i) in g.items" :key="i" :title="it.field ? `${it.levelLabel}：${it.field}「${it.value}」` : it.levelLabel">
+              {{ it.name }}<small v-if="it.location">{{ it.location }}</small><em>{{ it.levelLabel }}</em>
+            </li>
+          </ul>
+        </div>
+        <p v-if="tryResult.brandCount && tryResult.brandCount < tryResult.count" class="kep-note">{{ tryResult.count }} 个店铺，{{ tryResult.brandCount }} 个品牌</p>
+        <details class="kep-block" open>
+          <summary>平台直接回答</summary>
+          <p>{{ tryResult.direct }}</p>
+        </details>
         <details class="kep-block">
           <summary>交给模型的名单原文</summary>
           <p>{{ tryResult.block }}</p>
@@ -51,12 +64,24 @@
           <option value="ACTIVE">参与回答</option>
           <option value="DISABLED">已停用</option>
         </select>
+        <select v-model="quality" aria-label="按质量筛选" @change="reload">
+          <option value="">全部条目</option>
+          <option value="TEMPLATE">有多家相同描述的</option>
+          <option value="DECIDED">人工处理过的</option>
+        </select>
       </div>
       <div class="kep-actions">
         <template v-if="canManage && selected.size">
           <span class="kep-sel">已选 {{ selected.size }} 条</span>
           <button type="button" class="btn-secondary" :disabled="saving" @click="setStatus(true)">启用</button>
           <button type="button" class="btn-secondary" :disabled="saving" @click="setStatus(false)">停用</button>
+          <span class="kep-decide">
+            <label class="kep-sr" for="kep-tag">标签</label>
+            <input id="kep-tag" v-model.trim="tagText" type="text" maxlength="30" placeholder="标签，如 火锅" autocomplete="off">
+            <button type="button" class="btn-secondary" :disabled="saving || !tagText" title="确认这些条目属于这个标签" @click="decide('CONFIRM')">确认是</button>
+            <button type="button" class="btn-secondary" :disabled="saving || !tagText" title="确认这些条目不属于这个标签" @click="decide('EXCLUDE')">确认不是</button>
+            <button type="button" class="btn-secondary" :disabled="saving || !tagText" title="撤销这个标签的人工决定" @click="decide('CLEAR')">撤销</button>
+          </span>
         </template>
         <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button>
         <button v-if="canManage" type="button" class="btn-primary" :disabled="saving" @click="reextract">
@@ -93,6 +118,7 @@
             <th scope="col">名称</th>
             <th scope="col">分类</th>
             <th scope="col">位置</th>
+            <th scope="col">人工标签</th>
             <th scope="col">其他字段</th>
             <th scope="col">来源文档</th>
             <th scope="col">状态</th>
@@ -106,7 +132,15 @@
             <th scope="row" class="kep-name">{{ e.name }}</th>
             <td class="kep-c-cat">{{ e.category || '—' }}</td>
             <td class="kep-c-loc">{{ e.location || '—' }}</td>
-            <td class="kep-attrs" :title="otherFields(e)">{{ otherFields(e) || '—' }}</td>
+            <td class="kep-tags">
+              <span v-for="t in e.tags" :key="'t' + t" class="kep-chip on" :title="decidedTitle(e)">是 {{ t }}</span>
+              <span v-for="t in e.excludedTags" :key="'x' + t" class="kep-chip no" :title="decidedTitle(e)">不是 {{ t }}</span>
+              <template v-if="!e.tags.length && !e.excludedTags.length">—</template>
+            </td>
+            <td class="kep-attrs" :title="otherFields(e)">
+              <span v-if="Object.keys(e.templateFields || {}).length" class="kep-chip warn" :title="templateTitle(e)">相同描述</span>
+              {{ otherFields(e) || '—' }}
+            </td>
             <td class="kep-doc" :title="e.documentName">{{ e.documentName || '—' }}</td>
             <td><span class="kep-chip" :class="e.status === 'ACTIVE' ? 'on' : 'off'">{{ e.status === 'ACTIVE' ? '参与回答' : '已停用' }}</span></td>
           </tr>
@@ -145,6 +179,10 @@ const page = ref(1)
 const pageSize = ref(20)
 const keyword = ref('')
 const status = ref('')
+const quality = ref('')
+const tagText = ref('')
+const templatedCount = ref(0)
+const decidedCount = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const allCount = ref(0)
@@ -162,6 +200,24 @@ const categoryList = computed(() => Object.entries(categories.value).map(([name,
 const allOnPage = computed(() => items.value.length > 0 && items.value.every(e => selected.value.has(e.id)))
 const someOnPage = computed(() => !allOnPage.value && items.value.some(e => selected.value.has(e.id)))
 
+const tryGroups = computed(() => {
+  const r = tryResult.value
+  if (!r?.matched) return []
+  return [
+    { key: 'confirmed', title: '可以确认', items: r.confirmed || [] },
+    { key: 'possible', title: '可能相关，不计入确定数量', items: r.possible || [] },
+    { key: 'excluded', title: '人工排除', items: r.excluded || [] }
+  ].filter(g => g.items.length)
+})
+
+function decidedTitle(e) {
+  return e.decidedBy ? `${e.decidedBy} · ${(e.decidedAt || '').replace('T', ' ').slice(0, 16)}` : '人工决定'
+}
+
+function templateTitle(e) {
+  return Object.entries(e.templateFields || {}).map(([k, n]) => `「${k}」和另外 ${n - 1} 个条目一字不差，只算弱证据`).join('；')
+}
+
 const LOCATION_KEYS = ['位置', '楼层', '区域', '铺位号', '分类', '类别', '类型']
 function otherFields(e) {
   return Object.entries(e.attributes || {})
@@ -176,6 +232,7 @@ async function load() {
     const params = new URLSearchParams({ page: page.value, size: pageSize.value })
     if (keyword.value) params.set('keyword', keyword.value)
     if (status.value) params.set('status', status.value)
+    if (quality.value) params.set('quality', quality.value)
     const res = await http.get(`${base.value}?${params}`)
     if (!res.success) {
       showToast(res.message || '加载结构化条目失败', 'error')
@@ -187,6 +244,8 @@ async function load() {
     allCount.value = d.allCount || 0
     activeCount.value = d.activeCount || 0
     pendingDocuments.value = d.pendingDocuments || 0
+    templatedCount.value = d.templatedCount || 0
+    decidedCount.value = d.decidedCount || 0
     categories.value = d.categories || {}
     entityAnswer.value = d.entityAnswer !== false
   } finally {
@@ -217,6 +276,25 @@ function toggleAll() {
   if (allOnPage.value) items.value.forEach(e => s.delete(e.id))
   else items.value.forEach(e => s.add(e.id))
   selected.value = s
+}
+
+async function decide(action) {
+  if (!tagText.value || !selected.value.size) return
+  saving.value = true
+  try {
+    const res = await http.post(`${base.value}/decide`, { ids: [...selected.value], tag: tagText.value, action })
+    if (res.success) {
+      const verb = { CONFIRM: '确认是', EXCLUDE: '确认不是', CLEAR: '撤销' }[action]
+      showToast(`已把 ${res.data?.updated ?? 0} 条${verb}「${tagText.value}」，重新提取后也会保留`, 'success', 2600)
+      selected.value = new Set()
+      await load()
+      if (tryResult.value && tryText.value) await tryQuery()
+    } else {
+      showToast(res.message || '操作失败', 'error')
+    }
+  } finally {
+    saving.value = false
+  }
 }
 
 async function setStatus(enabled) {
@@ -304,6 +382,20 @@ onMounted(load)
 .kep-names { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .kep-names li { padding: 3px 9px; border-radius: 8px; background: var(--bg-card, #fff); border: 1px solid var(--border-color); font-size: 12.5px; }
 .kep-names small { margin-left: 6px; color: var(--text-muted); }
+.kep-names em { margin-left: 6px; font-style: normal; font-size: 11px; color: var(--text-muted); }
+.kep-group { margin-top: 10px; }
+.kep-group-head { font-size: 12px; color: var(--text-secondary, var(--text-muted)); }
+.kep-group-head b { font-variant-numeric: tabular-nums; }
+.kep-group.confirmed .kep-group-head { color: #047857; }
+.kep-group.possible .kep-group-head { color: #b45309; }
+.kep-group.excluded .kep-group-head { color: var(--text-muted); }
+.kep-note { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
+.kep-decide { display: inline-flex; gap: 6px; align-items: center; padding-left: 8px; border-left: 1px solid var(--border-color); }
+.kep-decide input { width: 120px; padding: 6px 9px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px; background: var(--bg-input, var(--bg-card, #fff)); color: var(--text-primary, inherit); }
+.kep-tags { white-space: nowrap; }
+.kep-tags .kep-chip + .kep-chip { margin-left: 4px; }
+.kep-chip.no { background: rgba(225, 29, 72, .1); color: #be123c; }
+.kep-chip.warn { margin-right: 6px; background: rgba(245, 158, 11, .15); color: #b45309; }
 .kep-block { margin-top: 8px; font-size: 12px; color: var(--text-secondary, var(--text-muted)); }
 .kep-block summary { cursor: pointer; color: var(--accent-blue, #3b82f6); }
 .kep-block p { margin: 6px 0 0; line-height: 1.7; white-space: pre-wrap; }
