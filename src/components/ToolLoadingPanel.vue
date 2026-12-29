@@ -133,6 +133,9 @@
               <label :for="`tlp-ex-${t.key}`">语义示例</label>
               <textarea :id="`tlp-ex-${t.key}`" v-model="edit.examplesText[t.key]" rows="3" :name="`examples-${t.key}`"
                         placeholder="一行一条，写用户会怎么说，建议 3～8 条"></textarea>
+              <label :for="`tlp-neg-${t.key}`">易混淆的说法</label>
+              <textarea :id="`tlp-neg-${t.key}`" v-model="edit.negativesText[t.key]" rows="2" :name="`negatives-${t.key}`"
+                        placeholder="可选。一行一条，像它但不该用它的说法"></textarea>
               <div v-if="activeTools.length > 1" class="tlp-rel">
                 <fieldset>
                   <legend>选中时一起加载</legend>
@@ -258,10 +261,12 @@ function lines(text) {
 async function openSettings() {
   const m = props.modelValue
   const examplesText = {}
+  const negativesText = {}
   const requires = {}
   const after = {}
   for (const t of activeTools.value) {
     examplesText[t.key] = (m.examples?.[t.key] || []).join('\n')
+    negativesText[t.key] = (m.negatives?.[t.key] || []).join('\n')
     requires[t.key] = [...(m.requires?.[t.key] || [])]
     after[t.key] = [...(m.after?.[t.key] || [])]
   }
@@ -274,6 +279,7 @@ async function openSettings() {
     timeoutMs: m.timeoutMs,
     onError: m.onError,
     examplesText,
+    negativesText,
     requires,
     after
   })
@@ -310,6 +316,13 @@ function saveSettings() {
     if (list.some(s => s.length > 80)) { editError.value = '每条示例不超过 80 字'; return }
     if (list.length) examples[k] = list
   }
+  const negatives = {}
+  for (const [k, text] of Object.entries(edit.negativesText)) {
+    const list = lines(text)
+    if (list.length > 12) { editError.value = `「${titleOf.value[k]}」的易混淆说法最多 12 条`; return }
+    if (list.some(s => s.length > 80)) { editError.value = '每条不超过 80 字'; return }
+    if (list.length) negatives[k] = list
+  }
   const noTool = lines(edit.noToolText)
   if (noTool.length > 40) { editError.value = '不需要工具的说法最多 40 条'; return }
   const clean = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => v?.length))
@@ -325,6 +338,7 @@ function saveSettings() {
     timeoutMs: Math.round(Number(edit.timeoutMs)),
     onError: edit.onError,
     examples: keep(props.modelValue.examples, examples),
+    negatives: keep(props.modelValue.negatives, negatives),
     requires: keep(props.modelValue.requires, clean(edit.requires)),
     after: keep(props.modelValue.after, clean(edit.after))
   })

@@ -46,6 +46,7 @@ export function toolLoadingFrom(raw) {
     pinned: [...new Set(list(o.pinned))].sort(),
     maxDynamic: Math.max(0, Math.min(8, Math.round(num(o.maxDynamic, TOOL_LOADING_DEFAULTS.maxDynamic)))),
     examples: map(o.examples),
+    negatives: map(o.negatives),
     noTool: list(o.noTool),
     requires: map(o.requires),
     after: map(o.after),
@@ -59,7 +60,7 @@ export function toolLoadingFrom(raw) {
 /** 发布用：全量加载且没有其它设置时传空字符串（后端存为空，老行为）；否则传 JSON */
 export function toolLoadingPayload(cfg) {
   const c = toolLoadingFrom(cfg)
-  const isDefault = c.mode === 'ALL' && !c.pinned.length && !Object.keys(c.examples).length && !c.noTool.length
+  const isDefault = c.mode === 'ALL' && !c.pinned.length && !Object.keys(c.examples).length && !Object.keys(c.negatives).length && !c.noTool.length
     && !Object.keys(c.requires).length && !Object.keys(c.after).length
     && c.maxDynamic === TOOL_LOADING_DEFAULTS.maxDynamic && c.minScore === TOOL_LOADING_DEFAULTS.minScore
     && c.margin === TOOL_LOADING_DEFAULTS.margin && c.timeoutMs === TOOL_LOADING_DEFAULTS.timeoutMs && c.onError === 'NONE'
