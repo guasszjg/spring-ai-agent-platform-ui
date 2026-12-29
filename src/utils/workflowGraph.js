@@ -1,5 +1,7 @@
 // 画布数据与后端流程定义（schemaVersion 1）的相互转换
 
+import { MarkerType } from '@vue-flow/core'
+
 export const NODE_TYPES = {
   START: { label: '开始', icon: 'fa-play' },
   BRANCH: { label: '条件', icon: 'fa-code-branch' },
@@ -27,7 +29,10 @@ export function portsOf(type, config) {
 }
 
 export function edgeOf(from, port, to) {
-  return { id: `${from}:${port}`, source: from, sourceHandle: port, target: to, type: 'smoothstep' }
+  return {
+    id: `${from}:${port}`, source: from, sourceHandle: port, target: to, type: 'smoothstep',
+    markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20 }
+  }
 }
 
 export function flowNode(id, type, config, position) {
