@@ -43,6 +43,13 @@ export const NAV_MENU_SCHEMA = [
         roles: ['SUPER_ADMIN', 'DEVELOPER', 'VIEWER']
       },
       {
+        id: 'workflows',
+        name: '工作流',
+        title: '工作流：拖节点编排对话流程，发布版本后绑定智能体',
+        icon: 'fa-solid fa-diagram-project',
+        roles: ['SUPER_ADMIN', 'DEVELOPER']
+      },
+      {
         id: 'templates',
         name: '场景模板',
         title: '场景模版中心 (预置行业智能体)',

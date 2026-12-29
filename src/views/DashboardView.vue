@@ -633,6 +633,10 @@
         <ToolManagementPanel ref="toolsPanelRef" :can-manage="!isViewer" :is-super-admin="isSuperAdmin" />
       </section>
 
+      <section v-show="currentTab === 'workflows'" class="app-subview active">
+        <WorkflowListPanel v-if="!isViewer" ref="workflowsPanelRef" :active="currentTab === 'workflows'" />
+      </section>
+
       <section v-show="currentTab === 'skills'" class="app-subview active">
         <SkillLibraryPanel
           ref="skillsPanelRef"
@@ -896,6 +900,7 @@ import { accountLabel } from '../composables/useAccountOptions'
 import GatewayPanel from '../components/GatewayPanel.vue'
 import ToolManagementPanel from '../components/ToolManagementPanel.vue'
 import SkillLibraryPanel from '../components/SkillLibraryPanel.vue'
+import WorkflowListPanel from '../components/WorkflowListPanel.vue'
 import AgentTemplatesPanel from '../components/AgentTemplatesPanel.vue'
 import KnowledgeBasePanel from '../components/KnowledgeBasePanel.vue'
 import UserManagementPanel from '../components/UserManagementPanel.vue'
@@ -920,7 +925,7 @@ import {
 } from '../composables/useAssistantUiBridge'
 import { describeRoute, routeChoiceFromAgent } from '../utils/chatRoute'
 import { copyToClipboard } from '../utils/clipboard'
-import {
+import { Workflow as WorkflowIcon,
   LayoutDashboard, Bot, LayoutTemplate, Wrench, BookOpen, Link2, Network, Users, ShieldCheck, KeyRound,
   Circle, PanelLeftClose, LogOut, Sun, Moon, ChevronDown, WandSparkles, ClipboardCheck
 } from 'lucide-vue-next'
@@ -933,6 +938,7 @@ const navIcons = {
   overview: LayoutDashboard,
   agents: Bot,
   templates: LayoutTemplate,
+  workflows: WorkflowIcon,
   tools: Wrench,
   skills: WandSparkles,
   knowledge: BookOpen,
@@ -947,10 +953,11 @@ const navIcons = {
 defineOptions({ name: 'DashboardView' })
 
 const router = useRouter()
+const workflowsPanelRef = ref(null)
 const route = useRoute()
 const { showToast } = useToast()
 
-const validTabs = ['overview', 'agents', 'templates', 'tools', 'skills', 'knowledge', 'knowledge-dify', ...GATEWAY_TABS, 'users', 'roles', 'assistant-eval', 'security']
+const validTabs = ['overview', 'agents', 'workflows', 'templates', 'tools', 'skills', 'knowledge', 'knowledge-dify', ...GATEWAY_TABS, 'users', 'roles', 'assistant-eval', 'security']
 // 仅超级管理员可见的模块：导航隐藏，且通过 URL 或点击进入时会被拦回概览
 const superAdminOnlyTabs = [...GATEWAY_TABS, 'users', 'roles', 'assistant-eval']
 
@@ -1119,6 +1126,7 @@ const pageTitle = computed(() => {
   if (currentTab.value === 'templates') return '场景模板'
   if (currentTab.value === 'tools') return '工具'
   if (currentTab.value === 'skills') return '技能库'
+  if (currentTab.value === 'workflows') return '工作流'
   if (currentTab.value === 'knowledge') return '通用知识库'
   if (currentTab.value === 'knowledge-dify') return 'Dify 知识库'
   if (isGatewayTab.value) return '模型网关'
@@ -1134,6 +1142,7 @@ const navGroups = computed(() => {
     const items = group.items
       .filter((item) => {
         if (item.superAdminOnly && !isSuperAdmin.value) return false
+        if (item.id === 'workflows' && isViewer.value) return false
         if (item.conditional === 'difyVisible' && !difyNavVisible.value) return false
         return true
       })
@@ -1173,6 +1182,8 @@ function triggerTabRefresh(tabId) {
     toolsPanelRef.value?.loadTools?.()
   } else if (tabId === 'skills') {
     skillsPanelRef.value?.load?.()
+  } else if (tabId === 'workflows') {
+    workflowsPanelRef.value?.load?.()
   } else if (tabId === 'knowledge' || tabId === 'knowledge-dify') {
     loadDifyNavVisibility()
     const kbId = queryKbId()

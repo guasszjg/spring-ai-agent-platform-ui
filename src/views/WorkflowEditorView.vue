@@ -1,17 +1,27 @@
 <template>
   <main class="wf">
     <header class="wf-top">
-      <RouterLink class="wf-back" to="/dashboard"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 返回</RouterLink>
-      <h1>工作流 <span class="wf-tag">技术验证</span></h1>
+      <RouterLink class="wf-back" to="/dashboard?tab=workflows"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 工作流</RouterLink>
+      <label class="wf-sr" for="wf-name">工作流名称</label>
+      <input id="wf-name" v-model.trim="name" class="wf-name" type="text" maxlength="100" autocomplete="off" :disabled="archived" @change="rename">
+      <span class="wf-tag">{{ latestVersion ? `已发布 v${latestVersion}` : '未发布' }}</span>
       <p class="wf-state" role="status">{{ stateText }}</p>
       <div class="wf-actions">
-        <button type="button" class="wf-btn" @click="load">重新加载</button>
         <button type="button" class="wf-btn" @click="validate">校验</button>
-        <button type="button" class="wf-btn primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存草稿' }}</button>
+        <button type="button" class="wf-btn" @click="openVersions">版本与智能体</button>
+        <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
       </div>
     </header>
 
-    <p v-if="error" class="wf-error" role="alert">{{ error }}</p>
+    <div v-if="conflict" class="wf-error" role="alert">
+      草稿已在别处改过，本页改动还没保存。
+      <button type="button" class="wf-link" @click="reload">丢弃本页改动，重新加载</button>
+      <button type="button" class="wf-link" @click="saveAsCopy">另存为副本</button>
+    </div>
+    <p v-else-if="error" class="wf-error" role="alert">{{ error }}
+      <button v-if="saveFailed" type="button" class="wf-link" @click="save">重试保存</button>
+    </p>
+    <p v-if="archived" class="wf-note">这个工作流已归档，只能查看。</p>
 
     <div class="wf-body">
       <nav class="wf-palette" aria-label="添加节点">
@@ -152,11 +162,82 @@
         </section>
       </aside>
     </div>
+
+    <dialog ref="versionsDialog" class="wf-dialog" aria-labelledby="wf-ver-title" closedby="any">
+      <header class="wf-dialog-head">
+        <h2 id="wf-ver-title">版本与智能体</h2>
+        <button type="button" class="wf-link" @click="versionsDialog.close()">关闭</button>
+      </header>
+      <div class="wf-dialog-body">
+        <p class="wf-note">现在只记录绑定哪个版本。智能体对话还按原来的方式回答，按图回答在下一批上线。</p>
+        <p v-if="dialogError" class="wf-error" role="alert">{{ dialogError }}</p>
+
+        <section aria-labelledby="wf-ver-list">
+          <h3 id="wf-ver-list">已发布版本</h3>
+          <p v-if="!versions.length" class="wf-hint">还没有发布过。</p>
+          <ul v-else class="wf-list">
+            <li v-for="v in versions" :key="v.id">
+              <b>v{{ v.version }}</b>
+              <span>{{ v.note || '无说明' }}</span>
+              <small>{{ v.publishedByName }} · {{ formatTime(v.publishedAt) }} · {{ v.bindingCount }} 个智能体在用</small>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="wf-bind-list">
+          <h3 id="wf-bind-list">绑定的智能体</h3>
+          <p v-if="!bindings.length" class="wf-hint">还没有智能体绑定这个工作流。</p>
+          <ul v-else class="wf-list">
+            <li v-for="b in bindings" :key="b.agentId">
+              <b>{{ b.agentName }}</b>
+              <span>当前 v{{ b.version }}</span>
+              <form class="wf-inline" @submit.prevent="switchVersion(b)">
+                <label>换到
+                  <select v-model="pick[b.agentId]">
+                    <option v-for="v in versions" :key="v.id" :value="v.id">v{{ v.version }}</option>
+                  </select>
+                </label>
+                <label>原因<input v-model.trim="reason[b.agentId]" type="text" maxlength="200" autocomplete="off"></label>
+                <button type="submit" class="wf-btn" :disabled="busy || pick[b.agentId] === b.versionId">确认切换</button>
+              </form>
+              <details>
+                <summary>变更记录</summary>
+                <ol class="wf-path">
+                  <li v-for="(log, i) in b.history" :key="i">
+                    {{ formatTime(log.at) }} {{ log.actorName }}：{{ log.fromVersion ? `v${log.fromVersion} → ` : '' }}v{{ log.toVersion }}
+                    <small v-if="log.reason">{{ log.reason }}</small>
+                  </li>
+                </ol>
+              </details>
+            </li>
+          </ul>
+        </section>
+
+        <form v-if="versions.length && !archived" class="wf-card" @submit.prevent="createAgent">
+          <h3>新建工作流智能体</h3>
+          <p class="wf-hint">复制一个现有智能体再绑定，原智能体不变。</p>
+          <label class="wf-field">复制哪个智能体
+            <select v-model="newAgent.sourceAgentId" required>
+              <option value="" disabled>请选择</option>
+              <option v-for="a in sources" :key="a.id" :value="a.id">{{ a.name }}</option>
+            </select>
+          </label>
+          <label class="wf-field">绑定版本
+            <select v-model="newAgent.versionId" required>
+              <option v-for="v in versions" :key="v.id" :value="v.id">v{{ v.version }}</option>
+            </select>
+          </label>
+          <label class="wf-field">新智能体名称<input v-model.trim="newAgent.name" type="text" maxlength="200" required autocomplete="off"></label>
+          <button type="submit" class="wf-btn primary" :disabled="busy">创建并绑定</button>
+        </form>
+      </div>
+    </dialog>
   </main>
 </template>
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { Handle, Position, useVueFlow, VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
@@ -164,7 +245,9 @@ import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/controls/dist/style.css'
 import { http } from '../api/http'
-import { edgeOf, flowNode, fromDefinition, NODE_TYPES, portsOf, SAMPLE_DEFINITION, toDefinition } from '../utils/workflowGraph'
+import { confirmDialog, promptDialog } from '../composables/useConfirm'
+import { useToast } from '../composables/useToast'
+import { edgeOf, flowNode, fromDefinition, NODE_TYPES, portsOf, toDefinition } from '../utils/workflowGraph'
 
 const ADDABLE = ['BRANCH', 'REPLY', 'END']
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
@@ -191,12 +274,30 @@ const inputValues = reactive({})
 const result = ref(null)
 const issues = ref(null)
 
+const route = useRoute()
+const router = useRouter()
+const { showToast } = useToast()
+const id = route.params.id
+const name = ref('')
+const status = ref('ACTIVE')
+const latestVersion = ref(null)
+const conflict = ref(false)
+const saveFailed = ref(false)
+const publishing = ref(false)
+const loaded = ref(false)
+const archived = computed(() => status.value === 'ARCHIVED')
+let savedName = ''
+
 // 键盘选中节点（Tab 到节点后按回车）也要打开右侧设置
 watch(() => getSelectedNodes.value[0]?.id, id => { if (id) selectedId.value = id })
 
 const definition = computed(() => toDefinition(nodes.value, edges.value))
 const dirty = computed(() => JSON.stringify(definition.value) !== savedJson.value)
-const stateText = computed(() => (dirty.value ? '有改动未保存' : `已保存 · 修订 ${revision.value}`))
+const stateText = computed(() => {
+  if (!loaded.value) return '加载中…'
+  if (saving.value) return '保存中…'
+  return dirty.value ? '有改动未保存' : '草稿已保存'
+})
 const selected = computed(() => nodes.value.find(n => n.id === selectedId.value))
 const ranIds = computed(() => new Set((result.value?.path || []).map(s => s.nodeId)))
 const badIds = computed(() => new Set((issues.value || []).map(i => i.nodeId).filter(Boolean)))
@@ -302,38 +403,195 @@ function show(def) {
   needFit = true
 }
 
+function apply(detail) {
+  revision.value = detail.revision
+  name.value = detail.name
+  savedName = detail.name
+  status.value = detail.status
+  latestVersion.value = detail.latestVersion
+}
+
 async function load() {
-  if (savedJson.value && dirty.value && !window.confirm('当前改动还没保存，确定丢弃吗？')) return
   error.value = ''
-  const res = await http.get('/api/workflow-lab/draft')
+  const res = await http.get(`/api/workflows/${id}`)
   if (!res.success) {
     error.value = res.message || '加载失败'
     return
   }
-  revision.value = res.data.revision
-  show(res.data.definition || SAMPLE_DEFINITION)
-  savedJson.value = res.data.definition ? JSON.stringify(definition.value) : ''
+  loaded.value = false
+  apply(res.data)
+  show(res.data.definition)
+  savedJson.value = JSON.stringify(definition.value)
+  conflict.value = false
+  saveFailed.value = false
+  loaded.value = true
 }
 
+function reload() {
+  load()
+}
+
+// 保存串行执行：上一次没回来时等它，避免自己和自己冲突
+let pending = null
+let timer = null
+
 async function save() {
+  clearTimeout(timer)
+  if (pending) await pending
+  if (!loaded.value || !dirty.value || archived.value || conflict.value) return !dirty.value
+  pending = write()
+  const ok = await pending
+  pending = null
+  return ok
+}
+
+async function write() {
   saving.value = true
-  error.value = ''
   const body = JSON.stringify(definition.value)
-  const res = await http.put('/api/workflow-lab/draft', { revision: revision.value, definition: JSON.parse(body) })
+  const res = await http.put(`/api/workflows/${id}/draft`, { revision: revision.value, definition: JSON.parse(body) })
   saving.value = false
   if (!res.success) {
-    error.value = res.message || '保存失败，改动还在页面上。'
-    return
+    saveFailed.value = true
+    // 修订对不上时服务端返回 409 的固定文案
+    if ((res.message || '').includes('别处修改')) conflict.value = true
+    else error.value = res.message || '保存失败，改动还在页面上。'
+    return false
   }
+  saveFailed.value = false
+  error.value = ''
   revision.value = res.data.revision
   savedJson.value = body
+  return true
+}
+
+watch(() => JSON.stringify(definition.value), json => {
+  if (!loaded.value || json === savedJson.value) return
+  issues.value = null
+  clearTimeout(timer)
+  timer = setTimeout(save, 800)
+})
+
+async function rename() {
+  if (!name.value || name.value === savedName) {
+    name.value = savedName
+    return
+  }
+  const res = await http.patch(`/api/workflows/${id}`, { name: name.value })
+  if (!res.success) {
+    showToast(res.message || '改名失败', 'error')
+    name.value = savedName
+    return
+  }
+  savedName = res.data.name
+}
+
+async function saveAsCopy() {
+  const def = JSON.parse(JSON.stringify(definition.value))
+  const created = await http.post('/api/workflows', { name: `${savedName.slice(0, 94)}（副本）`, template: 'BLANK' })
+  if (!created.success) {
+    showToast(created.message || '另存失败', 'error')
+    return
+  }
+  const res = await http.put(`/api/workflows/${created.data.id}/draft`, { revision: created.data.revision, definition: def })
+  if (!res.success) {
+    showToast(res.message || '另存失败', 'error')
+    return
+  }
+  savedJson.value = JSON.stringify(definition.value)
+  // 同一个组件换 id 不会重建，整页打开新副本
+  window.location.assign(`/workflows/${created.data.id}`)
 }
 
 async function validate() {
   error.value = ''
-  const res = await http.post('/api/workflow-lab/validate', { definition: definition.value })
+  const res = await http.post(`/api/workflows/${id}/validate`, { definition: definition.value })
   if (res.success) issues.value = res.data
   else error.value = res.message || '校验失败'
+  return res.success ? res.data : null
+}
+
+async function publish() {
+  if (!(await save())) return
+  const found = await validate()
+  if (!found) return
+  if (found.length) {
+    showToast(`还有 ${found.length} 个问题，先处理完再发布`, 'error')
+    return
+  }
+  const note = await promptDialog({ title: '发布新版本', message: '发布后这个版本不会再变。已绑定的智能体不会自动升级。', placeholder: '版本说明（可不填）', confirmText: '发布' })
+  if (note === null) return
+  publishing.value = true
+  const res = await http.post(`/api/workflows/${id}/versions`, { revision: revision.value, note })
+  publishing.value = false
+  if (!res.success) {
+    error.value = res.message || '发布失败'
+    return
+  }
+  latestVersion.value = res.data.version
+  showToast(`已发布 v${res.data.version}`, 'success')
+}
+
+// ---------- 版本与智能体 ----------
+const versionsDialog = ref(null)
+const versions = ref([])
+const bindings = ref([])
+const sources = ref([])
+const pick = reactive({})
+const reason = reactive({})
+const newAgent = reactive({ sourceAgentId: '', versionId: '', name: '' })
+const dialogError = ref('')
+const busy = ref(false)
+
+async function loadVersions() {
+  const [v, b, a] = await Promise.all([
+    http.get(`/api/workflows/${id}/versions`),
+    http.get(`/api/workflows/${id}/bindings`),
+    http.get('/api/agents', { page: 1, size: 200 })
+  ])
+  const failed = [v, b, a].find(r => !r.success)
+  if (failed) dialogError.value = failed.message || '加载失败'
+  versions.value = v.data || []
+  bindings.value = b.data || []
+  sources.value = a.data?.records || []
+  bindings.value.forEach(item => { pick[item.agentId] = item.versionId })
+  newAgent.versionId = versions.value[0]?.id || ''
+}
+
+function openVersions() {
+  dialogError.value = ''
+  Object.assign(newAgent, { sourceAgentId: '', versionId: '', name: '' })
+  versionsDialog.value.showModal()
+  loadVersions()
+}
+
+async function switchVersion(binding) {
+  busy.value = true
+  dialogError.value = ''
+  const res = await http.put(`/api/agents/${binding.agentId}/workflow-binding`, {
+    versionId: pick[binding.agentId], revision: binding.revision, reason: reason[binding.agentId]
+  })
+  busy.value = false
+  if (!res.success) dialogError.value = res.message || '切换失败'
+  else reason[binding.agentId] = ''
+  await loadVersions()
+}
+
+async function createAgent() {
+  busy.value = true
+  dialogError.value = ''
+  const res = await http.post(`/api/workflows/${id}/agents`, { ...newAgent })
+  busy.value = false
+  if (!res.success) {
+    dialogError.value = res.message || '创建失败'
+    return
+  }
+  showToast(`已创建「${res.data.agentName}」`, 'success')
+  Object.assign(newAgent, { sourceAgentId: '', name: '' })
+  await loadVersions()
+}
+
+function formatTime(value) {
+  return value ? String(value).replace('T', ' ').slice(0, 16) : ''
 }
 
 async function run() {
@@ -346,33 +604,43 @@ async function run() {
     inputs[input.name] = input.type === 'boolean' ? value === 'true' : input.type === 'number' ? Number(value) : String(value)
   }
   running.value = true
-  const res = await http.post('/api/workflow-lab/run', { definition: definition.value, message: message.value, inputs })
+  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs })
   running.value = false
   if (res.success) {
     result.value = res.data
     issues.value = null
   } else {
-    error.value = res.message || '运行失败'
     await validate()
     error.value = res.message || '运行失败'
   }
 }
 
 function warnUnsaved(event) {
-  if (savedJson.value && dirty.value) event.preventDefault()
+  if (loaded.value && dirty.value) event.preventDefault()
 }
+
+// 离开前把草稿存上；存不上再问要不要丢
+onBeforeRouteLeave(async () => {
+  if (!loaded.value || !dirty.value || archived.value) return true
+  if (await save()) return true
+  return confirmDialog({ title: '改动还没保存', message: '离开后本页改动会丢失。', confirmText: '仍然离开', tone: 'danger' })
+})
 
 onMounted(() => {
   window.addEventListener('beforeunload', warnUnsaved)
   load()
 })
-onUnmounted(() => window.removeEventListener('beforeunload', warnUnsaved))
+onUnmounted(() => {
+  clearTimeout(timer)
+  window.removeEventListener('beforeunload', warnUnsaved)
+})
 </script>
 
 <style scoped>
 .wf { display: flex; flex-direction: column; flex: 1; inline-size: 100%; min-inline-size: 0; block-size: 100dvh; background: var(--bg-primary); color: var(--text-primary); }
 .wf-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--border-color); background: var(--bg-secondary); }
-.wf-top h1 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.wf-name { min-width: 0; inline-size: 220px; padding: 5px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 600; }
+.wf-name:hover:not(:disabled), .wf-name:focus { border-color: var(--border-color); background: var(--bg-input); }
 .wf-tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, .16); color: var(--accent-amber); }
 .wf-back { color: var(--text-secondary); text-decoration: none; font-size: 13px; }
 .wf-state { margin: 0; font-size: 12px; color: var(--text-muted); }
@@ -421,4 +689,21 @@ onUnmounted(() => window.removeEventListener('beforeunload', warnUnsaved))
 .wf-node :deep(.vue-flow__handle) { width: 11px; height: 11px; background: var(--accent-blue); border: 2px solid var(--bg-secondary); }
 .wf-canvas :deep(.vue-flow__controls-button) { background: var(--bg-panel); border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
 .wf-canvas :deep(.vue-flow__controls-button svg) { fill: currentColor; }
+.wf-note { margin: 0; padding: 8px 18px; font-size: 12.5px; background: rgba(245, 158, 11, .14); color: var(--accent-amber); }
+.wf-error .wf-link { margin-inline-start: 12px; }
+.wf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wf-dialog { margin: auto; width: min(680px, 94vw); max-height: 86vh; padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-primary); box-shadow: var(--shadow-card); overscroll-behavior: contain; }
+.wf-dialog::backdrop { background: rgba(15, 23, 42, .55); overflow: hidden; overscroll-behavior: contain; }
+.wf-dialog-head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: var(--bg-secondary); }
+.wf-dialog-head h2 { margin: 0; font-size: 15px; }
+.wf-dialog-body { display: flex; flex-direction: column; gap: 16px; padding: 16px 20px 20px; }
+.wf-dialog-body h3 { margin: 0 0 8px; font-size: 13px; }
+.wf-dialog-body .wf-note, .wf-dialog-body .wf-error { border-radius: var(--radius-sm); padding: 8px 12px; }
+.wf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wf-list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; }
+.wf-list small { color: var(--text-muted); }
+.wf-list details { inline-size: 100%; font-size: 12px; color: var(--text-secondary); }
+.wf-inline { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; inline-size: 100%; }
+.wf-inline label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
+.wf-dialog input, .wf-dialog select { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; }
 </style>

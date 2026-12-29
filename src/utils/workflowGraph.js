@@ -38,22 +38,3 @@ export function toDefinition(nodes, edges) {
     layout: Object.fromEntries(nodes.map(n => [n.id, [Math.round(n.position.x), Math.round(n.position.y)]]))
   }
 }
-
-export const SAMPLE_DEFINITION = {
-  schemaVersion: 1,
-  nodes: [
-    { id: 'start', type: 'START', config: { inputs: [{ name: 'demo', type: 'boolean', required: false }] } },
-    { id: 'route', type: 'BRANCH', config: { cases: [{ port: 'demo', left: { from: 'start', field: 'inputs.demo' }, op: 'eq', right: true }] } },
-    { id: 'preview', type: 'REPLY', config: { text: '演示模式已开启。' } },
-    { id: 'normal', type: 'REPLY', config: { text: '欢迎使用。' } },
-    { id: 'end', type: 'END', config: {} }
-  ],
-  edges: [
-    { from: 'start', port: 'next', to: 'route' },
-    { from: 'route', port: 'demo', to: 'preview' },
-    { from: 'route', port: 'default', to: 'normal' },
-    { from: 'preview', port: 'next', to: 'end' },
-    { from: 'normal', port: 'next', to: 'end' }
-  ],
-  layout: { start: [0, 140], route: [260, 140], preview: [540, 20], normal: [540, 260], end: [820, 140] }
-}
