@@ -194,6 +194,22 @@
               <option v-for="n in targetsFor(selected.id)" :key="n.id" :value="n.id">{{ NODE_TYPES[n.data.type].label }} {{ n.id }}</option>
             </select>
           </label>
+
+          <form v-if="!['START', 'END'].includes(selected.data.type)" class="wf-try" aria-labelledby="wf-try-title" @submit.prevent="runNode">
+            <h3 id="wf-try-title">只试这一步</h3>
+            <label v-for="key in nodeVariables" :key="key" class="wf-field">上一步的值 <code>{{ key }}</code>
+              <input v-model="mockValues[key]" :name="key" type="text" autocomplete="off">
+            </label>
+            <button type="submit" class="wf-btn" :disabled="running">{{ running ? '运行中…' : '试这一步' }}</button>
+            <p class="wf-hint">问题、测试智能体用下面「试运行」里填的。</p>
+            <div role="status">
+              <template v-if="nodeResult?.step.nodeId === selected.id">
+                <p class="wf-note">走向：{{ portLabel(selected.data.type, nodeResult.step.port) || '结束' }}（{{ nodeResult.step.ms }} ms）</p>
+                <p v-if="nodeResult.step.detail" class="wf-hint">{{ nodeResult.step.detail }}</p>
+                <p v-if="nodeOutput" class="wf-reply">{{ nodeOutput }}</p>
+              </template>
+            </div>
+          </form>
         </section>
         <p v-else class="wf-card wf-hint">点一个节点改设置。</p>
 
@@ -780,15 +796,61 @@ function formatTime(value) {
   return value ? String(value).replace('T', ' ').slice(0, 16) : ''
 }
 
-async function run() {
-  error.value = ''
-  result.value = null
+function collectInputs() {
   const inputs = {}
   for (const input of declaredInputs.value) {
     const value = inputValues[input.name]
     if (value === undefined || value === '') continue
     inputs[input.name] = input.type === 'boolean' ? value === 'true' : input.type === 'number' ? Number(value) : String(value)
   }
+  return inputs
+}
+
+// ---------- 单节点调试 ----------
+const mockValues = reactive({})
+const nodeResult = ref(null)
+// 这个节点用到的上游值；问题和本次输入来自试运行表单，不用在这里填
+const nodeVariables = computed(() => {
+  if (!selected.value) return []
+  const config = selected.value.data.config
+  const keys = new Set()
+  const texts = [selected.value.data.type === 'REPLY' && config.from ? '' : config.text, config.prompt, ...Object.values(config.args || {})]
+  for (const text of texts) {
+    for (const m of String(text || '').matchAll(/\{\{\s*([A-Za-z0-9_-]+)\.([A-Za-z0-9_.-]+)\s*\}\}/g)) keys.add(`${m[1]}.${m[2]}`)
+  }
+  for (const c of config.cases || []) if (c.left) keys.add(`${c.left.from}.${c.left.field}`)
+  if (config.from) keys.add(`${config.from}.${nodes.value.find(n => n.id === config.from)?.data.type === 'FAQ' ? 'answer' : 'text'}`)
+  if (config.evidence) keys.add(`${config.evidence}.text`)
+  return [...keys].filter(k => !k.startsWith(`${startId()}.`))
+})
+const nodeOutput = computed(() => nodeResult.value?.reply || nodeResult.value?.outputs.answer || nodeResult.value?.outputs.text || '')
+
+async function runNode() {
+  if (!message.value) {
+    error.value = '先在「试运行」里填一个问题'
+    return
+  }
+  error.value = ''
+  nodeResult.value = null
+  running.value = true
+  const res = await http.post(`/api/workflows/${id}/debug-node`, {
+    definition: definition.value,
+    nodeId: selectedId.value,
+    message: message.value,
+    inputs: collectInputs(),
+    variables: Object.fromEntries(nodeVariables.value.map(k => [k, mockValues[k] || ''])),
+    agentId: testAgentId.value || null,
+    realTools: realTools.value
+  })
+  running.value = false
+  if (res.success) nodeResult.value = res.data
+  else error.value = res.message || '运行失败'
+}
+
+async function run() {
+  error.value = ''
+  result.value = null
+  const inputs = collectInputs()
   running.value = true
   const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, agentId: testAgentId.value, realTools: realTools.value })
   running.value = false
@@ -894,4 +956,6 @@ onUnmounted(() => {
 .wf-inline label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
 .wf-dialog input, .wf-dialog select { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; }
 .wf-side .wf-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.wf-try { display: flex; flex-direction: column; gap: 8px; margin-block-start: 4px; padding-block-start: 10px; border-block-start: 1px solid var(--border-color); }
+.wf-try h3 { margin: 0; font-size: 13px; }
 </style>
