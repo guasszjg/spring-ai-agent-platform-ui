@@ -7,6 +7,9 @@ export const NODE_TYPES = {
   RETRIEVE: { label: '知识检索', icon: 'fa-magnifying-glass' },
   LLM: { label: '大模型', icon: 'fa-microchip' },
   TEMPLATE: { label: '模板', icon: 'fa-file-lines' },
+  CLASSIFY: { label: '意图分类', icon: 'fa-signs-post' },
+  TOOL: { label: '工具', icon: 'fa-screwdriver-wrench' },
+  NAVIGATE: { label: '问路', icon: 'fa-route' },
   REPLY: { label: '回复', icon: 'fa-comment-dots' },
   END: { label: '结束', icon: 'fa-flag-checkered' }
 }
@@ -16,6 +19,9 @@ export function portsOf(type, config) {
   if (type === 'FAQ') return ['hit', 'miss', 'error']
   if (type === 'RETRIEVE') return ['found', 'empty', 'error']
   if (type === 'LLM') return ['next', 'error']
+  if (type === 'TOOL') return ['ok', 'error']
+  if (type === 'NAVIGATE') return config.mode === 'SELECT' ? ['route', 'candidates', 'notfound', 'error', 'none'] : ['route', 'candidates', 'notfound', 'error']
+  if (type === 'CLASSIFY') return [...(config.intents || []).map(c => c.port).filter(Boolean), 'unknown', 'error']
   if (type === 'BRANCH') return [...(config.cases || []).map(c => c.port).filter(Boolean), 'default']
   return ['next']
 }

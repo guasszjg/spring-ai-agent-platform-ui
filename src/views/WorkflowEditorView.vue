@@ -140,6 +140,46 @@
             <p class="wf-hint">用智能体自己的模型通道，不带工具。</p>
           </template>
 
+          <template v-else-if="selected.data.type === 'CLASSIFY'">
+            <fieldset v-for="(c, i) in selected.data.config.intents" :key="i" class="wf-row">
+              <legend>意图 {{ i + 1 }}</legend>
+              <label>代号（英文）<input :value="c.port" type="text" maxlength="40" autocomplete="off" @change="renameIntent(c, $event)"></label>
+              <label>什么话算这一类<input v-model="c.description" type="text" maxlength="200" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" @click="removeIntent(i)">移除</button>
+            </fieldset>
+            <button type="button" class="wf-btn" @click="addIntent">添加意图</button>
+            <p class="wf-hint">让模型只回一个代号。回得不对或分不清时走「分不清」。</p>
+          </template>
+
+          <template v-else-if="selected.data.type === 'TOOL'">
+            <label class="wf-field">调用哪个工具
+              <select :value="selected.data.config.tool || ''" @change="setTool($event.target.value)">
+                <option value="">请选择</option>
+                <option v-for="t in toolOptions" :key="t.name" :value="t.name">{{ t.label }}</option>
+              </select>
+            </label>
+            <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">参数 {{ key }}
+              <input v-model="selected.data.config.args[key]" type="text" autocomplete="off">
+            </label>
+            <p class="wf-hint">只能调用智能体启用了的工具。绑定到变量的参数由平台填写，这里留空即可。</p>
+          </template>
+
+          <template v-else-if="selected.data.type === 'NAVIGATE'">
+            <label class="wf-field">做什么
+              <select :value="selected.data.config.mode" @change="setNavMode($event.target.value)">
+                <option value="GO">按问题找目的地</option>
+                <option value="SELECT">从上一轮候选里选第几个</option>
+              </select>
+            </label>
+            <label class="wf-field">{{ selected.data.config.mode === 'SELECT' ? '选候选的工具（mall_select）' : '问路工具（mall_navigate）' }}
+              <select v-model="selected.data.config.tool">
+                <option value="">请选择</option>
+                <option v-for="t in mcpTools" :key="t.name" :value="t.name">{{ t.label }}</option>
+              </select>
+            </label>
+            <p class="wf-hint">问路节点自带回答和地图，可以直接连到结束。起点由终端凭证或智能体的变量绑定提供。</p>
+          </template>
+
           <p v-else-if="selected.data.type === 'FAQ'" class="wf-hint">用智能体绑定的通用知识库匹配 FAQ。命中时下游可以直接回复标准答案和图片，不调用模型。</p>
           <p v-else-if="selected.data.type === 'RETRIEVE'" class="wf-hint">用智能体绑定的知识库检索。查到的资料交给下游的大模型节点。</p>
 
@@ -175,6 +215,7 @@
             </select>
             <input v-else v-model="inputValues[input.name]" :type="input.type === 'number' ? 'number' : 'text'" step="any" autocomplete="off">
           </label>
+          <label v-if="hasTools" class="wf-check"><input v-model="realTools" type="checkbox"> 真的调用工具和问路（可能有费用和实际动作）</label>
           <button type="submit" class="wf-btn primary" :disabled="running">{{ running ? '运行中…' : '运行' }}</button>
           <p class="wf-hint">选了智能体会真的查它的知识库、调用模型，会花费用量。不写会话和统计。</p>
         </form>
@@ -289,12 +330,17 @@ import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import { edgeOf, flowNode, fromDefinition, NODE_TYPES, portsOf, toDefinition } from '../utils/workflowGraph'
 
-const ADDABLE = ['FAQ', 'RETRIEVE', 'LLM', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
+const ADDABLE = ['CLASSIFY', 'FAQ', 'RETRIEVE', 'LLM', 'TOOL', 'NAVIGATE', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
 const PORT_LABELS = {
   FAQ: { hit: '命中', miss: '没命中', error: '出错' },
   RETRIEVE: { found: '查到了', empty: '没查到', error: '出错' },
-  LLM: { next: '生成好了', error: '出错' }
+  LLM: { next: '生成好了', error: '出错' },
+  TOOL: { ok: '成功', error: '出错' },
+  NAVIGATE: { route: '有路线', candidates: '有多个', notfound: '没找到', error: '出错', none: '不是选候选' },
+  CLASSIFY: { unknown: '分不清', error: '出错' }
 }
+const realTools = ref(false)
+const mcpViews = ref([])
 const testAgentId = ref('')
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
@@ -368,6 +414,60 @@ const references = computed(() => {
   return list
 })
 
+const hasTools = computed(() => nodes.value.some(n => ['TOOL', 'NAVIGATE'].includes(n.data.type)))
+const mcpTools = computed(() => mcpViews.value.map(v => ({ name: v.functionName, label: `${v.serverName} · ${v.title || v.toolName}` })))
+// 工具节点可选：MCP 工具，加上测试智能体启用的其他工具
+const toolOptions = computed(() => {
+  const list = [...mcpTools.value]
+  const agent = sources.value.find(a => a.id === testAgentId.value)
+  try {
+    for (const t of JSON.parse(agent?.toolsConfig || '[]')) {
+      const name = t.code || t.name
+      if (t.enabled !== false && name && !list.some(x => x.name === name)) list.push({ name, label: t.title || t.name })
+    }
+  } catch { /* 工具配置读不出时只列 MCP 工具 */ }
+  return list
+})
+
+function setTool(name) {
+  const config = selected.value.data.config
+  config.tool = name
+  const view = mcpViews.value.find(v => v.functionName === name)
+  const names = view ? Object.keys(view.inputSchema?.properties || {}).filter(k => k !== 'session_id' && k !== 'device_id') : ['query']
+  config.args = Object.fromEntries(names.map(k => [k, config.args?.[k] || '']))
+}
+
+function setNavMode(mode) {
+  selected.value.data.config.mode = mode
+  // 去掉当前方式没有的出口上的连线
+  const ports = portsOf('NAVIGATE', selected.value.data.config)
+  edges.value = edges.value.filter(e => e.source !== selectedId.value || ports.includes(e.sourceHandle))
+}
+
+function addIntent() {
+  const intents = selected.value.data.config.intents
+  intents.push({ port: freeName('intent', intents.map(c => c.port)), description: '' })
+}
+
+function removeIntent(i) {
+  const [gone] = selected.value.data.config.intents.splice(i, 1)
+  edges.value = edges.value.filter(e => !(e.source === selectedId.value && e.sourceHandle === gone.port))
+}
+
+function renameIntent(c, event) {
+  const name = event.target.value.trim()
+  const taken = selected.value.data.config.intents.some(x => x !== c && x.port === name)
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(name) || ['unknown', 'error'].includes(name) || taken) {
+    error.value = '代号只能用字母、数字、下划线和横线，不能重复，不能叫 unknown、error。'
+    event.target.value = c.port
+    return
+  }
+  error.value = ''
+  const id = selectedId.value
+  edges.value = edges.value.map(e => (e.source === id && e.sourceHandle === c.port ? edgeOf(id, name, e.target) : e))
+  c.port = name
+}
+
 function setReplySource(value) {
   const config = selected.value.data.config
   if (value) {
@@ -383,6 +483,9 @@ function summary(data) {
   if (data.type === 'REPLY') return data.config.from ? `回复 ${data.config.from} 的回答` : data.config.text || '（还没写内容）'
   if (data.type === 'TEMPLATE') return data.config.text || '（还没写内容）'
   if (data.type === 'LLM') return data.config.evidence ? `只按 ${data.config.evidence} 的资料回答` : '直接让模型回答'
+  if (data.type === 'CLASSIFY') return `${data.config.intents?.length || 0} 个意图`
+  if (data.type === 'TOOL') return data.config.tool || '（还没选工具）'
+  if (data.type === 'NAVIGATE') return data.config.mode === 'SELECT' ? '从候选里选' : '找目的地'
   if (data.type === 'FAQ') return '匹配常见问题'
   if (data.type === 'RETRIEVE') return '查知识库'
   if (data.type === 'BRANCH') return `${data.config.cases?.length || 0} 个条件`
@@ -410,6 +513,9 @@ function addNode(type) {
   const id = freeName(type.toLowerCase(), nodes.value.map(n => n.id))
   const config = type === 'REPLY' || type === 'TEMPLATE' ? { text: '' }
     : type === 'LLM' ? { prompt: '', inheritAgentPrompt: true, useHistory: true, evidence: '' }
+    : type === 'CLASSIFY' ? { intents: [{ port: 'intent1', description: '' }] }
+    : type === 'TOOL' ? { tool: '', args: {} }
+    : type === 'NAVIGATE' ? { mode: 'GO', tool: '' }
     : type === 'BRANCH' ? { cases: [{ port: 'case1', left: { from: startId(), field: 'message' }, op: 'contains', right: '' }] }
       : {}
   const offset = nodes.value.length * 24
@@ -504,6 +610,7 @@ async function load() {
   saveFailed.value = false
   loaded.value = true
   http.get('/api/agents', { page: 1, size: 200 }).then(a => { sources.value = a.data?.records || [] })
+  http.get('/api/mcp-servers/available-tools').then(r => { mcpViews.value = Array.isArray(r.data) ? r.data : [] })
 }
 
 function reload() {
@@ -683,7 +790,7 @@ async function run() {
     inputs[input.name] = input.type === 'boolean' ? value === 'true' : input.type === 'number' ? Number(value) : String(value)
   }
   running.value = true
-  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, agentId: testAgentId.value })
+  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, agentId: testAgentId.value, realTools: realTools.value })
   running.value = false
   if (res.success) {
     result.value = res.data
@@ -726,7 +833,7 @@ onUnmounted(() => {
 .wf-actions { margin-inline-start: auto; display: flex; gap: 8px; }
 .wf-error { margin: 0; padding: 8px 18px; font-size: 13px; background: rgba(244, 63, 94, .14); color: var(--accent-rose); }
 .wf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr) 320px; }
-.wf-palette { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-inline-end: 1px solid var(--border-color); overflow: auto; }
+.wf-palette { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-inline-end: 1px solid var(--border-color); overflow: auto; }
 .wf-palette h2, .wf-card h2 { margin: 0; font-size: 13px; }
 .wf-canvas { min-height: 0; min-width: 0; }
 .wf-side { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 96px; border-inline-start: 1px solid var(--border-color); overflow: auto; }
