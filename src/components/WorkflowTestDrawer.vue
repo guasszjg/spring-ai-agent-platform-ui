@@ -39,7 +39,7 @@
           </select>
           <input v-else v-model="values[input.name]" :type="input.type === 'number' ? 'number' : 'text'" step="any" autocomplete="off">
         </label>
-        <label v-if="hasTools" class="td-check"><input v-model="realTools" type="checkbox"> 真的调用工具（可能有费用和实际动作）</label>
+        <label v-if="hasTools" class="td-check"><input v-model="realTools" type="checkbox"> 真的调用工具和 HTTP 请求（可能有费用和实际动作）</label>
       </details>
       <div class="td-box">
         <label class="td-sr" for="td-message">问题</label>

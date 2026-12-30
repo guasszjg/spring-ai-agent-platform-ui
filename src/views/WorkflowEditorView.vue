@@ -15,6 +15,7 @@
         <RouterLink class="wf-btn" :to="`/workflows/${id}/logs`">日志</RouterLink>
         <button type="button" class="wf-btn" @click="validate">校验</button>
         <button type="button" class="wf-btn" @click="openTemplateDialog">存为模板</button>
+        <button type="button" class="wf-btn" @click="envDialog.open()">环境变量</button>
         <button type="button" class="wf-btn" @click="openVersions">版本与上线</button>
         <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
       </div>
@@ -183,6 +184,53 @@
             <p class="wf-hint">不用的参数留空。结果里的字段可以这样引用：<code v-pre>{{节点.data.字段}}</code></p>
           </template>
 
+          <WorkflowHttpFields v-else-if="selected.data.type === 'HTTP'" :config="selected.data.config" />
+
+          <template v-else-if="selected.data.type === 'TRANSFORM'">
+            <fieldset v-for="(o, i) in selected.data.config.outputs" :key="i" class="wf-row">
+              <legend>结果 {{ i + 1 }}</legend>
+              <label>名称（英文）<input v-model.trim="o.name" type="text" maxlength="40" autocomplete="off"></label>
+              <label>表达式<textarea v-model="o.expression" rows="2" maxlength="500" spellcheck="false"></textarea></label>
+              <button type="button" class="wf-link danger" @click="selected.data.config.outputs.splice(i, 1)">移除</button>
+            </fieldset>
+            <button type="button" class="wf-btn" :disabled="selected.data.config.outputs.length >= 8" @click="selected.data.config.outputs.push({ name: freeName('r', selected.data.config.outputs.map(o => o.name)), expression: '' })">添加结果</button>
+            <p class="wf-hint">例：<code v-pre>#join(#split({{start.message}}, '，'), '/')</code>、<code v-pre>{{api.data.price}} * 0.8</code>。可用函数：upper lower trim len sub replace split join number sum round。结果用 <code v-pre>{{节点.data.名称}}</code> 读。</p>
+          </template>
+
+          <template v-else-if="selected.data.type === 'LOOP'">
+            <fieldset class="wf-row">
+              <legend>处理哪个列表</legend>
+              <label>来自
+                <select :value="selected.data.config.list?.from || ''" @change="setList('from', $event.target.value)">
+                  <option value="">请选择</option>
+                  <option v-for="n in listSources" :key="n.id" :value="n.id">{{ n.label }}</option>
+                </select>
+              </label>
+              <label>列表字段<input :value="selected.data.config.list?.field || ''" type="text" autocomplete="off" placeholder="data.items" @input="setList('field', $event.target.value.trim())"></label>
+            </fieldset>
+            <label class="wf-field">每一项做什么
+              <select :value="selected.data.config.action || 'http'" @change="selected.data.config.action = $event.target.value">
+                <option value="http">发一次请求</option>
+                <option value="tool">调一次工具</option>
+              </select>
+            </label>
+            <template v-if="selected.data.config.action === 'tool'">
+              <label class="wf-field">调用哪个工具
+                <select :value="selected.data.config.tool || ''" @change="setTool($event.target.value)">
+                  <option value="">请选择</option>
+                  <option v-for="t in resources.tools" :key="t.name" :value="t.name">{{ t.label }}</option>
+                </select>
+              </label>
+              <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">参数 {{ key }}<input v-model="selected.data.config.args[key]" type="text" autocomplete="off"></label>
+            </template>
+            <template v-else>
+              <WorkflowHttpFields :config="selected.data.config" />
+              <label class="wf-check"><input v-model="selected.data.config.parallel" type="checkbox"> 同时发（更快）</label>
+            </template>
+            <label class="wf-field">最多处理几项（1～10）<input v-model.number="selected.data.config.max" type="number" min="1" max="10" inputmode="numeric"></label>
+            <p class="wf-hint">当前项用 <code v-pre>{{item.字段}}</code>，纯文字项用 <code v-pre>{{item.value}}</code>，序号 <code v-pre>{{item.index}}</code>。</p>
+          </template>
+
           <p v-else-if="selected.data.type === 'NAVIGATE'" class="wf-hint">问路节点已停用。请删除它，改用「工具」节点调用导航工具，或新建时选「问路与咨询」模板。</p>
 
           <template v-else-if="selected.data.type === 'EXTRACT'">
@@ -288,7 +336,13 @@
             </label>
           </template>
 
-          <p v-if="['REPLY', 'TEMPLATE', 'LLM'].includes(selected.data.type) && !selected.data.config.from" class="wf-hint">
+          <fieldset v-if="['TOOL', 'HTTP', 'LLM'].includes(selected.data.type)" class="wf-row">
+            <legend>失败时</legend>
+            <label>重试几次（0～3）<input v-model.number="selected.data.config.retry" type="number" min="0" max="3" inputmode="numeric" placeholder="0"></label>
+            <label>默认值（填了就按成功继续）<input v-model="selected.data.config.fallback" type="text" maxlength="500" autocomplete="off" placeholder="不填走「出错」"></label>
+          </fieldset>
+
+          <p v-if="['REPLY', 'TEMPLATE', 'LLM', 'HTTP'].includes(selected.data.type) && !selected.data.config.from" class="wf-hint">
             可以引用：<code v-for="v in references" :key="v" class="wf-ref">{{ v }}</code>
           </p>
 
@@ -334,6 +388,8 @@
       <WorkflowTestDrawer v-if="testOpen" ref="testDrawer" :workflow-id="id" :definition="() => definition" :declared-inputs="declaredInputs"
                           :has-tools="hasTools" @close="testOpen = false" @result="onTestResult" @focus="focusNode" @failed="validate" />
     </div>
+
+    <WorkflowEnvDialog ref="envDialog" :workflow-id="id" @saved="list => (envNames = list.map(v => v.name))" />
 
     <dialog ref="templateDialog" class="wf-dialog wf-small" aria-labelledby="wf-tpl-title" closedby="any">
       <form class="wf-dialog-body" @submit.prevent="saveTemplate">
@@ -406,12 +462,14 @@ import { http } from '../api/http'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import WorkflowTestDrawer from '../components/WorkflowTestDrawer.vue'
+import WorkflowHttpFields from '../components/WorkflowHttpFields.vue'
+import WorkflowEnvDialog from '../components/WorkflowEnvDialog.vue'
 import { renderMarkdown } from '../utils/markdown'
 import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, portsOf, toDefinition } from '../utils/workflowGraph'
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
-const ADDABLE = ['CLASSIFY', 'REWRITE', 'FAQ', 'ENTITY', 'RETRIEVE', 'LLM', 'EXTRACT', 'OPTIONS', 'TOOL', 'SET', 'TEMPLATE', 'BRANCH', 'HANDOFF', 'REPLY', 'END']
+const ADDABLE = ['CLASSIFY', 'REWRITE', 'FAQ', 'ENTITY', 'RETRIEVE', 'LLM', 'EXTRACT', 'OPTIONS', 'TOOL', 'HTTP', 'LOOP', 'TRANSFORM', 'SET', 'TEMPLATE', 'BRANCH', 'HANDOFF', 'REPLY', 'END']
 const resources = reactive({ knowledgeBases: [], models: [], tools: [] })
 const KINDS = { choice: '选第几个', number: '数字', phone: '手机号', plate: '车牌号', date: '日期', custom: '自定义（用模型）' }
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
@@ -493,12 +551,28 @@ const references = computed(() => {
     else if (n.data.type === 'OPTIONS') list.push(`{{${n.id}.choice}}`)
     else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL', 'REWRITE'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
     else if (n.data.type === 'EXTRACT') for (const k of extractKeys(n)) list.push(`{{${n.id}.data.${k}}}`)
+    else if (n.data.type === 'HTTP' || n.data.type === 'LOOP') list.push(`{{${n.id}.text}}`, `{{${n.id}.data.字段}}`)
+    else if (n.data.type === 'TRANSFORM') for (const o of n.data.config.outputs || []) if (o.name) list.push(`{{${n.id}.data.${o.name}}}`)
   }
   for (const name of sessionNames.value) list.push(`{{session.${name}}}`)
+  for (const name of envNames.value) list.push(`{{env.${name}}}`)
   return list
 })
 
-const hasTools = computed(() => nodes.value.some(n => n.data.type === 'TOOL'))
+const hasTools = computed(() => nodes.value.some(n => ['TOOL', 'HTTP', 'LOOP'].includes(n.data.type)))
+const envDialog = ref(null)
+const envNames = ref([])
+// 能给出列表的上游节点和会话变量
+const listSources = computed(() => [
+  ...nodes.value.filter(n => n.id !== selectedId.value && ['TOOL', 'HTTP', 'LOOP', 'EXTRACT', 'TRANSFORM'].includes(n.data.type))
+    .map(n => ({ id: n.id, label: `${NODE_TYPES[n.data.type].label} ${n.id}` })),
+  { id: 'session', label: '会话变量' }
+])
+
+function setList(key, value) {
+  const config = selected.value.data.config
+  config.list = { from: '', field: '', ...config.list, [key]: value }
+}
 const selectedKbs = computed(() => selected.value?.data.config.knowledgeBaseIds || [])
 // 已选但现在无权使用或被删掉的知识库也要列出来，好取消勾选
 const knowledgeChoices = computed(() => [
@@ -614,6 +688,9 @@ function summary(data) {
   if (data.type === 'OPTIONS') return (data.config.options || []).map(o => o.label).filter(Boolean).join(' / ') || '（还没写选项）'
   if (data.type === 'HANDOFF') return data.config.text || '（还没写内容）'
   if (data.type === 'REWRITE') return '把追问补成完整问题'
+  if (data.type === 'HTTP') return data.config.url ? `${data.config.method || 'GET'} ${data.config.url}` : '（还没填地址）'
+  if (data.type === 'TRANSFORM') return (data.config.outputs || []).map(o => o.name).filter(Boolean).join('、') || '（还没填）'
+  if (data.type === 'LOOP') return data.config.list?.from ? `逐项处理 ${data.config.list.from}.${data.config.list.field}` : '（还没选列表）'
   if (data.type === 'FAQ' || data.type === 'RETRIEVE' || data.type === 'ENTITY') {
     const ids = data.config.knowledgeBaseIds || []
     if (!ids.length) return '（还没选知识库）'
@@ -640,6 +717,9 @@ function addNode(type) {
     : type === 'LLM' ? { prompt: '', inheritAgentPrompt: false, useHistory: true, evidence: '' }
     : type === 'FAQ' || type === 'RETRIEVE' || type === 'ENTITY' ? { knowledgeBaseIds: [] }
     : type === 'OPTIONS' ? { text: '请问您要咨询哪一类？', options: [{ port: 'opt1', label: '选项一' }, { port: 'opt2', label: '选项二' }] }
+    : type === 'HTTP' ? { method: 'GET', url: '', headers: [], body: '' }
+    : type === 'TRANSFORM' ? { outputs: [{ name: 'r1', expression: '' }] }
+    : type === 'LOOP' ? { list: { from: '', field: '' }, action: 'http', method: 'GET', url: '', headers: [], args: {}, max: 10, parallel: true }
     : type === 'HANDOFF' ? { text: '已为您转人工客服，请稍候。', webhook: '' }
     : type === 'CLASSIFY' ? { intents: [{ port: 'intent1', description: '' }] }
     : type === 'TOOL' ? { tool: '', args: {} }
@@ -738,6 +818,7 @@ function apply(detail) {
 async function load() {
   error.value = ''
   const res = await http.get(`/api/workflows/${id}`)
+  http.get(`/api/workflows/${id}/env`).then(r => { if (r.success) envNames.value = r.data.map(v => v.name) })
   if (!res.success) {
     error.value = res.message || '加载失败'
     return
