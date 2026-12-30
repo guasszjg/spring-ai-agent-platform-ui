@@ -7,6 +7,8 @@
       <span class="wf-tag">{{ latestVersion ? `已发布 v${latestVersion}` : '未发布' }}</span>
       <p class="wf-state" role="status">{{ stateText }}</p>
       <div class="wf-actions">
+        <button type="button" class="wf-btn" :disabled="!canUndo" title="撤销（Ctrl+Z）" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销</button>
+        <button type="button" class="wf-btn" :disabled="!canRedo" title="重做（Ctrl+Y）" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 重做</button>
         <button type="button" class="wf-btn" @click="validate">校验</button>
         <button type="button" class="wf-btn" @click="openVersions">版本与智能体</button>
         <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
@@ -622,6 +624,9 @@ async function load() {
   apply(res.data)
   show(res.data.definition)
   savedJson.value = JSON.stringify(definition.value)
+  clearTimeout(recordTimer)
+  steps.value = [savedJson.value]
+  stepAt.value = 0
   conflict.value = false
   saveFailed.value = false
   loaded.value = true
@@ -863,6 +868,58 @@ async function run() {
   }
 }
 
+// ---------- 撤销 / 重做 ----------
+// 每一步存一份流程 JSON；连续打字或拖动在停手 400 ms 后记成一步
+const steps = ref([])
+const stepAt = ref(0)
+let recordTimer = null
+const unrecorded = computed(() => loaded.value && JSON.stringify(definition.value) !== steps.value[stepAt.value])
+const canUndo = computed(() => !archived.value && (stepAt.value > 0 || unrecorded.value))
+const canRedo = computed(() => !archived.value && !unrecorded.value && stepAt.value < steps.value.length - 1)
+
+function record() {
+  clearTimeout(recordTimer)
+  if (!unrecorded.value) return
+  steps.value = [...steps.value.slice(0, stepAt.value + 1), JSON.stringify(definition.value)].slice(-100)
+  stepAt.value = steps.value.length - 1
+}
+
+watch(() => JSON.stringify(definition.value), () => {
+  if (!loaded.value) return
+  clearTimeout(recordTimer)
+  recordTimer = setTimeout(record, 400)
+})
+
+function restore(at) {
+  stepAt.value = at
+  const flow = fromDefinition(JSON.parse(steps.value[at]))
+  nodes.value = flow.nodes
+  edges.value = flow.edges
+  if (!flow.nodes.some(n => n.id === selectedId.value)) selectedId.value = ''
+  result.value = null
+  nodeResult.value = null
+}
+
+function undo() {
+  record()
+  if (canUndo.value) restore(stepAt.value - 1)
+}
+
+function redo() {
+  if (canRedo.value) restore(stepAt.value + 1)
+}
+
+// 在输入框里按 Ctrl+Z 仍然是撤销打字
+function onShortcut(event) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+  if (event.target.closest?.('input, textarea, select, dialog')) return
+  const key = event.key.toLowerCase()
+  if (key === 'z' && !event.shiftKey) undo()
+  else if (key === 'y' || (key === 'z' && event.shiftKey)) redo()
+  else return
+  event.preventDefault()
+}
+
 function warnUnsaved(event) {
   if (loaded.value && dirty.value) event.preventDefault()
 }
@@ -876,11 +933,14 @@ onBeforeRouteLeave(async () => {
 
 onMounted(() => {
   window.addEventListener('beforeunload', warnUnsaved)
+  window.addEventListener('keydown', onShortcut)
   load()
 })
 onUnmounted(() => {
   clearTimeout(timer)
   window.removeEventListener('beforeunload', warnUnsaved)
+  window.removeEventListener('keydown', onShortcut)
+  clearTimeout(recordTimer)
 })
 </script>
 
