@@ -30,7 +30,7 @@ export function portsOf(type, config) {
 
 export function edgeOf(from, port, to) {
   return {
-    id: `${from}:${port}`, source: from, sourceHandle: port, target: to, type: 'smoothstep',
+    id: `${from}:${port}`, source: from, sourceHandle: port, target: to, type: 'routed',
     markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20 }
   }
 }

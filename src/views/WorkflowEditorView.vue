@@ -63,6 +63,9 @@
               </div>
             </div>
           </template>
+          <template #edge-routed="edge">
+            <BaseEdge :id="edge.id" :path="routes[edge.id] || getSmoothStepPath(edge)[0]" :marker-end="edge.markerEnd" />
+          </template>
           <Background :gap="18" />
           <Controls :show-interactive="false" />
         </VueFlow>
@@ -338,7 +341,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { Handle, Position, useVueFlow, VueFlow } from '@vue-flow/core'
+import { BaseEdge, getSmoothStepPath, Handle, Position, useVueFlow, VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
 import '@vue-flow/core/dist/style.css'
@@ -349,6 +352,7 @@ import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import { edgeOf, flowNode, fromDefinition, NODE_TYPES, portsOf, toDefinition } from '../utils/workflowGraph'
 import { layoutWorkflow } from '../utils/workflowLayout'
+import { routeEdges } from '../utils/workflowRouting'
 
 const ADDABLE = ['CLASSIFY', 'FAQ', 'RETRIEVE', 'LLM', 'TOOL', 'NAVIGATE', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
 const PORT_LABELS = {
@@ -365,7 +369,7 @@ const testAgentId = ref('')
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
 // 节点量好尺寸后才能按内容缩放；加载是异步的，所以每次载入图时重新适应一次
-const { findNode, fitView, getSelectedNodes, onNodesInitialized } = useVueFlow('wf-canvas')
+const { findNode, fitView, getSelectedNodes, onNodeDragStart, onNodeDragStop, onNodesInitialized } = useVueFlow('wf-canvas')
 let needFit = false
 onNodesInitialized(() => {
   if (!needFit) return
@@ -514,7 +518,7 @@ function summary(data) {
 }
 
 function portLabel(type, port) {
-  if (PORT_LABELS[type]) return PORT_LABELS[type][port]
+  if (PORT_LABELS[type]) return PORT_LABELS[type][port] ?? port
   if (type !== 'BRANCH') return '下一步'
   return port === 'default' ? '其他情况' : port
 }
@@ -910,6 +914,33 @@ function undo() {
 function redo() {
   if (canRedo.value) restore(stepAt.value + 1)
 }
+
+// 所有连线一起算走线；节点位置、尺寸或连线一变就重算，拖动时也跟着走
+// 拖动过程中先画简单折线，松手后再绕线，避免拖着卡
+const dragging = ref(false)
+onNodeDragStart(() => { dragging.value = true })
+onNodeDragStop(() => { dragging.value = false })
+const routes = computed(() => {
+  if (dragging.value) return {}
+  const rects = []
+  const handles = {}
+  for (const n of nodes.value) {
+    const node = findNode(n.id)
+    if (!node?.dimensions?.width || !node.handleBounds) continue
+    const { x, y } = node.computedPosition
+    rects.push({ x, y, width: node.dimensions.width, height: node.dimensions.height })
+    for (const h of node.handleBounds.source || []) handles[`${n.id}:${h.id}`] = [x + h.x + h.width, y + h.y + h.height / 2]
+    const target = node.handleBounds.target?.[0]
+    if (target) handles[`${n.id}>`] = [x + target.x, y + target.y + target.height / 2]
+  }
+  const links = []
+  for (const e of edges.value) {
+    const out = handles[`${e.source}:${e.sourceHandle}`]
+    const into = handles[`${e.target}>`]
+    if (out && into) links.push({ id: e.id, source: e.source, target: e.target, sx: out[0], sy: out[1], tx: into[0], ty: into[1] })
+  }
+  return routeEdges(rects, links)
+})
 
 // 整理前先把手头的改动记成一步，这样「撤销」回到整理前的样子
 async function tidy() {
