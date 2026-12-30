@@ -50,6 +50,13 @@ export const NAV_MENU_SCHEMA = [
         roles: ['SUPER_ADMIN', 'DEVELOPER']
       },
       {
+        id: 'workflow-templates',
+        name: '工作流模板',
+        title: '按场景挑选工作流模板',
+        icon: 'fa-solid fa-shapes',
+        roles: ['SUPER_ADMIN', 'DEVELOPER']
+      },
+      {
         id: 'templates',
         name: '场景模板',
         title: '场景模版中心 (预置行业智能体)',

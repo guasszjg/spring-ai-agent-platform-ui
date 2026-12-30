@@ -11,6 +11,7 @@
         <button type="button" class="wf-btn" :disabled="!canRedo" title="重做（Ctrl+Y）" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 重做</button>
         <button type="button" class="wf-btn" :disabled="archived" title="自动把节点排整齐，可撤销" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 整理布局</button>
         <button type="button" class="wf-btn" @click="validate">校验</button>
+        <button type="button" class="wf-btn" @click="openTemplateDialog">存为模板</button>
         <button type="button" class="wf-btn" @click="openVersions">版本与智能体</button>
         <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
       </div>
@@ -313,6 +314,24 @@
         </section>
       </aside>
     </div>
+
+    <dialog ref="templateDialog" class="wf-dialog wf-small" aria-labelledby="wf-tpl-title" closedby="any">
+      <form class="wf-dialog-body" @submit.prevent="saveTemplate">
+        <h2 id="wf-tpl-title">存为模板</h2>
+        <p class="wf-hint">只存流程，不带知识库、工具和模型。</p>
+        <label class="wf-field">模板名称<input v-model.trim="template.name" type="text" maxlength="100" required autocomplete="off"></label>
+        <label class="wf-field">分类
+          <select v-model="template.category">
+            <option v-for="c in TEMPLATE_CATEGORIES" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </label>
+        <p v-if="dialogError" class="wf-error" role="alert">{{ dialogError }}</p>
+        <div class="wf-actions">
+          <button type="button" class="wf-btn" @click="templateDialog.close()">取消</button>
+          <button type="submit" class="wf-btn primary" :disabled="busy">保存</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog ref="versionsDialog" class="wf-dialog" aria-labelledby="wf-ver-title" closedby="any">
       <header class="wf-dialog-head">
@@ -901,6 +920,32 @@ async function createAgent() {
   await loadVersions()
 }
 
+const TEMPLATE_CATEGORIES = ['客服问答', '导购问路', '会员营销', '信息收集', '通用']
+const templateDialog = ref(null)
+const template = reactive({ name: '', category: '通用' })
+
+function openTemplateDialog() {
+  dialogError.value = ''
+  Object.assign(template, { name: name.value, category: '通用' })
+  templateDialog.value.showModal()
+}
+
+async function saveTemplate() {
+  if (!(await save())) {
+    dialogError.value = '草稿还没保存成功'
+    return
+  }
+  busy.value = true
+  const res = await http.post(`/api/workflows/${id}/template`, { ...template })
+  busy.value = false
+  if (!res.success) {
+    dialogError.value = res.message || '保存失败'
+    return
+  }
+  templateDialog.value.close()
+  showToast('已存到「我的模板」', 'success')
+}
+
 function formatTime(value) {
   return value ? String(value).replace('T', ' ').slice(0, 16) : ''
 }
@@ -1163,6 +1208,7 @@ onUnmounted(() => {
 .wf-inline label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
 .wf-dialog input, .wf-dialog select { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; }
 .wf-side .wf-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.wf-small { inline-size: min(420px, 92vw); }
 .wf-try { display: flex; flex-direction: column; gap: 8px; margin-block-start: 4px; padding-block-start: 10px; border-block-start: 1px solid var(--border-color); }
 .wf-try h3 { margin: 0; font-size: 13px; }
 </style>

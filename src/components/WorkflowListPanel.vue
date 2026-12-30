@@ -10,7 +10,7 @@
           <option value="ARCHIVED">已归档</option>
         </select>
       </search>
-      <button type="button" class="wl-btn primary" @click="openCreate">
+      <button type="button" class="wl-btn primary" @click="openLibrary">
         <i class="fa-solid fa-plus" aria-hidden="true"></i> 新建工作流
       </button>
     </div>
@@ -86,36 +86,6 @@
       </nav>
     </div>
 
-    <dialog ref="createDialog" class="wl-dialog" aria-labelledby="wl-create-title" closedby="any">
-      <form class="wl-form" @submit.prevent="create">
-        <h2 id="wl-create-title">新建工作流</h2>
-        <label for="wl-new-name">名称</label>
-        <input id="wl-new-name" v-model.trim="draft.name" type="text" maxlength="100" required autocomplete="off" autofocus>
-        <label for="wl-new-desc">说明（可不填）</label>
-        <input id="wl-new-desc" v-model.trim="draft.description" type="text" maxlength="500" autocomplete="off">
-        <fieldset class="wl-icons">
-          <legend>图标</legend>
-          <label v-for="(item, key) in WORKFLOW_ICONS" :key="key" class="wl-pick" :style="{ '--tile': item.color }" :title="item.label">
-            <input v-model="draft.icon" type="radio" name="new-icon" :value="key" class="wl-sr">
-            <span class="wl-tile"><i class="fa-solid" :class="item.icon" aria-hidden="true"></i></span>
-            <small>{{ item.label }}</small>
-          </label>
-        </fieldset>
-        <fieldset>
-          <legend>从哪里开始</legend>
-          <label class="wl-radio"><input v-model="draft.template" type="radio" value="BLANK"> 空白流程（只有开始和结束）</label>
-          <label class="wl-radio"><input v-model="draft.template" type="radio" value="MEMBER"> 会员问答（FAQ → 知识库 → 模型）</label>
-          <label class="wl-radio"><input v-model="draft.template" type="radio" value="NAVIGATION"> 问路与咨询（要先接好导航工具）</label>
-          <label class="wl-radio"><input v-model="draft.template" type="radio" value="DEMO"> 示例流程（按条件回两种话）</label>
-        </fieldset>
-        <p v-if="createError" class="wl-error" role="alert">{{ createError }}</p>
-        <div class="wl-form-actions">
-          <button type="button" class="wl-btn" @click="createDialog.close()">取消</button>
-          <button type="submit" class="wl-btn primary" :disabled="creating">{{ creating ? '创建中…' : '创建' }}</button>
-        </div>
-      </form>
-    </dialog>
-
     <dialog ref="iconDialog" class="wl-dialog" aria-labelledby="wl-icon-title" closedby="any">
       <form class="wl-form" @submit.prevent="saveIcon">
         <h2 id="wl-icon-title">换图标</h2>
@@ -158,11 +128,6 @@ const loading = ref(false)
 const error = ref('')
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / size.value)))
 
-const createDialog = ref(null)
-const draft = reactive({ name: '', description: '', template: 'BLANK', icon: 'flow' })
-const creating = ref(false)
-const createError = ref('')
-
 let sequence = 0
 let timer = null
 
@@ -197,27 +162,10 @@ function go(next) {
   load()
 }
 
-function openCreate() {
-  Object.assign(draft, { name: '', description: '', template: 'BLANK', icon: 'flow' })
-  createError.value = ''
-  createDialog.value.showModal()
+// 新建从模板库开始，空白流程也在里面
+function openLibrary() {
+  router.push({ query: { tab: 'workflow-templates' } })
 }
-
-async function create() {
-  creating.value = true
-  const res = await http.post('/api/workflows', { ...draft })
-  creating.value = false
-  if (!res.success) {
-    createError.value = res.message || '创建失败'
-    return
-  }
-  createDialog.value.close()
-  router.push(`/workflows/${res.data.id}`)
-}
-
-// 换模板时带出对应的默认图标，之后仍可自己改
-const TEMPLATE_ICONS = { BLANK: 'flow', MEMBER: 'chat', NAVIGATION: 'route', DEMO: 'branch' }
-watch(() => draft.template, template => { draft.icon = TEMPLATE_ICONS[template] })
 
 const iconDialog = ref(null)
 const iconDraft = reactive({ id: '', icon: 'flow' })
