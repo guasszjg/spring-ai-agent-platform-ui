@@ -90,6 +90,7 @@
                 </select>
               </label>
               <label class="wf-check"><input v-model="input.required" type="checkbox"> 必填</label>
+              <label class="wf-check"><input v-model="input.fromTerminal" type="checkbox"> 来自终端凭证（客户端改不了）</label>
               <button type="button" class="wf-link danger" @click="selected.data.config.inputs.splice(i, 1)">移除</button>
             </fieldset>
             <button type="button" class="wf-btn" @click="addInput">添加输入变量</button>
@@ -104,7 +105,7 @@
                   <option v-for="v in variables" :key="v.key" :value="v.key">{{ v.label }}</option>
                 </select>
               </label>
-              <label v-if="c.left.field.startsWith('data.')">字段名（如 state）
+              <label v-if="isToolData(c)">字段名（如 state）
                 <input :value="c.left.field.slice(5)" type="text" autocomplete="off" @change="c.left.field = `data.${$event.target.value.trim()}`">
               </label>
               <label>比较
@@ -128,11 +129,17 @@
             <label v-if="!selected.data.config.from" class="wf-field">回复内容
               <textarea v-model="selected.data.config.text" rows="5" maxlength="4000"></textarea>
             </label>
+            <label class="wf-field">附带图片地址（可不填，一行一个）
+              <textarea v-model="selected.data.config.images" rows="2" maxlength="2000"></textarea>
+            </label>
           </template>
 
-          <label v-else-if="selected.data.type === 'TEMPLATE'" class="wf-field">模板内容
-            <textarea v-model="selected.data.config.text" rows="6" maxlength="4000"></textarea>
-          </label>
+          <template v-else-if="selected.data.type === 'TEMPLATE'">
+            <label class="wf-field">模板内容
+              <textarea v-model="selected.data.config.text" rows="6" maxlength="4000"></textarea>
+            </label>
+            <p class="wf-hint">列表可以逐条写：<code v-pre>{{#each 节点.data.options}}{{index}}. {{item.name}} {{/each}}</code></p>
+          </template>
 
           <template v-else-if="selected.data.type === 'LLM'">
             <label class="wf-field">给模型的要求
@@ -172,20 +179,37 @@
             <p class="wf-hint">不用的参数留空。结果里的字段可以这样引用：<code v-pre>{{节点.data.字段}}</code></p>
           </template>
 
-          <template v-else-if="selected.data.type === 'NAVIGATE'">
+          <p v-else-if="selected.data.type === 'NAVIGATE'" class="wf-hint">问路节点已停用。请删除它，改用「工具」节点调用导航工具，或新建时选「问路与咨询」模板。</p>
+
+          <template v-else-if="selected.data.type === 'EXTRACT'">
+            <fieldset v-for="(f, i) in selected.data.config.fields" :key="i" class="wf-row">
+              <legend>要取的内容 {{ i + 1 }}</legend>
+              <label>名称（英文）<input v-model.trim="f.name" type="text" maxlength="40" autocomplete="off"></label>
+              <label>类型
+                <select v-model="f.kind">
+                  <option v-for="(text, k) in KINDS" :key="k" :value="k">{{ text }}</option>
+                </select>
+              </label>
+              <label v-if="f.kind === 'custom'">取什么<input v-model="f.description" type="text" maxlength="200" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" @click="selected.data.config.fields.splice(i, 1)">移除</button>
+            </fieldset>
+            <button type="button" class="wf-btn" @click="addField">＋ 要取的内容</button>
+            <p class="wf-hint">从用户这句话里取。「选第几个」给出 <code v-pre>{{节点.data.名称}}</code>（从 1 数）和 <code v-pre>名称_index</code>（从 0 数，给工具用）。</p>
+          </template>
+
+          <template v-else-if="selected.data.type === 'SET'">
+            <label class="wf-field">变量名（英文）<input v-model.trim="selected.data.config.name" type="text" maxlength="40" autocomplete="off"></label>
             <label class="wf-field">做什么
-              <select :value="selected.data.config.mode" @change="setNavMode($event.target.value)">
-                <option value="GO">按问题找目的地</option>
-                <option value="SELECT">从上一轮候选里选第几个</option>
+              <select v-model="selected.data.config.action">
+                <option value="set">记下一个值</option>
+                <option value="clear">清掉</option>
               </select>
             </label>
-            <label class="wf-field">{{ selected.data.config.mode === 'SELECT' ? '选候选的工具（mall_select）' : '问路工具（mall_navigate）' }}
-              <select v-model="selected.data.config.tool">
-                <option value="">请选择</option>
-                <option v-for="t in resources.tools" :key="t.name" :value="t.name">{{ t.label }}</option>
-              </select>
-            </label>
-            <p class="wf-hint">问路节点自带回答和地图，可以直接连到结束。起点取开始节点的输入变量 nav_device。</p>
+            <template v-if="selected.data.config.action !== 'clear'">
+              <label class="wf-field">记什么<textarea v-model="selected.data.config.value" rows="3" maxlength="4000"></textarea></label>
+              <label class="wf-field">保留几分钟（1～60）<input v-model.number="selected.data.config.minutes" type="number" min="1" max="60" inputmode="numeric"></label>
+            </template>
+            <p class="wf-hint">下一轮对话里用 <code v-pre>{{session.变量名}}</code> 读出来。值只写一个引用时，列表会原样记下。</p>
           </template>
 
           <template v-else-if="selected.data.type === 'FAQ' || selected.data.type === 'RETRIEVE'">
@@ -203,7 +227,7 @@
             <p class="wf-hint">{{ selected.data.type === 'FAQ' ? '命中时不参考历史，直接回复标准答案和图片，不调用模型。' : '查到的资料交给下游的大模型节点。' }}</p>
           </template>
 
-          <template v-if="selected.data.type === 'LLM' || selected.data.type === 'CLASSIFY'">
+          <template v-if="selected.data.type === 'LLM' || selected.data.type === 'CLASSIFY' || (selected.data.type === 'EXTRACT' && selected.data.config.fields.some(f => f.kind === 'custom'))">
             <label class="wf-field">用哪个模型
               <select :value="selected.data.config.providerId || ''" @change="setProvider($event.target.value)">
                 <option value="">网关的默认对话模型</option>
@@ -260,8 +284,9 @@
             </select>
             <input v-else v-model="inputValues[input.name]" :type="input.type === 'number' ? 'number' : 'text'" step="any" autocomplete="off">
           </label>
-          <label v-if="hasTools" class="wf-check"><input v-model="realTools" type="checkbox"> 真的调用工具和问路（可能有费用和实际动作）</label>
+          <label v-if="hasTools" class="wf-check"><input v-model="realTools" type="checkbox"> 真的调用工具（可能有费用和实际动作）</label>
           <button type="submit" class="wf-btn primary" :disabled="running">{{ running ? '运行中…' : '运行' }}</button>
+          <button type="button" class="wf-btn" @click="resetSession">开始新对话（清空会话变量）</button>
           <p class="wf-hint">会真的查节点选的知识库、调用模型，花费用量。不写会话和统计。</p>
         </form>
 
@@ -377,17 +402,22 @@ import { edgeOf, flowNode, fromDefinition, NODE_TYPES, portsOf, toDefinition } f
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
-const ADDABLE = ['CLASSIFY', 'FAQ', 'RETRIEVE', 'LLM', 'TOOL', 'NAVIGATE', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
+const ADDABLE = ['CLASSIFY', 'FAQ', 'RETRIEVE', 'LLM', 'EXTRACT', 'TOOL', 'SET', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
 const PORT_LABELS = {
   FAQ: { hit: '命中', miss: '没命中', error: '出错' },
   RETRIEVE: { found: '查到了', empty: '没查到', error: '出错' },
   LLM: { next: '生成好了', error: '出错' },
   TOOL: { ok: '成功', error: '出错' },
   NAVIGATE: { route: '有路线', candidates: '有多个', notfound: '没找到', error: '出错', none: '不是选候选' },
+  EXTRACT: { found: '取到了', missing: '没取到', error: '出错' },
   CLASSIFY: { unknown: '分不清', error: '出错' }
 }
 const realTools = ref(false)
+// 同一个编辑器里连续试运行算同一个会话，会话变量能接上
+const newSession = () => `debug-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+const debugSession = ref(newSession())
 const resources = reactive({ knowledgeBases: [], models: [], tools: [] })
+const KINDS = { choice: '选第几个', number: '数字', phone: '手机号', plate: '车牌号', date: '日期', custom: '自定义（用模型）' }
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
 // 节点量好尺寸后才能按内容缩放；加载是异步的，所以每次载入图时重新适应一次
@@ -446,6 +476,11 @@ const variables = computed(() => [
   ...nodes.value.filter(n => n.data.type === 'TOOL').flatMap(n => [
     { key: `${n.id}|text`, label: `${n.id} 的结果文字` },
     { key: `${n.id}|data`, label: `${n.id} 结果里的字段` }
+  ]),
+  ...nodes.value.filter(n => n.data.type === 'EXTRACT').flatMap(n => extractKeys(n).map(k => ({ key: `${n.id}|data.${k}`, label: `${n.id} 取到的 ${k}` }))),
+  ...sessionNames.value.flatMap(name => [
+    { key: `session|${name}`, label: `记下的 ${name}` },
+    { key: `session|${name}.size`, label: `记下的 ${name} 有几条` }
   ])
 ])
 const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'LLM', 'TEMPLATE'].includes(n.data.type)))
@@ -458,12 +493,14 @@ const references = computed(() => {
       list.push(`{{${n.id}.message}}`)
       for (const i of n.data.config.inputs || []) if (i.name) list.push(`{{${n.id}.inputs.${i.name}}}`)
     } else if (n.data.type === 'FAQ') list.push(`{{${n.id}.answer}}`)
-    else if (['RETRIEVE', 'LLM', 'TEMPLATE'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
+    else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
+    else if (n.data.type === 'EXTRACT') for (const k of extractKeys(n)) list.push(`{{${n.id}.data.${k}}}`)
   }
+  for (const name of sessionNames.value) list.push(`{{session.${name}}}`)
   return list
 })
 
-const hasTools = computed(() => nodes.value.some(n => ['TOOL', 'NAVIGATE'].includes(n.data.type)))
+const hasTools = computed(() => nodes.value.some(n => n.data.type === 'TOOL'))
 const selectedKbs = computed(() => selected.value?.data.config.knowledgeBaseIds || [])
 // 已选但现在无权使用或被删掉的知识库也要列出来，好取消勾选
 const knowledgeChoices = computed(() => [
@@ -489,6 +526,18 @@ function setProvider(providerId) {
   config.model = ''
 }
 
+function addField() {
+  const fields = selected.value.data.config.fields
+  fields.push({ name: freeName('field', fields.map(f => f.name)), kind: 'custom', description: '' })
+}
+
+function resetSession() {
+  debugSession.value = newSession()
+  result.value = null
+  nodeResult.value = null
+  showToast('已开始新对话', 'success')
+}
+
 function setTool(name) {
   const config = selected.value.data.config
   config.tool = name
@@ -497,18 +546,14 @@ function setTool(name) {
   config.args = Object.fromEntries(params.map(k => [k, config.args?.[k] || (k === 'device_id' ? device : '')]))
 }
 
-const leftKey = c => `${c.left.from}|${c.left.field.startsWith('data.') ? 'data' : c.left.field}`
+const isToolData = c => c.left.field.startsWith('data.') && nodes.value.find(n => n.id === c.left.from)?.data.type === 'TOOL'
+const leftKey = c => `${c.left.from}|${isToolData(c) ? 'data' : c.left.field}`
+const sessionNames = computed(() => [...new Set(nodes.value.filter(n => n.data.type === 'SET' && n.data.config.name).map(n => n.data.config.name))])
+const extractKeys = n => (n.data.config.fields || []).filter(f => f.name).flatMap(f => f.kind === 'choice' ? [f.name, `${f.name}_index`] : [f.name])
 
 function setLeft(c, key) {
   const [from, field] = key.split('|')
   c.left = { from, field: field === 'data' ? 'data.' : field }
-}
-
-function setNavMode(mode) {
-  selected.value.data.config.mode = mode
-  // 去掉当前方式没有的出口上的连线
-  const ports = portsOf('NAVIGATE', selected.value.data.config)
-  edges.value = edges.value.filter(e => e.source !== selectedId.value || ports.includes(e.sourceHandle))
 }
 
 function addIntent() {
@@ -552,7 +597,9 @@ function summary(data) {
   if (data.type === 'LLM') return data.config.evidence ? `只按 ${data.config.evidence} 的资料回答` : '直接让模型回答'
   if (data.type === 'CLASSIFY') return `${data.config.intents?.length || 0} 个意图`
   if (data.type === 'TOOL') return data.config.tool || '（还没选工具）'
-  if (data.type === 'NAVIGATE') return data.config.mode === 'SELECT' ? '从候选里选' : '找目的地'
+  if (data.type === 'NAVIGATE') return '请删除，换成工具节点'
+  if (data.type === 'EXTRACT') return (data.config.fields || []).map(f => KINDS[f.kind] || f.name).join('、') || '（还没填）'
+  if (data.type === 'SET') return data.config.name ? `${data.config.action === 'clear' ? '清掉' : '记下'} ${data.config.name}` : '（还没填变量名）'
   if (data.type === 'FAQ' || data.type === 'RETRIEVE') {
     const ids = data.config.knowledgeBaseIds || []
     if (!ids.length) return '（还没选知识库）'
@@ -586,7 +633,8 @@ function addNode(type) {
     : type === 'FAQ' || type === 'RETRIEVE' ? { knowledgeBaseIds: [] }
     : type === 'CLASSIFY' ? { intents: [{ port: 'intent1', description: '' }] }
     : type === 'TOOL' ? { tool: '', args: {} }
-    : type === 'NAVIGATE' ? { mode: 'GO', tool: '' }
+    : type === 'EXTRACT' ? { fields: [{ name: 'choice', kind: 'choice', description: '' }] }
+    : type === 'SET' ? { name: '', action: 'set', value: '', minutes: 10 }
     : type === 'BRANCH' ? { cases: [{ port: 'case1', left: { from: startId(), field: 'message' }, op: 'contains', right: '' }] }
       : {}
   const offset = nodes.value.length * 24
@@ -882,7 +930,7 @@ const nodeVariables = computed(() => {
   for (const c of config.cases || []) if (c.left) keys.add(`${c.left.from}.${c.left.field}`)
   if (config.from) keys.add(`${config.from}.${nodes.value.find(n => n.id === config.from)?.data.type === 'FAQ' ? 'answer' : 'text'}`)
   if (config.evidence) keys.add(`${config.evidence}.text`)
-  return [...keys].filter(k => !k.startsWith(`${startId()}.`))
+  return [...keys].filter(k => !k.startsWith(`${startId()}.`) && !k.startsWith('item.'))
 })
 const nodeOutput = computed(() => nodeResult.value?.reply || nodeResult.value?.outputs.answer || nodeResult.value?.outputs.text || '')
 
@@ -900,7 +948,8 @@ async function runNode() {
     message: message.value,
     inputs: collectInputs(),
     variables: Object.fromEntries(nodeVariables.value.map(k => [k, mockValues[k] || ''])),
-    realTools: realTools.value
+    realTools: realTools.value,
+    session: debugSession.value
   })
   running.value = false
   if (res.success) nodeResult.value = res.data
@@ -912,7 +961,7 @@ async function run() {
   result.value = null
   const inputs = collectInputs()
   running.value = true
-  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, realTools: realTools.value })
+  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, realTools: realTools.value, session: debugSession.value })
   running.value = false
   if (res.success) {
     result.value = res.data

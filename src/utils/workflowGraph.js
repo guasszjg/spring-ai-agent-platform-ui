@@ -11,7 +11,9 @@ export const NODE_TYPES = {
   TEMPLATE: { label: '模板', icon: 'fa-file-lines' },
   CLASSIFY: { label: '意图分类', icon: 'fa-signs-post' },
   TOOL: { label: '工具', icon: 'fa-screwdriver-wrench' },
-  NAVIGATE: { label: '问路', icon: 'fa-route' },
+  EXTRACT: { label: '参数提取', icon: 'fa-filter' },
+  SET: { label: '会话变量', icon: 'fa-bookmark' },
+  NAVIGATE: { label: '问路（已停用）', icon: 'fa-ban' },
   REPLY: { label: '回复', icon: 'fa-comment-dots' },
   END: { label: '结束', icon: 'fa-flag-checkered' }
 }
@@ -23,6 +25,7 @@ export function portsOf(type, config) {
   if (type === 'LLM') return ['next', 'error']
   if (type === 'TOOL') return ['ok', 'error']
   if (type === 'NAVIGATE') return config.mode === 'SELECT' ? ['route', 'candidates', 'notfound', 'error', 'none'] : ['route', 'candidates', 'notfound', 'error']
+  if (type === 'EXTRACT') return ['found', 'missing', 'error']
   if (type === 'CLASSIFY') return [...(config.intents || []).map(c => c.port).filter(Boolean), 'unknown', 'error']
   if (type === 'BRANCH') return [...(config.cases || []).map(c => c.port).filter(Boolean), 'default']
   return ['next']
