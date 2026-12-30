@@ -404,43 +404,7 @@
       </form>
     </dialog>
 
-    <dialog ref="versionsDialog" class="wf-dialog" aria-labelledby="wf-ver-title" closedby="any">
-      <header class="wf-dialog-head">
-        <h2 id="wf-ver-title">版本与上线</h2>
-        <button type="button" class="wf-link" @click="versionsDialog.close()">关闭</button>
-      </header>
-      <div class="wf-dialog-body">
-        <p class="wf-note">上线的版本对外服务。切换版本就能回滚，下线后立即停止调用。</p>
-        <p v-if="dialogError" class="wf-error" role="alert">{{ dialogError }}</p>
-        <label class="wf-field">原因（可不填，记到上线记录）<input v-model.trim="releaseReason" type="text" maxlength="200" autocomplete="off"></label>
-
-        <section aria-labelledby="wf-ver-list">
-          <h3 id="wf-ver-list">已发布版本</h3>
-          <p v-if="!versions.length" class="wf-hint">还没有发布过。先点右上角「发布」。</p>
-          <ul v-else class="wf-list">
-            <li v-for="v in versions" :key="v.id">
-              <b>v{{ v.version }}</b>
-              <span>{{ v.note || '无说明' }}</span>
-              <span v-if="v.online" class="wf-tag live">线上</span>
-              <small>{{ v.publishedByName }} · {{ formatTime(v.publishedAt) }}</small>
-              <button v-if="!v.online && !archived" type="button" class="wf-btn" :disabled="busy" @click="goOnline(v)">{{ release.state === 'ONLINE' ? '切换到这版' : '上线' }}</button>
-            </li>
-          </ul>
-          <button v-if="release.state === 'ONLINE'" type="button" class="wf-btn" :disabled="busy" @click="goOffline">下线</button>
-        </section>
-
-        <section aria-labelledby="wf-release-log">
-          <h3 id="wf-release-log">上线记录</h3>
-          <p v-if="!releases.length" class="wf-hint">还没有记录。</p>
-          <ol v-else class="wf-path">
-            <li v-for="(log, i) in releases" :key="i">
-              {{ formatTime(log.at) }} {{ log.actorName }}：{{ ACTIONS[log.action] }}{{ log.fromVersion ? ` v${log.fromVersion}` : '' }}{{ log.toVersion ? ` → v${log.toVersion}` : '' }}
-              <small v-if="log.reason">{{ log.reason }}</small>
-            </li>
-          </ol>
-        </section>
-      </div>
-    </dialog>
+    <WorkflowVersionsDialog ref="versionsDialog" :workflow-id="id" :release="release" :archived="archived" @changed="onReleaseChanged" />
   </main>
 </template>
 
@@ -461,6 +425,7 @@ import WorkflowPalette from '../components/WorkflowPalette.vue'
 import { NODE_INFO } from '../utils/nodeCatalog'
 import WorkflowHttpFields from '../components/WorkflowHttpFields.vue'
 import WorkflowEnvDialog from '../components/WorkflowEnvDialog.vue'
+import WorkflowVersionsDialog from '../components/WorkflowVersionsDialog.vue'
 import { renderMarkdown } from '../utils/markdown'
 import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, portsOf, toDefinition } from '../utils/workflowGraph'
 import { layoutWorkflow } from '../utils/workflowLayout'
@@ -956,64 +921,24 @@ async function publish() {
 
 // ---------- 版本与上线 ----------
 const versionsDialog = ref(null)
-const versions = ref([])
-const releases = ref([])
-const releaseReason = ref('')
-const dialogError = ref('')
-const busy = ref(false)
 const release = reactive({ state: 'DRAFT', version: null, revision: 1 })
-const ACTIONS = { ONLINE: '上线', SWITCH: '切换', OFFLINE: '下线' }
 const releaseText = computed(() => {
   if (release.state === 'ONLINE') return `线上 v${release.version}`
   if (release.state === 'OFFLINE') return '已下线'
   return latestVersion.value ? `已发布 v${latestVersion.value}，未上线` : '未发布'
 })
 
-async function loadVersions() {
-  const [v, l] = await Promise.all([http.get(`/api/workflows/${id}/versions`), http.get(`/api/workflows/${id}/releases`)])
-  const failed = [v, l].find(r => !r.success)
-  if (failed) dialogError.value = failed.message || '加载失败'
-  versions.value = v.data || []
-  releases.value = l.data || []
-}
-
 function openVersions() {
-  dialogError.value = ''
-  releaseReason.value = ''
-  versionsDialog.value.showModal()
-  loadVersions()
+  versionsDialog.value.open()
 }
 
 function applyRelease(detail) {
   Object.assign(release, { state: detail.releaseState, version: detail.onlineVersion, revision: detail.releaseRevision })
 }
 
-async function changeRelease(request) {
-  busy.value = true
-  dialogError.value = ''
-  const res = await request
-  busy.value = false
-  if (res.success) {
-    applyRelease(res.data)
-    releaseReason.value = ''
-  } else {
-    dialogError.value = res.message || '操作失败'
-    const latest = await http.get(`/api/workflows/${id}`)
-    if (latest.success) applyRelease(latest.data)
-  }
-  await loadVersions()
-}
-
-function goOnline(v) {
-  changeRelease(http.put(`/api/workflows/${id}/online`, { versionId: v.id, revision: release.revision, reason: releaseReason.value }))
-}
-
-async function goOffline() {
-  versionsDialog.value.close()
-  const agreed = await confirmDialog({ title: '下线工作流', message: '下线后调用会立即被拒绝。', confirmText: '下线', tone: 'danger' })
-  versionsDialog.value.showModal()
-  if (!agreed) return
-  changeRelease(http.post(`/api/workflows/${id}/offline`, { revision: release.revision, reason: releaseReason.value }))
+function onReleaseChanged(detail) {
+  applyRelease(detail)
+  latestVersion.value = detail.latestVersion
 }
 
 const TEMPLATE_CATEGORIES = ['客服问答', '导购问路', '会员营销', '信息收集', '通用']
