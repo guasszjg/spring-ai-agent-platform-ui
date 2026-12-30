@@ -100,9 +100,12 @@
               <legend>条件 {{ i + 1 }}（按顺序，先成立先走）</legend>
               <label>出口名<input :value="c.port" type="text" maxlength="40" autocomplete="off" @change="renamePort(c, $event)"></label>
               <label>变量
-                <select v-model="c.left.field">
-                  <option v-for="v in variables" :key="v.field" :value="v.field">{{ v.label }}</option>
+                <select :value="leftKey(c)" @change="setLeft(c, $event.target.value)">
+                  <option v-for="v in variables" :key="v.key" :value="v.key">{{ v.label }}</option>
                 </select>
+              </label>
+              <label v-if="c.left.field.startsWith('data.')">字段名（如 state）
+                <input :value="c.left.field.slice(5)" type="text" autocomplete="off" @change="c.left.field = `data.${$event.target.value.trim()}`">
               </label>
               <label>比较
                 <select v-model="c.op">
@@ -135,7 +138,6 @@
             <label class="wf-field">给模型的要求
               <textarea v-model="selected.data.config.prompt" rows="5" maxlength="4000"></textarea>
             </label>
-            <label class="wf-check"><input v-model="selected.data.config.inheritAgentPrompt" type="checkbox"> 带上智能体的提示词</label>
             <label class="wf-check"><input v-model="selected.data.config.useHistory" type="checkbox"> 带上对话历史</label>
             <label class="wf-field">只按哪份资料回答
               <select v-model="selected.data.config.evidence">
@@ -143,7 +145,7 @@
                 <option v-for="n in retrieveNodes" :key="n.id" :value="n.id">知识检索 {{ n.id }}</option>
               </select>
             </label>
-            <p class="wf-hint">用智能体自己的模型通道，不带工具。</p>
+            
           </template>
 
           <template v-else-if="selected.data.type === 'CLASSIFY'">
@@ -161,13 +163,13 @@
             <label class="wf-field">调用哪个工具
               <select :value="selected.data.config.tool || ''" @change="setTool($event.target.value)">
                 <option value="">请选择</option>
-                <option v-for="t in toolOptions" :key="t.name" :value="t.name">{{ t.label }}</option>
+                <option v-for="t in resources.tools" :key="t.name" :value="t.name">{{ t.label }}</option>
               </select>
             </label>
             <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">参数 {{ key }}
               <input v-model="selected.data.config.args[key]" type="text" autocomplete="off">
             </label>
-            <p class="wf-hint">只能调用智能体启用了的工具。绑定到变量的参数由平台填写，这里留空即可。</p>
+            <p class="wf-hint">不用的参数留空。结果里的字段可以这样引用：<code v-pre>{{节点.data.字段}}</code></p>
           </template>
 
           <template v-else-if="selected.data.type === 'NAVIGATE'">
@@ -180,14 +182,41 @@
             <label class="wf-field">{{ selected.data.config.mode === 'SELECT' ? '选候选的工具（mall_select）' : '问路工具（mall_navigate）' }}
               <select v-model="selected.data.config.tool">
                 <option value="">请选择</option>
-                <option v-for="t in mcpTools" :key="t.name" :value="t.name">{{ t.label }}</option>
+                <option v-for="t in resources.tools" :key="t.name" :value="t.name">{{ t.label }}</option>
               </select>
             </label>
-            <p class="wf-hint">问路节点自带回答和地图，可以直接连到结束。起点由终端凭证或智能体的变量绑定提供。</p>
+            <p class="wf-hint">问路节点自带回答和地图，可以直接连到结束。起点取开始节点的输入变量 nav_device。</p>
           </template>
 
-          <p v-else-if="selected.data.type === 'FAQ'" class="wf-hint">用智能体绑定的通用知识库匹配 FAQ。命中时下游可以直接回复标准答案和图片，不调用模型。</p>
-          <p v-else-if="selected.data.type === 'RETRIEVE'" class="wf-hint">用智能体绑定的知识库检索。查到的资料交给下游的大模型节点。</p>
+          <template v-else-if="selected.data.type === 'FAQ' || selected.data.type === 'RETRIEVE'">
+            <fieldset class="wf-row">
+              <legend>查哪些知识库</legend>
+              <label v-for="kb in knowledgeChoices" :key="kb.id" class="wf-check">
+                <input type="checkbox" :value="kb.id" :checked="selectedKbs.includes(kb.id)" @change="toggleKb(kb.id, $event.target.checked)">
+                {{ kb.name }}
+              </label>
+              <p v-if="!knowledgeChoices.length" class="wf-hint">还没有可用的知识库。</p>
+            </fieldset>
+            <label v-if="selected.data.type === 'FAQ'" class="wf-field">直答门槛（0.5～1，不填用默认）
+              <input :value="selected.data.config.threshold ?? ''" type="number" min="0.5" max="1" step="0.01" inputmode="decimal" @change="setThreshold($event.target.value)">
+            </label>
+            <p class="wf-hint">{{ selected.data.type === 'FAQ' ? '命中时不参考历史，直接回复标准答案和图片，不调用模型。' : '查到的资料交给下游的大模型节点。' }}</p>
+          </template>
+
+          <template v-if="selected.data.type === 'LLM' || selected.data.type === 'CLASSIFY'">
+            <label class="wf-field">用哪个模型
+              <select :value="selected.data.config.providerId || ''" @change="setProvider($event.target.value)">
+                <option value="">网关的默认对话模型</option>
+                <option v-for="m in resources.models" :key="m.id" :value="m.id">{{ m.name }}</option>
+              </select>
+            </label>
+            <label v-if="channelModels.length > 1" class="wf-field">通道里的型号
+              <select :value="selected.data.config.model || ''" @change="selected.data.config.model = $event.target.value">
+                <option value="">通道默认</option>
+                <option v-for="m in channelModels" :key="m" :value="m">{{ m }}</option>
+              </select>
+            </label>
+          </template>
 
           <p v-if="['REPLY', 'TEMPLATE', 'LLM'].includes(selected.data.type) && !selected.data.config.from" class="wf-hint">
             可以引用：<code v-for="v in references" :key="v" class="wf-ref">{{ v }}</code>
@@ -207,7 +236,7 @@
               <input v-model="mockValues[key]" :name="key" type="text" autocomplete="off">
             </label>
             <button type="submit" class="wf-btn" :disabled="running">{{ running ? '运行中…' : '试这一步' }}</button>
-            <p class="wf-hint">问题、测试智能体用下面「试运行」里填的。</p>
+            <p class="wf-hint">问题用下面「试运行」里填的。</p>
             <div role="status">
               <template v-if="nodeResult?.step.nodeId === selected.id">
                 <p class="wf-note">走向：{{ portLabel(selected.data.type, nodeResult.step.port) || '结束' }}（{{ nodeResult.step.ms }} ms）</p>
@@ -222,12 +251,6 @@
         <form class="wf-card" @submit.prevent="run">
           <h2>试运行</h2>
           <label class="wf-field">问题<input v-model.trim="message" type="text" required maxlength="4000" autocomplete="off" enterkeyhint="go"></label>
-          <label class="wf-field">测试智能体
-            <select v-model="testAgentId">
-              <option value="">不选（只能跑不查资料、不调模型的流程）</option>
-              <option v-for="a in sources" :key="a.id" :value="a.id">{{ a.name }}</option>
-            </select>
-          </label>
           <label v-for="input in declaredInputs" :key="input.name" class="wf-field">
             {{ input.name }}{{ input.required ? '（必填）' : '' }}
             <select v-if="input.type === 'boolean'" v-model="inputValues[input.name]">
@@ -239,7 +262,7 @@
           </label>
           <label v-if="hasTools" class="wf-check"><input v-model="realTools" type="checkbox"> 真的调用工具和问路（可能有费用和实际动作）</label>
           <button type="submit" class="wf-btn primary" :disabled="running">{{ running ? '运行中…' : '运行' }}</button>
-          <p class="wf-hint">选了智能体会真的查它的知识库、调用模型，会花费用量。不写会话和统计。</p>
+          <p class="wf-hint">会真的查节点选的知识库、调用模型，花费用量。不写会话和统计。</p>
         </form>
 
         <section v-if="result" class="wf-card" aria-live="polite">
@@ -364,8 +387,7 @@ const PORT_LABELS = {
   CLASSIFY: { unknown: '分不清', error: '出错' }
 }
 const realTools = ref(false)
-const mcpViews = ref([])
-const testAgentId = ref('')
+const resources = reactive({ knowledgeBases: [], models: [], tools: [] })
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
 // 节点量好尺寸后才能按内容缩放；加载是异步的，所以每次载入图时重新适应一次
@@ -419,10 +441,13 @@ const ranIds = computed(() => new Set((result.value?.path || []).map(s => s.node
 const badIds = computed(() => new Set((issues.value || []).map(i => i.nodeId).filter(Boolean)))
 const declaredInputs = computed(() => nodes.value.find(n => n.data.type === 'START')?.data.config.inputs?.filter(i => i.name) || [])
 const variables = computed(() => [
-  { field: 'message', label: '问题' },
-  ...declaredInputs.value.map(i => ({ field: `inputs.${i.name}`, label: i.name }))
+  { key: `${startId()}|message`, label: '问题' },
+  ...declaredInputs.value.map(i => ({ key: `${startId()}|inputs.${i.name}`, label: i.name })),
+  ...nodes.value.filter(n => n.data.type === 'TOOL').flatMap(n => [
+    { key: `${n.id}|text`, label: `${n.id} 的结果文字` },
+    { key: `${n.id}|data`, label: `${n.id} 结果里的字段` }
+  ])
 ])
-
 const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'LLM', 'TEMPLATE'].includes(n.data.type)))
 const retrieveNodes = computed(() => nodes.value.filter(n => n.data.type === 'RETRIEVE'))
 const references = computed(() => {
@@ -439,26 +464,44 @@ const references = computed(() => {
 })
 
 const hasTools = computed(() => nodes.value.some(n => ['TOOL', 'NAVIGATE'].includes(n.data.type)))
-const mcpTools = computed(() => mcpViews.value.map(v => ({ name: v.functionName, label: `${v.serverName} · ${v.title || v.toolName}` })))
-// 工具节点可选：MCP 工具，加上测试智能体启用的其他工具
-const toolOptions = computed(() => {
-  const list = [...mcpTools.value]
-  const agent = sources.value.find(a => a.id === testAgentId.value)
-  try {
-    for (const t of JSON.parse(agent?.toolsConfig || '[]')) {
-      const name = t.code || t.name
-      if (t.enabled !== false && name && !list.some(x => x.name === name)) list.push({ name, label: t.title || t.name })
-    }
-  } catch { /* 工具配置读不出时只列 MCP 工具 */ }
-  return list
-})
+const selectedKbs = computed(() => selected.value?.data.config.knowledgeBaseIds || [])
+// 已选但现在无权使用或被删掉的知识库也要列出来，好取消勾选
+const knowledgeChoices = computed(() => [
+  ...resources.knowledgeBases,
+  ...selectedKbs.value.filter(id => !resources.knowledgeBases.some(k => k.id === id)).map(id => ({ id, name: `无权使用或已删除（${id}）` }))
+])
+const channelModels = computed(() => resources.models.find(m => m.id === selected.value?.data.config.providerId)?.models || [])
+
+function toggleKb(kbId, on) {
+  const config = selected.value.data.config
+  config.knowledgeBaseIds = on ? [...selectedKbs.value, kbId] : selectedKbs.value.filter(k => k !== kbId)
+}
+
+function setThreshold(value) {
+  const config = selected.value.data.config
+  if (value === '') delete config.threshold
+  else config.threshold = Math.min(1, Math.max(0.5, Number(value)))
+}
+
+function setProvider(providerId) {
+  const config = selected.value.data.config
+  config.providerId = providerId
+  config.model = ''
+}
 
 function setTool(name) {
   const config = selected.value.data.config
   config.tool = name
-  const view = mcpViews.value.find(v => v.functionName === name)
-  const names = view ? Object.keys(view.inputSchema?.properties || {}).filter(k => k !== 'session_id' && k !== 'device_id') : ['query']
-  config.args = Object.fromEntries(names.map(k => [k, config.args?.[k] || '']))
+  const params = resources.tools.find(t => t.name === name)?.params || []
+  const device = declaredInputs.value.some(i => i.name === 'nav_device') ? `{{${startId()}.inputs.nav_device}}` : ''
+  config.args = Object.fromEntries(params.map(k => [k, config.args?.[k] || (k === 'device_id' ? device : '')]))
+}
+
+const leftKey = c => `${c.left.from}|${c.left.field.startsWith('data.') ? 'data' : c.left.field}`
+
+function setLeft(c, key) {
+  const [from, field] = key.split('|')
+  c.left = { from, field: field === 'data' ? 'data.' : field }
 }
 
 function setNavMode(mode) {
@@ -510,8 +553,11 @@ function summary(data) {
   if (data.type === 'CLASSIFY') return `${data.config.intents?.length || 0} 个意图`
   if (data.type === 'TOOL') return data.config.tool || '（还没选工具）'
   if (data.type === 'NAVIGATE') return data.config.mode === 'SELECT' ? '从候选里选' : '找目的地'
-  if (data.type === 'FAQ') return '匹配常见问题'
-  if (data.type === 'RETRIEVE') return '查知识库'
+  if (data.type === 'FAQ' || data.type === 'RETRIEVE') {
+    const ids = data.config.knowledgeBaseIds || []
+    if (!ids.length) return '（还没选知识库）'
+    return ids.map(k => resources.knowledgeBases.find(x => x.id === k)?.name || '不可用').join('、')
+  }
   if (data.type === 'BRANCH') return `${data.config.cases?.length || 0} 个条件`
   if (data.type === 'START') return `${data.config.inputs?.length || 0} 个输入变量`
   return '返回回复'
@@ -536,7 +582,8 @@ function freeName(prefix, used) {
 function addNode(type) {
   const id = freeName(type.toLowerCase(), nodes.value.map(n => n.id))
   const config = type === 'REPLY' || type === 'TEMPLATE' ? { text: '' }
-    : type === 'LLM' ? { prompt: '', inheritAgentPrompt: true, useHistory: true, evidence: '' }
+    : type === 'LLM' ? { prompt: '', inheritAgentPrompt: false, useHistory: true, evidence: '' }
+    : type === 'FAQ' || type === 'RETRIEVE' ? { knowledgeBaseIds: [] }
     : type === 'CLASSIFY' ? { intents: [{ port: 'intent1', description: '' }] }
     : type === 'TOOL' ? { tool: '', args: {} }
     : type === 'NAVIGATE' ? { mode: 'GO', tool: '' }
@@ -637,7 +684,10 @@ async function load() {
   saveFailed.value = false
   loaded.value = true
   http.get('/api/agents', { page: 1, size: 200 }).then(a => { sources.value = a.data?.records || [] })
-  http.get('/api/mcp-servers/available-tools').then(r => { mcpViews.value = Array.isArray(r.data) ? r.data : [] })
+  http.get('/api/workflows/resources').then(r => {
+    if (r.success) Object.assign(resources, r.data)
+    else showToast(r.message || '知识库和工具列表加载失败', 'error')
+  })
 }
 
 function reload() {
@@ -850,7 +900,6 @@ async function runNode() {
     message: message.value,
     inputs: collectInputs(),
     variables: Object.fromEntries(nodeVariables.value.map(k => [k, mockValues[k] || ''])),
-    agentId: testAgentId.value || null,
     realTools: realTools.value
   })
   running.value = false
@@ -863,7 +912,7 @@ async function run() {
   result.value = null
   const inputs = collectInputs()
   running.value = true
-  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, agentId: testAgentId.value, realTools: realTools.value })
+  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, realTools: realTools.value })
   running.value = false
   if (res.success) {
     result.value = res.data
