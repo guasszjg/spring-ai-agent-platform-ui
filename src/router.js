@@ -12,7 +12,7 @@ const router = createRouter({
     { path: '/debug/:id', name: 'debug', component: DebugView, meta: { requiresAuth: true } },
     // 工作流编辑器：画布依赖按需加载
     { path: '/workflows/:id', name: 'workflow', component: () => import('./views/WorkflowEditorView.vue'), meta: { requiresAuth: true } },
-    { path: '/workflows/:id/logs', name: 'workflow-logs', redirect: to => ({ path: '/dashboard', query: { tab: 'workflow-logs', id: to.params.id } }) },
+    { path: '/workflows/:id/logs', name: 'workflow-logs', component: () => import('./views/WorkflowRunsView.vue'), meta: { requiresAuth: true } },
     // 分享链接的免登录聊天页：不走登录校验，单独打包，访客不用加载平台控制台的代码
     { path: '/chat/:code', name: 'share-chat', component: () => import('./views/ShareChatView.vue') },
     { path: '/', redirect: '/dashboard' }

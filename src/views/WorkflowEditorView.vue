@@ -10,7 +10,7 @@
         <button type="button" class="wf-btn" :disabled="!canUndo" title="撤销（Ctrl+Z）" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销</button>
         <button type="button" class="wf-btn" :disabled="!canRedo" title="重做（Ctrl+Y）" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 重做</button>
         <button type="button" class="wf-btn" :disabled="archived" title="自动把节点排整齐，可撤销" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 整理布局</button>
-        <RouterLink class="wf-btn" :to="{ path: '/dashboard', query: { tab: 'workflow-logs', id: id } }">日志</RouterLink>
+        <RouterLink class="wf-btn" :to="`/workflows/${id}/logs`">日志</RouterLink>
         <button type="button" class="wf-btn" @click="validate">校验</button>
         <button type="button" class="wf-btn" @click="openTemplateDialog">存为模板</button>
         <button type="button" class="wf-btn" @click="openVersions">版本与上线</button>

@@ -94,8 +94,8 @@
             v-else
             class="sidebar-nav-item"
             :aria-label="item.name"
-            :aria-current="navTab === item.id ? 'page' : undefined"
-            :class="{ active: navTab === item.id }"
+            :aria-current="currentTab === item.id ? 'page' : undefined"
+            :class="{ active: currentTab === item.id }"
             :title="item.title || item.name"
             @click="handleNavClick(item)"
           >
@@ -641,10 +641,6 @@
         <WorkflowTemplatesPanel v-if="!isViewer" ref="workflowTemplatesPanelRef" :active="currentTab === 'workflow-templates'" />
       </section>
 
-      <section v-show="currentTab === 'workflow-logs'" class="app-subview active">
-        <WorkflowRunsPanel v-if="!isViewer" :workflow-id="String(route.query.id || '')" :active="currentTab === 'workflow-logs'" />
-      </section>
-
       <section v-show="currentTab === 'skills'" class="app-subview active">
         <SkillLibraryPanel
           ref="skillsPanelRef"
@@ -910,7 +906,6 @@ import ToolManagementPanel from '../components/ToolManagementPanel.vue'
 import SkillLibraryPanel from '../components/SkillLibraryPanel.vue'
 import WorkflowListPanel from '../components/WorkflowListPanel.vue'
 import WorkflowTemplatesPanel from '../components/WorkflowTemplatesPanel.vue'
-import WorkflowRunsPanel from '../components/WorkflowRunsPanel.vue'
 import AgentTemplatesPanel from '../components/AgentTemplatesPanel.vue'
 import KnowledgeBasePanel from '../components/KnowledgeBasePanel.vue'
 import UserManagementPanel from '../components/UserManagementPanel.vue'
@@ -969,7 +964,7 @@ const workflowTemplatesPanelRef = ref(null)
 const route = useRoute()
 const { showToast } = useToast()
 
-const validTabs = ['overview', 'agents', 'workflows', 'workflow-templates', 'workflow-logs', 'templates', 'tools', 'skills', 'knowledge', 'knowledge-dify', ...GATEWAY_TABS, 'users', 'roles', 'assistant-eval', 'security']
+const validTabs = ['overview', 'agents', 'workflows', 'workflow-templates', 'templates', 'tools', 'skills', 'knowledge', 'knowledge-dify', ...GATEWAY_TABS, 'users', 'roles', 'assistant-eval', 'security']
 // 仅超级管理员可见的模块：导航隐藏，且通过 URL 或点击进入时会被拦回概览
 const superAdminOnlyTabs = [...GATEWAY_TABS, 'users', 'roles', 'assistant-eval']
 
@@ -982,8 +977,6 @@ function normalizeTab(raw) {
 }
 
 const currentTab = ref(normalizeTab(route.query.tab) || 'overview')
-// 日志页没有单独菜单，高亮归到「工作流」
-const navTab = computed(() => currentTab.value === 'workflow-logs' ? 'workflows' : currentTab.value)
 const isGatewayTab = computed(() => GATEWAY_TABS.includes(currentTab.value))
 const gatewaySection = computed(() => isGatewayTab.value ? currentTab.value.slice(GATEWAY_TAB_PREFIX.length) : 'llm')
 // 模型网关各子页面上报的状态（侧边栏状态点）：{ llm: { state, text }, embedding: ... }
@@ -1142,7 +1135,6 @@ const pageTitle = computed(() => {
   if (currentTab.value === 'skills') return '技能库'
   if (currentTab.value === 'workflows') return '工作流'
   if (currentTab.value === 'workflow-templates') return '工作流模板'
-  if (currentTab.value === 'workflow-logs') return '工作流'
   if (currentTab.value === 'knowledge') return '通用知识库'
   if (currentTab.value === 'knowledge-dify') return 'Dify 知识库'
   if (isGatewayTab.value) return '模型网关'
