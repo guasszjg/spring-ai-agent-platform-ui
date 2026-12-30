@@ -10,6 +10,7 @@
       <div v-if="result.reply" class="rr-md" v-html="html"></div>
       <p v-else class="rr-muted">没有回复内容。</p>
       <FaqMediaGallery v-if="result.images?.length || result.videos?.length" :images="result.images" :videos="result.videos" />
+      <ReferenceFigures v-if="result.figures?.length" :attachments="result.figures" />
     </div>
     <div v-if="result.options?.length && !collapsed" class="rr-options" role="group" aria-label="选项">
       <button v-for="o in result.options" :key="o" type="button" @click="emit('choose', o)">{{ o }}</button>
@@ -41,6 +42,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import FaqMediaGallery from './FaqMediaGallery.vue'
+import ReferenceFigures from './ReferenceFigures.vue'
 import { copyToClipboard } from '../utils/clipboard'
 import { markdownToPlainText, renderMarkdown } from '../utils/markdown'
 import { NODE_TONES, NODE_TYPES, portLabel } from '../utils/workflowGraph'

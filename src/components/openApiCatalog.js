@@ -186,6 +186,7 @@ export const OPEN_API_GROUPS = [
           { name: 'data.conversation_id', type: 'string', description: '会话编号' },
           { name: 'data.reply', type: 'string', description: '回答正文' },
           { name: 'data.images / data.videos', type: 'array[string]', description: '回答带的图片和视频地址' },
+          { name: 'data.attachments[]', type: 'array[object]', description: '知识检索节点带出的图文参考图，最多 3 张：figure_id、document_name、page_number、section_title、caption、url、thumbnail_url（带签名，默认 12 小时有效）' },
           { name: 'data.navigation', type: 'object', description: '有导航结果时才有' },
           { name: 'data.workflow_version', type: 'integer', description: '本次运行的线上版本号' },
           { name: 'data.tokens_used', type: 'integer', description: '本轮消耗的 token' },
