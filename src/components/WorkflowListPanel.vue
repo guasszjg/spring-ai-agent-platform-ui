@@ -32,8 +32,15 @@
         <tbody>
           <tr v-for="row in records" :key="row.id">
             <th scope="row">
-              <RouterLink :to="`/workflows/${row.id}`">{{ row.name }}</RouterLink>
-              <small v-if="row.description">{{ row.description }}</small>
+              <div class="wl-title">
+                <button type="button" class="wl-tile" :style="{ '--tile': iconOf(row.icon).color }" title="换图标" :aria-label="`换 ${row.name} 的图标`" @click="openIcon(row)">
+                  <i class="fa-solid" :class="iconOf(row.icon).icon" aria-hidden="true"></i>
+                </button>
+                <div>
+                  <RouterLink :to="`/workflows/${row.id}`">{{ row.name }}</RouterLink>
+                  <small v-if="row.description">{{ row.description }}</small>
+                </div>
+              </div>
             </th>
             <td>{{ row.ownerName || '—' }}</td>
             <td>
@@ -45,9 +52,10 @@
             <td class="wl-ops">
               <RouterLink class="wl-link" :to="`/workflows/${row.id}`">打开<span class="wl-sr"> {{ row.name }}</span></RouterLink>
               <button type="button" class="wl-link" @click="copy(row)">复制<span class="wl-sr"> {{ row.name }}</span></button>
-              <button type="button" class="wl-link" :class="{ danger: row.status === 'ACTIVE' }" @click="toggleArchive(row)">
+              <button type="button" class="wl-link" @click="toggleArchive(row)">
                 {{ row.status === 'ACTIVE' ? '归档' : '恢复' }}<span class="wl-sr"> {{ row.name }}</span>
               </button>
+              <button type="button" class="wl-link danger" @click="remove(row)">删除<span class="wl-sr"> {{ row.name }}</span></button>
             </td>
           </tr>
         </tbody>
@@ -85,6 +93,14 @@
         <input id="wl-new-name" v-model.trim="draft.name" type="text" maxlength="100" required autocomplete="off" autofocus>
         <label for="wl-new-desc">说明（可不填）</label>
         <input id="wl-new-desc" v-model.trim="draft.description" type="text" maxlength="500" autocomplete="off">
+        <fieldset class="wl-icons">
+          <legend>图标</legend>
+          <label v-for="(item, key) in WORKFLOW_ICONS" :key="key" class="wl-pick" :style="{ '--tile': item.color }" :title="item.label">
+            <input v-model="draft.icon" type="radio" name="new-icon" :value="key" class="wl-sr">
+            <span class="wl-tile"><i class="fa-solid" :class="item.icon" aria-hidden="true"></i></span>
+            <small>{{ item.label }}</small>
+          </label>
+        </fieldset>
         <fieldset>
           <legend>从哪里开始</legend>
           <label class="wl-radio"><input v-model="draft.template" type="radio" value="BLANK"> 空白流程（只有开始和结束）</label>
@@ -99,6 +115,24 @@
         </div>
       </form>
     </dialog>
+
+    <dialog ref="iconDialog" class="wl-dialog" aria-labelledby="wl-icon-title" closedby="any">
+      <form class="wl-form" @submit.prevent="saveIcon">
+        <h2 id="wl-icon-title">换图标</h2>
+        <fieldset class="wl-icons">
+          <legend>图标</legend>
+          <label v-for="(item, key) in WORKFLOW_ICONS" :key="key" class="wl-pick" :style="{ '--tile': item.color }" :title="item.label">
+            <input v-model="iconDraft.icon" type="radio" name="edit-icon" :value="key" class="wl-sr">
+            <span class="wl-tile"><i class="fa-solid" :class="item.icon" aria-hidden="true"></i></span>
+            <small>{{ item.label }}</small>
+          </label>
+        </fieldset>
+        <div class="wl-form-actions">
+          <button type="button" class="wl-btn" @click="iconDialog.close()">取消</button>
+          <button type="submit" class="wl-btn primary">保存</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 </template>
 
@@ -108,6 +142,7 @@ import { useRouter } from 'vue-router'
 import { http } from '../api/http'
 import { confirmDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
+import { iconOf, WORKFLOW_ICONS } from '../utils/workflowIcons'
 
 const props = defineProps({ active: Boolean })
 const router = useRouter()
@@ -124,7 +159,7 @@ const error = ref('')
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / size.value)))
 
 const createDialog = ref(null)
-const draft = reactive({ name: '', description: '', template: 'BLANK' })
+const draft = reactive({ name: '', description: '', template: 'BLANK', icon: 'flow' })
 const creating = ref(false)
 const createError = ref('')
 
@@ -163,7 +198,7 @@ function go(next) {
 }
 
 function openCreate() {
-  Object.assign(draft, { name: '', description: '', template: 'BLANK' })
+  Object.assign(draft, { name: '', description: '', template: 'BLANK', icon: 'flow' })
   createError.value = ''
   createDialog.value.showModal()
 }
@@ -178,6 +213,36 @@ async function create() {
   }
   createDialog.value.close()
   router.push(`/workflows/${res.data.id}`)
+}
+
+// 换模板时带出对应的默认图标，之后仍可自己改
+const TEMPLATE_ICONS = { BLANK: 'flow', MEMBER: 'chat', NAVIGATION: 'route', DEMO: 'branch' }
+watch(() => draft.template, template => { draft.icon = TEMPLATE_ICONS[template] })
+
+const iconDialog = ref(null)
+const iconDraft = reactive({ id: '', icon: 'flow' })
+
+function openIcon(row) {
+  Object.assign(iconDraft, { id: row.id, icon: row.icon || 'flow' })
+  iconDialog.value.showModal()
+}
+
+async function saveIcon() {
+  const res = await http.patch(`/api/workflows/${iconDraft.id}`, { icon: iconDraft.icon })
+  iconDialog.value.close()
+  if (!res.success) showToast(res.message || '操作失败', 'error')
+  else load()
+}
+
+async function remove(row) {
+  if (!(await confirmDialog({ title: '删除工作流', message: `删除「${row.name}」和它的所有版本，不能恢复。`, confirmText: '删除', tone: 'danger' }))) return
+  const res = await http.del(`/api/workflows/${row.id}`)
+  if (!res.success) {
+    showToast(res.message || '删除失败', 'error')
+    return
+  }
+  showToast('已删除', 'success')
+  load()
 }
 
 async function copy(row) {
@@ -230,6 +295,15 @@ defineExpose({ load })
 .wl-table tbody th { font-weight: 600; min-inline-size: 180px; }
 .wl-table tbody th a { color: var(--text-primary); text-decoration: none; }
 .wl-table tbody th a:hover { color: var(--accent-blue); }
+.wl-title { display: flex; align-items: center; gap: 12px; }
+.wl-tile { flex: none; display: grid; place-items: center; inline-size: 38px; block-size: 38px; border: 0; border-radius: 11px; font-size: 16px; color: var(--tile); background: color-mix(in srgb, var(--tile) 15%, transparent); }
+button.wl-tile { cursor: pointer; transition: background .15s; }
+button.wl-tile:hover { background: color-mix(in srgb, var(--tile) 26%, transparent); }
+button.wl-tile:focus-visible, .wl-pick:has(:focus-visible) { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.wl-form .wl-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.wl-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+.wl-pick:has(:checked) { border-color: var(--tile); background: color-mix(in srgb, var(--tile) 8%, transparent); }
+.wl-pick small { font-size: 11px; color: var(--text-muted); }
 .wl-table small { display: block; margin-top: 2px; font-weight: 400; color: var(--text-muted); }
 .wl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wl-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; background: rgba(59, 130, 246, .12); color: var(--accent-blue); white-space: nowrap; }
@@ -245,7 +319,7 @@ defineExpose({ load })
 .wl-pager nav { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
 .wl-error { margin: 0; font-size: 13px; color: var(--accent-rose); }
 .wl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.wl-dialog { margin: auto; width: min(440px, 92vw); padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-primary); box-shadow: var(--shadow-card); overscroll-behavior: contain; }
+.wl-dialog { margin: auto; width: min(480px, 92vw); padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-primary); box-shadow: var(--shadow-card); overscroll-behavior: contain; }
 .wl-dialog::backdrop { background: rgba(15, 23, 42, .55); overflow: hidden; overscroll-behavior: contain; }
 .wl-form { display: flex; flex-direction: column; gap: 8px; padding: 20px; font-size: 13px; }
 .wl-form h2 { margin: 0 0 6px; font-size: 16px; }
