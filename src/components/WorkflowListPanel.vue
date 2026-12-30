@@ -71,7 +71,7 @@
               <td style="text-align: right; white-space: nowrap;">
                 <div class="agent-actions" style="justify-content: flex-end; flex-wrap: nowrap;">
                   <RouterLink class="btn-card-action btn-chat-primary wl-open" :to="`/workflows/${row.id}`" :aria-label="`编排 ${row.name}`"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span>编排</span></RouterLink>
-                  <RouterLink class="btn-card-action btn-action-icon wl-open" title="日志" :to="`/workflows/${row.id}/logs`" :aria-label="`看 ${row.name} 的日志`"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></RouterLink>
+                  <RouterLink class="btn-card-action btn-action-icon wl-open" title="日志" :to="{ path: '/dashboard', query: { tab: 'workflow-logs', id: row.id } }" :aria-label="`看 ${row.name} 的日志`"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></RouterLink>
                   <button type="button" class="btn-card-action btn-action-icon" title="复制" :aria-label="`复制 ${row.name}`" @click="copy(row)"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
                   <button type="button" class="btn-card-action btn-action-icon" :title="row.status === 'ACTIVE' ? '归档' : '恢复'" :aria-label="`${row.status === 'ACTIVE' ? '归档' : '恢复'} ${row.name}`" @click="toggleArchive(row)"><i class="fa-solid" :class="row.status === 'ACTIVE' ? 'fa-box-archive' : 'fa-box-open'" aria-hidden="true"></i></button>
                   <button type="button" class="btn-card-action btn-action-icon btn-action-danger" title="删除" :aria-label="`删除 ${row.name}`" @click="remove(row)"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
