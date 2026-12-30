@@ -9,6 +9,7 @@
       <div class="wf-actions">
         <button type="button" class="wf-btn" :disabled="!canUndo" title="撤销（Ctrl+Z）" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销</button>
         <button type="button" class="wf-btn" :disabled="!canRedo" title="重做（Ctrl+Y）" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 重做</button>
+        <button type="button" class="wf-btn" :disabled="archived" title="自动把节点排整齐，可撤销" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 整理布局</button>
         <button type="button" class="wf-btn" @click="validate">校验</button>
         <button type="button" class="wf-btn" @click="openVersions">版本与智能体</button>
         <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
@@ -335,7 +336,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { Handle, Position, useVueFlow, VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
@@ -347,6 +348,7 @@ import { http } from '../api/http'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import { edgeOf, flowNode, fromDefinition, NODE_TYPES, portsOf, toDefinition } from '../utils/workflowGraph'
+import { layoutWorkflow } from '../utils/workflowLayout'
 
 const ADDABLE = ['CLASSIFY', 'FAQ', 'RETRIEVE', 'LLM', 'TOOL', 'NAVIGATE', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
 const PORT_LABELS = {
@@ -363,7 +365,7 @@ const testAgentId = ref('')
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
 // 节点量好尺寸后才能按内容缩放；加载是异步的，所以每次载入图时重新适应一次
-const { fitView, getSelectedNodes, onNodesInitialized } = useVueFlow('wf-canvas')
+const { findNode, fitView, getSelectedNodes, onNodesInitialized } = useVueFlow('wf-canvas')
 let needFit = false
 onNodesInitialized(() => {
   if (!needFit) return
@@ -907,6 +909,22 @@ function undo() {
 
 function redo() {
   if (canRedo.value) restore(stepAt.value + 1)
+}
+
+// 整理前先把手头的改动记成一步，这样「撤销」回到整理前的样子
+async function tidy() {
+  record()
+  const places = layoutWorkflow(nodes.value, edges.value, id => {
+    const size = findNode(id)?.dimensions
+    return { width: size?.width || 190, height: size?.height || 90 }
+  })
+  for (const node of nodes.value) {
+    if (places[node.id]) node.position = places[node.id]
+  }
+  await nextTick()
+  record()
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  fitView({ padding: 0.12, maxZoom: 1, duration: still ? 0 : 350 })
 }
 
 // 在输入框里按 Ctrl+Z 仍然是撤销打字
