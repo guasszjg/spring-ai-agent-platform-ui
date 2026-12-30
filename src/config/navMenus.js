@@ -13,6 +13,10 @@ export const GATEWAY_SECTION_META = [
 
 export const GATEWAY_TAB_PREFIX = 'gateway-'
 
+// folder 只影响侧边栏显示：同一文件夹的入口收成一个可展开项；菜单名、分组和导出给后端的清单不变
+const TEMPLATE_FOLDER = { id: 'folder-templates', name: '模板中心' }
+const ACCESS_FOLDER = { id: 'folder-access', name: '账号权限' }
+
 export const NAV_MENU_SCHEMA = [
   {
     id: 'metrics',
@@ -51,6 +55,7 @@ export const NAV_MENU_SCHEMA = [
       },
       {
         id: 'workflow-templates',
+        folder: TEMPLATE_FOLDER,
         name: '工作流模板',
         title: '按场景挑选工作流模板',
         icon: 'fa-solid fa-shapes',
@@ -58,6 +63,7 @@ export const NAV_MENU_SCHEMA = [
       },
       {
         id: 'templates',
+        folder: TEMPLATE_FOLDER,
         name: '场景模板',
         title: '场景模版中心 (预置行业智能体)',
         icon: 'fa-solid fa-layer-group',
@@ -127,6 +133,7 @@ export const NAV_MENU_SCHEMA = [
       },
       {
         id: 'users',
+        folder: ACCESS_FOLDER,
         name: '用户',
         title: '企业租户用户管理 (RBAC)',
         icon: 'fa-solid fa-users-gear',
@@ -135,6 +142,7 @@ export const NAV_MENU_SCHEMA = [
       },
       {
         id: 'roles',
+        folder: ACCESS_FOLDER,
         name: '角色与权限',
         title: '系统固定角色与权限对照矩阵',
         icon: 'fa-solid fa-shield-halved',

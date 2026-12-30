@@ -32,7 +32,7 @@
           class="nav-group-wrapper"
         >
           <!-- Category Section Header (Expanded) -->
-          <div v-show="!sidebarCollapsed" class="nav-section-header">
+          <div v-show="!sidebarCollapsed && group.id !== 'metrics'" class="nav-section-header">
             <span class="nav-section-title">
               <span>{{ group.title }}</span>
             </span>
@@ -85,7 +85,7 @@
                   @click="handleNavClick(child)"
                 >
                   <span class="nav-item-name">{{ child.name }}</span>
-                  <span class="nav-status-dot" :class="'is-' + (child.status || 'none')"></span>
+                  <span v-if="child.status" class="nav-status-dot" :class="'is-' + child.status"></span>
                 </button>
               </div>
             </div>
@@ -139,7 +139,7 @@
             @click="handleNavClick(child); flyout = null"
           >
             <span>{{ child.name }}</span>
-            <span class="nav-status-dot" :class="'is-' + (child.status || 'none')" :title="child.statusText"></span>
+            <span v-if="child.status" class="nav-status-dot" :class="'is-' + child.status" :title="child.statusText"></span>
           </button>
         </div>
       </Teleport>
@@ -932,7 +932,9 @@ import { describeRoute, routeChoiceFromAgent } from '../utils/chatRoute'
 import { copyToClipboard } from '../utils/clipboard'
 import { Shapes, Workflow as WorkflowIcon,
   LayoutDashboard, Bot, LayoutTemplate, Wrench, BookOpen, Link2, Network, Users, ShieldCheck, KeyRound,
-  Circle, PanelLeftClose, LogOut, Sun, Moon, ChevronDown, WandSparkles, ClipboardCheck
+  Circle, PanelLeftClose, LogOut, Sun, Moon, ChevronDown, WandSparkles, ClipboardCheck,
+  LibraryBig,
+  UserCog
 } from 'lucide-vue-next'
 import {
   GATEWAY_SECTIONS, GATEWAY_TAB_PREFIX, GATEWAY_TABS, lastGatewayTab, rememberGatewayTab
@@ -943,6 +945,8 @@ const navIcons = {
   overview: LayoutDashboard,
   agents: Bot,
   templates: LayoutTemplate,
+  'folder-templates': LibraryBig,
+  'folder-access': UserCog,
   workflows: WorkflowIcon,
   'workflow-templates': Shapes,
   tools: Wrench,
@@ -1174,10 +1178,21 @@ const navGroups = computed(() => {
       title: !isSuperAdmin.value && group.nonAdminTitle ? group.nonAdminTitle : group.title,
       enTitle: !isSuperAdmin.value && group.nonAdminEnTitle ? group.nonAdminEnTitle : group.enTitle,
       icon: !isSuperAdmin.value && group.nonAdminIcon ? group.nonAdminIcon : group.icon,
-      items
+      items: foldItems(items)
     }
   })
 })
+
+// 带 folder 的入口收进同一个可展开项；只剩一个可见时（如只读用户）直接平铺
+function foldItems(items) {
+  return items.flatMap((item) => {
+    if (!item.folder) return [item]
+    const members = items.filter((i) => i.folder?.id === item.folder.id)
+    if (members.length < 2) return [item]
+    if (members[0] !== item) return []
+    return [{ ...item.folder, title: item.folder.name, children: members.map((m) => ({ id: m.id, name: m.name })) }]
+  })
+}
 
 function triggerTabRefresh(tabId) {
   if (tabId === 'overview') {
@@ -1226,33 +1241,12 @@ function handleNavClick(item) {
   }
 }
 
-// ==================== 二级菜单（模型网关） ====================
-// 展开状态按入口记住；当前页面在某个入口下时自动展开
-const NAV_EXPANDED_KEY = 'navExpanded'
-const navExpanded = ref(loadNavExpanded())
-
-function loadNavExpanded() {
-  try {
-    const list = JSON.parse(localStorage.getItem(NAV_EXPANDED_KEY) || '[]')
-    return Array.isArray(list) ? list : []
-  } catch {
-    return []
-  }
-}
-
-function setNavExpanded(id, expanded) {
-  const next = navExpanded.value.filter((x) => x !== id)
-  if (expanded) next.push(id)
-  navExpanded.value = next
-  try {
-    localStorage.setItem(NAV_EXPANDED_KEY, JSON.stringify(next))
-  } catch {
-    // 写入失败只影响下次打开时的展开状态
-  }
-}
+// ==================== 二级菜单（模型网关、模板中心、账号权限） ====================
+// 同一时间只展开一个；当前页面在某个入口下时展开它，离开后自动收起
+const openNav = ref('')
 
 function isNavExpanded(item) {
-  return navExpanded.value.includes(item.id)
+  return openNav.value === item.id
 }
 
 function isChildActive(item) {
@@ -1273,19 +1267,21 @@ function handleParentClick(item) {
     handleNavClick({ id: defaultChildTab(item) })
     return
   }
-  if (isNavExpanded(item) && isChildActive(item)) {
-    setNavExpanded(item.id, false)
+  if (isNavExpanded(item)) {
+    openNav.value = ''
     return
   }
-  setNavExpanded(item.id, true)
+  openNav.value = item.id
   if (!isChildActive(item)) handleNavClick({ id: defaultChildTab(item) })
 }
 
 watch(currentTab, (tab) => {
   if (GATEWAY_TABS.includes(tab)) {
     rememberGatewayTab(tab)
-    if (!navExpanded.value.includes('gateway')) setNavExpanded('gateway', true)
+    openNav.value = 'gateway'
+    return
   }
+  openNav.value = NAV_MENU_SCHEMA.flatMap((g) => g.items).find((i) => i.id === tab)?.folder?.id || ''
 }, { immediate: true })
 
 // 侧边栏收起时的悬停弹出菜单

@@ -1978,7 +1978,7 @@ input[type="range"] {
 }
 
 .nav-group-wrapper + .nav-group-wrapper {
-  margin-top: 18px;
+  margin-top: 14px;
 }
 
 .app-sidebar.collapsed .nav-group-wrapper + .nav-group-wrapper {
@@ -2009,7 +2009,7 @@ input[type="range"] {
 
 /* 一级菜单：舒适留白 + 柔和悬停 + 精致激活态 */
 .sidebar-nav .sidebar-nav-item:not(.nav-child) {
-  padding: 8px 11px;
+  padding: 7px 11px;
   border-radius: 9px;
   gap: 10px;
   font-size: 14px;
