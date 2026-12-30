@@ -32,15 +32,9 @@
     <p v-if="archived" class="wf-note">这个工作流已归档，只能查看。</p>
 
     <div class="wf-body" :class="{ testing: testOpen, 'no-side': testOpen && !selected && !issues }">
-      <nav class="wf-palette" aria-label="添加节点">
-        <h2>节点</h2>
-        <button v-for="type in ADDABLE" :key="type" type="button" class="wf-btn wf-add" :style="{ '--tone': NODE_TONES[type] }" @click="addNode(type)">
-          <span class="wf-ico" aria-hidden="true"><i class="fa-solid" :class="NODE_TYPES[type].icon"></i></span> {{ NODE_TYPES[type].label }}
-        </button>
-        <p class="wf-hint">拖圆点连线，选中后按 Delete 删除。也可以在右侧选下一步。</p>
-      </nav>
+      <WorkflowPalette @add="addNode" />
 
-      <section class="wf-canvas" aria-label="流程画布">
+      <section class="wf-canvas" aria-label="流程画布" @dragover="onDragOver" @drop="onDrop">
         <VueFlow
           id="wf-canvas"
           v-model:nodes="nodes"
@@ -82,6 +76,7 @@
             <h2>{{ NODE_TYPES[selected.data.type].label }} <code>{{ selected.id }}</code></h2>
             <button v-if="selected.data.type !== 'START'" type="button" class="wf-link danger" @click="removeSelected">删除</button>
           </div>
+          <p v-if="NODE_INFO[selected.data.type]" class="wf-about" :style="{ '--tone': NODE_TONES[selected.data.type] }">{{ NODE_INFO[selected.data.type].detail }}</p>
 
           <template v-if="selected.data.type === 'START'">
             <fieldset v-for="(input, i) in selected.data.config.inputs" :key="i" class="wf-row">
@@ -462,6 +457,8 @@ import { http } from '../api/http'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import WorkflowTestDrawer from '../components/WorkflowTestDrawer.vue'
+import WorkflowPalette from '../components/WorkflowPalette.vue'
+import { NODE_INFO } from '../utils/nodeCatalog'
 import WorkflowHttpFields from '../components/WorkflowHttpFields.vue'
 import WorkflowEnvDialog from '../components/WorkflowEnvDialog.vue'
 import { renderMarkdown } from '../utils/markdown'
@@ -469,13 +466,12 @@ import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, po
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
-const ADDABLE = ['CLASSIFY', 'REWRITE', 'FAQ', 'ENTITY', 'RETRIEVE', 'LLM', 'EXTRACT', 'OPTIONS', 'TOOL', 'HTTP', 'LOOP', 'TRANSFORM', 'SET', 'TEMPLATE', 'BRANCH', 'HANDOFF', 'REPLY', 'END']
 const resources = reactive({ knowledgeBases: [], models: [], tools: [] })
 const KINDS = { choice: '选第几个', number: '数字', phone: '手机号', plate: '车牌号', date: '日期', custom: '自定义（用模型）' }
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
 // 节点量好尺寸后才能按内容缩放；加载是异步的，所以每次载入图时重新适应一次
-const { findNode, fitView, getSelectedNodes, onNodeDragStart, onNodeDragStop, onNodesInitialized } = useVueFlow('wf-canvas')
+const { findNode, fitView, getSelectedNodes, onNodeDragStart, onNodeDragStop, onNodesInitialized, screenToFlowCoordinate } = useVueFlow('wf-canvas')
 let needFit = false
 onNodesInitialized(() => {
   if (!needFit) return
@@ -711,7 +707,7 @@ function freeName(prefix, used) {
   return `${prefix}${i}`
 }
 
-function addNode(type) {
+function addNode(type, position) {
   const id = freeName(type.toLowerCase(), nodes.value.map(n => n.id))
   const config = type === 'REPLY' || type === 'TEMPLATE' ? { text: '' }
     : type === 'LLM' ? { prompt: '', inheritAgentPrompt: false, useHistory: true, evidence: '' }
@@ -728,8 +724,23 @@ function addNode(type) {
     : type === 'BRANCH' ? { cases: [{ port: 'case1', left: { from: startId(), field: 'message' }, op: 'contains', right: '' }] }
       : {}
   const offset = nodes.value.length * 24
-  nodes.value.push(flowNode(id, type, config, { x: 200 + offset, y: 80 + offset }))
+  nodes.value.push(flowNode(id, type, config, position || { x: 200 + offset, y: 80 + offset }))
   selectedId.value = id
+}
+
+const DRAG_TYPE = 'application/x-wf-node'
+function onDragOver(event) {
+  if (archived.value || !event.dataTransfer.types.includes(DRAG_TYPE)) return
+  event.preventDefault()
+  event.dataTransfer.dropEffect = 'copy'
+}
+// 拖到画布哪里就放在哪里
+function onDrop(event) {
+  const type = event.dataTransfer.getData(DRAG_TYPE)
+  if (!type || archived.value) return
+  event.preventDefault()
+  const point = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
+  addNode(type, { x: point.x - 80, y: point.y - 20 })
 }
 
 function removeSelected() {
@@ -1218,25 +1229,24 @@ onUnmounted(() => {
 .wf-state { margin: 0; font-size: 12px; color: var(--text-muted); }
 .wf-actions { margin-inline-start: auto; display: flex; gap: 8px; }
 .wf-error { margin: 0; padding: 8px 18px; font-size: 13px; background: rgba(244, 63, 94, .14); color: var(--accent-rose); }
-.wf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr) 320px; }
-.wf-palette { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-inline-end: 1px solid var(--border-color); overflow: auto; }
-.wf-palette h2, .wf-card h2 { margin: 0; font-size: 13px; }
+.wf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr) 320px; }
+.wf-card h2 { margin: 0; font-size: 13px; }
 .wf-canvas { min-height: 0; min-width: 0; }
-.wf-body.testing { grid-template-columns: 180px minmax(0, 1fr) 320px auto; grid-template-rows: minmax(0, 1fr); }
-.wf-body.testing.no-side { grid-template-columns: 180px minmax(0, 1fr) auto; }
+.wf-body.testing { grid-template-columns: 236px minmax(0, 1fr) 320px auto; grid-template-rows: minmax(0, 1fr); }
+.wf-body.testing.no-side { grid-template-columns: 236px minmax(0, 1fr) auto; }
 .wf-body.no-side .wf-side { display: none; }
 @media (max-width: 1200px) {
   /* 屏幕窄时抽屉盖住设置栏 */
-  .wf-body.testing, .wf-body.testing.no-side { grid-template-columns: 180px minmax(0, 1fr) auto; }
+  .wf-body.testing, .wf-body.testing.no-side { grid-template-columns: 236px minmax(0, 1fr) auto; }
   .wf-body.testing .wf-side { display: none; }
 }
 .wf-btn.try { border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent); color: var(--accent-blue); }
 .wf-btn.try.on { background: color-mix(in srgb, var(--accent-blue) 14%, transparent); }
+.wf-about { margin: 0; padding: 8px 10px; border-inline-start: 3px solid var(--tone); border-radius: 4px; background: color-mix(in srgb, var(--tone) 8%, transparent); font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
 .wf-side { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 96px; border-inline-start: 1px solid var(--border-color); overflow: auto; }
 @media (width < 900px) {
   .wf { block-size: auto; min-block-size: 100dvh; }
   .wf-body { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto; }
-  .wf-palette { flex-direction: row; flex-wrap: wrap; border-inline-end: 0; }
 }
 .wf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-panel); color: var(--text-primary); font-size: 13px; cursor: pointer; text-decoration: none; }
 .wf-btn:hover { border-color: var(--border-hover); }
@@ -1288,8 +1298,6 @@ onUnmounted(() => {
 .wf-node.bad { border-color: var(--accent-rose); }
 .wf-node-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-weight: 600; border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0; background: color-mix(in srgb, var(--tone) 18%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--tone) 28%, transparent); }
 .wf-ico { flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 7px; font-size: 11.5px; color: #fff; background: var(--tone); }
-.wf-add { justify-content: flex-start; gap: 10px; border-color: color-mix(in srgb, var(--tone) 30%, var(--border-color)); background: color-mix(in srgb, var(--tone) 8%, var(--bg-panel)); transition: background .15s, border-color .15s; }
-.wf-add:hover { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, var(--bg-panel)); }
 .wf-flag { margin-inline-start: auto; font-size: 11px; font-weight: 500; color: var(--text-muted); }
 .wf-node-sub { margin: 0; padding: 7px 10px; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .wf-port { position: relative; padding: 4px 12px; text-align: end; font-size: 11.5px; color: var(--text-secondary); }
