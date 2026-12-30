@@ -1,0 +1,197 @@
+<template>
+  <aside class="td" :style="{ inlineSize: width + 'px' }" aria-labelledby="td-title" @keydown.esc="emit('close')">
+    <div class="td-grip" role="separator" aria-orientation="vertical" aria-label="拖动调整宽度" tabindex="0"
+         :aria-valuenow="width" :aria-valuemin="MIN" :aria-valuemax="MAX"
+         @pointerdown="startResize" @keydown.left.prevent="resize(width + 20)" @keydown.right.prevent="resize(width - 20)"></div>
+
+    <header class="td-head">
+      <h2 id="td-title"><i class="fa-solid fa-comments" aria-hidden="true"></i> 试运行</h2>
+      <button type="button" class="td-icon" title="清空对话，重新开始" aria-label="清空对话" :disabled="running || !turns.length" @click="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+      <button type="button" class="td-icon" title="关闭" aria-label="关闭试运行" @click="emit('close')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+
+    <div ref="scroller" class="td-messages" aria-live="polite">
+      <div v-if="!turns.length" class="td-empty">
+        <span><i class="fa-regular fa-comment-dots" aria-hidden="true"></i></span>
+        <p>发一句话试试。走过的节点会在画布上亮起来。</p>
+        <p class="td-muted">用的是画布上的草稿，会真的查知识库、调用模型。日志里记为「页面试运行」。</p>
+      </div>
+      <template v-for="(turn, i) in turns" :key="i">
+        <div class="td-user"><p>{{ turn.question }}</p></div>
+        <div class="td-bot">
+          <p v-if="turn.pending" class="td-typing" role="status"><i></i><i></i><i></i><span class="td-sr">运行中</span></p>
+          <p v-else-if="turn.error" class="td-error">{{ turn.error }}</p>
+          <WorkflowRunResult v-else :result="turn.result" :elapsed="turn.elapsed" :collapsed="i < turns.length - 1" @focus="id => emit('focus', id)" />
+        </div>
+      </template>
+    </div>
+
+    <form class="td-composer" @submit.prevent="send">
+      <details v-if="declaredInputs.length || hasTools" class="td-options">
+        <summary>输入变量和选项</summary>
+        <label v-for="input in declaredInputs" :key="input.name" class="td-field">
+          <span>{{ input.name }}{{ input.required ? '（必填）' : '' }}</span>
+          <select v-if="input.type === 'boolean'" v-model="values[input.name]">
+            <option value="">不传</option>
+            <option value="true">是</option>
+            <option value="false">否</option>
+          </select>
+          <input v-else v-model="values[input.name]" :type="input.type === 'number' ? 'number' : 'text'" step="any" autocomplete="off">
+        </label>
+        <label v-if="hasTools" class="td-check"><input v-model="realTools" type="checkbox"> 真的调用工具（可能有费用和实际动作）</label>
+      </details>
+      <div class="td-box">
+        <label class="td-sr" for="td-message">问题</label>
+        <textarea id="td-message" ref="box" v-model="draft" rows="1" maxlength="4000" placeholder="输入问题，回车发送" enterkeyhint="send" @keydown.enter="onEnter"></textarea>
+        <button type="submit" class="td-send" :disabled="running || !draft.trim()" aria-label="发送"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
+      </div>
+    </form>
+  </aside>
+</template>
+
+<script setup>
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { http } from '../api/http'
+import WorkflowRunResult from './WorkflowRunResult.vue'
+
+const props = defineProps({
+  workflowId: { type: String, required: true },
+  definition: { type: Function, required: true },
+  declaredInputs: { type: Array, default: () => [] },
+  hasTools: Boolean
+})
+const emit = defineEmits(['close', 'result', 'focus', 'failed'])
+
+const MIN = 340
+const MAX = 760
+const width = ref(Math.min(MAX, Math.max(MIN, Number(localStorage.getItem('workflowTestWidth')) || 440)))
+function resize(value) {
+  width.value = Math.min(MAX, Math.max(MIN, Math.round(value)))
+  localStorage.setItem('workflowTestWidth', String(width.value))
+}
+function startResize(event) {
+  const grip = event.currentTarget
+  const right = grip.parentElement.getBoundingClientRect().right
+  grip.setPointerCapture(event.pointerId)
+  const move = e => resize(right - e.clientX)
+  grip.addEventListener('pointermove', move)
+  grip.addEventListener('lostpointercapture', () => grip.removeEventListener('pointermove', move), { once: true })
+}
+
+// 同一个会话号才能接着上一轮读会话变量
+const newSession = () => `debug-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+const session = ref(newSession())
+const turns = ref([])
+const draft = ref('')
+const values = reactive({})
+const realTools = ref(false)
+const scroller = ref(null)
+const box = ref(null)
+const running = computed(() => turns.value.some(t => t.pending))
+
+function inputs() {
+  const out = {}
+  for (const input of props.declaredInputs) {
+    const value = values[input.name]
+    if (value === undefined || value === '') continue
+    out[input.name] = input.type === 'boolean' ? value === 'true' : input.type === 'number' ? Number(value) : String(value)
+  }
+  return out
+}
+
+const toBottom = () => nextTick(() => { if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight })
+
+function onEnter(event) {
+  // 中文输入法选词时的回车不发送
+  if (event.shiftKey || event.isComposing) return
+  event.preventDefault()
+  send()
+}
+
+async function send() {
+  const question = draft.value.trim()
+  if (!question || running.value) return
+  const history = turns.value.filter(t => t.result).slice(-10)
+    .flatMap(t => [{ role: 'user', content: t.question }, { role: 'assistant', content: t.result.reply || '' }])
+  const turn = reactive({ question, pending: true, result: null, error: '', elapsed: 0 })
+  turns.value.push(turn)
+  draft.value = ''
+  emit('result', null)
+  toBottom()
+  const current = session.value
+  const began = performance.now()
+  const res = await http.post(`/api/workflows/${props.workflowId}/debug-runs`, {
+    definition: props.definition(), message: question, inputs: inputs(), realTools: realTools.value, session: current, history
+  })
+  // 等回答时点了清空，这次结果就不要了
+  if (current !== session.value) return
+  turn.pending = false
+  turn.elapsed = performance.now() - began
+  if (res.success) {
+    turn.result = res.data
+    emit('result', res.data)
+  } else {
+    turn.error = res.message || '运行失败'
+    emit('failed')
+  }
+  toBottom()
+}
+
+function reset() {
+  session.value = newSession()
+  turns.value = []
+  emit('result', null)
+  box.value?.focus()
+}
+
+onMounted(() => box.value?.focus())
+
+// 单步调试要用同一份变量、会话和开关
+defineExpose({
+  inputs,
+  session,
+  realTools,
+  lastQuestion: () => turns.value.at(-1)?.question || '',
+  focus: () => box.value?.focus()
+})
+</script>
+
+<style scoped>
+.td { position: relative; display: flex; flex-direction: column; min-block-size: 0; min-inline-size: 0; max-inline-size: 100%; border-inline-start: 1px solid var(--border-color); background: var(--bg-secondary); box-shadow: -12px 0 32px rgb(15 23 42 / .08); }
+.td-grip { position: absolute; inset-block: 0; inset-inline-start: -4px; inline-size: 8px; cursor: col-resize; touch-action: none; z-index: 2; }
+.td-grip:hover, .td-grip:focus-visible, .td-grip:active { background: color-mix(in srgb, var(--accent-blue) 45%, transparent); outline: 0; }
+.td-head { display: flex; align-items: center; gap: 4px; padding: 10px 12px 10px 16px; border-block-end: 1px solid var(--border-color); }
+.td-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; margin-inline-end: auto; font-size: 14px; color: var(--text-primary); }
+.td-head h2 i { color: var(--accent-blue); }
+.td-icon { display: grid; place-items: center; inline-size: 30px; block-size: 30px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer; }
+.td-icon:hover:not(:disabled) { background: var(--bg-input); color: var(--text-primary); }
+.td-icon:disabled { opacity: .35; cursor: default; }
+.td-messages { flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.td-empty { margin: auto; max-inline-size: 260px; text-align: center; color: var(--text-secondary); font-size: 13px; }
+.td-empty span { display: inline-grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 14px; font-size: 20px; color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.td-empty p { margin: 10px 0 0; }
+.td-muted { color: var(--text-muted); font-size: 12px; }
+.td-user { display: flex; justify-content: flex-end; }
+.td-user p { max-inline-size: 85%; margin: 0; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: var(--accent-blue); color: #fff; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.td-bot { min-inline-size: 0; }
+.td-error { margin: 0; padding: 9px 13px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent-rose) 12%, transparent); color: var(--accent-rose); font-size: 13px; }
+.td-typing { display: inline-flex; gap: 4px; margin: 0; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-input); }
+.td-typing i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--text-muted); animation: td-blink 1.2s infinite ease-in-out; }
+.td-typing i:nth-child(2) { animation-delay: .15s; }
+.td-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes td-blink { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .td-typing i { animation: none; } }
+.td-composer { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; border-block-start: 1px solid var(--border-color); }
+.td-options summary { cursor: pointer; font-size: 12px; color: var(--text-secondary); }
+.td-options[open] { max-block-size: 220px; overflow: auto; }
+.td-field { display: flex; flex-direction: column; gap: 4px; margin-block-start: 8px; font-size: 12px; color: var(--text-secondary); }
+.td-field input, .td-field select { padding: 6px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; }
+.td-check { display: flex; align-items: center; gap: 6px; margin-block-start: 8px; font-size: 12px; color: var(--text-secondary); }
+.td-box { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-input); }
+.td-box:focus-within { border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 18%, transparent); }
+.td-box textarea { flex: 1; min-inline-size: 0; max-block-size: 120px; field-sizing: content; resize: none; padding: 6px 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 13.5px; }
+.td-send { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border: 0; border-radius: 10px; background: var(--accent-blue); color: #fff; cursor: pointer; }
+.td-send:disabled { opacity: .4; cursor: default; }
+.td button:focus-visible, .td summary:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.td-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>

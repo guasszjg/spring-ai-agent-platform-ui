@@ -10,6 +10,7 @@
         <button type="button" class="wf-btn" :disabled="!canUndo" title="撤销（Ctrl+Z）" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销</button>
         <button type="button" class="wf-btn" :disabled="!canRedo" title="重做（Ctrl+Y）" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 重做</button>
         <button type="button" class="wf-btn" :disabled="archived" title="自动把节点排整齐，可撤销" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 整理布局</button>
+        <button type="button" class="wf-btn try" :class="{ on: testOpen }" :aria-pressed="testOpen" @click="testOpen = !testOpen"><i class="fa-solid fa-play" aria-hidden="true"></i> 试运行</button>
         <RouterLink class="wf-btn" :to="`/workflows/${id}/logs?tab=access`">访问</RouterLink>
         <RouterLink class="wf-btn" :to="`/workflows/${id}/logs`">日志</RouterLink>
         <button type="button" class="wf-btn" @click="validate">校验</button>
@@ -29,7 +30,7 @@
     </p>
     <p v-if="archived" class="wf-note">这个工作流已归档，只能查看。</p>
 
-    <div class="wf-body">
+    <div class="wf-body" :class="{ testing: testOpen, 'no-side': testOpen && !selected && !issues }">
       <nav class="wf-palette" aria-label="添加节点">
         <h2>节点</h2>
         <button v-for="type in ADDABLE" :key="type" type="button" class="wf-btn wf-add" :style="{ '--tone': NODE_TONES[type] }" @click="addNode(type)">
@@ -274,11 +275,12 @@
 
           <form v-if="!['START', 'END'].includes(selected.data.type)" class="wf-try" aria-labelledby="wf-try-title" @submit.prevent="runNode">
             <h3 id="wf-try-title">只试这一步</h3>
+            <label class="wf-field">问题<input v-model.trim="probe" type="text" required maxlength="4000" autocomplete="off" :placeholder="testDrawer?.lastQuestion() || '例如：停车怎么收费'"></label>
             <label v-for="key in nodeVariables" :key="key" class="wf-field">上一步的值 <code>{{ key }}</code>
               <input v-model="mockValues[key]" :name="key" type="text" autocomplete="off">
             </label>
             <button type="submit" class="wf-btn" :disabled="running">{{ running ? '运行中…' : '试这一步' }}</button>
-            <p class="wf-hint">问题用下面「试运行」里填的。</p>
+            
             <div role="status">
               <template v-if="nodeResult?.step.nodeId === selected.id">
                 <p class="wf-note">走向：{{ portLabel(selected.data.type, nodeResult.step.port) || '结束' }}（{{ nodeResult.step.ms }} ms）</p>
@@ -289,33 +291,6 @@
           </form>
         </section>
         <p v-else class="wf-card wf-hint">点一个节点改设置。</p>
-
-        <form class="wf-card" @submit.prevent="run">
-          <h2>试运行</h2>
-          <label class="wf-field">问题<input v-model.trim="message" type="text" required maxlength="4000" autocomplete="off" enterkeyhint="go"></label>
-          <label v-for="input in declaredInputs" :key="input.name" class="wf-field">
-            {{ input.name }}{{ input.required ? '（必填）' : '' }}
-            <select v-if="input.type === 'boolean'" v-model="inputValues[input.name]">
-              <option value="">不传</option>
-              <option value="true">是</option>
-              <option value="false">否</option>
-            </select>
-            <input v-else v-model="inputValues[input.name]" :type="input.type === 'number' ? 'number' : 'text'" step="any" autocomplete="off">
-          </label>
-          <label v-if="hasTools" class="wf-check"><input v-model="realTools" type="checkbox"> 真的调用工具（可能有费用和实际动作）</label>
-          <button type="submit" class="wf-btn primary" :disabled="running">{{ running ? '运行中…' : '运行' }}</button>
-          <button type="button" class="wf-btn" @click="resetSession">开始新对话（清空会话变量）</button>
-          <p class="wf-hint">会真的查节点选的知识库、调用模型，花费用量。不写会话和统计。</p>
-        </form>
-
-        <section v-if="running && !result" class="wf-card wf-hint" role="status"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> 运行中…</section>
-        <section v-if="result" ref="resultCard" class="wf-card" aria-live="polite">
-          <div class="wf-card-head">
-            <h2>结果</h2>
-            <button type="button" class="wf-link" @click="resultDialog.showModal()"><i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i> 放大看</button>
-          </div>
-          <WorkflowRunResult :result="result" :elapsed="elapsed" />
-        </section>
 
         <section v-if="issues" class="wf-card" aria-live="polite">
           <h2>校验</h2>
@@ -328,18 +303,10 @@
           </ul>
         </section>
       </aside>
-    </div>
 
-    <dialog ref="resultDialog" class="wf-dialog wf-result-dialog" aria-labelledby="wf-result-title" closedby="any">
-      <div class="wf-dialog-body">
-        <div class="wf-card-head">
-          <h2 id="wf-result-title">运行结果</h2>
-          <button type="button" class="wf-link" aria-label="关闭" @click="resultDialog.close()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-        </div>
-        <p class="wf-hint">问：{{ asked }}</p>
-        <WorkflowRunResult v-if="result" :result="result" :elapsed="elapsed" />
-      </div>
-    </dialog>
+      <WorkflowTestDrawer v-if="testOpen" ref="testDrawer" :workflow-id="id" :definition="() => definition" :declared-inputs="declaredInputs"
+                          :has-tools="hasTools" @close="testOpen = false" @result="onTestResult" @focus="focusNode" @failed="validate" />
+    </div>
 
     <dialog ref="templateDialog" class="wf-dialog wf-small" aria-labelledby="wf-tpl-title" closedby="any">
       <form class="wf-dialog-body" @submit.prevent="saveTemplate">
@@ -411,17 +378,13 @@ import '@vue-flow/controls/dist/style.css'
 import { http } from '../api/http'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
-import WorkflowRunResult from '../components/WorkflowRunResult.vue'
+import WorkflowTestDrawer from '../components/WorkflowTestDrawer.vue'
 import { renderMarkdown } from '../utils/markdown'
 import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, portsOf, toDefinition } from '../utils/workflowGraph'
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
 const ADDABLE = ['CLASSIFY', 'FAQ', 'RETRIEVE', 'LLM', 'EXTRACT', 'TOOL', 'SET', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
-const realTools = ref(false)
-// 同一个编辑器里连续试运行算同一个会话，会话变量能接上
-const newSession = () => `debug-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-const debugSession = ref(newSession())
 const resources = reactive({ knowledgeBases: [], models: [], tools: [] })
 const KINDS = { choice: '选第几个', number: '数字', phone: '手机号', plate: '车牌号', date: '日期', custom: '自定义（用模型）' }
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
@@ -443,13 +406,10 @@ const savedJson = ref('')
 const saving = ref(false)
 const running = ref(false)
 const error = ref('')
-const message = ref('你好')
-const inputValues = reactive({})
+const testOpen = ref(false)
+const testDrawer = ref(null)
+const probe = ref('')
 const result = ref(null)
-const elapsed = ref(0)
-const asked = ref('')
-const resultCard = ref(null)
-const resultDialog = ref(null)
 const issues = ref(null)
 
 const route = useRoute()
@@ -559,13 +519,6 @@ function setProvider(providerId) {
 function addField() {
   const fields = selected.value.data.config.fields
   fields.push({ name: freeName('field', fields.map(f => f.name)), kind: 'custom', description: '' })
-}
-
-function resetSession() {
-  debugSession.value = newSession()
-  result.value = null
-  nodeResult.value = null
-  showToast('已开始新对话', 'success')
 }
 
 function setTool(name) {
@@ -958,14 +911,16 @@ function formatTime(value) {
   return value ? String(value).replace('T', ' ').slice(0, 16) : ''
 }
 
-function collectInputs() {
-  const inputs = {}
-  for (const input of declaredInputs.value) {
-    const value = inputValues[input.name]
-    if (value === undefined || value === '') continue
-    inputs[input.name] = input.type === 'boolean' ? value === 'true' : input.type === 'number' ? Number(value) : String(value)
-  }
-  return inputs
+function onTestResult(data) {
+  result.value = data
+  if (data) issues.value = null
+}
+
+/** 试运行里点某一步：选中节点并移到画布中间 */
+function focusNode(nodeId) {
+  if (!nodes.value.some(n => n.id === nodeId)) return
+  selectedId.value = nodeId
+  nextTick(() => fitView({ nodes: [nodeId], maxZoom: 1, duration: 300 }))
 }
 
 // ---------- 单节点调试 ----------
@@ -988,8 +943,9 @@ const nodeVariables = computed(() => {
 const nodeOutput = computed(() => nodeResult.value?.reply || nodeResult.value?.outputs.answer || nodeResult.value?.outputs.text || '')
 
 async function runNode() {
-  if (!message.value) {
-    error.value = '先在「试运行」里填一个问题'
+  const question = probe.value || testDrawer.value?.lastQuestion()
+  if (!question) {
+    error.value = '先填一个问题'
     return
   }
   error.value = ''
@@ -998,36 +954,15 @@ async function runNode() {
   const res = await http.post(`/api/workflows/${id}/debug-node`, {
     definition: definition.value,
     nodeId: selectedId.value,
-    message: message.value,
-    inputs: collectInputs(),
+    message: question,
+    inputs: testDrawer.value?.inputs() || {},
     variables: Object.fromEntries(nodeVariables.value.map(k => [k, mockValues[k] || ''])),
-    realTools: realTools.value,
-    session: debugSession.value
+    realTools: testDrawer.value?.realTools || false,
+    session: testDrawer.value?.session
   })
   running.value = false
   if (res.success) nodeResult.value = res.data
   else error.value = res.message || '运行失败'
-}
-
-async function run() {
-  error.value = ''
-  result.value = null
-  const inputs = collectInputs()
-  running.value = true
-  asked.value = message.value
-  const began = performance.now()
-  const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, realTools: realTools.value, session: debugSession.value })
-  running.value = false
-  if (res.success) {
-    elapsed.value = performance.now() - began
-    result.value = res.data
-    issues.value = null
-    // 结果在侧栏下方，跑完滚过去
-    nextTick(() => resultCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  } else {
-    await validate()
-    error.value = res.message || '运行失败'
-  }
 }
 
 // ---------- 撤销 / 重做 ----------
@@ -1163,6 +1098,16 @@ onUnmounted(() => {
 .wf-palette { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-inline-end: 1px solid var(--border-color); overflow: auto; }
 .wf-palette h2, .wf-card h2 { margin: 0; font-size: 13px; }
 .wf-canvas { min-height: 0; min-width: 0; }
+.wf-body.testing { grid-template-columns: 180px minmax(0, 1fr) 320px auto; grid-template-rows: minmax(0, 1fr); }
+.wf-body.testing.no-side { grid-template-columns: 180px minmax(0, 1fr) auto; }
+.wf-body.no-side .wf-side { display: none; }
+@media (max-width: 1200px) {
+  /* 屏幕窄时抽屉盖住设置栏 */
+  .wf-body.testing, .wf-body.testing.no-side { grid-template-columns: 180px minmax(0, 1fr) auto; }
+  .wf-body.testing .wf-side { display: none; }
+}
+.wf-btn.try { border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent); color: var(--accent-blue); }
+.wf-btn.try.on { background: color-mix(in srgb, var(--accent-blue) 14%, transparent); }
 .wf-side { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 96px; border-inline-start: 1px solid var(--border-color); overflow: auto; }
 @media (width < 900px) {
   .wf { block-size: auto; min-block-size: 100dvh; }
@@ -1202,7 +1147,6 @@ onUnmounted(() => {
 .wf-ref { display: inline-block; margin: 2px 4px 0 0; padding: 1px 5px; border-radius: 5px; background: var(--bg-input); user-select: all; }
 .wf-reply { margin: 0; font-size: 14px; white-space: pre-wrap; }
 .wf-path { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.8; }
-.wf-result-dialog { inline-size: min(760px, calc(100vw - 32px)); max-block-size: calc(100dvh - 48px); overscroll-behavior: contain; }
 .wf-md { white-space: normal; }
 .wf-md :deep(p) { margin: 0 0 6px; }
 .wf-md :deep(ul), .wf-md :deep(ol) { margin: 4px 0; padding-inline-start: 20px; }

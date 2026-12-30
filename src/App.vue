@@ -16,7 +16,7 @@
   </router-view>
   <!-- 全局单实例 AI 助手：跨路由跳转（控制台 ↔ 调试页）时不断流、不关闭、持续联动 -->
   <ConfirmDialog />
-  <AssistantDock v-if="showAssistantDock" :launcher-bottom="route.name === 'debug' ? 132 : 28" />
+  <AssistantDock v-if="showAssistantDock" :launcher-bottom="route.name === 'debug' || route.name === 'workflow' ? 132 : 28" />
 </template>
 
 <script setup>

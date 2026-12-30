@@ -15,14 +15,14 @@
       <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i> {{ copied ? '已复制' : '复制回答' }}
     </button>
 
-    <details class="rr-path" open>
+    <details class="rr-path" :open="!collapsed">
       <summary>执行过程 · {{ result.path.length }} 步</summary>
       <ol>
         <li v-for="(step, i) in result.path" :key="i" :class="{ bad: step.port === 'error' }" :style="{ '--tone': NODE_TONES[step.type] || 'var(--text-muted)' }">
           <span class="rr-dot" aria-hidden="true"><i class="fa-solid" :class="NODE_TYPES[step.type]?.icon"></i></span>
           <div class="rr-step">
             <div class="rr-line">
-              <strong>{{ NODE_TYPES[step.type]?.label || step.type }}</strong>
+              <button type="button" class="rr-node" title="在画布上定位" @click="emit('focus', step.nodeId)">{{ NODE_TYPES[step.type]?.label || step.type }}</button>
               <code>{{ step.nodeId }}</code>
               <span v-if="step.port && step.port !== 'next'" class="rr-port">{{ portLabel(step.type, step.port) }}</span>
               <span class="rr-ms">{{ duration(step.ms) }}</span>
@@ -44,8 +44,10 @@ import { NODE_TONES, NODE_TYPES, portLabel } from '../utils/workflowGraph'
 
 const props = defineProps({
   result: { type: Object, required: true },
-  elapsed: { type: Number, default: 0 }
+  elapsed: { type: Number, default: 0 },
+  collapsed: Boolean
 })
+const emit = defineEmits(['focus'])
 
 const html = computed(() => renderMarkdown(props.result.reply))
 const tokens = computed(() => (props.result.promptTokens || 0) + (props.result.completionTokens || 0))
@@ -89,6 +91,8 @@ async function copy() {
 .rr-port { padding: 0 7px; border-radius: 999px; font-size: 11px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
 .rr-ms { margin-inline-start: auto; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .rr-step p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
-.rr-path li.bad .rr-dot, .rr-path li.bad strong { color: var(--accent-rose); }
+.rr-node { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.rr-node:hover { color: var(--accent-blue); text-decoration: underline; }
+.rr-path li.bad .rr-dot, .rr-path li.bad .rr-node { color: var(--accent-rose); }
 .rr button:focus-visible, .rr summary:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 </style>
