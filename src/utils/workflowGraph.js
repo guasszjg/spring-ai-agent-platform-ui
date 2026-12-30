@@ -24,6 +24,23 @@ export const NODE_TONES = {
   TOOL: '#f97316', BRANCH: '#0ea5e9', SET: '#eab308', TEMPLATE: '#f59e0b', REPLY: '#ec4899', END: '#64748b', NAVIGATE: '#94a3b8'
 }
 
+// 出口名字，编辑器和运行记录页共用
+const PORT_LABELS = {
+  FAQ: { hit: '命中', miss: '没命中', error: '出错' },
+  RETRIEVE: { found: '查到了', empty: '没查到', error: '出错' },
+  LLM: { next: '生成好了', error: '出错' },
+  TOOL: { ok: '成功', error: '出错' },
+  NAVIGATE: { route: '有路线', candidates: '有多个', notfound: '没找到', error: '出错', none: '不是选候选' },
+  EXTRACT: { found: '取到了', missing: '没取到', error: '出错' },
+  CLASSIFY: { unknown: '分不清', error: '出错' }
+}
+
+export function portLabel(type, port) {
+  if (PORT_LABELS[type]) return PORT_LABELS[type][port] ?? port
+  if (type !== 'BRANCH') return '下一步'
+  return port === 'default' ? '其他情况' : port
+}
+
 export function portsOf(type, config) {
   if (type === 'END') return []
   if (type === 'FAQ') return ['hit', 'miss', 'error']

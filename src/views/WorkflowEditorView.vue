@@ -10,6 +10,7 @@
         <button type="button" class="wf-btn" :disabled="!canUndo" title="撤销（Ctrl+Z）" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销</button>
         <button type="button" class="wf-btn" :disabled="!canRedo" title="重做（Ctrl+Y）" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 重做</button>
         <button type="button" class="wf-btn" :disabled="archived" title="自动把节点排整齐，可撤销" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 整理布局</button>
+        <RouterLink class="wf-btn" :to="`/workflows/${id}/logs`">日志</RouterLink>
         <button type="button" class="wf-btn" @click="validate">校验</button>
         <button type="button" class="wf-btn" @click="openTemplateDialog">存为模板</button>
         <button type="button" class="wf-btn" @click="openVersions">版本与上线</button>
@@ -400,20 +401,11 @@ import '@vue-flow/controls/dist/style.css'
 import { http } from '../api/http'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
-import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portsOf, toDefinition } from '../utils/workflowGraph'
+import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, portsOf, toDefinition } from '../utils/workflowGraph'
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
 const ADDABLE = ['CLASSIFY', 'FAQ', 'RETRIEVE', 'LLM', 'EXTRACT', 'TOOL', 'SET', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
-const PORT_LABELS = {
-  FAQ: { hit: '命中', miss: '没命中', error: '出错' },
-  RETRIEVE: { found: '查到了', empty: '没查到', error: '出错' },
-  LLM: { next: '生成好了', error: '出错' },
-  TOOL: { ok: '成功', error: '出错' },
-  NAVIGATE: { route: '有路线', candidates: '有多个', notfound: '没找到', error: '出错', none: '不是选候选' },
-  EXTRACT: { found: '取到了', missing: '没取到', error: '出错' },
-  CLASSIFY: { unknown: '分不清', error: '出错' }
-}
 const realTools = ref(false)
 // 同一个编辑器里连续试运行算同一个会话，会话变量能接上
 const newSession = () => `debug-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -630,12 +622,6 @@ function summary(data) {
   if (data.type === 'BRANCH') return `${data.config.cases?.length || 0} 个条件`
   if (data.type === 'START') return `${data.config.inputs?.length || 0} 个输入变量`
   return '返回回复'
-}
-
-function portLabel(type, port) {
-  if (PORT_LABELS[type]) return PORT_LABELS[type][port] ?? port
-  if (type !== 'BRANCH') return '下一步'
-  return port === 'default' ? '其他情况' : port
 }
 
 function startId() {
@@ -1162,7 +1148,7 @@ onUnmounted(() => {
   .wf-body { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto; }
   .wf-palette { flex-direction: row; flex-wrap: wrap; border-inline-end: 0; }
 }
-.wf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-panel); color: var(--text-primary); font-size: 13px; cursor: pointer; }
+.wf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-panel); color: var(--text-primary); font-size: 13px; cursor: pointer; text-decoration: none; }
 .wf-btn:hover { border-color: var(--border-hover); }
 .wf-btn.primary { background: var(--accent-blue); border-color: transparent; color: #fff; }
 .wf-btn:disabled { opacity: .6; cursor: not-allowed; }
