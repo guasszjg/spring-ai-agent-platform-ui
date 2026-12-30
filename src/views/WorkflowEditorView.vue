@@ -4,7 +4,7 @@
       <RouterLink class="wf-back" to="/dashboard?tab=workflows"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 工作流</RouterLink>
       <label class="wf-sr" for="wf-name">工作流名称</label>
       <input id="wf-name" v-model.trim="name" class="wf-name" type="text" maxlength="100" autocomplete="off" :disabled="archived" @change="rename">
-      <span class="wf-tag">{{ latestVersion ? `已发布 v${latestVersion}` : '未发布' }}</span>
+      <span class="wf-tag" :class="{ live: release.state === 'ONLINE' }">{{ releaseText }}</span>
       <p class="wf-state" role="status">{{ stateText }}</p>
       <div class="wf-actions">
         <button type="button" class="wf-btn" :disabled="!canUndo" title="撤销（Ctrl+Z）" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销</button>
@@ -12,7 +12,7 @@
         <button type="button" class="wf-btn" :disabled="archived" title="自动把节点排整齐，可撤销" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 整理布局</button>
         <button type="button" class="wf-btn" @click="validate">校验</button>
         <button type="button" class="wf-btn" @click="openTemplateDialog">存为模板</button>
-        <button type="button" class="wf-btn" @click="openVersions">版本与智能体</button>
+        <button type="button" class="wf-btn" @click="openVersions">版本与上线</button>
         <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
       </div>
     </header>
@@ -335,71 +335,39 @@
 
     <dialog ref="versionsDialog" class="wf-dialog" aria-labelledby="wf-ver-title" closedby="any">
       <header class="wf-dialog-head">
-        <h2 id="wf-ver-title">版本与智能体</h2>
+        <h2 id="wf-ver-title">版本与上线</h2>
         <button type="button" class="wf-link" @click="versionsDialog.close()">关闭</button>
       </header>
       <div class="wf-dialog-body">
-        <p class="wf-note">绑定后，这个智能体的对话按所选版本的流程回答。目前支持调试页和开放接口。</p>
+        <p class="wf-note">上线的版本对外服务。切换版本就能回滚，下线后立即停止调用。</p>
         <p v-if="dialogError" class="wf-error" role="alert">{{ dialogError }}</p>
+        <label class="wf-field">原因（可不填，记到上线记录）<input v-model.trim="releaseReason" type="text" maxlength="200" autocomplete="off"></label>
 
         <section aria-labelledby="wf-ver-list">
           <h3 id="wf-ver-list">已发布版本</h3>
-          <p v-if="!versions.length" class="wf-hint">还没有发布过。</p>
+          <p v-if="!versions.length" class="wf-hint">还没有发布过。先点右上角「发布」。</p>
           <ul v-else class="wf-list">
             <li v-for="v in versions" :key="v.id">
               <b>v{{ v.version }}</b>
               <span>{{ v.note || '无说明' }}</span>
-              <small>{{ v.publishedByName }} · {{ formatTime(v.publishedAt) }} · {{ v.bindingCount }} 个智能体在用</small>
+              <span v-if="v.online" class="wf-tag live">线上</span>
+              <small>{{ v.publishedByName }} · {{ formatTime(v.publishedAt) }}</small>
+              <button v-if="!v.online && !archived" type="button" class="wf-btn" :disabled="busy" @click="goOnline(v)">{{ release.state === 'ONLINE' ? '切换到这版' : '上线' }}</button>
             </li>
           </ul>
+          <button v-if="release.state === 'ONLINE'" type="button" class="wf-btn" :disabled="busy" @click="goOffline">下线</button>
         </section>
 
-        <section aria-labelledby="wf-bind-list">
-          <h3 id="wf-bind-list">绑定的智能体</h3>
-          <p v-if="!bindings.length" class="wf-hint">还没有智能体绑定这个工作流。</p>
-          <ul v-else class="wf-list">
-            <li v-for="b in bindings" :key="b.agentId">
-              <b>{{ b.agentName }}</b>
-              <span>当前 v{{ b.version }}</span>
-              <form class="wf-inline" @submit.prevent="switchVersion(b)">
-                <label>换到
-                  <select v-model="pick[b.agentId]">
-                    <option v-for="v in versions" :key="v.id" :value="v.id">v{{ v.version }}</option>
-                  </select>
-                </label>
-                <label>原因<input v-model.trim="reason[b.agentId]" type="text" maxlength="200" autocomplete="off"></label>
-                <button type="submit" class="wf-btn" :disabled="busy || pick[b.agentId] === b.versionId">确认切换</button>
-              </form>
-              <details>
-                <summary>变更记录</summary>
-                <ol class="wf-path">
-                  <li v-for="(log, i) in b.history" :key="i">
-                    {{ formatTime(log.at) }} {{ log.actorName }}：{{ log.fromVersion ? `v${log.fromVersion} → ` : '' }}v{{ log.toVersion }}
-                    <small v-if="log.reason">{{ log.reason }}</small>
-                  </li>
-                </ol>
-              </details>
+        <section aria-labelledby="wf-release-log">
+          <h3 id="wf-release-log">上线记录</h3>
+          <p v-if="!releases.length" class="wf-hint">还没有记录。</p>
+          <ol v-else class="wf-path">
+            <li v-for="(log, i) in releases" :key="i">
+              {{ formatTime(log.at) }} {{ log.actorName }}：{{ ACTIONS[log.action] }}{{ log.fromVersion ? ` v${log.fromVersion}` : '' }}{{ log.toVersion ? ` → v${log.toVersion}` : '' }}
+              <small v-if="log.reason">{{ log.reason }}</small>
             </li>
-          </ul>
+          </ol>
         </section>
-
-        <form v-if="versions.length && !archived" class="wf-card" @submit.prevent="createAgent">
-          <h3>新建工作流智能体</h3>
-          <p class="wf-hint">复制一个现有智能体再绑定，原智能体不变。</p>
-          <label class="wf-field">复制哪个智能体
-            <select v-model="newAgent.sourceAgentId" required>
-              <option value="" disabled>请选择</option>
-              <option v-for="a in sources" :key="a.id" :value="a.id">{{ a.name }}</option>
-            </select>
-          </label>
-          <label class="wf-field">绑定版本
-            <select v-model="newAgent.versionId" required>
-              <option v-for="v in versions" :key="v.id" :value="v.id">v{{ v.version }}</option>
-            </select>
-          </label>
-          <label class="wf-field">新智能体名称<input v-model.trim="newAgent.name" type="text" maxlength="200" required autocomplete="off"></label>
-          <button type="submit" class="wf-btn primary" :disabled="busy">创建并绑定</button>
-        </form>
       </div>
     </dialog>
   </main>
@@ -731,6 +699,7 @@ function apply(detail) {
   savedName = detail.name
   status.value = detail.status
   latestVersion.value = detail.latestVersion
+  applyRelease(detail)
 }
 
 async function load() {
@@ -750,7 +719,6 @@ async function load() {
   conflict.value = false
   saveFailed.value = false
   loaded.value = true
-  http.get('/api/agents', { page: 1, size: 200 }).then(a => { sources.value = a.data?.records || [] })
   http.get('/api/workflows/resources').then(r => {
     if (r.success) Object.assign(resources, r.data)
     else showToast(r.message || '知识库和工具列表加载失败', 'error')
@@ -861,63 +829,66 @@ async function publish() {
   showToast(`已发布 v${res.data.version}`, 'success')
 }
 
-// ---------- 版本与智能体 ----------
+// ---------- 版本与上线 ----------
 const versionsDialog = ref(null)
 const versions = ref([])
-const bindings = ref([])
-const sources = ref([])
-const pick = reactive({})
-const reason = reactive({})
-const newAgent = reactive({ sourceAgentId: '', versionId: '', name: '' })
+const releases = ref([])
+const releaseReason = ref('')
 const dialogError = ref('')
 const busy = ref(false)
+const release = reactive({ state: 'DRAFT', version: null, revision: 1 })
+const ACTIONS = { ONLINE: '上线', SWITCH: '切换', OFFLINE: '下线' }
+const releaseText = computed(() => {
+  if (release.state === 'ONLINE') return `线上 v${release.version}`
+  if (release.state === 'OFFLINE') return '已下线'
+  return latestVersion.value ? `已发布 v${latestVersion.value}，未上线` : '未发布'
+})
 
 async function loadVersions() {
-  const [v, b, a] = await Promise.all([
-    http.get(`/api/workflows/${id}/versions`),
-    http.get(`/api/workflows/${id}/bindings`),
-    http.get('/api/agents', { page: 1, size: 200 })
-  ])
-  const failed = [v, b, a].find(r => !r.success)
+  const [v, l] = await Promise.all([http.get(`/api/workflows/${id}/versions`), http.get(`/api/workflows/${id}/releases`)])
+  const failed = [v, l].find(r => !r.success)
   if (failed) dialogError.value = failed.message || '加载失败'
   versions.value = v.data || []
-  bindings.value = b.data || []
-  sources.value = a.data?.records || []
-  bindings.value.forEach(item => { pick[item.agentId] = item.versionId })
-  newAgent.versionId = versions.value[0]?.id || ''
+  releases.value = l.data || []
 }
 
 function openVersions() {
   dialogError.value = ''
-  Object.assign(newAgent, { sourceAgentId: '', versionId: '', name: '' })
+  releaseReason.value = ''
   versionsDialog.value.showModal()
   loadVersions()
 }
 
-async function switchVersion(binding) {
+function applyRelease(detail) {
+  Object.assign(release, { state: detail.releaseState, version: detail.onlineVersion, revision: detail.releaseRevision })
+}
+
+async function changeRelease(request) {
   busy.value = true
   dialogError.value = ''
-  const res = await http.put(`/api/agents/${binding.agentId}/workflow-binding`, {
-    versionId: pick[binding.agentId], revision: binding.revision, reason: reason[binding.agentId]
-  })
+  const res = await request
   busy.value = false
-  if (!res.success) dialogError.value = res.message || '切换失败'
-  else reason[binding.agentId] = ''
+  if (res.success) {
+    applyRelease(res.data)
+    releaseReason.value = ''
+  } else {
+    dialogError.value = res.message || '操作失败'
+    const latest = await http.get(`/api/workflows/${id}`)
+    if (latest.success) applyRelease(latest.data)
+  }
   await loadVersions()
 }
 
-async function createAgent() {
-  busy.value = true
-  dialogError.value = ''
-  const res = await http.post(`/api/workflows/${id}/agents`, { ...newAgent })
-  busy.value = false
-  if (!res.success) {
-    dialogError.value = res.message || '创建失败'
-    return
-  }
-  showToast(`已创建「${res.data.agentName}」`, 'success')
-  Object.assign(newAgent, { sourceAgentId: '', name: '' })
-  await loadVersions()
+function goOnline(v) {
+  changeRelease(http.put(`/api/workflows/${id}/online`, { versionId: v.id, revision: release.revision, reason: releaseReason.value }))
+}
+
+async function goOffline() {
+  versionsDialog.value.close()
+  const agreed = await confirmDialog({ title: '下线工作流', message: '下线后调用会立即被拒绝。', confirmText: '下线', tone: 'danger' })
+  versionsDialog.value.showModal()
+  if (!agreed) return
+  changeRelease(http.post(`/api/workflows/${id}/offline`, { revision: release.revision, reason: releaseReason.value }))
 }
 
 const TEMPLATE_CATEGORIES = ['客服问答', '导购问路', '会员营销', '信息收集', '通用']
@@ -1209,6 +1180,7 @@ onUnmounted(() => {
 .wf-dialog input, .wf-dialog select { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; }
 .wf-side .wf-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
 .wf-small { inline-size: min(420px, 92vw); }
+.wf-tag.live { background: rgba(16, 185, 129, .16); color: #10b981; }
 .wf-try { display: flex; flex-direction: column; gap: 8px; margin-block-start: 4px; padding-block-start: 10px; border-block-start: 1px solid var(--border-color); }
 .wf-try h3 { margin: 0; font-size: 13px; }
 </style>

@@ -24,7 +24,7 @@
             <th scope="col">名称</th>
             <th scope="col">负责人</th>
             <th scope="col">版本</th>
-            <th scope="col">绑定智能体</th>
+            <th scope="col">状态</th>
             <th scope="col">最近更新</th>
             <th scope="col"><span class="wl-sr">操作</span></th>
           </tr>
@@ -47,7 +47,9 @@
               <span class="wl-chip">{{ row.latestVersion ? `v${row.latestVersion}` : '未发布' }}</span>
               <span v-if="row.latestVersion && row.unpublished" class="wl-chip warn">草稿有改动</span>
             </td>
-            <td class="wl-num">{{ row.bindingCount }}</td>
+            <td>
+              <span class="wl-chip" :class="{ live: row.releaseState === 'ONLINE', off: row.releaseState !== 'ONLINE' }">{{ row.releaseState === 'ONLINE' ? `已上线 v${row.onlineVersion}` : row.releaseState === 'OFFLINE' ? '已下线' : '未上线' }}</span>
+            </td>
             <td class="wl-num">{{ formatTime(row.updatedAt) }}</td>
             <td class="wl-ops">
               <RouterLink class="wl-link" :to="`/workflows/${row.id}`">打开<span class="wl-sr"> {{ row.name }}</span></RouterLink>
@@ -256,6 +258,8 @@ button.wl-tile:focus-visible, .wl-pick:has(:focus-visible) { outline: 2px solid 
 .wl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wl-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; background: rgba(59, 130, 246, .12); color: var(--accent-blue); white-space: nowrap; }
 .wl-chip + .wl-chip { margin-inline-start: 6px; }
+.wl-chip.live { background: rgba(16, 185, 129, .16); color: #10b981; }
+.wl-chip.off { background: var(--bg-secondary); color: var(--text-muted); }
 .wl-chip.warn { background: rgba(245, 158, 11, .16); color: var(--accent-amber); }
 .wl-ops { white-space: nowrap; text-align: end; }
 .wl-link { margin-inline-start: 12px; border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--accent-blue); text-decoration: none; cursor: pointer; }

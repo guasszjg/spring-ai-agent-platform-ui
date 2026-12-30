@@ -45,7 +45,7 @@ export const NAV_MENU_SCHEMA = [
       {
         id: 'workflows',
         name: '工作流',
-        title: '工作流：拖节点编排对话流程，发布版本后绑定智能体',
+        title: '在画布上编排对话流程，发布版本并上线',
         icon: 'fa-solid fa-diagram-project',
         roles: ['SUPER_ADMIN', 'DEVELOPER']
       },
