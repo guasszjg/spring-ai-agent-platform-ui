@@ -1,0 +1,94 @@
+<template>
+  <div class="rr">
+    <dl class="rr-stats">
+      <div><dt>总耗时</dt><dd>{{ duration(elapsed) }}</dd></div>
+      <div v-if="tokens"><dt>token</dt><dd :title="`提问 ${result.promptTokens} · 回答 ${result.completionTokens}`">{{ tokens.toLocaleString() }}</dd></div>
+      <div v-if="result.model"><dt>模型</dt><dd class="rr-model" :title="result.model">{{ result.model }}</dd></div>
+    </dl>
+
+    <div class="rr-answer">
+      <div v-if="result.reply" class="rr-md" v-html="html"></div>
+      <p v-else class="rr-muted">没有回复内容。</p>
+      <FaqMediaGallery v-if="result.images?.length || result.videos?.length" :images="result.images" :videos="result.videos" />
+    </div>
+    <button v-if="result.reply" type="button" class="rr-copy" @click="copy">
+      <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i> {{ copied ? '已复制' : '复制回答' }}
+    </button>
+
+    <details class="rr-path" open>
+      <summary>执行过程 · {{ result.path.length }} 步</summary>
+      <ol>
+        <li v-for="(step, i) in result.path" :key="i" :class="{ bad: step.port === 'error' }" :style="{ '--tone': NODE_TONES[step.type] || 'var(--text-muted)' }">
+          <span class="rr-dot" aria-hidden="true"><i class="fa-solid" :class="NODE_TYPES[step.type]?.icon"></i></span>
+          <div class="rr-step">
+            <div class="rr-line">
+              <strong>{{ NODE_TYPES[step.type]?.label || step.type }}</strong>
+              <code>{{ step.nodeId }}</code>
+              <span v-if="step.port && step.port !== 'next'" class="rr-port">{{ portLabel(step.type, step.port) }}</span>
+              <span class="rr-ms">{{ duration(step.ms) }}</span>
+            </div>
+            <p v-if="step.detail">{{ step.detail }}</p>
+          </div>
+        </li>
+      </ol>
+    </details>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import FaqMediaGallery from './FaqMediaGallery.vue'
+import { copyToClipboard } from '../utils/clipboard'
+import { markdownToPlainText, renderMarkdown } from '../utils/markdown'
+import { NODE_TONES, NODE_TYPES, portLabel } from '../utils/workflowGraph'
+
+const props = defineProps({
+  result: { type: Object, required: true },
+  elapsed: { type: Number, default: 0 }
+})
+
+const html = computed(() => renderMarkdown(props.result.reply))
+const tokens = computed(() => (props.result.promptTokens || 0) + (props.result.completionTokens || 0))
+const duration = ms => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} 秒`
+
+const copied = ref(false)
+async function copy() {
+  copied.value = await copyToClipboard(markdownToPlainText(props.result.reply))
+  setTimeout(() => { copied.value = false }, 1500)
+}
+</script>
+
+<style scoped>
+.rr { display: flex; flex-direction: column; gap: 10px; min-inline-size: 0; }
+.rr-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.rr-stats div { display: flex; gap: 6px; align-items: baseline; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent-blue) 10%, transparent); font-size: 12px; min-inline-size: 0; }
+.rr-stats dt { color: var(--text-muted); }
+.rr-stats dd { margin: 0; color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rr-model { max-inline-size: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-answer { padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-input); font-size: 13.5px; line-height: 1.7; overflow-wrap: anywhere; }
+.rr-md :deep(p) { margin: 0 0 8px; }
+.rr-md :deep(> :last-child) { margin-block-end: 0; }
+.rr-md :deep(h1), .rr-md :deep(h2), .rr-md :deep(h3), .rr-md :deep(h4) { margin: 10px 0 6px; font-size: 14px; }
+.rr-md :deep(ul), .rr-md :deep(ol) { margin: 4px 0 8px; padding-inline-start: 20px; }
+.rr-md :deep(pre) { overflow-x: auto; padding: 10px; border-radius: 8px; background: var(--bg-panel); font-size: 12.5px; }
+.rr-md :deep(code) { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+.rr-md :deep(table) { display: block; overflow-x: auto; border-collapse: collapse; }
+.rr-md :deep(th), .rr-md :deep(td) { padding: 4px 8px; border: 1px solid var(--border-color); }
+.rr-md :deep(a) { color: var(--accent-blue); }
+.rr-muted { margin: 0; color: var(--text-muted); }
+.rr-copy { align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--accent-blue); font-size: 12px; cursor: pointer; }
+.rr-path summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.rr-path ol { list-style: none; margin: 10px 0 0; padding: 0; }
+.rr-path li { position: relative; display: flex; gap: 10px; padding-block-end: 10px; }
+/* 步骤之间的连线 */
+.rr-path li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 11px; inset-block: 24px 0; inline-size: 2px; background: var(--border-color); }
+.rr-dot { flex: none; display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 7px; font-size: 11px; color: var(--tone); background: color-mix(in srgb, var(--tone) 15%, transparent); }
+.rr-step { flex: 1; min-inline-size: 0; }
+.rr-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-block-size: 24px; font-size: 12.5px; color: var(--text-primary); }
+.rr-line code { color: var(--text-muted); font-size: 11.5px; }
+.rr-port { padding: 0 7px; border-radius: 999px; font-size: 11px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.rr-ms { margin-inline-start: auto; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rr-step p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.rr-path li.bad .rr-dot, .rr-path li.bad strong { color: var(--accent-rose); }
+.rr button:focus-visible, .rr summary:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+</style>

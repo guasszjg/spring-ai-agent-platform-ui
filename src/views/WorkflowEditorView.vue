@@ -283,7 +283,7 @@
               <template v-if="nodeResult?.step.nodeId === selected.id">
                 <p class="wf-note">走向：{{ portLabel(selected.data.type, nodeResult.step.port) || '结束' }}（{{ nodeResult.step.ms }} ms）</p>
                 <p v-if="nodeResult.step.detail" class="wf-hint">{{ nodeResult.step.detail }}</p>
-                <p v-if="nodeOutput" class="wf-reply">{{ nodeOutput }}</p>
+                <div v-if="nodeOutput" class="wf-reply wf-md" v-html="renderMarkdown(nodeOutput)"></div>
               </template>
             </div>
           </form>
@@ -308,15 +308,13 @@
           <p class="wf-hint">会真的查节点选的知识库、调用模型，花费用量。不写会话和统计。</p>
         </form>
 
-        <section v-if="result" class="wf-card" aria-live="polite">
-          <h2>结果</h2>
-          <p class="wf-reply">{{ result.reply }}</p>
-          <ol class="wf-path">
-            <li v-for="step in result.path" :key="step.nodeId">
-              {{ NODE_TYPES[step.type].label }} <code>{{ step.nodeId }}</code>
-              <small v-if="step.detail">{{ step.detail }}</small>
-            </li>
-          </ol>
+        <section v-if="running && !result" class="wf-card wf-hint" role="status"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> 运行中…</section>
+        <section v-if="result" ref="resultCard" class="wf-card" aria-live="polite">
+          <div class="wf-card-head">
+            <h2>结果</h2>
+            <button type="button" class="wf-link" @click="resultDialog.showModal()"><i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i> 放大看</button>
+          </div>
+          <WorkflowRunResult :result="result" :elapsed="elapsed" />
         </section>
 
         <section v-if="issues" class="wf-card" aria-live="polite">
@@ -331,6 +329,17 @@
         </section>
       </aside>
     </div>
+
+    <dialog ref="resultDialog" class="wf-dialog wf-result-dialog" aria-labelledby="wf-result-title" closedby="any">
+      <div class="wf-dialog-body">
+        <div class="wf-card-head">
+          <h2 id="wf-result-title">运行结果</h2>
+          <button type="button" class="wf-link" aria-label="关闭" @click="resultDialog.close()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <p class="wf-hint">问：{{ asked }}</p>
+        <WorkflowRunResult v-if="result" :result="result" :elapsed="elapsed" />
+      </div>
+    </dialog>
 
     <dialog ref="templateDialog" class="wf-dialog wf-small" aria-labelledby="wf-tpl-title" closedby="any">
       <form class="wf-dialog-body" @submit.prevent="saveTemplate">
@@ -402,6 +411,8 @@ import '@vue-flow/controls/dist/style.css'
 import { http } from '../api/http'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
+import WorkflowRunResult from '../components/WorkflowRunResult.vue'
+import { renderMarkdown } from '../utils/markdown'
 import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, portsOf, toDefinition } from '../utils/workflowGraph'
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
@@ -435,6 +446,10 @@ const error = ref('')
 const message = ref('你好')
 const inputValues = reactive({})
 const result = ref(null)
+const elapsed = ref(0)
+const asked = ref('')
+const resultCard = ref(null)
+const resultDialog = ref(null)
 const issues = ref(null)
 
 const route = useRoute()
@@ -999,11 +1014,16 @@ async function run() {
   result.value = null
   const inputs = collectInputs()
   running.value = true
+  asked.value = message.value
+  const began = performance.now()
   const res = await http.post(`/api/workflows/${id}/debug-runs`, { definition: definition.value, message: message.value, inputs, realTools: realTools.value, session: debugSession.value })
   running.value = false
   if (res.success) {
+    elapsed.value = performance.now() - began
     result.value = res.data
     issues.value = null
+    // 结果在侧栏下方，跑完滚过去
+    nextTick(() => resultCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   } else {
     await validate()
     error.value = res.message || '运行失败'
@@ -1182,6 +1202,11 @@ onUnmounted(() => {
 .wf-ref { display: inline-block; margin: 2px 4px 0 0; padding: 1px 5px; border-radius: 5px; background: var(--bg-input); user-select: all; }
 .wf-reply { margin: 0; font-size: 14px; white-space: pre-wrap; }
 .wf-path { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.8; }
+.wf-result-dialog { inline-size: min(760px, calc(100vw - 32px)); max-block-size: calc(100dvh - 48px); overscroll-behavior: contain; }
+.wf-md { white-space: normal; }
+.wf-md :deep(p) { margin: 0 0 6px; }
+.wf-md :deep(ul), .wf-md :deep(ol) { margin: 4px 0; padding-inline-start: 20px; }
+.wf-side > * { flex-shrink: 0; }
 .wf-path small { display: block; color: var(--text-muted); }
 .wf-ok { margin: 0; font-size: 13px; color: var(--accent-emerald); }
 
