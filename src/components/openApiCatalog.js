@@ -246,6 +246,25 @@ export const OPEN_API_GROUPS = [
           { name: 'conversationId', type: 'string', required: true, default: 'conv-5f0c2a9e81d34b7a', description: '会话编号' }
         ],
         exampleResponse: ok({ id: 'conv-5f0c2a9e81d34b7a' }, '会话已删除')
+      },
+      {
+        id: 'workflow-feedback',
+        name: '给回答点赞点踩',
+        method: 'POST',
+        path: '/workflows/{id}/messages/{messageId}/feedback',
+        scope: 'workflows:run',
+        description: '评价一条回答。rating 为 up、down 或空（撤销）。user 要和提问时一致。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: '', description: '工作流编号' },
+          { name: 'messageId', type: 'string', required: true, default: '', description: '回答里返回的 message_id' }
+        ],
+        bodySchema: [
+          { name: 'rating', type: 'string', required: false, default: 'down', description: 'up / down / 空' },
+          { name: 'comment', type: 'string', required: false, default: '价格是旧的', description: '原因，最多 500 字' },
+          { name: 'user', type: 'string', required: false, default: 'u-001', description: '提问时传的 user' }
+        ],
+        exampleBody: { rating: 'down', comment: '价格是旧的', user: 'u-001' },
+        exampleResponse: ok({ message_id: 'msg-0f3a9c2b7d1e4a5f8c90' })
       }
     ]
   },

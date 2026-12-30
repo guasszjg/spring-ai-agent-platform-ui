@@ -11,6 +11,7 @@
         <button type="button" class="wf-btn" :disabled="!canRedo" title="重做（Ctrl+Y）" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 重做</button>
         <button type="button" class="wf-btn" :disabled="archived" title="自动把节点排整齐，可撤销" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 整理布局</button>
         <button type="button" class="wf-btn try" :class="{ on: testOpen }" :aria-pressed="testOpen" @click="testOpen = !testOpen"><i class="fa-solid fa-play" aria-hidden="true"></i> 试运行</button>
+        <button type="button" class="wf-btn try" :class="{ on: heatOn }" :aria-pressed="heatOn" title="在画布上看最近 7 天的流量、出错和耗时" @click="toggleHeat"><i class="fa-solid fa-fire" aria-hidden="true"></i> 运行数据</button>
         <RouterLink class="wf-btn" :to="`/workflows/${id}/logs?tab=access`">访问</RouterLink>
         <RouterLink class="wf-btn" :to="`/workflows/${id}/logs`">日志</RouterLink>
         <button type="button" class="wf-btn" @click="validate">校验</button>
@@ -56,6 +57,7 @@
                 <span v-else-if="badIds.has(id)" class="wf-flag">有问题</span>
               </div>
               <p class="wf-node-sub">{{ summary(data) }}</p>
+              <p v-if="heatOn" class="wf-heat" :class="heatTone(id)">{{ heatText(id) }}</p>
               <div v-for="port in portsOf(data.type, data.config)" :key="port" class="wf-port">
                 <span>{{ portLabel(data.type, port, data.config) }}</span>
                 <Handle :id="port" type="source" :position="Position.Right" />
@@ -63,7 +65,7 @@
             </div>
           </template>
           <template #edge-routed="edge">
-            <BaseEdge :id="edge.id" :path="routes[edge.id] || getSmoothStepPath(edge)[0]" :marker-end="edge.markerEnd" />
+            <BaseEdge :id="edge.id" :path="routes[edge.id] || getSmoothStepPath(edge)[0]" :marker-end="heatOn ? undefined : edge.markerEnd" :style="heatOn ? edgeHeat(edge) : undefined" />
           </template>
           <Background :gap="18" />
           <Controls :show-interactive="false" />
@@ -457,6 +459,47 @@ const testDrawer = ref(null)
 const probe = ref('')
 const result = ref(null)
 const issues = ref(null)
+
+// ---------- 运行数据（热力图） ----------
+const heatOn = ref(false)
+const heat = ref({ total: 0, nodes: {}, edges: {} })
+async function toggleHeat() {
+  if (heatOn.value) {
+    heatOn.value = false
+    return
+  }
+  const res = await http.get(`/api/workflows/${id}/node-stats`, { days: 7 })
+  if (!res.success) {
+    showToast(res.message || '读取运行数据失败', 'error')
+    return
+  }
+  heat.value = {
+    total: res.data.total,
+    nodes: Object.fromEntries(res.data.nodes.map(n => [n.nodeId, n])),
+    edges: Object.fromEntries(res.data.edges.map(e => [`${e.source}|${e.port}|${e.target}`, e.count]))
+  }
+  heatOn.value = true
+  if (!res.data.total) showToast('最近 7 天还没有线上调用', 'info')
+}
+function heatText(nodeId) {
+  const n = heat.value.nodes[nodeId]
+  if (!n) return '7 天内没走过'
+  const rate = n.errors ? ` · 出错 ${Math.round(n.errors / n.count * 100)}%` : ''
+  return `${n.count} 次 · ${n.avgMs < 1000 ? n.avgMs + ' ms' : (n.avgMs / 1000).toFixed(1) + ' 秒'}${rate}`
+}
+function heatTone(nodeId) {
+  const n = heat.value.nodes[nodeId]
+  if (!n) return 'idle'
+  if (n.errors / n.count > 0.2) return 'bad'
+  return n.avgMs > 3000 ? 'slow' : 'ok'
+}
+// 连线越粗走的人越多，没走过的淡掉
+function edgeHeat(edge) {
+  const count = heat.value.edges[`${edge.source}|${edge.sourceHandleId || 'next'}|${edge.target}`] || 0
+  return count
+    ? { strokeWidth: 1.5 + 4 * count / Math.max(1, heat.value.total), stroke: 'var(--accent-blue)' }
+    : { opacity: 0.25 }
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -1224,6 +1267,10 @@ onUnmounted(() => {
 .wf-node-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-weight: 600; border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0; background: color-mix(in srgb, var(--tone) 18%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--tone) 28%, transparent); }
 .wf-ico { flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 7px; font-size: 11.5px; color: #fff; background: var(--tone); }
 .wf-flag { margin-inline-start: auto; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.wf-heat { margin: 0 8px 8px; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-variant-numeric: tabular-nums; background: rgba(16, 185, 129, .16); color: var(--accent-emerald); }
+.wf-heat.slow { background: rgba(245, 158, 11, .18); color: var(--accent-amber); }
+.wf-heat.bad { background: rgba(244, 63, 94, .16); color: var(--accent-rose); }
+.wf-heat.idle { background: var(--bg-input); color: var(--text-muted); }
 .wf-node-sub { margin: 0; padding: 7px 10px; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .wf-port { position: relative; padding: 4px 12px; text-align: end; font-size: 11.5px; color: var(--text-secondary); }
 .wf-node :deep(.vue-flow__handle) { width: 11px; height: 11px; background: var(--tone); border: 2px solid var(--bg-secondary); }

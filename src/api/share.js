@@ -48,6 +48,9 @@ export const shareApi = {
   messages: (code, token, conversationId) =>
     call('GET', linkUrl(code, '/conversations/' + encodeURIComponent(conversationId) + '/messages'), { token }),
 
+  feedback: (code, token, messageId, rating, comment) =>
+    call('POST', linkUrl(code, '/messages/' + encodeURIComponent(messageId) + '/feedback'), { token, body: { rating, comment } }),
+
   /**
    * 发消息并读取流式回答。onEvent(event, data)：message（data.answer 是一段文字）、message_end、guardrail、error。
    * 中止（停止生成）时返回 { success: false, aborted: true }。

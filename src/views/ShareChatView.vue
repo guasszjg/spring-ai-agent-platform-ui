@@ -147,6 +147,7 @@
               </div>
               <div v-if="!m.pending && (m.createdAt || copyTextOf(m))" class="sc-msg-footer">
                 <time v-if="m.createdAt" :datetime="m.createdAt">{{ formatLocalTime(m.createdAt) }}</time>
+                <span v-if="m.rateError" class="sc-rate-error" role="alert">{{ m.rateError }}</span>
                 <button
                   v-if="copyTextOf(m)"
                   type="button"
@@ -159,7 +160,15 @@
                   <i :class="copiedIndex === i ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
                   <span v-if="copiedIndex === i">已复制</span>
                 </button>
+                <template v-if="feedbackEnabled && m.messageId">
+                  <button type="button" class="sc-copy-btn" :class="{ copied: m.rating === 'up' }" :aria-pressed="m.rating === 'up'" title="回答得好" aria-label="回答得好" @click="rate(m, 'up')"><i :class="m.rating === 'up' ? 'fa-solid fa-thumbs-up' : 'fa-regular fa-thumbs-up'"></i></button>
+                  <button type="button" class="sc-copy-btn" :class="{ copied: m.rating === 'down' }" :aria-pressed="m.rating === 'down'" title="回答得不好" aria-label="回答得不好" @click="rate(m, 'down')"><i :class="m.rating === 'down' ? 'fa-solid fa-thumbs-down' : 'fa-regular fa-thumbs-down'"></i></button>
+                </template>
               </div>
+              <form v-if="m.asking" class="sc-rate-note" @submit.prevent="sendNote(m)">
+                <input v-model.trim="m.note" type="text" maxlength="500" autocomplete="off" placeholder="哪里不好？可不填" aria-label="差评原因">
+                <button type="submit" class="sc-example">提交</button>
+              </form>
               </div>
             </div>
           </div>
@@ -235,6 +244,7 @@ const submitting = ref(false)
 const codeInputRef = ref(null)
 
 const token = ref('')
+const feedbackEnabled = ref(false)
 const welcome = ref('')
 const examples = ref([])
 const variables = ref([])
@@ -334,6 +344,7 @@ async function enter(t) {
   })
   varsOpen.value = missingRequiredVars.value.length > 0
   showRecordNotice.value = res.data.showRecordNotice !== false
+  feedbackEnabled.value = res.data.feedback === true
   setPageTitle(title.value)
   stage.value = 'chat'
   loadHistory()
@@ -471,6 +482,7 @@ async function send(text) {
       } else if (event === 'message_end') {
         ended = true
         if (data?.conversation_id) conversationId.value = data.conversation_id
+        msg.messageId = data?.message_id || ''
         if (Array.isArray(data?.images)) msg.images = data.images
         if (Array.isArray(data?.videos)) msg.videos = data.videos
         if (Array.isArray(data?.attachments)) msg.attachments = data.attachments
@@ -515,6 +527,22 @@ function stop() {
   controller?.abort()
 }
 
+// 点赞点踩：再点一次撤销；点踩后可以补一句原因
+async function rate(m, value) {
+  const next = m.rating === value ? '' : value
+  const res = await shareApi.feedback(code, token.value, m.messageId, next, '')
+  m.rateError = res.success ? '' : res.message || '评价失败'
+  if (!res.success) return
+  m.rating = next
+  m.asking = next === 'down'
+}
+
+async function sendNote(m) {
+  const res = await shareApi.feedback(code, token.value, m.messageId, 'down', m.note || '')
+  m.rateError = res.success ? '' : res.message || '提交失败'
+  if (res.success) m.asking = false
+}
+
 // 复制：问题复制原文，回答复制模型输出的文字（Markdown 原文）；没有内容时不显示按钮
 const copiedIndex = ref(-1)
 let copiedTimer = null
@@ -557,6 +585,9 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.sc-rate-note { display: flex; gap: 8px; margin-top: 6px; }
+.sc-rate-note input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-size: 13px; }
+.sc-rate-error { color: var(--accent-rose); }
 .sc-page {
   height: 100vh;
   height: 100dvh;
