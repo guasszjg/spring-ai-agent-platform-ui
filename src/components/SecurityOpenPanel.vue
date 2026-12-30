@@ -1066,10 +1066,10 @@
 
   <!-- Create / Edit Key Modal -->
   <div v-if="keyModalOpen" class="modal-backdrop open" @click.self="!savingKey && (keyModalOpen = false)">
-    <div class="modal-dialog key-modal-dialog">
+    <div class="modal-dialog key-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="key-modal-title">
       <form @submit.prevent="submitKeyForm">
         <div class="modal-header">
-          <h3>
+          <h3 id="key-modal-title">
             <i :class="editingKey ? 'fa-solid fa-sliders' : 'fa-solid fa-key'"></i>
             {{ editingKey ? '编辑开放凭证' : '签发开放凭证' }}
           </h3>
@@ -1165,69 +1165,40 @@
                   </label>
                 </div>
               </div>
-              <div v-if="keyForm.scopes.includes('workflows:run')" class="form-item">
-                <div class="key-label-between">
-                  <span class="form-label" id="key-wf-label">工作流范围{{ keyWorkflowScopeRequired ? '（必选）' : '' }}</span>
-                  <span class="key-selected-badge">{{ keyForm.workflowScope.length ? '已选 ' + keyForm.workflowScope.length + ' 个' : (keyWorkflowScopeRequired ? '尚未选择' : '全部工作流') }}</span>
-                </div>
-                <div class="key-workflow-list" role="group" aria-labelledby="key-wf-label">
-                  <label v-for="w in pickerWorkflows" :key="w.id" class="sec-agent-row" :class="{ selected: keyForm.workflowScope.includes(w.id) }">
-                    <input type="checkbox" :value="w.id" v-model="keyForm.workflowScope">
-                    <span class="sec-name">{{ w.name }}</span>
-                    <span class="sec-muted">{{ w.releaseState === 'ONLINE' ? '已上线' : '未上线' }}</span>
-                  </label>
-                  <div v-if="!pickerWorkflows.length" class="sec-empty">还没有工作流</div>
-                </div>
-              </div>
             </section>
 
-            <!-- 右栏：智能体范围 -->
+            <!-- 右栏：可调用范围（智能体 / 工作流） -->
             <section class="key-modal-col key-modal-col-right">
-              <div class="key-label-between key-col-title-row">
-                <span class="key-col-title">{{ keyAgentScopeRequired ? '智能体范围（必选）' : '智能体范围' }}</span>
-                <span class="key-selected-badge">{{ keyForm.agentScope.length ? '已选 ' + keyForm.agentScope.length + ' 个' : (keyAgentScopeRequired ? '尚未选择' : '全部可运行') }}</span>
+              <div class="key-col-title">可调用范围</div>
+              <div class="key-scope-tabs" role="tablist" aria-label="可调用范围">
+                <button type="button" role="tab" id="key-tab-agent" :aria-selected="activeScopeTab === 'agent'" :class="{ active: activeScopeTab === 'agent' }" @click="scopeTab = 'agent'">
+                  <i class="fa-solid fa-robot" aria-hidden="true"></i> 智能体
+                  <span class="key-tab-count" :class="{ need: keyAgentScopeRequired && !keyForm.agentScope.length }">{{ keyForm.agentScope.length || (keyAgentScopeRequired ? '必选' : '全部') }}</span>
+                </button>
+                <button type="button" role="tab" id="key-tab-workflow" :aria-selected="activeScopeTab === 'workflow'" :class="{ active: activeScopeTab === 'workflow' }" :disabled="!keyForm.scopes.includes('workflows:run')" :title="keyForm.scopes.includes('workflows:run') ? '' : '勾选「调用工作流」后可选'" @click="scopeTab = 'workflow'">
+                  <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> 工作流
+                  <span v-if="keyForm.scopes.includes('workflows:run')" class="key-tab-count" :class="{ need: keyWorkflowScopeRequired && !keyForm.workflowScope.length }">{{ keyForm.workflowScope.length || (keyWorkflowScopeRequired ? '必选' : '全部') }}</span>
+                </button>
               </div>
-              <p class="sec-muted key-col-hint">
-                {{ keyAgentScopeRequired ? '超级管理员凭证必须指定第三方能调用的智能体。' : '不选则该开发者可运行的全部智能体都能使用这把 Key。' }}
-              </p>
-              <div class="sec-agent-picker key-agent-picker">
-                <div class="sec-agent-toolbar">
-                  <div class="users-search-box" style="width: auto; flex: 1;">
-                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                    <input v-model="agentPickerQuery" class="users-search-input" placeholder="搜索名称或标识...">
-                  </div>
-                  <button type="button" class="btn-secondary" @click="selectFilteredAgents">全选筛选</button>
-                  <button type="button" class="btn-secondary" @click="keyForm.agentScope = []">清空</button>
-                </div>
-                <div v-if="selectedAgents.length" class="sec-agent-chips">
-                  <button
-                    v-for="a in visibleSelectedAgents"
-                    :key="a.id"
-                    type="button"
-                    class="sec-chip sec-chip-action"
-                    :title="'移除 ' + a.name"
-                    @click="toggleAgent(a.id)"
-                  >
-                    {{ a.name }} <i class="fa-solid fa-xmark"></i>
-                  </button>
-                  <span v-if="selectedAgents.length > 6" class="sec-muted">还有 {{ selectedAgents.length - 6 }} 个</span>
-                </div>
-                <div v-else class="sec-agent-empty-hint">{{ keyAgentScopeRequired ? '尚未选择智能体' : '未选择，将覆盖该开发者可运行的全部智能体' }}</div>
-                <div class="sec-agent-list key-agent-list">
-                  <label v-for="a in pagedPickerAgents" :key="a.id" class="sec-agent-row" :class="{ selected: keyForm.agentScope.includes(a.id) }">
-                    <input type="checkbox" :value="a.id" v-model="keyForm.agentScope">
-                    <span class="sec-name">{{ a.name }}</span>
-                    <span class="sec-muted">{{ a.code || a.category || '' }}</span>
-                  </label>
-                  <div v-if="!filteredPickerAgents.length" class="sec-empty">没有匹配的智能体</div>
-                </div>
-                <div v-if="filteredPickerAgents.length" class="sec-agent-pager">
-                  <span>共 {{ filteredPickerAgents.length }} 个 · 第 {{ agentPickerPage }} / {{ agentPickerTotalPages }} 页</span>
-                  <div class="pagination-controls">
-                    <button type="button" class="btn-page" :disabled="agentPickerPage <= 1" @click="agentPickerPage--"><i class="fa-solid fa-chevron-left"></i></button>
-                    <button type="button" class="btn-page" :disabled="agentPickerPage >= agentPickerTotalPages" @click="agentPickerPage++"><i class="fa-solid fa-chevron-right"></i></button>
-                  </div>
-                </div>
+              <div v-show="activeScopeTab === 'agent'" class="key-scope-panel" role="tabpanel" aria-labelledby="key-tab-agent">
+                <p class="sec-muted key-col-hint">{{ keyAgentScopeRequired ? '超级管理员凭证必须指定第三方能调用的智能体。' : '不选则该开发者可运行的全部智能体都能使用这把 Key。' }}</p>
+                <ScopePicker
+                  v-model="keyForm.agentScope"
+                  :items="agentScopeItems"
+                  placeholder="搜索智能体名称或标识"
+                  empty-text="还没有智能体"
+                  :none-text="keyAgentScopeRequired ? '尚未选择智能体' : '未选择，覆盖全部可运行的智能体'"
+                />
+              </div>
+              <div v-show="activeScopeTab === 'workflow'" class="key-scope-panel" role="tabpanel" aria-labelledby="key-tab-workflow">
+                <p class="sec-muted key-col-hint">{{ keyWorkflowScopeRequired ? '超级管理员凭证必须指定第三方能调用的工作流。' : '不选则该开发者的全部工作流都能使用这把 Key。' }}</p>
+                <ScopePicker
+                  v-model="keyForm.workflowScope"
+                  :items="workflowScopeItems"
+                  placeholder="搜索工作流名称"
+                  empty-text="还没有工作流"
+                  :none-text="keyWorkflowScopeRequired ? '尚未选择工作流' : '未选择，覆盖全部工作流'"
+                />
               </div>
             </section>
           </div>
@@ -1661,6 +1632,7 @@ import {
 } from '../composables/useAssistantUiBridge'
 import OpenApiDocExplorer from './OpenApiDocExplorer.vue'
 import AboutPanel from './AboutPanel.vue'
+import ScopePicker from './ScopePicker.vue'
 
 const props = defineProps({
   user: { type: Object, default: () => ({}) },
@@ -1747,36 +1719,17 @@ const keyModalOpen = ref(false)
 const savingKey = ref(false)
 const keyForm = reactive({ name: '', scopes: ['chat'], agentScope: [], workflowScope: [] })
 const pickerWorkflows = ref([])
-const agentPickerQuery = ref('')
-const agentPickerPage = ref(1)
-const PICKER_PAGE_SIZE = 8
-const selectedAgents = computed(() => agents.value.filter(a => (keyForm.agentScope || []).includes(a.id)))
-const visibleSelectedAgents = computed(() => selectedAgents.value.slice(0, 6))
-const filteredPickerAgents = computed(() => {
-  const q = agentPickerQuery.value.trim().toLowerCase()
-  return agents.value.filter(a => !q || (a.name || '').toLowerCase().includes(q) || (a.code || '').toLowerCase().includes(q) || (a.category || '').toLowerCase().includes(q))
-})
-const agentPickerTotalPages = computed(() => Math.max(1, Math.ceil(filteredPickerAgents.value.length / PICKER_PAGE_SIZE)))
-const pagedPickerAgents = computed(() => {
-  const start = (agentPickerPage.value - 1) * PICKER_PAGE_SIZE
-  return filteredPickerAgents.value.slice(start, start + PICKER_PAGE_SIZE)
-})
+const scopeTab = ref('agent')
+const activeScopeTab = computed(() => scopeTab.value === 'workflow' && keyForm.scopes.includes('workflows:run') ? 'workflow' : 'agent')
+const agentScopeItems = computed(() => agents.value.map(a => ({ id: a.id, name: a.name, meta: a.code || a.category || '' })))
+const workflowScopeItems = computed(() => pickerWorkflows.value.map(w => ({
+  id: w.id,
+  name: w.name,
+  meta: w.description || '',
+  badge: w.releaseState === 'ONLINE' ? '已上线' : '未上线',
+  badgeOn: w.releaseState === 'ONLINE'
+})))
 
-watch(agentPickerQuery, () => { agentPickerPage.value = 1 })
-watch(agentPickerTotalPages, (n) => { if (agentPickerPage.value > n) agentPickerPage.value = n })
-
-function toggleAgent(id) {
-  const list = keyForm.agentScope || []
-  const idx = list.indexOf(id)
-  if (idx >= 0) list.splice(idx, 1)
-  else list.push(id)
-}
-
-function selectFilteredAgents() {
-  const ids = new Set(keyForm.agentScope || [])
-  filteredPickerAgents.value.forEach(a => ids.add(a.id))
-  keyForm.agentScope = [...ids]
-}
 const scopeOptions = [
   { id: 'chat', name: '对话', desc: '调用智能体聊天，含多轮问答与 SSE 流式响应。' },
   { id: 'workflows:run', name: '调用工作流', desc: '运行已上线的工作流，含流式响应。' },
@@ -2364,8 +2317,7 @@ function openCreateKey() {
   keyForm.scopes = ['chat']
   keyForm.agentScope = []
   keyForm.workflowScope = []
-  agentPickerQuery.value = ''
-  agentPickerPage.value = 1
+  scopeTab.value = 'agent'
   keyModalOpen.value = true
   loadPickerAgents()
 }
@@ -2381,14 +2333,21 @@ function openEditKey(k) {
   issueQuota.value = k.dailyTokenQuota > 0 ? Number(k.dailyTokenQuota) : ''
   expiryChoice.value = k.effectiveExpiryMs ? 'keep' : 'permanent'
   expiryLocal.value = k.effectiveExpiryMs && !expired(k) ? expiryText(k.effectiveExpiryMs).replace(' ', 'T') : ''
-  agentPickerQuery.value = ''
-  agentPickerPage.value = 1
+  scopeTab.value = 'agent'
   keyModalOpen.value = true
   loadPickerAgents()
 }
 
-function loadPickerWorkflows() {
-  http.get('/api/workflows', { page: 1, size: 50 }).then(r => { if (r.success) pickerWorkflows.value = r.data.records })
+// 接口一页最多 50 个，翻页取全后在弹框里搜索、分页
+async function loadPickerWorkflows() {
+  const all = []
+  for (let page = 1; page <= 40; page++) {
+    const r = await http.get('/api/workflows', { page, size: 50 })
+    if (!r.success) return
+    all.push(...(r.data.records || []))
+    if (all.length >= r.data.total || !r.data.records?.length) break
+  }
+  pickerWorkflows.value = all
 }
 
 async function loadPickerAgents() {
@@ -2407,10 +2366,12 @@ async function submitKeyForm() {
     return
   }
   if (keyAgentScopeRequired.value && !(keyForm.agentScope || []).length) {
+    scopeTab.value = 'agent'
     showToast('超级管理员凭证必须限定智能体范围', 'warning')
     return
   }
   if (keyWorkflowScopeRequired.value && !keyForm.workflowScope.length) {
+    scopeTab.value = 'workflow'
     showToast('超级管理员凭证必须限定工作流范围', 'warning')
     return
   }
@@ -3265,7 +3226,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.key-workflow-list { display: flex; flex-direction: column; gap: 4px; max-block-size: 180px; overflow: auto; padding: 6px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
 .key-toolbar-actions {
   display: flex;
   align-items: center;
@@ -3590,19 +3550,23 @@ onMounted(() => {
   background: rgba(47, 138, 99, 0.1) !important;
 }
 .key-modal-dialog {
-  max-width: 1120px;
+  max-width: 1080px;
   width: 94vw;
-  max-height: 90vh;
+  height: min(780px, 92dvh);
+  max-height: 92dvh;
 }
-.key-modal-body {
-  padding: 18px 24px;
+.key-modal-dialog .modal-body.key-modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
   gap: 0;
+  overflow: hidden;
 }
 .key-modal-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
 }
 .key-modal-col {
   display: flex;
@@ -3610,9 +3574,62 @@ onMounted(() => {
   gap: 12px;
   min-width: 0;
 }
+.key-modal-col {
+  min-height: 0;
+  padding: 18px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.key-modal-col > * { flex-shrink: 0; }
 .key-modal-col-right {
   border-left: 1px solid var(--border-color);
-  padding-left: 24px;
+  background: var(--surface-subtle, rgba(15, 23, 42, 0.02));
+  overflow: hidden;
+}
+.key-scope-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+}
+.key-scope-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.key-scope-tabs button.active {
+  background: var(--bg-card);
+  color: var(--accent-blue);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14);
+}
+.key-scope-tabs button:disabled { opacity: 0.45; cursor: not-allowed; }
+.key-tab-count {
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.12);
+  font-size: 11px;
+  font-weight: 600;
+}
+.key-tab-count.need { background: rgba(245, 158, 11, 0.16); color: var(--accent-amber); }
+.key-modal-col-right > .key-scope-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
 }
 .key-col-title {
   font-size: 12px;
@@ -3623,6 +3640,7 @@ onMounted(() => {
 .key-col-title-row {
   margin-bottom: 0;
 }
+.key-scope-panel .key-col-hint { margin: 0; }
 .key-col-hint {
   margin: -4px 0 6px;
   font-size: 12px;
@@ -3683,18 +3701,6 @@ onMounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.key-agent-picker {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-.key-agent-list {
-  flex: 1;
-  min-height: 220px;
-  max-height: 360px;
-  overflow-y: auto;
 }
 .key-modal-footer {
   justify-content: space-between;
@@ -3771,18 +3777,17 @@ onMounted(() => {
   }
 }
 @media (max-width: 960px) {
+  .key-modal-dialog .modal-body.key-modal-body { overflow-y: auto; }
   .key-modal-cols {
     grid-template-columns: 1fr;
-    gap: 18px;
+    grid-template-rows: auto;
+    height: auto;
   }
+  .key-modal-col { overflow: visible; }
   .key-modal-col-right {
     border-left: none;
-    padding-left: 0;
     border-top: 1px solid var(--border-color);
-    padding-top: 16px;
-  }
-  .key-agent-list {
-    max-height: 260px;
+    height: 480px;
   }
 }
 @media (max-width: 680px) {
@@ -4451,84 +4456,6 @@ onMounted(() => {
   font-size: 11px;
   font-weight: 500;
   color: var(--text-muted);
-}
-
-.sec-agent-picker {
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: var(--bg-card);
-  overflow: hidden;
-}
-
-.sec-agent-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.sec-agent-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 12px 0;
-}
-
-.sec-chip-action {
-  cursor: pointer;
-  border: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sec-chip-action:hover {
-  background: rgba(244, 63, 94, 0.15);
-  color: var(--accent-rose);
-}
-
-.sec-agent-empty-hint {
-  font-size: 12px;
-  color: var(--text-muted);
-  padding: 10px 12px 0;
-}
-
-.sec-agent-list {
-  padding: 8px;
-}
-
-.sec-agent-pager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--border-color);
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.sec-agent-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.sec-agent-row:hover,
-.sec-agent-row.selected {
-  background: rgba(59, 130, 246, 0.08);
-}
-
-.sec-agent-row .sec-name {
-  flex: 1;
-}
-
-.sec-agent-row input {
-  accent-color: var(--accent-blue);
 }
 
 .sec-plaintext {
