@@ -26,14 +26,36 @@
       </div>
     </header>
 
-    <section v-if="tab === 'access'" class="debug-workspace logs-workspace">
-      <div class="workspace-heading">
-        <h2>访问</h2>
-        <p>发链接给别人聊，或把聊天框嵌进网页。</p>
+    <div v-if="tab === 'access'" class="publish-hub">
+      <aside class="publish-hub-nav" aria-label="发布渠道导航">
+        <div class="publish-nav-group">
+          <div class="publish-nav-group-head">原生渠道</div>
+          <div class="publish-nav-items">
+            <button type="button" class="publish-nav-item" :class="{ active: channel === 'web' }" @click="channel = 'web'">
+              <span class="publish-nav-native-icon icon-web"><i class="fa-solid fa-link" aria-hidden="true"></i></span>
+              <span class="publish-nav-label">Web 分享应用</span>
+            </button>
+          </div>
+        </div>
+        <div class="publish-nav-group">
+          <div class="publish-nav-group-head">第三方发布渠道</div>
+          <div class="publish-nav-items">
+            <button v-for="ch in PUBLISH_CHANNELS" :key="ch.type" type="button" class="publish-nav-item" :class="{ active: channel === ch.type }" @click="channel = ch.type">
+              <img :src="ch.icon" alt="" class="publish-nav-brand-icon">
+              <span class="publish-nav-label">{{ ch.name }}</span>
+              <span v-if="channelCounts[ch.type] > 0" class="publish-nav-count">{{ channelCounts[ch.type] }}</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+      <div class="publish-hub-main">
+        <p v-if="channel === 'web' && name && releaseState !== 'ONLINE'" class="runs-error" role="status">工作流还没上线。链接要上线后才能用。</p>
+        <template v-if="shareTarget">
+          <ShareLinksPanel v-if="channel === 'web'" :agent="shareTarget" can-manage />
+          <PublishChannelsPanel v-else :agent="shareTarget" :channel-type="channel" can-manage @changed="loadChannelCounts" />
+        </template>
       </div>
-      <p v-if="name && releaseState !== 'ONLINE'" class="runs-error" role="status">工作流还没上线。链接要上线后才能用。</p>
-      <ShareLinksPanel v-if="shareTarget" :agent="shareTarget" can-manage />
-    </section>
+    </div>
 
     <section v-else-if="tab === 'list'" class="debug-workspace logs-workspace">
       <div class="workspace-heading">
@@ -218,6 +240,8 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ShareLinksPanel from '../components/ShareLinksPanel.vue'
+import PublishChannelsPanel from '../components/PublishChannelsPanel.vue'
+import { PUBLISH_CHANNELS } from '../components/publishChannelsMeta'
 import { http } from '../api/http'
 import { NODE_TYPES, portLabel } from '../utils/workflowGraph'
 
@@ -225,12 +249,19 @@ const STATUS = {
   SUCCESS: { label: '成功', badge: 'badge-success' }, ERROR: { label: '节点出错', badge: 'badge-warning' },
   FAILED: { label: '失败', badge: 'badge-danger' }, STOPPED: { label: '已停止', badge: 'badge-warning' }
 }
-const CHANNELS = { api: '开放接口', share: '分享链接', debug: '页面试运行' }
+const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道', debug: '页面试运行' }
 
 const route = useRoute()
 const id = route.params.id
 const tab = ref(route.query.tab === 'access' ? 'access' : 'list')
 const shareTarget = ref(null)
+const channel = ref('web')
+const channelCounts = ref({})
+
+async function loadChannelCounts() {
+  const res = await http.get(`/api/agents/${encodeURIComponent(`wf:${id}`)}/publish-channels/summary`)
+  if (res.success) channelCounts.value = res.data?.byType || {}
+}
 
 // 分享面板按智能体的样子取数据：开始节点里访客要填的项和用到的知识库
 function toShareTarget(detail) {
@@ -239,6 +270,7 @@ function toShareTarget(detail) {
   return {
     id: `wf:${id}`,
     name: detail.name,
+    status: detail.releaseState === 'ONLINE' ? 'RUNNING' : '未上线',
     promptVariables: inputs.filter(i => !i.fromTerminal).map(i => ({ key: i.name, label: i.label || i.name })),
     knowledgeBaseIds: nodes.flatMap(n => n.config?.knowledgeBaseIds || [])
   }
@@ -335,6 +367,7 @@ const onEsc = e => { if (e.key === 'Escape') detail.value = null }
 onUnmounted(() => window.removeEventListener('keydown', onEsc))
 
 onMounted(async () => {
+  loadChannelCounts()
   window.addEventListener('keydown', onEsc)
   load()
   const res = await http.get(`/api/workflows/${id}`)
@@ -353,7 +386,6 @@ onMounted(async () => {
 /* 内容窄时也占满整宽 */
 .debug-page { inline-size: 100%; }
 .runs-tab-link { text-decoration: none; }
-.logs-workspace :deep(.slp) { margin-block-start: 20px; }
 .runs-text { display: inline-block; max-inline-size: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .runs-hint { color: var(--text-muted); font-size: 12px; font-weight: 400; margin: 0; }
 .runs-num { white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -51,7 +51,8 @@
     <!-- Agent Draft / Status Notice -->
     <div v-if="agent && agent.status !== 'RUNNING'" class="pcp-notice pcp-notice-warn">
       <i class="fa-solid fa-triangle-exclamation"></i>
-      <span>当前智能体尚未处于运行状态（{{ agent.status }}）。可先配置并保存渠道，发布智能体上线后外部消息即可正常回复。</span>
+      <span v-if="isWorkflow">工作流还没上线。可以先配好渠道，上线后才会回复消息。</span>
+      <span v-else>当前智能体尚未处于运行状态（{{ agent.status }}）。可先配置并保存渠道，发布智能体上线后外部消息即可正常回复。</span>
     </div>
 
     <!-- List Area -->
@@ -288,7 +289,7 @@
 
             <!-- Fixed Agent Variables (AgentMatrix Specialty) -->
             <div v-if="promptVariables.length" class="pcp-field pcp-vars-box">
-              <span class="pcp-label">固定智能体变量（可选）</span>
+              <span class="pcp-label">{{ isWorkflow ? '固定工作流变量（可选）' : '固定智能体变量（可选）' }}</span>
               <span class="pcp-hint">为该渠道固定提示词变量值（例如绑定指定门店或渠道标识），外部用户不可篡改。</span>
               <div class="pcp-vars-grid">
                 <label v-for="v in promptVariables" :key="v.key" class="pcp-var-item">
@@ -444,7 +445,12 @@ const props = defineProps({
 
 const emit = defineEmits(['changed'])
 
-const meta = computed(() => getChannelMeta(props.channelType))
+// 工作流用同一套渠道说明，只把称呼换掉
+const meta = computed(() => {
+  const m = getChannelMeta(props.channelType)
+  return props.agent?.id?.startsWith('wf:') && m.subtitle ? { ...m, subtitle: m.subtitle.replaceAll('智能体', '工作流') } : m
+})
+const isWorkflow = computed(() => !!props.agent?.id?.startsWith('wf:'))
 const promptVariables = computed(() => Array.isArray(props.agent?.promptVariables) ? props.agent.promptVariables : [])
 
 const channels = ref([])

@@ -7,6 +7,7 @@ import './assets/login.css'
 import './assets/dashboard.css'
 import './assets/debug.css'
 import './assets/refine.css'
+import './assets/publish-hub.css'
 
 const savedTheme = localStorage.getItem('theme') || 'dark'
 document.documentElement.setAttribute('data-theme', savedTheme)
