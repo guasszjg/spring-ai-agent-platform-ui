@@ -159,6 +159,96 @@ export const OPEN_API_GROUPS = [
     ]
   },
   {
+    id: 'workflows',
+    name: '工作流 (Workflows)',
+    icon: 'fa-solid fa-diagram-project',
+    iconColor: '#34d399',
+    endpoints: [
+      {
+        id: 'workflow-run',
+        name: '运行工作流',
+        method: 'POST',
+        path: '/workflows/{id}/messages',
+        scope: 'workflows:run',
+        description: '运行已上线的工作流。凭证要勾「调用工作流」并把该工作流放进工作流范围。blocking 返回完整 JSON；streaming 以 SSE 推送 message（answer 依次拼接）、message_end（含 images、videos、navigation 和用量），输出命中护栏时为 guardrail，失败时为 error。开启终端管控时要带 X-Client-Id。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: '', description: '工作流编号，在编辑器地址栏 /workflows/ 后面' }
+        ],
+        bodyFields: [
+          { name: 'message', type: 'string', required: true, default: '停车场怎么收费？', description: '用户问题（兼容 query、content、question）' },
+          { name: 'inputs', type: 'object', required: false, default: '{}', description: '按开始节点声明的变量填写；凭证锁定了设备时，「来自终端」的变量用凭证上的设备覆盖' },
+          { name: 'response_mode', type: 'string', required: false, default: 'blocking', description: 'blocking：返回完整 JSON；streaming：SSE 流式输出（不传时默认 streaming）' },
+          { name: 'conversation_id', type: 'string', required: false, default: '', description: '续聊时带上返回的会话编号，user 保持不变' },
+          { name: 'user', type: 'string', required: false, default: 'device-SN001', description: '终端用户标识，不同 user 的会话互相看不到' }
+        ],
+        exampleBody: body({ message: '停车场怎么收费？', inputs: {}, response_mode: 'blocking', user: 'device-SN001' }),
+        responseFields: [
+          { name: 'data.conversation_id', type: 'string', description: '会话编号' },
+          { name: 'data.reply', type: 'string', description: '回答正文' },
+          { name: 'data.images / data.videos', type: 'array[string]', description: '回答带的图片和视频地址' },
+          { name: 'data.navigation', type: 'object', description: '有导航结果时才有' },
+          { name: 'data.workflow_version', type: 'integer', description: '本次运行的线上版本号' },
+          { name: 'data.tokens_used', type: 'integer', description: '本轮消耗的 token' },
+          { name: 'data.latency_ms', type: 'integer', description: '本轮耗时（毫秒）' }
+        ],
+        exampleResponse: ok({ conversation_id: 'conv-5f0c2a9e81d34b7a', message_id: 'msg-1a2b3c4d', reply: '前两小时免费，之后每小时 5 元。', images: [], videos: [], answer_source: 'workflow', workflow_version: 2, tokens_used: 620, latency_ms: 1800 }, 'success')
+      },
+      {
+        id: 'workflow-info',
+        name: '查询工作流信息',
+        method: 'GET',
+        path: '/workflows/{id}',
+        scope: 'workflows:run',
+        description: '名称、是否上线、线上版本号和开始节点要传的变量。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: '', description: '工作流编号' }
+        ],
+        exampleResponse: ok({ id: 'wf-1a2b', name: '会员问答', description: null, online: true, version: 2, inputs: [] })
+      },
+      {
+        id: 'workflow-conversations',
+        name: '工作流会话列表',
+        method: 'GET',
+        path: '/workflows/{id}/conversations',
+        scope: 'conversations:read',
+        description: '最多返回 100 条，按更新时间倒序。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: '', description: '工作流编号' }
+        ],
+        queryParams: [
+          { name: 'user', type: 'string', required: false, default: '', description: '只看某个终端用户' }
+        ],
+        exampleResponse: ok([{ id: 'conv-5f0c2a9e81d34b7a', title: '停车场怎么收费？', message_count: 2, updated_at: '2026-12-30T10:20:00' }])
+      },
+      {
+        id: 'workflow-messages',
+        name: '工作流会话消息',
+        method: 'GET',
+        path: '/workflows/{id}/conversations/{conversationId}/messages',
+        scope: 'conversations:read',
+        description: '按时间顺序返回一个会话里的消息，不含内部执行链路。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: '', description: '工作流编号' },
+          { name: 'conversationId', type: 'string', required: true, default: 'conv-5f0c2a9e81d34b7a', description: '会话编号' }
+        ],
+        exampleResponse: ok([{ role: 'user', content: '停车场怎么收费？', created_at: '2026-12-30T10:20:00' }])
+      },
+      {
+        id: 'workflow-conversation-delete',
+        name: '删除工作流会话',
+        method: 'DELETE',
+        path: '/workflows/{id}/conversations/{conversationId}',
+        scope: 'workflows:run',
+        description: '删除会话和其中的消息。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: '', description: '工作流编号' },
+          { name: 'conversationId', type: 'string', required: true, default: 'conv-5f0c2a9e81d34b7a', description: '会话编号' }
+        ],
+        exampleResponse: ok({ id: 'conv-5f0c2a9e81d34b7a' }, '会话已删除')
+      }
+    ]
+  },
+  {
     id: 'agents',
     name: '智能体管理 (Agents)',
     icon: 'fa-solid fa-robot',

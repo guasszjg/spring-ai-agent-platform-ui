@@ -691,6 +691,7 @@
         :keys="keys"
         :clients="clients"
         :agents="agents"
+        :workflows="pickerWorkflows"
         :policy="policy"
       />
     </section>
@@ -2198,6 +2199,7 @@ function formatTime(v) {
 }
 
 async function loadAll() {
+  loadPickerWorkflows()
   loading.value = true
   try {
     const [ov, ks, pol, idp, ids, ag] = await Promise.all([
@@ -2385,8 +2387,12 @@ function openEditKey(k) {
   loadPickerAgents()
 }
 
-async function loadPickerAgents() {
+function loadPickerWorkflows() {
   http.get('/api/workflows', { page: 1, size: 50 }).then(r => { if (r.success) pickerWorkflows.value = r.data.records })
+}
+
+async function loadPickerAgents() {
+  loadPickerWorkflows()
   const res = await http.get('/api/agents', { page: 1, size: 200 })
   if (res.success) agents.value = res.data?.records || res.data?.content || agents.value
 }

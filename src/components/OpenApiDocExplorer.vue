@@ -588,6 +588,15 @@
                           {{ a.name }} ({{ a.id }})
                         </option>
                       </select>
+                      <select
+                        v-else-if="p.name === 'id' && currentEndpoint.path.startsWith('/workflows/') && workflows.length"
+                        v-model="debugPathParams[p.name]"
+                        class="form-control-styled"
+                      >
+                        <option v-for="w in workflows" :key="w.id" :value="w.id">
+                          {{ w.name }} ({{ w.id }})
+                        </option>
+                      </select>
                       <input
                         v-else
                         v-model="debugPathParams[p.name]"
@@ -851,6 +860,7 @@ const props = defineProps({
   keys: { type: Array, default: () => [] },
   clients: { type: Array, default: () => [] },
   agents: { type: Array, default: () => [] },
+  workflows: { type: Array, default: () => [] },
   policy: { type: Object, default: () => ({}) }
 })
 
@@ -998,6 +1008,8 @@ function initDebuggerForEndpoint() {
     ep.pathParams.forEach(p => {
       if (p.name === 'id' && (ep.path.includes('/agents/') || ep.path.includes('/agents')) && props.agents.length) {
         debugPathParams[p.name] = props.agents[0].id
+      } else if (p.name === 'id' && ep.path.startsWith('/workflows/')) {
+        debugPathParams[p.name] = props.workflows[0]?.id || ''
       } else {
         debugPathParams[p.name] = p.default || (p.name === 'id' ? 'kb_sample_01' : '')
       }

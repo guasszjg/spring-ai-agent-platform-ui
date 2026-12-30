@@ -35,6 +35,10 @@
               <span class="publish-nav-native-icon icon-web"><i class="fa-solid fa-link" aria-hidden="true"></i></span>
               <span class="publish-nav-label">Web 分享应用</span>
             </button>
+            <button type="button" class="publish-nav-item" :class="{ active: channel === 'api' }" @click="channel = 'api'">
+              <span class="publish-nav-native-icon icon-api"><i class="fa-solid fa-code" aria-hidden="true"></i></span>
+              <span class="publish-nav-label">开放服务 API</span>
+            </button>
           </div>
         </div>
         <div class="publish-nav-group">
@@ -52,6 +56,7 @@
         <p v-if="channel === 'web' && name && releaseState !== 'ONLINE'" class="runs-error" role="status">工作流还没上线。链接要上线后才能用。</p>
         <template v-if="shareTarget">
           <ShareLinksPanel v-if="channel === 'web'" :agent="shareTarget" can-manage />
+          <WorkflowApiPanel v-else-if="channel === 'api'" :workflow-id="id" :online="releaseState === 'ONLINE'" :inputs="shareTarget.promptVariables" />
           <PublishChannelsPanel v-else :agent="shareTarget" :channel-type="channel" can-manage @changed="loadChannelCounts" />
         </template>
       </div>
@@ -241,6 +246,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { useRoute } from 'vue-router'
 import ShareLinksPanel from '../components/ShareLinksPanel.vue'
 import PublishChannelsPanel from '../components/PublishChannelsPanel.vue'
+import WorkflowApiPanel from '../components/WorkflowApiPanel.vue'
 import { PUBLISH_CHANNELS } from '../components/publishChannelsMeta'
 import { http } from '../api/http'
 import { NODE_TYPES, portLabel } from '../utils/workflowGraph'
