@@ -214,13 +214,28 @@
           </template>
 
           <template v-else-if="selected.data.type === 'FAQ' || selected.data.type === 'RETRIEVE'">
-            <fieldset class="wf-row">
+            <fieldset class="wf-row wf-kb">
               <legend>查哪些知识库</legend>
-              <label v-for="kb in knowledgeChoices" :key="kb.id" class="wf-check">
-                <input type="checkbox" :value="kb.id" :checked="selectedKbs.includes(kb.id)" @change="toggleKb(kb.id, $event.target.checked)">
-                {{ kb.name }}
-              </label>
+              <div class="wf-kb-head">
+                <span>已选 {{ selectedKbs.length }} 个</span>
+                <button v-if="selectedKbs.length" type="button" class="wf-link" @click="selected.data.config.knowledgeBaseIds = []">清空</button>
+              </div>
+              <input v-if="knowledgeChoices.length > KB_PAGE_SIZE" v-model.trim="kbQuery" type="search" class="wf-kb-search"
+                     placeholder="搜索知识库名称" aria-label="搜索知识库名称" autocomplete="off">
+              <div class="wf-kb-list">
+                <label v-for="kb in pagedKbs" :key="kb.id" class="wf-check wf-kb-item" :class="{ on: selectedKbs.includes(kb.id) }" :title="kb.name">
+                  <input type="checkbox" :value="kb.id" :checked="selectedKbs.includes(kb.id)" @change="toggleKb(kb.id, $event.target.checked)">
+                  <span class="wf-kb-name">{{ kb.name }}</span>
+                </label>
+              </div>
               <p v-if="!knowledgeChoices.length" class="wf-hint">还没有可用的知识库。</p>
+              <p v-else-if="!filteredKbs.length" class="wf-hint">没有匹配的知识库。</p>
+              <div v-if="filteredKbs.length > KB_PAGE_SIZE" class="wf-kb-pager">
+                <span>共 {{ filteredKbs.length }} 个</span>
+                <button type="button" class="wf-kb-page" :disabled="kbPage <= 1" aria-label="上一页" @click="kbPage--">‹</button>
+                <span>{{ kbPage }} / {{ kbPages }}</span>
+                <button type="button" class="wf-kb-page" :disabled="kbPage >= kbPages" aria-label="下一页" @click="kbPage++">›</button>
+              </div>
             </fieldset>
             <label v-if="selected.data.type === 'FAQ'" class="wf-field">直答门槛（0.5～1，不填用默认）
               <input :value="selected.data.config.threshold ?? ''" type="number" min="0.5" max="1" step="0.01" inputmode="decimal" @change="setThreshold($event.target.value)">
@@ -494,6 +509,26 @@ const knowledgeChoices = computed(() => [
   ...resources.knowledgeBases,
   ...selectedKbs.value.filter(id => !resources.knowledgeBases.some(k => k.id === id)).map(id => ({ id, name: `无权使用或已删除（${id}）` }))
 ])
+// 知识库多时搜索加分页；已选的排前面，打开节点就能看到
+const KB_PAGE_SIZE = 8
+const kbQuery = ref('')
+const kbPage = ref(1)
+const kbOrder = ref([])
+watch(selectedId, () => {
+  kbQuery.value = ''
+  kbPage.value = 1
+  kbOrder.value = [...selectedKbs.value]
+}, { immediate: true })
+const filteredKbs = computed(() => {
+  const q = kbQuery.value.toLowerCase()
+  const list = q ? knowledgeChoices.value.filter(k => (k.name || '').toLowerCase().includes(q)) : knowledgeChoices.value
+  const first = new Set(kbOrder.value)
+  return [...list.filter(k => first.has(k.id)), ...list.filter(k => !first.has(k.id))]
+})
+const kbPages = computed(() => Math.max(1, Math.ceil(filteredKbs.value.length / KB_PAGE_SIZE)))
+const pagedKbs = computed(() => filteredKbs.value.slice((kbPage.value - 1) * KB_PAGE_SIZE, kbPage.value * KB_PAGE_SIZE))
+watch(kbQuery, () => { kbPage.value = 1 })
+watch(kbPages, n => { if (kbPage.value > n) kbPage.value = n })
 const channelModels = computed(() => resources.models.find(m => m.id === selected.value?.data.config.providerId)?.models || [])
 
 function toggleKb(kbId, on) {
@@ -1142,6 +1177,19 @@ onUnmounted(() => {
 .wf-row legend { font-size: 12px; color: var(--text-secondary); padding: 0 4px; }
 .wf-field, .wf-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
 .wf-row label.wf-check { flex-direction: row; align-items: center; }
+.wf-kb { gap: 6px; accent-color: var(--accent-blue); }
+.wf-kb-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-secondary); }
+.wf-kb-search { inline-size: 100%; box-sizing: border-box; padding: 6px 10px; font-size: 12px; color: var(--text-primary); background: var(--bg-secondary, transparent); border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+.wf-kb-search:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent-blue) 45%, transparent); outline-offset: 0; border-color: var(--accent-blue); }
+.wf-kb-list { display: flex; flex-direction: column; gap: 2px; }
+.wf-row label.wf-kb-item { gap: 8px; padding: 5px 6px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text-primary); }
+.wf-row label.wf-kb-item:hover { background: color-mix(in srgb, var(--accent-blue) 8%, transparent); }
+.wf-row label.wf-kb-item.on { background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.wf-kb-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf-kb-pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-block-start: 4px; border-block-start: 1px solid var(--border-color); font-size: 12px; color: var(--text-secondary); }
+.wf-kb-pager > span:first-child { margin-inline-end: auto; }
+.wf-kb-page { inline-size: 24px; block-size: 24px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: none; color: var(--text-primary); cursor: pointer; }
+.wf-kb-page:disabled { opacity: .4; cursor: default; }
 .wf-side input:not([type="checkbox"]), .wf-side select, .wf-side textarea { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; min-width: 0; }
 .wf-side textarea { resize: vertical; }
 .wf-ref { display: inline-block; margin: 2px 4px 0 0; padding: 1px 5px; border-radius: 5px; background: var(--bg-input); user-select: all; }
