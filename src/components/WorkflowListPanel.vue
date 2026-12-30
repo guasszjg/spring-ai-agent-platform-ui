@@ -1,92 +1,106 @@
 <template>
   <div class="wl">
-    <div class="wl-bar">
-      <search class="wl-filters">
-        <label class="wl-sr" for="wl-keyword">按名称搜索</label>
-        <input id="wl-keyword" v-model.trim="keyword" type="search" placeholder="按名称搜索" autocomplete="off" @input="onKeyword">
-        <label class="wl-sr" for="wl-status">状态</label>
-        <select id="wl-status" v-model="status" @change="reload">
-          <option value="ACTIVE">使用中</option>
-          <option value="ARCHIVED">已归档</option>
-        </select>
-      </search>
-      <button type="button" class="wl-btn primary" @click="openLibrary">
-        <i class="fa-solid fa-plus" aria-hidden="true"></i> 新建工作流
-      </button>
+    <div class="dashboard-header-bar">
+      <div class="header-bar-left">
+        <h2 class="header-bar-title">工作流</h2>
+      </div>
+      <button type="button" class="btn-create-agent" @click="openLibrary"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>新建工作流</span></button>
     </div>
+
+    <section class="stats-grid">
+      <div class="stat-card"><div class="stat-info"><span class="stat-label">工作流总数</span><span class="stat-value">{{ stats.total }}</span></div><div class="stat-icon-wrapper icon-blue"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><span class="stat-label">已上线</span><span class="stat-value">{{ stats.online }}</span></div><div class="stat-icon-wrapper icon-emerald"><i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><span class="stat-label">有未发布改动</span><span class="stat-value">{{ stats.changed }}</span></div><div class="stat-icon-wrapper icon-amber"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><span class="stat-label">已归档</span><span class="stat-value">{{ stats.archived }}</span></div><div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-box-archive" aria-hidden="true"></i></div></div>
+    </section>
+
+    <search class="toolbar-section">
+      <div class="search-box-wrapper">
+        <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+        <label class="wl-sr" for="wl-keyword">按名称搜索</label>
+        <input id="wl-keyword" v-model.trim="keyword" class="search-input" type="search" autocomplete="off" placeholder="搜索工作流名称…" @input="onKeyword">
+      </div>
+      <div class="category-filter-group" role="group" aria-label="状态">
+        <button v-for="f in FILTERS" :key="f.value" type="button" class="btn-filter-pill" :class="{ active: status === f.value }" :aria-pressed="status === f.value" @click="setStatus(f.value)">{{ f.label }}</button>
+      </div>
+      <div class="filter-actions">
+        <button type="button" class="btn-refresh" title="刷新列表" aria-label="刷新列表" @click="load"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }" aria-hidden="true"></i></button>
+      </div>
+    </search>
 
     <p v-if="error" class="wl-error" role="alert">{{ error }}</p>
 
-    <div v-if="records.length" class="wl-table-wrap">
-      <table class="wl-table">
-        <thead>
-          <tr>
-            <th scope="col">名称</th>
-            <th scope="col">负责人</th>
-            <th scope="col">版本</th>
-            <th scope="col">状态</th>
-            <th scope="col">最近更新</th>
-            <th scope="col"><span class="wl-sr">操作</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in records" :key="row.id">
-            <th scope="row">
-              <div class="wl-title">
-                <button type="button" class="wl-tile" :style="{ '--tile': iconOf(row.icon).color }" title="换图标" :aria-label="`换 ${row.name} 的图标`" @click="openIcon(row)">
-                  <i class="fa-solid" :class="iconOf(row.icon).icon" aria-hidden="true"></i>
-                </button>
-                <div>
-                  <RouterLink :to="`/workflows/${row.id}`">{{ row.name }}</RouterLink>
-                  <small v-if="row.description">{{ row.description }}</small>
+    <div v-if="records.length" class="table-view-card">
+      <div class="table-responsive-wrapper">
+        <table class="agent-table">
+          <thead>
+            <tr>
+              <th scope="col" style="min-width: 280px;">工作流</th>
+              <th scope="col" style="min-width: 110px;">所属账号</th>
+              <th scope="col" style="min-width: 150px;">版本</th>
+              <th scope="col" style="min-width: 110px;">上线状态</th>
+              <th scope="col" style="min-width: 140px;">最近更新</th>
+              <th scope="col" style="min-width: 190px; text-align: right;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in records" :key="row.id">
+              <td>
+                <div class="table-agent-meta">
+                  <button type="button" class="wl-tile" :style="{ '--tile': iconOf(row.icon).color }" title="换图标" :aria-label="`换 ${row.name} 的图标`" @click="openIcon(row)">
+                    <i class="fa-solid" :class="iconOf(row.icon).icon" aria-hidden="true"></i>
+                  </button>
+                  <div class="table-agent-info">
+                    <RouterLink class="table-agent-title wl-name" :to="`/workflows/${row.id}`" :title="row.name">{{ row.name }}</RouterLink>
+                    <span class="wl-desc" :title="row.description">{{ row.description || '暂无说明' }}</span>
+                  </div>
                 </div>
-              </div>
-            </th>
-            <td>{{ row.ownerName || '—' }}</td>
-            <td>
-              <span class="wl-chip">{{ row.latestVersion ? `v${row.latestVersion}` : '未发布' }}</span>
-              <span v-if="row.latestVersion && row.unpublished" class="wl-chip warn">草稿有改动</span>
-            </td>
-            <td>
-              <span class="wl-chip" :class="{ live: row.releaseState === 'ONLINE', off: row.releaseState !== 'ONLINE' }">{{ row.releaseState === 'ONLINE' ? `已上线 v${row.onlineVersion}` : row.releaseState === 'OFFLINE' ? '已下线' : '未上线' }}</span>
-            </td>
-            <td class="wl-num">{{ formatTime(row.updatedAt) }}</td>
-            <td class="wl-ops">
-              <RouterLink class="wl-link" :to="`/workflows/${row.id}`">打开<span class="wl-sr"> {{ row.name }}</span></RouterLink>
-              <button type="button" class="wl-link" @click="copy(row)">复制<span class="wl-sr"> {{ row.name }}</span></button>
-              <button type="button" class="wl-link" @click="toggleArchive(row)">
-                {{ row.status === 'ACTIVE' ? '归档' : '恢复' }}<span class="wl-sr"> {{ row.name }}</span>
-              </button>
-              <button type="button" class="wl-link danger" @click="remove(row)">删除<span class="wl-sr"> {{ row.name }}</span></button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              </td>
+              <td><div class="table-owner-cell"><i class="fa-regular fa-user" aria-hidden="true"></i><span>{{ row.ownerName || '—' }}</span></div></td>
+              <td>
+                <span class="spec-badge">{{ row.latestVersion ? `v${row.latestVersion}` : '未发布' }}</span>
+                <span v-if="row.latestVersion && row.unpublished" class="spec-badge wl-changed">草稿有改动</span>
+              </td>
+              <td>
+                <div class="badge-status" :class="row.releaseState === 'ONLINE' ? 'badge-success' : row.releaseState === 'OFFLINE' ? 'badge-danger' : 'badge-warning'">
+                  <span class="status-dot"></span>
+                  <span>{{ row.releaseState === 'ONLINE' ? `已上线 v${row.onlineVersion}` : row.releaseState === 'OFFLINE' ? '已下线' : '未上线' }}</span>
+                </div>
+              </td>
+              <td class="wl-num">{{ formatTime(row.updatedAt) }}</td>
+              <td style="text-align: right; white-space: nowrap;">
+                <div class="agent-actions" style="justify-content: flex-end; flex-wrap: nowrap;">
+                  <RouterLink class="btn-card-action btn-chat-primary wl-open" :to="`/workflows/${row.id}`" :aria-label="`编排 ${row.name}`"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span>编排</span></RouterLink>
+                  <button type="button" class="btn-card-action btn-action-icon" title="复制" :aria-label="`复制 ${row.name}`" @click="copy(row)"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
+                  <button type="button" class="btn-card-action btn-action-icon" :title="row.status === 'ACTIVE' ? '归档' : '恢复'" :aria-label="`${row.status === 'ACTIVE' ? '归档' : '恢复'} ${row.name}`" @click="toggleArchive(row)"><i class="fa-solid" :class="row.status === 'ACTIVE' ? 'fa-box-archive' : 'fa-box-open'" aria-hidden="true"></i></button>
+                  <button type="button" class="btn-card-action btn-action-icon btn-action-danger" title="删除" :aria-label="`删除 ${row.name}`" @click="remove(row)"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <div v-else class="wl-empty">
-      <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
-      <p>{{ loading ? '加载中…' : keyword ? '没有找到匹配的工作流。' : status === 'ARCHIVED' ? '没有归档的工作流。' : '还没有工作流。点「新建工作流」开始。' }}</p>
+    <div v-else class="empty-state">
+      <h4>{{ loading ? '加载中…' : keyword ? '没有找到匹配的工作流' : status === 'ARCHIVED' ? '没有归档的工作流' : '还没有工作流' }}</h4>
+      <p v-if="!loading && !keyword && status === 'ACTIVE'" class="wl-desc">点「新建工作流」，从模板开始。</p>
     </div>
 
-    <div v-if="total > 0" class="wl-pager">
-      <span>共 {{ total }} 条</span>
-      <label class="wl-sr" for="wl-size">每页条数</label>
-      <select id="wl-size" v-model.number="size" @change="reload">
-        <option :value="10">10 条/页</option>
-        <option :value="20">20 条/页</option>
-        <option :value="50">50 条/页</option>
-      </select>
-      <nav aria-label="分页">
-        <button type="button" class="wl-btn" :disabled="page <= 1" @click="go(page - 1)">
-          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 上一页
-        </button>
-        <span>{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="wl-btn" :disabled="page >= totalPages" @click="go(page + 1)">
-          下一页 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-        </button>
-      </nav>
-    </div>
+    <section class="pagination-container">
+      <div class="page-summary">共 {{ total }} 个工作流 · 第 {{ page }} / {{ totalPages }} 页</div>
+      <div class="pagination-controls">
+        <label class="wl-sr" for="wl-size">每页条数</label>
+        <select id="wl-size" v-model.number="size" class="status-select" @change="reload">
+          <option :value="10">10 条/页</option>
+          <option :value="20">20 条/页</option>
+          <option :value="50">50 条/页</option>
+        </select>
+        <button type="button" class="btn-page" aria-label="上一页" :disabled="page <= 1" @click="go(page - 1)"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <button v-for="n in totalPages" :key="n" type="button" class="btn-page" :class="{ active: n === page }" :aria-current="n === page ? 'page' : undefined" @click="go(n)">{{ n }}</button>
+        <button type="button" class="btn-page" aria-label="下一页" :disabled="page >= totalPages" @click="go(page + 1)"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </section>
 
     <dialog ref="iconDialog" class="wl-dialog" aria-labelledby="wl-icon-title" closedby="any">
       <form class="wl-form" @submit.prevent="saveIcon">
@@ -126,6 +140,13 @@ const page = ref(1)
 const size = ref(10)
 const keyword = ref('')
 const status = ref('ACTIVE')
+const FILTERS = [{ value: 'ACTIVE', label: '使用中' }, { value: 'ARCHIVED', label: '已归档' }]
+const stats = reactive({ total: 0, online: 0, changed: 0, archived: 0 })
+
+function setStatus(value) {
+  status.value = value
+  reload()
+}
 const loading = ref(false)
 const error = ref('')
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / size.value)))
@@ -137,6 +158,7 @@ async function load() {
   const mine = ++sequence
   loading.value = true
   error.value = ''
+  http.get('/api/workflows/stats').then(r => { if (r.success) Object.assign(stats, r.data) })
   const res = await http.get('/api/workflows', { keyword: keyword.value, status: status.value, page: page.value, size: size.value })
   if (mine !== sequence) return
   loading.value = false
@@ -229,23 +251,19 @@ defineExpose({ load })
 </script>
 
 <style scoped>
-.wl { display: flex; flex-direction: column; gap: 14px; }
-.wl-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
-.wl-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.wl input[type="search"], .wl input[type="text"], .wl select { padding: 8px 11px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 13px; }
-.wl-filters input { inline-size: 240px; }
+.wl { display: flex; flex-direction: column; gap: 20px; }
+.wl .dashboard-header-bar, .wl .stats-grid, .wl .toolbar-section { margin-block-end: 0; }
+.wl .pagination-controls { align-items: center; gap: 8px; }
+.wl-name { color: var(--text-primary); text-decoration: none; }
+.wl-name:hover { color: var(--accent-blue); }
+.wl-desc { display: block; max-inline-size: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
+.wl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wl-changed { margin-inline-start: 6px; color: var(--accent-amber); }
+.wl-open { text-decoration: none; }
 .wl-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-panel); color: var(--text-primary); font-size: 13px; cursor: pointer; }
 .wl-btn.primary { background: var(--accent-blue); border-color: transparent; color: #fff; }
 .wl-btn:disabled { opacity: .5; cursor: not-allowed; }
 .wl-btn:focus-visible, .wl-link:focus-visible, .wl-table a:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
-.wl-table-wrap { overflow: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card); }
-.wl-table { inline-size: 100%; border-collapse: collapse; font-size: 13px; }
-.wl-table thead th { padding: 10px 14px; text-align: start; font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
-.wl-table td, .wl-table tbody th { padding: 12px 14px; border-top: 1px solid var(--border-color); text-align: start; vertical-align: middle; }
-.wl-table tbody th { font-weight: 600; min-inline-size: 180px; }
-.wl-table tbody th a { color: var(--text-primary); text-decoration: none; }
-.wl-table tbody th a:hover { color: var(--accent-blue); }
-.wl-title { display: flex; align-items: center; gap: 12px; }
 .wl-tile { flex: none; display: grid; place-items: center; inline-size: 38px; block-size: 38px; border: 0; border-radius: 11px; font-size: 16px; color: var(--tile); background: color-mix(in srgb, var(--tile) 15%, transparent); }
 button.wl-tile { cursor: pointer; transition: background .15s; }
 button.wl-tile:hover { background: color-mix(in srgb, var(--tile) 26%, transparent); }
@@ -254,21 +272,6 @@ button.wl-tile:focus-visible, .wl-pick:has(:focus-visible) { outline: 2px solid 
 .wl-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
 .wl-pick:has(:checked) { border-color: var(--tile); background: color-mix(in srgb, var(--tile) 8%, transparent); }
 .wl-pick small { font-size: 11px; color: var(--text-muted); }
-.wl-table small { display: block; margin-top: 2px; font-weight: 400; color: var(--text-muted); }
-.wl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wl-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; background: rgba(59, 130, 246, .12); color: var(--accent-blue); white-space: nowrap; }
-.wl-chip + .wl-chip { margin-inline-start: 6px; }
-.wl-chip.live { background: rgba(16, 185, 129, .16); color: #10b981; }
-.wl-chip.off { background: var(--bg-secondary); color: var(--text-muted); }
-.wl-chip.warn { background: rgba(245, 158, 11, .16); color: var(--accent-amber); }
-.wl-ops { white-space: nowrap; text-align: end; }
-.wl-link { margin-inline-start: 12px; border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--accent-blue); text-decoration: none; cursor: pointer; }
-.wl-link.danger { color: var(--accent-rose); }
-.wl-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 46px 20px; border: 1px dashed var(--border-color); border-radius: var(--radius-md); color: var(--text-muted); font-size: 13px; }
-.wl-empty i { font-size: 26px; opacity: .5; }
-.wl-empty p { margin: 0; }
-.wl-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12.5px; color: var(--text-muted); }
-.wl-pager nav { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
 .wl-error { margin: 0; font-size: 13px; color: var(--accent-rose); }
 .wl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wl-dialog { margin: auto; width: min(480px, 92vw); padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-primary); box-shadow: var(--shadow-card); overscroll-behavior: contain; }
