@@ -6,7 +6,7 @@
 
     <header class="td-head">
       <h2 id="td-title"><i class="fa-solid fa-comments" aria-hidden="true"></i> 试运行</h2>
-      <button type="button" class="td-icon" title="清空对话，重新开始" aria-label="清空对话" :disabled="running || !turns.length" @click="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+      <button type="button" class="td-icon" title="清空对话，重新开始" aria-label="清空对话" :disabled="!turns.length" @click="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
       <button type="button" class="td-icon" title="关闭" aria-label="关闭试运行" @click="emit('close')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </header>
 
@@ -19,7 +19,8 @@
       <template v-for="(turn, i) in turns" :key="i">
         <div class="td-user"><p>{{ turn.question }}</p></div>
         <div class="td-bot">
-          <p v-if="turn.pending" class="td-typing" role="status"><i></i><i></i><i></i><span class="td-sr">运行中</span></p>
+          <div v-if="turn.pending && turn.partial" class="td-partial" v-html="renderMarkdown(turn.partial)"></div>
+          <p v-else-if="turn.pending" class="td-typing" role="status"><i></i><i></i><i></i><span class="td-sr">运行中</span></p>
           <p v-else-if="turn.error" class="td-error">{{ turn.error }}</p>
           <WorkflowRunResult v-else :result="turn.result" :elapsed="turn.elapsed" :collapsed="i < turns.length - 1" @focus="id => emit('focus', id)" />
         </div>
@@ -50,8 +51,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { http } from '../api/http'
+import { renderMarkdown } from '../utils/markdown'
 import WorkflowRunResult from './WorkflowRunResult.vue'
 
 const props = defineProps({
@@ -87,6 +89,9 @@ const values = reactive({})
 const realTools = ref(false)
 const scroller = ref(null)
 const box = ref(null)
+let controller = null
+// 关掉抽屉时停止生成
+onUnmounted(() => controller?.abort())
 const running = computed(() => turns.value.some(t => t.pending))
 
 function inputs() {
@@ -113,31 +118,44 @@ async function send() {
   if (!question || running.value) return
   const history = turns.value.filter(t => t.result).slice(-10)
     .flatMap(t => [{ role: 'user', content: t.question }, { role: 'assistant', content: t.result.reply || '' }])
-  const turn = reactive({ question, pending: true, result: null, error: '', elapsed: 0 })
+  const turn = reactive({ question, pending: true, partial: '', result: null, error: '', elapsed: 0 })
   turns.value.push(turn)
   draft.value = ''
   emit('result', null)
   toBottom()
   const current = session.value
   const began = performance.now()
-  const res = await http.post(`/api/workflows/${props.workflowId}/debug-runs`, {
+  let done = null
+  let failure = ''
+  controller = new AbortController()
+  const res = await http.stream(`/api/workflows/${props.workflowId}/debug-runs/stream`, {
     definition: props.definition(), message: question, inputs: inputs(), realTools: realTools.value, session: current, history
+  }, {
+    signal: controller.signal,
+    onEvent(event, data) {
+      if (event === 'delta') {
+        turn.partial += data.text
+        toBottom()
+      } else if (event === 'done') done = data
+      else if (event === 'error') failure = data.message
+    }
   })
   // 等回答时点了清空，这次结果就不要了
   if (current !== session.value) return
   turn.pending = false
   turn.elapsed = performance.now() - began
-  if (res.success) {
-    turn.result = res.data
-    emit('result', res.data)
+  if (done) {
+    turn.result = done
+    emit('result', done)
   } else {
-    turn.error = res.message || '运行失败'
+    turn.error = failure || res.message || '运行失败'
     emit('failed')
   }
   toBottom()
 }
 
 function reset() {
+  controller?.abort()
   session.value = newSession()
   turns.value = []
   emit('result', null)
@@ -175,6 +193,10 @@ defineExpose({
 .td-user p { max-inline-size: 85%; margin: 0; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: var(--accent-blue); color: #fff; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .td-bot { min-inline-size: 0; }
 .td-error { margin: 0; padding: 9px 13px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent-rose) 12%, transparent); color: var(--accent-rose); font-size: 13px; }
+.td-partial { padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-input); font-size: 13.5px; line-height: 1.7; color: var(--text-primary); overflow-wrap: anywhere; }
+.td-partial :deep(p) { margin: 0 0 8px; }
+.td-partial :deep(> :last-child) { margin-block-end: 0; }
+.td-partial :deep(ul), .td-partial :deep(ol) { margin: 4px 0 8px; padding-inline-start: 20px; }
 .td-typing { display: inline-flex; gap: 4px; margin: 0; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-input); }
 .td-typing i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--text-muted); animation: td-blink 1.2s infinite ease-in-out; }
 .td-typing i:nth-child(2) { animation-delay: .15s; }
