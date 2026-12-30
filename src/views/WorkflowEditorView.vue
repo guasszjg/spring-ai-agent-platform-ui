@@ -233,7 +233,15 @@
             <p class="wf-hint">群里会收到工作流名、来源和问题（手机号等打码）。试运行默认不发。地址含密钥，不进模板。</p>
           </template>
 
-          <p v-else-if="selected.data.type === 'REWRITE'" class="wf-hint">结合对话历史，把「那它几点关门」补成完整问题，后面的节点都用改写后的问题。第一句话没有历史，不调用模型。</p>
+          <template v-else-if="selected.data.type === 'REWRITE'">
+            <p class="wf-hint">用户追问时常说「它」「那个」，单看这一句查不到资料。这个节点先结合前面的对话，把这句话补完整，后面的节点用补完整的话去查。</p>
+            <dl class="wf-example">
+              <dt>上一句</dt><dd>商场有火锅店吗？</dd>
+              <dt>这一句</dt><dd>它几点关门？</dd>
+              <dt class="out">改写成</dt><dd class="out">商场火锅店几点关门？</dd>
+            </dl>
+            <p class="wf-hint">放在查知识库的节点前面。第一句话没有前文，原样通过，不调用模型；追问时会多调一次模型。</p>
+          </template>
 
           <template v-else-if="selected.data.type === 'FAQ' || selected.data.type === 'RETRIEVE' || selected.data.type === 'ENTITY'">
             <fieldset class="wf-row wf-kb">
@@ -605,7 +613,7 @@ function summary(data) {
   if (data.type === 'SET') return data.config.name ? `${data.config.action === 'clear' ? '清掉' : '记下'} ${data.config.name}` : '（还没填变量名）'
   if (data.type === 'OPTIONS') return (data.config.options || []).map(o => o.label).filter(Boolean).join(' / ') || '（还没写选项）'
   if (data.type === 'HANDOFF') return data.config.text || '（还没写内容）'
-  if (data.type === 'REWRITE') return '结合历史补全问题'
+  if (data.type === 'REWRITE') return '把追问补成完整问题'
   if (data.type === 'FAQ' || data.type === 'RETRIEVE' || data.type === 'ENTITY') {
     const ids = data.config.knowledgeBaseIds || []
     if (!ids.length) return '（还没选知识库）'
@@ -1186,6 +1194,10 @@ onUnmounted(() => {
 .wf-md :deep(p) { margin: 0 0 6px; }
 .wf-md :deep(ul), .wf-md :deep(ol) { margin: 4px 0; padding-inline-start: 20px; }
 .wf-side > * { flex-shrink: 0; }
+.wf-example { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; margin: 0; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); font-size: 12px; }
+.wf-example dt { color: var(--text-muted); white-space: nowrap; }
+.wf-example dd { margin: 0; color: var(--text-primary); }
+.wf-example .out { color: var(--accent-blue); font-weight: 600; }
 .wf-path small { display: block; color: var(--text-muted); }
 .wf-ok { margin: 0; font-size: 13px; color: var(--accent-emerald); }
 
