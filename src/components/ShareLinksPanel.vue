@@ -118,12 +118,14 @@
     </div>
 
     <div v-if="form.open" class="slp-backdrop" @click.self="form.open = false">
-      <div class="slp-modal" role="dialog" :aria-label="form.id ? '编辑分享链接' : '新建分享链接'">
+      <div class="slp-modal slp-modal-form" role="dialog" :aria-label="form.id ? '编辑分享链接' : '新建分享链接'">
         <div class="slp-modal-head">
           <span>{{ form.id ? '编辑分享链接' : '新建分享链接' }}</span>
           <button type="button" class="slp-icon" @click="form.open = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="slp-modal-body">
+        <div class="slp-modal-body slp-form-cols">
+          <div class="slp-form-col">
+          <div class="slp-section">访问设置</div>
           <label class="slp-field">
             <span class="slp-label">名称 <em>*</em></span>
             <input v-model="form.name" class="slp-input" maxlength="100" placeholder="例如：给 A 客户演示、门店试用">
@@ -184,10 +186,12 @@
           </div>
           <span class="slp-hint">用完任意一项上限，链接自动失效。上限填 0 表示不限</span>
 
-          <div class="slp-divider">聊天页显示</div>
+          </div>
+          <div class="slp-form-col">
+          <div class="slp-section">聊天页显示</div>
           <label class="slp-field">
             <span class="slp-label">标题</span>
-            <input v-model="form.title" class="slp-input" maxlength="100" placeholder="不填则用智能体名称">
+            <input v-model="form.title" class="slp-input" maxlength="100" :placeholder="isWorkflow ? '不填则用工作流名称' : '不填则用智能体名称'">
           </label>
           <label class="slp-field">
             <span class="slp-label">欢迎语</span>
@@ -200,13 +204,14 @@
           <label class="slp-check">
             <input v-model="form.showRecordNotice" type="checkbox"> 在聊天页提示「对话会被记录」
           </label>
-          <div v-if="publishedVariables.length" class="slp-field">
+          <div v-if="publishedVariables.length && !isWorkflow" class="slp-field">
             <label class="slp-check">
               <input v-model="form.useDebugInputs" type="checkbox"> 按调试页当前填写的变量值固定
             </label>
             <span v-if="form.id" class="slp-hint">链接当前固定：{{ describeInputs(form.currentFixedInputs) }}</span>
             <span v-if="form.useDebugInputs" class="slp-hint">{{ form.id ? '保存后固定为' : '固定为' }}：{{ describeInputs(debugFixedInputs) }}。访客看不到这些变量，也改不了；没填的变量仍由访客填写。要换值，先在调试页右侧「变量」里改好。</span>
             <span v-else-if="form.id" class="slp-hint">不勾选时保持链接当前的固定值。</span>
+          </div>
           </div>
         </div>
         <div class="slp-modal-foot">
@@ -300,6 +305,7 @@ const props = defineProps({
   debugInputs: { type: Object, default: () => ({}) }
 })
 // 只取已发布的变量；链接固定的变量访客看不到、也改不了
+const isWorkflow = computed(() => !!props.agent.id?.startsWith('wf:'))
 const publishedVariables = computed(() => Array.isArray(props.agent?.promptVariables) ? props.agent.promptVariables : [])
 const debugFixedInputs = computed(() => {
   const out = {}
@@ -337,7 +343,7 @@ const STATE_LABELS = {
   AGENT_NOT_RUNNING: '智能体未运行'
 }
 // 工作流的链接记为「wf:编号」
-if (props.agent.id?.startsWith('wf:')) STATE_LABELS.AGENT_NOT_RUNNING = '工作流未上线'
+if (isWorkflow.value) STATE_LABELS.AGENT_NOT_RUNNING = '工作流未上线'
 function stateLabel(state) { return STATE_LABELS[state] || state }
 
 // 与后端 ShareLinkService.MAX_LINKS_PER_AGENT 一致
@@ -736,12 +742,21 @@ defineExpose({ load, prepareAssistantAction, focusShareLink })
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); overflow: hidden;
 }
 .slp-modal-sm { width: 380px; }
+.slp-modal-form { width: min(880px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
 .slp-modal-lg { width: 900px; height: min(640px, calc(100vh - 32px)); }
 .slp-modal-head {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
   font-size: 15px; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color);
 }
 .slp-modal-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.slp-form-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 0; overscroll-behavior: contain; }
+.slp-form-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 20px 20px; }
+.slp-form-col + .slp-form-col { border-inline-start: 1px solid var(--border-color); }
+.slp-section { font-size: 12px; font-weight: 600; color: var(--accent-blue); letter-spacing: .5px; }
+@media (max-width: 720px) {
+  .slp-form-cols { grid-template-columns: minmax(0, 1fr); }
+  .slp-form-col + .slp-form-col { border-inline-start: 0; border-block-start: 1px solid var(--border-color); }
+}
 .slp-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border-color); }
 .slp-field { display: flex; flex-direction: column; gap: 6px; }
 .slp-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
