@@ -30,8 +30,8 @@
     <div class="wf-body">
       <nav class="wf-palette" aria-label="添加节点">
         <h2>节点</h2>
-        <button v-for="type in ADDABLE" :key="type" type="button" class="wf-btn" @click="addNode(type)">
-          <i class="fa-solid" :class="NODE_TYPES[type].icon" aria-hidden="true"></i> {{ NODE_TYPES[type].label }}
+        <button v-for="type in ADDABLE" :key="type" type="button" class="wf-btn wf-add" :style="{ '--tone': NODE_TONES[type] }" @click="addNode(type)">
+          <span class="wf-ico" aria-hidden="true"><i class="fa-solid" :class="NODE_TYPES[type].icon"></i></span> {{ NODE_TYPES[type].label }}
         </button>
         <p class="wf-hint">拖圆点连线，选中后按 Delete 删除。也可以在右侧选下一步。</p>
       </nav>
@@ -49,10 +49,10 @@
           @pane-click="selectedId = ''"
         >
           <template #node-wf="{ id, data }">
-            <div class="wf-node" :class="[`is-${data.type.toLowerCase()}`, { selected: id === selectedId, ran: ranIds.has(id), bad: badIds.has(id) }]">
+            <div class="wf-node" :class="[`is-${data.type.toLowerCase()}`, { selected: id === selectedId, ran: ranIds.has(id), bad: badIds.has(id) }]" :style="{ '--tone': NODE_TONES[data.type] }">
               <Handle v-if="data.type !== 'START'" type="target" :position="Position.Left" />
               <div class="wf-node-head">
-                <i class="fa-solid" :class="NODE_TYPES[data.type].icon" aria-hidden="true"></i>
+                <span class="wf-ico" aria-hidden="true"><i class="fa-solid" :class="NODE_TYPES[data.type].icon"></i></span>
                 <span>{{ NODE_TYPES[data.type].label }}</span>
                 <span v-if="ranIds.has(id)" class="wf-flag">已走过</span>
                 <span v-else-if="badIds.has(id)" class="wf-flag">有问题</span>
@@ -385,7 +385,7 @@ import '@vue-flow/controls/dist/style.css'
 import { http } from '../api/http'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
-import { edgeOf, flowNode, fromDefinition, NODE_TYPES, portsOf, toDefinition } from '../utils/workflowGraph'
+import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portsOf, toDefinition } from '../utils/workflowGraph'
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
@@ -1150,15 +1150,18 @@ onUnmounted(() => {
 .wf-path small { display: block; color: var(--text-muted); }
 .wf-ok { margin: 0; font-size: 13px; color: var(--accent-emerald); }
 
-.wf-node { width: 200px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); font-size: 12.5px; }
-.wf-node.selected { outline: 2px solid var(--accent-blue); }
+.wf-node { width: 200px; border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--border-color)); border-radius: var(--radius-md); background: color-mix(in srgb, var(--tone) 7%, var(--bg-secondary)); color: var(--text-primary); box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--tone) 55%, transparent); font-size: 12.5px; }
+.wf-node.selected { outline: 2px solid var(--tone); outline-offset: 2px; }
 .wf-node.ran { border-color: var(--accent-emerald); box-shadow: 0 0 0 2px rgba(16, 185, 129, .35); }
 .wf-node.bad { border-color: var(--accent-rose); }
-.wf-node-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-weight: 600; border-bottom: 1px solid var(--border-color); }
+.wf-node-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-weight: 600; border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0; background: color-mix(in srgb, var(--tone) 18%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--tone) 28%, transparent); }
+.wf-ico { flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 7px; font-size: 11.5px; color: #fff; background: var(--tone); }
+.wf-add { justify-content: flex-start; gap: 10px; border-color: color-mix(in srgb, var(--tone) 30%, var(--border-color)); background: color-mix(in srgb, var(--tone) 8%, var(--bg-panel)); transition: background .15s, border-color .15s; }
+.wf-add:hover { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, var(--bg-panel)); }
 .wf-flag { margin-inline-start: auto; font-size: 11px; font-weight: 500; color: var(--text-muted); }
 .wf-node-sub { margin: 0; padding: 7px 10px; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .wf-port { position: relative; padding: 4px 12px; text-align: end; font-size: 11.5px; color: var(--text-secondary); }
-.wf-node :deep(.vue-flow__handle) { width: 11px; height: 11px; background: var(--accent-blue); border: 2px solid var(--bg-secondary); }
+.wf-node :deep(.vue-flow__handle) { width: 11px; height: 11px; background: var(--tone); border: 2px solid var(--bg-secondary); }
 .wf-canvas :deep(.vue-flow__controls-button) { background: var(--bg-panel); border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
 .wf-canvas :deep(.vue-flow__controls-button svg) { fill: currentColor; }
 .wf-note { margin: 0; padding: 8px 18px; font-size: 12.5px; background: rgba(245, 158, 11, .14); color: var(--accent-amber); }

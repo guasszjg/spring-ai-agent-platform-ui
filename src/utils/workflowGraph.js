@@ -18,6 +18,12 @@ export const NODE_TYPES = {
   END: { label: '结束', icon: 'fa-flag-checkered' }
 }
 
+// 节点颜色：画布、节点面板和模板缩略图共用
+export const NODE_TONES = {
+  START: '#3b82f6', CLASSIFY: '#8b5cf6', EXTRACT: '#a855f7', FAQ: '#10b981', RETRIEVE: '#06b6d4', LLM: '#6366f1',
+  TOOL: '#f97316', BRANCH: '#0ea5e9', SET: '#eab308', TEMPLATE: '#f59e0b', REPLY: '#ec4899', END: '#64748b', NAVIGATE: '#94a3b8'
+}
+
 export function portsOf(type, config) {
   if (type === 'END') return []
   if (type === 'FAQ') return ['hit', 'miss', 'error']

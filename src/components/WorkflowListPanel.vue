@@ -14,19 +14,19 @@
       <div class="stat-card"><div class="stat-info"><span class="stat-label">已归档</span><span class="stat-value">{{ stats.archived }}</span></div><div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-box-archive" aria-hidden="true"></i></div></div>
     </section>
 
-    <search class="toolbar-section">
-      <div class="search-box-wrapper">
-        <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+    <div class="wl-bar">
+      <div class="wl-tabs" role="group" aria-label="状态">
+        <button v-for="f in FILTERS" :key="f.value" type="button" :class="{ on: status === f.value }" :aria-pressed="status === f.value" @click="setStatus(f.value)">
+          <i class="fa-solid" :class="f.icon" aria-hidden="true"></i> {{ f.label }} <span>{{ f.value === 'ACTIVE' ? stats.total : stats.archived }}</span>
+        </button>
+      </div>
+      <search class="wl-search">
         <label class="wl-sr" for="wl-keyword">按名称搜索</label>
-        <input id="wl-keyword" v-model.trim="keyword" class="search-input" type="search" autocomplete="off" placeholder="搜索工作流名称…" @input="onKeyword">
-      </div>
-      <div class="category-filter-group" role="group" aria-label="状态">
-        <button v-for="f in FILTERS" :key="f.value" type="button" class="btn-filter-pill" :class="{ active: status === f.value }" :aria-pressed="status === f.value" @click="setStatus(f.value)">{{ f.label }}</button>
-      </div>
-      <div class="filter-actions">
-        <button type="button" class="btn-refresh" title="刷新列表" aria-label="刷新列表" @click="load"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }" aria-hidden="true"></i></button>
-      </div>
-    </search>
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input id="wl-keyword" v-model.trim="keyword" type="search" autocomplete="off" placeholder="搜索工作流名称" @input="onKeyword">
+      </search>
+      <button type="button" class="btn-refresh" title="刷新列表" aria-label="刷新列表" @click="load"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }" aria-hidden="true"></i></button>
+    </div>
 
     <p v-if="error" class="wl-error" role="alert">{{ error }}</p>
 
@@ -140,7 +140,7 @@ const page = ref(1)
 const size = ref(10)
 const keyword = ref('')
 const status = ref('ACTIVE')
-const FILTERS = [{ value: 'ACTIVE', label: '使用中' }, { value: 'ARCHIVED', label: '已归档' }]
+const FILTERS = [{ value: 'ACTIVE', label: '使用中', icon: 'fa-circle-play' }, { value: 'ARCHIVED', label: '已归档', icon: 'fa-box-archive' }]
 const stats = reactive({ total: 0, online: 0, changed: 0, archived: 0 })
 
 function setStatus(value) {
@@ -252,7 +252,18 @@ defineExpose({ load })
 
 <style scoped>
 .wl { display: flex; flex-direction: column; gap: 20px; }
-.wl .dashboard-header-bar, .wl .stats-grid, .wl .toolbar-section { margin-block-end: 0; }
+.wl .dashboard-header-bar, .wl .stats-grid { margin-block-end: 0; }
+.wl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wl-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); }
+.wl-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer; transition: background .15s, color .15s; }
+.wl-tabs button:hover { color: var(--text-primary); }
+.wl-tabs button.on { background: color-mix(in srgb, var(--accent-blue) 14%, transparent); color: var(--accent-blue); font-weight: 600; }
+.wl-tabs span { min-inline-size: 20px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.wl-search { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; inline-size: min(300px, 100%); padding-inline: 12px; block-size: 42px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); color: var(--text-muted); transition: border-color .15s, box-shadow .15s; }
+.wl-search:focus-within { border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 18%, transparent); }
+.wl-search input { flex: 1; min-inline-size: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 13px; }
+.wl-bar .btn-refresh { block-size: 42px; inline-size: 42px; }
+.wl-tabs button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 .wl .pagination-controls { align-items: center; gap: 8px; }
 .wl-name { color: var(--text-primary); text-decoration: none; }
 .wl-name:hover { color: var(--accent-blue); }
