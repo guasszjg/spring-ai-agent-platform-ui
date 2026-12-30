@@ -140,6 +140,9 @@
                 />
                 <ReferenceFigures v-if="m.attachments && m.attachments.length" :attachments="m.attachments" />
                 <NavigationMap v-if="m.navigation" :route="m.navigation" visitor @loaded="scrollToBottom" />
+                <div v-if="m.options?.length && i === messages.length - 1" class="sc-options" role="group" aria-label="选项">
+                  <button v-for="o in m.options" :key="o" type="button" class="sc-example" :disabled="sending" @click="send(o)">{{ o }}</button>
+                </div>
                 <div v-if="m.notice" class="sc-msg-notice">{{ m.notice }}</div>
               </div>
               <div v-if="!m.pending && (m.createdAt || copyTextOf(m))" class="sc-msg-footer">
@@ -472,6 +475,7 @@ async function send(text) {
         if (Array.isArray(data?.videos)) msg.videos = data.videos
         if (Array.isArray(data?.attachments)) msg.attachments = data.attachments
         msg.navigation = toNavigation(data?.navigation)
+        if (Array.isArray(data?.options)) msg.options = data.options
         if (msg.images?.length || msg.videos?.length || msg.attachments?.length || msg.navigation) scrollToBottom()
       } else if (event === 'guardrail') {
         msg.notice = data?.message || '回答中包含不合适的内容，已停止输出'
@@ -681,6 +685,7 @@ onUnmounted(() => {
 .sc-bubble { max-width: 85%; padding: 10px 14px; font-size: 14px; line-height: 1.7; border-radius: 14px; word-break: break-word; }
 .sc-bubble-user { color: #fff; background: var(--accent-blue); border-bottom-right-radius: 4px; white-space: pre-wrap; }
 .sc-bubble-bot { background: var(--bg-card); border: 1px solid var(--border-color); border-bottom-left-radius: 4px; }
+.sc-options { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 10px; }
 .sc-md :deep(p) { margin: 0 0 8px; }
 .sc-md :deep(p:last-child) { margin-bottom: 0; }
 .sc-md :deep(ul), .sc-md :deep(ol) { margin: 4px 0 8px; padding-left: 20px; }

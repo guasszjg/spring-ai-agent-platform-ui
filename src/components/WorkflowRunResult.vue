@@ -11,6 +11,9 @@
       <p v-else class="rr-muted">没有回复内容。</p>
       <FaqMediaGallery v-if="result.images?.length || result.videos?.length" :images="result.images" :videos="result.videos" />
     </div>
+    <div v-if="result.options?.length && !collapsed" class="rr-options" role="group" aria-label="选项">
+      <button v-for="o in result.options" :key="o" type="button" @click="emit('choose', o)">{{ o }}</button>
+    </div>
     <button v-if="result.reply" type="button" class="rr-copy" @click="copy">
       <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i> {{ copied ? '已复制' : '复制回答' }}
     </button>
@@ -47,7 +50,7 @@ const props = defineProps({
   elapsed: { type: Number, default: 0 },
   collapsed: Boolean
 })
-const emit = defineEmits(['focus'])
+const emit = defineEmits(['focus', 'choose'])
 
 const html = computed(() => renderMarkdown(props.result.reply))
 const tokens = computed(() => (props.result.promptTokens || 0) + (props.result.completionTokens || 0))
@@ -78,6 +81,9 @@ async function copy() {
 .rr-md :deep(th), .rr-md :deep(td) { padding: 4px 8px; border: 1px solid var(--border-color); }
 .rr-md :deep(a) { color: var(--accent-blue); }
 .rr-muted { margin: 0; color: var(--text-muted); }
+.rr-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.rr-options button { padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--accent-blue) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--accent-blue) 8%, transparent); color: var(--accent-blue); font-size: 13px; cursor: pointer; }
+.rr-options button:hover { background: color-mix(in srgb, var(--accent-blue) 16%, transparent); }
 .rr-copy { align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--accent-blue); font-size: 12px; cursor: pointer; }
 .rr-path summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .rr-path ol { list-style: none; margin: 10px 0 0; padding: 0; }

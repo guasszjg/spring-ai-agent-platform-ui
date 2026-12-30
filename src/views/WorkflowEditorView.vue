@@ -62,7 +62,7 @@
               </div>
               <p class="wf-node-sub">{{ summary(data) }}</p>
               <div v-for="port in portsOf(data.type, data.config)" :key="port" class="wf-port">
-                <span>{{ portLabel(data.type, port) }}</span>
+                <span>{{ portLabel(data.type, port, data.config) }}</span>
                 <Handle :id="port" type="source" :position="Position.Right" />
               </div>
             </div>
@@ -216,7 +216,26 @@
             <p class="wf-hint">下一轮对话里用 <code v-pre>{{session.变量名}}</code> 读出来。值只写一个引用时，列表会原样记下。</p>
           </template>
 
-          <template v-else-if="selected.data.type === 'FAQ' || selected.data.type === 'RETRIEVE'">
+          <template v-else-if="selected.data.type === 'OPTIONS'">
+            <label class="wf-field">问用户什么<textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea></label>
+            <fieldset v-for="(o, i) in selected.data.config.options" :key="o.port" class="wf-row">
+              <legend>选项 {{ i + 1 }}</legend>
+              <label>显示的文字<input v-model="o.label" type="text" maxlength="40" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" @click="removeOption(i)">移除</button>
+            </fieldset>
+            <button type="button" class="wf-btn" :disabled="(selected.data.config.options?.length || 0) >= 8" @click="addOption">添加选项</button>
+            <p class="wf-hint">发出问题和带序号的选项后本轮结束。用户点选、回序号或回文字就走那条线；回别的当新问题。选了什么用 <code>{{ '{' + '{' + selected.id + '.choice}' + '}' }}</code> 读。</p>
+          </template>
+
+          <template v-else-if="selected.data.type === 'HANDOFF'">
+            <label class="wf-field">给用户的话<textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea></label>
+            <label class="wf-field">通知值班群（可不填）<input v-model.trim="selected.data.config.webhook" type="url" autocomplete="off" placeholder="飞书、钉钉或企业微信的群机器人地址"></label>
+            <p class="wf-hint">群里会收到工作流名、来源和问题（手机号等打码）。试运行默认不发。地址含密钥，不进模板。</p>
+          </template>
+
+          <p v-else-if="selected.data.type === 'REWRITE'" class="wf-hint">结合对话历史，把「那它几点关门」补成完整问题，后面的节点都用改写后的问题。第一句话没有历史，不调用模型。</p>
+
+          <template v-else-if="selected.data.type === 'FAQ' || selected.data.type === 'RETRIEVE' || selected.data.type === 'ENTITY'">
             <fieldset class="wf-row wf-kb">
               <legend>查哪些知识库</legend>
               <div class="wf-kb-head">
@@ -243,10 +262,10 @@
             <label v-if="selected.data.type === 'FAQ'" class="wf-field">直答门槛（0.5～1，不填用默认）
               <input :value="selected.data.config.threshold ?? ''" type="number" min="0.5" max="1" step="0.01" inputmode="decimal" @change="setThreshold($event.target.value)">
             </label>
-            <p class="wf-hint">{{ selected.data.type === 'FAQ' ? '命中时不参考历史，直接回复标准答案和图片，不调用模型。' : '查到的资料交给下游的大模型节点。' }}</p>
+            <p class="wf-hint">{{ selected.data.type === 'FAQ' ? '命中时不参考历史，直接回复标准答案和图片，不调用模型。' : selected.data.type === 'ENTITY' ? '问店铺、楼层、电话这类问题时，直接按知识库的名单回答，不调用模型。后面接「回复」节点。' : '查到的资料交给下游的大模型节点。' }}</p>
           </template>
 
-          <template v-if="selected.data.type === 'LLM' || selected.data.type === 'CLASSIFY' || (selected.data.type === 'EXTRACT' && selected.data.config.fields.some(f => f.kind === 'custom'))">
+          <template v-if="selected.data.type === 'LLM' || selected.data.type === 'CLASSIFY' || selected.data.type === 'REWRITE' || (selected.data.type === 'EXTRACT' && selected.data.config.fields.some(f => f.kind === 'custom'))">
             <label class="wf-field">用哪个模型
               <select :value="selected.data.config.providerId || ''" @change="setProvider($event.target.value)">
                 <option value="">网关的默认对话模型</option>
@@ -266,7 +285,7 @@
           </p>
 
           <label v-for="port in portsOf(selected.data.type, selected.data.config)" :key="port" class="wf-field">
-            「{{ portLabel(selected.data.type, port) }}」的下一步
+            「{{ portLabel(selected.data.type, port, selected.data.config) }}」的下一步
             <select :value="targetOf(selected.id, port)" @change="setTarget(selected.id, port, $event.target.value)">
               <option value="">未连接</option>
               <option v-for="n in targetsFor(selected.id)" :key="n.id" :value="n.id">{{ NODE_TYPES[n.data.type].label }} {{ n.id }}</option>
@@ -283,7 +302,7 @@
             
             <div role="status">
               <template v-if="nodeResult?.step.nodeId === selected.id">
-                <p class="wf-note">走向：{{ portLabel(selected.data.type, nodeResult.step.port) || '结束' }}（{{ nodeResult.step.ms }} ms）</p>
+                <p class="wf-note">走向：{{ portLabel(selected.data.type, nodeResult.step.port, selected.data.config) || '结束' }}（{{ nodeResult.step.ms }} ms）</p>
                 <p v-if="nodeResult.step.detail" class="wf-hint">{{ nodeResult.step.detail }}</p>
                 <div v-if="nodeOutput" class="wf-reply wf-md" v-html="renderMarkdown(nodeOutput)"></div>
               </template>
@@ -384,7 +403,7 @@ import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, po
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
-const ADDABLE = ['CLASSIFY', 'FAQ', 'RETRIEVE', 'LLM', 'EXTRACT', 'TOOL', 'SET', 'TEMPLATE', 'BRANCH', 'REPLY', 'END']
+const ADDABLE = ['CLASSIFY', 'REWRITE', 'FAQ', 'ENTITY', 'RETRIEVE', 'LLM', 'EXTRACT', 'OPTIONS', 'TOOL', 'SET', 'TEMPLATE', 'BRANCH', 'HANDOFF', 'REPLY', 'END']
 const resources = reactive({ knowledgeBases: [], models: [], tools: [] })
 const KINDS = { choice: '选第几个', number: '数字', phone: '手机号', plate: '车牌号', date: '日期', custom: '自定义（用模型）' }
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
@@ -453,7 +472,7 @@ const variables = computed(() => [
     { key: `session|${name}.size`, label: `记下的 ${name} 有几条` }
   ])
 ])
-const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'LLM', 'TEMPLATE'].includes(n.data.type)))
+const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'ENTITY', 'LLM', 'TEMPLATE'].includes(n.data.type)))
 const retrieveNodes = computed(() => nodes.value.filter(n => n.data.type === 'RETRIEVE'))
 const references = computed(() => {
   const list = []
@@ -462,8 +481,9 @@ const references = computed(() => {
     if (n.data.type === 'START') {
       list.push(`{{${n.id}.message}}`)
       for (const i of n.data.config.inputs || []) if (i.name) list.push(`{{${n.id}.inputs.${i.name}}}`)
-    } else if (n.data.type === 'FAQ') list.push(`{{${n.id}.answer}}`)
-    else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
+    } else if (n.data.type === 'FAQ' || n.data.type === 'ENTITY') list.push(`{{${n.id}.answer}}`)
+    else if (n.data.type === 'OPTIONS') list.push(`{{${n.id}.choice}}`)
+    else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL', 'REWRITE'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
     else if (n.data.type === 'EXTRACT') for (const k of extractKeys(n)) list.push(`{{${n.id}.data.${k}}}`)
   }
   for (const name of sessionNames.value) list.push(`{{session.${name}}}`)
@@ -583,7 +603,10 @@ function summary(data) {
   if (data.type === 'NAVIGATE') return '请删除，换成工具节点'
   if (data.type === 'EXTRACT') return (data.config.fields || []).map(f => KINDS[f.kind] || f.name).join('、') || '（还没填）'
   if (data.type === 'SET') return data.config.name ? `${data.config.action === 'clear' ? '清掉' : '记下'} ${data.config.name}` : '（还没填变量名）'
-  if (data.type === 'FAQ' || data.type === 'RETRIEVE') {
+  if (data.type === 'OPTIONS') return (data.config.options || []).map(o => o.label).filter(Boolean).join(' / ') || '（还没写选项）'
+  if (data.type === 'HANDOFF') return data.config.text || '（还没写内容）'
+  if (data.type === 'REWRITE') return '结合历史补全问题'
+  if (data.type === 'FAQ' || data.type === 'RETRIEVE' || data.type === 'ENTITY') {
     const ids = data.config.knowledgeBaseIds || []
     if (!ids.length) return '（还没选知识库）'
     return ids.map(k => resources.knowledgeBases.find(x => x.id === k)?.name || '不可用').join('、')
@@ -607,7 +630,9 @@ function addNode(type) {
   const id = freeName(type.toLowerCase(), nodes.value.map(n => n.id))
   const config = type === 'REPLY' || type === 'TEMPLATE' ? { text: '' }
     : type === 'LLM' ? { prompt: '', inheritAgentPrompt: false, useHistory: true, evidence: '' }
-    : type === 'FAQ' || type === 'RETRIEVE' ? { knowledgeBaseIds: [] }
+    : type === 'FAQ' || type === 'RETRIEVE' || type === 'ENTITY' ? { knowledgeBaseIds: [] }
+    : type === 'OPTIONS' ? { text: '请问您要咨询哪一类？', options: [{ port: 'opt1', label: '选项一' }, { port: 'opt2', label: '选项二' }] }
+    : type === 'HANDOFF' ? { text: '已为您转人工客服，请稍候。', webhook: '' }
     : type === 'CLASSIFY' ? { intents: [{ port: 'intent1', description: '' }] }
     : type === 'TOOL' ? { tool: '', args: {} }
     : type === 'EXTRACT' ? { fields: [{ name: 'choice', kind: 'choice', description: '' }] }
@@ -639,6 +664,16 @@ function addCase() {
 
 function removeCase(i) {
   const [gone] = selected.value.data.config.cases.splice(i, 1)
+  edges.value = edges.value.filter(e => !(e.source === selectedId.value && e.sourceHandle === gone.port))
+}
+
+function addOption() {
+  const options = selected.value.data.config.options
+  options.push({ port: freeName('opt', options.map(o => o.port)), label: '' })
+}
+
+function removeOption(i) {
+  const [gone] = selected.value.data.config.options.splice(i, 1)
   edges.value = edges.value.filter(e => !(e.source === selectedId.value && e.sourceHandle === gone.port))
 }
 
@@ -936,7 +971,7 @@ const nodeVariables = computed(() => {
     for (const m of String(text || '').matchAll(/\{\{\s*([A-Za-z0-9_-]+)\.([A-Za-z0-9_.-]+)\s*\}\}/g)) keys.add(`${m[1]}.${m[2]}`)
   }
   for (const c of config.cases || []) if (c.left) keys.add(`${c.left.from}.${c.left.field}`)
-  if (config.from) keys.add(`${config.from}.${nodes.value.find(n => n.id === config.from)?.data.type === 'FAQ' ? 'answer' : 'text'}`)
+  if (config.from) keys.add(`${config.from}.${nodes.value.find(n => n.id === config.from)?.data.type === 'FAQ' || nodes.value.find(n => n.id === config.from)?.data.type === 'ENTITY' ? 'answer' : 'text'}`)
   if (config.evidence) keys.add(`${config.evidence}.text`)
   return [...keys].filter(k => !k.startsWith(`${startId()}.`) && !k.startsWith('item.'))
 })

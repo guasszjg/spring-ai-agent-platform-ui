@@ -22,7 +22,7 @@
           <div v-if="turn.pending && turn.partial" class="td-partial" v-html="renderMarkdown(turn.partial)"></div>
           <p v-else-if="turn.pending" class="td-typing" role="status"><i></i><i></i><i></i><span class="td-sr">运行中</span></p>
           <p v-else-if="turn.error" class="td-error">{{ turn.error }}</p>
-          <WorkflowRunResult v-else :result="turn.result" :elapsed="turn.elapsed" :collapsed="i < turns.length - 1" @focus="id => emit('focus', id)" />
+          <WorkflowRunResult v-else :result="turn.result" :elapsed="turn.elapsed" :collapsed="i < turns.length - 1" @focus="id => emit('focus', id)" @choose="choose" />
         </div>
       </template>
     </div>
@@ -105,6 +105,11 @@ function inputs() {
 }
 
 const toBottom = () => nextTick(() => { if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight })
+
+function choose(label) {
+  draft.value = label
+  send()
+}
 
 function onEnter(event) {
   // 中文输入法选词时的回车不发送
