@@ -13,6 +13,7 @@
           </h2>
           <div class="debug-tabs">
             <RouterLink class="debug-tab runs-tab-link" :to="`/workflows/${id}`">编排</RouterLink>
+            <button type="button" class="debug-tab" :class="{ active: tab === 'access' }" @click="tab = 'access'">访问</button>
             <button type="button" class="debug-tab" :class="{ active: tab === 'list' }" @click="tab = 'list'">日志</button>
             <button type="button" class="debug-tab" :class="{ active: tab === 'stats' }" @click="tab = 'stats'">监测</button>
           </div>
@@ -25,7 +26,16 @@
       </div>
     </header>
 
-    <section v-if="tab === 'list'" class="debug-workspace logs-workspace">
+    <section v-if="tab === 'access'" class="debug-workspace logs-workspace">
+      <div class="workspace-heading">
+        <h2>访问</h2>
+        <p>发链接给别人聊，或把聊天框嵌进网页。</p>
+      </div>
+      <p v-if="name && releaseState !== 'ONLINE'" class="runs-error" role="status">工作流还没上线。链接要上线后才能用。</p>
+      <ShareLinksPanel v-if="shareTarget" :agent="shareTarget" can-manage />
+    </section>
+
+    <section v-else-if="tab === 'list'" class="debug-workspace logs-workspace">
       <div class="workspace-heading">
         <h2>日志</h2>
         <p>记录这个工作流的每一次运行。内容已脱敏，保留 30 天。</p>
@@ -207,6 +217,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import ShareLinksPanel from '../components/ShareLinksPanel.vue'
 import { http } from '../api/http'
 import { NODE_TYPES, portLabel } from '../utils/workflowGraph'
 
@@ -214,10 +225,24 @@ const STATUS = {
   SUCCESS: { label: '成功', badge: 'badge-success' }, ERROR: { label: '节点出错', badge: 'badge-warning' },
   FAILED: { label: '失败', badge: 'badge-danger' }, STOPPED: { label: '已停止', badge: 'badge-warning' }
 }
-const CHANNELS = { api: '开放接口', debug: '页面试运行' }
+const CHANNELS = { api: '开放接口', share: '分享链接', debug: '页面试运行' }
 
-const id = useRoute().params.id
-const tab = ref('list')
+const route = useRoute()
+const id = route.params.id
+const tab = ref(route.query.tab === 'access' ? 'access' : 'list')
+const shareTarget = ref(null)
+
+// 分享面板按智能体的样子取数据：开始节点里访客要填的项和用到的知识库
+function toShareTarget(detail) {
+  const nodes = detail.definition?.nodes || []
+  const inputs = nodes.find(n => n.type === 'START')?.config?.inputs || []
+  return {
+    id: `wf:${id}`,
+    name: detail.name,
+    promptVariables: inputs.filter(i => !i.fromTerminal).map(i => ({ key: i.name, label: i.label || i.name })),
+    knowledgeBaseIds: nodes.flatMap(n => n.config?.knowledgeBaseIds || [])
+  }
+}
 const name = ref('')
 const error = ref('')
 const versions = ref([])
@@ -316,6 +341,7 @@ onMounted(async () => {
   if (res.success) {
     name.value = res.data.name
     releaseState.value = res.data.releaseState
+    shareTarget.value = toShareTarget(res.data)
     nodeOptions.value = (res.data.definition?.nodes || []).map(n => ({ id: n.id, label: `${typeLabel(n.type)} ${n.id}` }))
   }
   const list = await http.get(`/api/workflows/${id}/versions`)
@@ -327,6 +353,7 @@ onMounted(async () => {
 /* 内容窄时也占满整宽 */
 .debug-page { inline-size: 100%; }
 .runs-tab-link { text-decoration: none; }
+.logs-workspace :deep(.slp) { margin-block-start: 20px; }
 .runs-text { display: inline-block; max-inline-size: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .runs-hint { color: var(--text-muted); font-size: 12px; font-weight: 400; margin: 0; }
 .runs-num { white-space: nowrap; font-variant-numeric: tabular-nums; }

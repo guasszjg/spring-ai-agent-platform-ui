@@ -71,6 +71,7 @@
         </div>
           <div class="slp-card-actions slp-col-actions">
             <button type="button" class="slp-icon" title="复制链接" :disabled="l.state !== 'ACTIVE'" @click="copyLink(l)"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="slp-icon" title="复制网页嵌入代码" aria-label="复制网页嵌入代码" :disabled="l.state !== 'ACTIVE'" @click="copy(embedCode(l.path), '嵌入代码已复制')"><i class="fa-solid fa-code"></i></button>
             <button type="button" class="slp-icon" title="二维码" :disabled="l.state !== 'ACTIVE'" @click="showQr(l)"><i class="fa-solid fa-qrcode"></i></button>
             <!-- 公开链接没有访问码：保留占位，让每行的操作按钮对齐 -->
             <span v-if="l.accessMode !== 'ACCESS_CODE'" class="slp-icon slp-icon-placeholder" aria-hidden="true"></span>
@@ -239,6 +240,11 @@
           <button v-if="share.accessCode" type="button" class="slp-btn" @click="copy(share.url + '\n访问码：' + share.accessCode, '链接和访问码已复制')">
             复制链接和访问码
           </button>
+          <div class="slp-share-row">
+            <code class="slp-url" :title="embedCode(share.url)">{{ embedCode(share.url) }}</code>
+            <button type="button" class="slp-icon" title="复制网页嵌入代码" aria-label="复制网页嵌入代码" @click="copy(embedCode(share.url), '嵌入代码已复制')"><i class="fa-solid fa-code"></i></button>
+          </div>
+          <p class="slp-hint">把上面这行放进网页，右下角会出现聊天按钮。</p>
           <a :href="share.url" target="_blank" rel="noopener" class="slp-link">在新窗口打开 <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
         </div>
       </div>
@@ -330,6 +336,8 @@ const STATE_LABELS = {
   PUBLIC_DISABLED: '公开链接未开放',
   AGENT_NOT_RUNNING: '智能体未运行'
 }
+// 工作流的链接记为「wf:编号」
+if (props.agent.id?.startsWith('wf:')) STATE_LABELS.AGENT_NOT_RUNNING = '工作流未上线'
 function stateLabel(state) { return STATE_LABELS[state] || state }
 
 // 与后端 ShareLinkService.MAX_LINKS_PER_AGENT 一致
@@ -362,6 +370,10 @@ watch([keyword, filter], () => { page.value = 1 }, { flush: 'sync' })
 function stateClass(state) { return state === 'ACTIVE' ? 'slp-badge-ok' : 'slp-badge-off' }
 
 function linkUrl(l) { return `${window.location.origin}${l.path}` }
+// 参数可以是链接路径或完整地址，编号取最后一段
+function embedCode(pathOrUrl) {
+  return `<script src="${window.location.origin}/embed.js" data-code="${String(pathOrUrl).split('/').pop()}" defer><\/script>`
+}
 
 async function load() {
   loading.value = true
