@@ -171,7 +171,7 @@
                   </div>
                   <div class="key-sub key-agent-scope-line" :title="agentScopeTooltip(k)">
                     <i class="fa-solid fa-robot"></i>
-                    <span>{{ k.agentScope?.length ? k.agentScope.length + ' 个指定智能体' : '全部可运行' }}</span>
+                    <span>{{ k.agentScope?.length ? k.agentScope.length + ' 个指定智能体' : '全部可运行' }}<template v-if="k.scopes?.includes('workflows:run')"> · {{ k.workflowScope?.length ? k.workflowScope.length + ' 个工作流' : '全部工作流' }}</template></span>
                   </div>
                 </td>
                 <td>
@@ -1147,7 +1147,7 @@
                   <label class="form-label">权限范围</label>
                   <span class="key-selected-badge">已选 {{ keyForm.scopes.length }} / {{ scopeOptions.length }}</span>
                 </div>
-                <p class="sec-muted key-col-hint">目前开放接口仅校验「对话」，其余勾选视为预授权。</p>
+                <p class="sec-muted key-col-hint">目前开放接口校验「对话」「调用工作流」和工作流的「读会话」，其余勾选视为预授权。</p>
                 <div class="sec-scope-grid key-scope-grid">
                   <label
                     v-for="s in scopeOptions"
@@ -1162,6 +1162,20 @@
                       <div class="sec-muted key-scope-desc">{{ s.desc }}</div>
                     </div>
                   </label>
+                </div>
+              </div>
+              <div v-if="keyForm.scopes.includes('workflows:run')" class="form-item">
+                <div class="key-label-between">
+                  <span class="form-label" id="key-wf-label">工作流范围{{ keyWorkflowScopeRequired ? '（必选）' : '' }}</span>
+                  <span class="key-selected-badge">{{ keyForm.workflowScope.length ? '已选 ' + keyForm.workflowScope.length + ' 个' : (keyWorkflowScopeRequired ? '尚未选择' : '全部工作流') }}</span>
+                </div>
+                <div class="key-workflow-list" role="group" aria-labelledby="key-wf-label">
+                  <label v-for="w in pickerWorkflows" :key="w.id" class="sec-agent-row" :class="{ selected: keyForm.workflowScope.includes(w.id) }">
+                    <input type="checkbox" :value="w.id" v-model="keyForm.workflowScope">
+                    <span class="sec-name">{{ w.name }}</span>
+                    <span class="sec-muted">{{ w.releaseState === 'ONLINE' ? '已上线' : '未上线' }}</span>
+                  </label>
+                  <div v-if="!pickerWorkflows.length" class="sec-empty">还没有工作流</div>
                 </div>
               </div>
             </section>
@@ -1730,7 +1744,8 @@ const deleteModal = reactive({ open: false, type: '', item: null, title: '', mes
 
 const keyModalOpen = ref(false)
 const savingKey = ref(false)
-const keyForm = reactive({ name: '', scopes: ['chat'], agentScope: [] })
+const keyForm = reactive({ name: '', scopes: ['chat'], agentScope: [], workflowScope: [] })
+const pickerWorkflows = ref([])
 const agentPickerQuery = ref('')
 const agentPickerPage = ref(1)
 const PICKER_PAGE_SIZE = 8
@@ -1763,6 +1778,7 @@ function selectFilteredAgents() {
 }
 const scopeOptions = [
   { id: 'chat', name: '对话', desc: '调用智能体聊天，含多轮问答与 SSE 流式响应。' },
+  { id: 'workflows:run', name: '调用工作流', desc: '运行已上线的工作流，含流式响应。' },
   { id: 'agents:read', name: '读智能体', desc: '查询授权智能体清单及脱敏配置。' },
   { id: 'agents:write', name: '写智能体', desc: '创建、修改、发布上线与暂停智能体。' },
   { id: 'kb:read', name: '读知识库', desc: '知识库列表、语义向量检索测试、文档明细。' },
@@ -2269,7 +2285,11 @@ const issueQuota = ref('')
 const keyQuotaUnlimited = ref(true)
 const editingKey = ref(null)
 const quotaRefreshing = ref(false)
-const keyAgentScopeRequired = computed(() => {
+const keyWorkflowScopeRequired = computed(() => keyOwnerIsSuperAdmin.value && keyForm.scopes.includes('workflows:run'))
+// 只调工作流的凭证不需要限定智能体
+const keyAgentScopeRequired = computed(() => keyOwnerIsSuperAdmin.value
+  && !(keyForm.scopes.includes('workflows:run') && keyForm.scopes.every(x => x === 'workflows:run' || x === 'conversations:read')))
+const keyOwnerIsSuperAdmin = computed(() => {
   if (!editingKey.value) return props.isSuperAdmin
   if (editingKey.value.ownerRole) return editingKey.value.ownerRole === 'SUPER_ADMIN'
   return props.isSuperAdmin && editingKey.value.ownerId === props.user?.id
@@ -2341,6 +2361,7 @@ function openCreateKey() {
   keyForm.name = ''
   keyForm.scopes = ['chat']
   keyForm.agentScope = []
+  keyForm.workflowScope = []
   agentPickerQuery.value = ''
   agentPickerPage.value = 1
   keyModalOpen.value = true
@@ -2353,6 +2374,7 @@ function openEditKey(k) {
   keyForm.name = k.name || ''
   keyForm.scopes = Array.isArray(k.scopes) ? [...k.scopes] : []
   keyForm.agentScope = Array.isArray(k.agentScope) ? [...k.agentScope] : []
+  keyForm.workflowScope = Array.isArray(k.workflowScope) ? [...k.workflowScope] : []
   keyQuotaUnlimited.value = !(k.dailyTokenQuota > 0)
   issueQuota.value = k.dailyTokenQuota > 0 ? Number(k.dailyTokenQuota) : ''
   expiryChoice.value = k.effectiveExpiryMs ? 'keep' : 'permanent'
@@ -2364,6 +2386,7 @@ function openEditKey(k) {
 }
 
 async function loadPickerAgents() {
+  http.get('/api/workflows', { page: 1, size: 50 }).then(r => { if (r.success) pickerWorkflows.value = r.data.records })
   const res = await http.get('/api/agents', { page: 1, size: 200 })
   if (res.success) agents.value = res.data?.records || res.data?.content || agents.value
 }
@@ -2379,6 +2402,10 @@ async function submitKeyForm() {
   }
   if (keyAgentScopeRequired.value && !(keyForm.agentScope || []).length) {
     showToast('超级管理员凭证必须限定智能体范围', 'warning')
+    return
+  }
+  if (keyWorkflowScopeRequired.value && !keyForm.workflowScope.length) {
+    showToast('超级管理员凭证必须限定工作流范围', 'warning')
     return
   }
   if (!keyQuotaUnlimited.value && (!Number.isSafeInteger(issueQuota.value) || issueQuota.value < 1)) {
@@ -2402,6 +2429,7 @@ async function updateKey(expiresAt) {
       name: keyForm.name.trim(),
       scopes: [...keyForm.scopes],
       agentScope: [...keyForm.agentScope],
+      workflowScope: [...keyForm.workflowScope],
       dailyTokenQuota: keyQuotaUnlimited.value ? 0 : issueQuota.value,
       expiresAt: expiresAt ?? 'permanent'
     })
@@ -2423,6 +2451,7 @@ async function createKey(expiresAt) {
       name: keyForm.name.trim(),
       scopes: [...keyForm.scopes],
       agentScope: [...keyForm.agentScope],
+      workflowScope: [...keyForm.workflowScope],
       dailyTokenQuota: keyQuotaUnlimited.value ? null : issueQuota.value,
       expiresAt
     })
@@ -3191,7 +3220,7 @@ async function applyAssistantUiEffect(effect) {
     showCopilotHud('AI 助手正在打开「签发开放凭证」弹窗…', 'running', 12000)
     await pressElement('.sec-page .btn-create-agent, .sec-page .sec-btn-primary', 320)
     editingKey.value = null
-    Object.assign(keyForm, { name: '', scopes: ['chat'], agentScope: fd.agentId ? [fd.agentId] : [] })
+    Object.assign(keyForm, { name: '', scopes: ['chat'], agentScope: fd.agentId ? [fd.agentId] : [], workflowScope: [] })
     keyQuotaUnlimited.value = true
     issueQuota.value = ''
     expiryChoice.value = 'permanent'
@@ -3230,6 +3259,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.key-workflow-list { display: flex; flex-direction: column; gap: 4px; max-block-size: 180px; overflow: auto; padding: 6px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
 .key-toolbar-actions {
   display: flex;
   align-items: center;
