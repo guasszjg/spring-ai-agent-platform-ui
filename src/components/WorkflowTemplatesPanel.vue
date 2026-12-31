@@ -32,6 +32,9 @@
             <li>{{ t.definition.nodes.length }} 步</li>
             <li v-if="needs(t, 'knowledge')" class="need">需选知识库</li>
             <li v-if="needs(t, 'tool')" class="need">需选工具</li>
+            <li v-if="needs(t, 'agent')" class="need">需选智能体</li>
+            <li v-if="needs(t, 'workflow')" class="need">需选子流程</li>
+            <li v-if="t.envs?.length" class="need">需填接口地址</li>
           </ul>
           <div class="tp-foot">
             <button type="button" class="tp-link" @click="openPreview(t)">预览</button>
@@ -55,6 +58,13 @@
           <section v-if="current.slots.length" aria-labelledby="tp-need">
             <h4 id="tp-need">要准备什么</h4>
             <ul class="tp-list"><li v-for="s in current.slots" :key="s.key">{{ s.label }}</li></ul>
+          </section>
+          <section v-if="current.guide?.length || current.envs?.length" aria-labelledby="tp-guide">
+            <h4 id="tp-guide">上线前要做</h4>
+            <ol class="tp-list">
+              <li v-for="(g, i) in current.guide" :key="i">{{ g }}</li>
+              <li v-if="current.envs?.length && !current.guide?.some(g => g.includes('环境变量'))">在编辑器「…」→「环境变量」里填：{{ current.envs.join('、') }}</li>
+            </ol>
           </section>
           <section aria-labelledby="tp-steps">
             <h4 id="tp-steps">每一步做什么</h4>
@@ -80,8 +90,11 @@
               </label>
               <p v-if="!resources.knowledgeBases.length" class="tp-hint">还没有可用的知识库，先去知识中心建一个。</p>
             </template>
+            <WorkflowToolPicker v-else-if="s.kind === 'agent'" v-model="values[s.key]" :tools="agentChoices" :by-kind="false" noun="智能体" icon="fa-robot" :label="s.label" empty="还没有可用的智能体，先去智能体页建一个" />
+            <WorkflowToolPicker v-else-if="s.kind === 'workflow'" v-model="values[s.key]" :tools="workflowChoices" :by-kind="false" noun="工作流" icon="fa-diagram-project" :label="s.label" empty="还没有已上线的工作流，先建好子流程并上线" />
             <WorkflowToolPicker v-else v-model="values[s.key]" :tools="resources.tools" :label="s.label" />
           </fieldset>
+          <p v-if="current.envs?.length" class="tp-hint">建好后还要在编辑器里填环境变量：{{ current.envs.join('、') }}</p>
         </template>
 
         <template v-else>
@@ -122,13 +135,17 @@ const props = defineProps({ active: Boolean })
 const router = useRouter()
 const { showToast } = useToast()
 
-const CATEGORIES = ['全部', '客服问答', '导购问路', '会员营销', '信息收集', '通用', '我的模板']
+const CATEGORIES = ['全部', '客服问答', '导购问路', '售后服务', '会员营销', '信息收集', '智能体协作', '自动任务', '通用', '我的模板']
 const templates = ref([])
 const category = ref('全部')
 const keyword = ref('')
 const loading = ref(false)
 const error = ref('')
-const resources = reactive({ knowledgeBases: [], tools: [] })
+const resources = reactive({ knowledgeBases: [], tools: [], agents: [], workflows: [] })
+const agentChoices = computed(() => resources.agents.map(a => ({ name: a.id, label: a.name, description: a.description || '没有说明', source: a.tag })))
+const workflowChoices = computed(() => resources.workflows.map(w => ({
+  name: w.id, label: w.name, description: w.description || '没有说明', source: w.online ? '' : '未上线', disabled: !w.online
+})))
 
 const shown = computed(() => templates.value.filter(t => {
   if (category.value === '我的模板' ? t.builtin : category.value !== '全部' && t.category !== category.value) return false
@@ -140,7 +157,9 @@ const needs = (t, kind) => t.slots.some(s => s.kind === kind)
 
 const DOES = {
   START: '接收用户的问题', END: '结束本轮', BRANCH: '按条件走不同的路', CLASSIFY: '判断用户想干什么', EXTRACT: '从话里取出需要的内容',
-  FAQ: '匹配常见问题', RETRIEVE: '查知识库', LLM: '让大模型回答', TEMPLATE: '拼回答文字', TOOL: '调用工具', SET: '记住或清掉一个值', REPLY: '回复用户'
+  FAQ: '匹配常见问题', RETRIEVE: '查知识库', LLM: '让大模型回答', TEMPLATE: '拼回答文字', TOOL: '调用工具', SET: '记住或清掉一个值', REPLY: '回复用户',
+  REWRITE: '把追问补成完整问题', ENTITY: '按结构化名单回答', OPTIONS: '给用户几个按钮选', FORM: '让用户填几项信息', HANDOFF: '转人工客服',
+  HTTP: '调用你们系统的接口', LOOP: '对列表逐项处理', TRANSFORM: '计算和整理数据', SUBFLOW: '调用另一个工作流', AGENT: '交给智能体回答'
 }
 
 function describe(n) {
