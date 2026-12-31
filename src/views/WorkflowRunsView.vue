@@ -405,6 +405,7 @@ const onEsc = e => { if (e.key === 'Escape') detail.value = null }
 onUnmounted(() => window.removeEventListener('keydown', onEsc))
 
 onMounted(async () => {
+  if (tab.value === 'stats') loadStats()
   loadChannelCounts()
   window.addEventListener('keydown', onEsc)
   load()

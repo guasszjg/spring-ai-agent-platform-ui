@@ -1,24 +1,28 @@
 <template>
   <main class="wf">
     <header class="wf-top">
-      <RouterLink class="wf-back" to="/dashboard?tab=workflows"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> 工作流</RouterLink>
-      <label class="wf-sr" for="wf-name">工作流名称</label>
-      <input id="wf-name" v-model.trim="name" class="wf-name" type="text" maxlength="100" autocomplete="off" :disabled="archived" @change="rename">
-      <span class="wf-tag" :class="{ live: release.state === 'ONLINE' }">{{ releaseText }}</span>
-      <p class="wf-state" role="status">{{ stateText }}</p>
+      <div class="wf-title">
+        <RouterLink class="wf-back" to="/dashboard?tab=workflows" title="返回工作流列表" aria-label="返回工作流列表"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></RouterLink>
+        <div class="wf-title-text">
+          <label class="wf-sr" for="wf-name">工作流名称</label>
+          <input id="wf-name" v-model.trim="name" class="wf-name" type="text" maxlength="100" autocomplete="off" :disabled="archived" @change="rename">
+          <p class="wf-meta">
+            <span class="wf-tag" :class="{ live: release.state === 'ONLINE' }">{{ releaseText }}</span>
+            <span class="wf-state" role="status">{{ stateText }}</span>
+          </p>
+        </div>
+      </div>
+      <nav class="wf-tabs" aria-label="工作流页面">
+        <span class="wf-tab active" aria-current="page">编排</span>
+        <RouterLink v-for="[key, label] in PAGES" :key="key" class="wf-tab" :to="`/workflows/${id}/logs?tab=${key}`">{{ label }}</RouterLink>
+      </nav>
       <div class="wf-actions">
-        <button type="button" class="wf-btn" :disabled="!canUndo" title="撤销（Ctrl+Z）" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销</button>
-        <button type="button" class="wf-btn" :disabled="!canRedo" title="重做（Ctrl+Y）" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 重做</button>
-        <button type="button" class="wf-btn" :disabled="archived" title="自动把节点排整齐，可撤销" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 整理布局</button>
         <button type="button" class="wf-btn try" :class="{ on: testOpen }" :aria-pressed="testOpen" @click="testOpen = !testOpen"><i class="fa-solid fa-play" aria-hidden="true"></i> 试运行</button>
-        <button type="button" class="wf-btn try" :class="{ on: heatOn }" :aria-pressed="heatOn" title="在画布上看最近 7 天的流量、出错和耗时" @click="toggleHeat"><i class="fa-solid fa-fire" aria-hidden="true"></i> 运行数据</button>
-        <RouterLink class="wf-btn" :to="`/workflows/${id}/logs?tab=access`">访问</RouterLink>
-        <RouterLink class="wf-btn" :to="`/workflows/${id}/logs`">日志</RouterLink>
-        <button type="button" class="wf-btn" @click="validate">校验</button>
-        <button type="button" class="wf-btn" @click="openTemplateDialog">存为模板</button>
-        <button type="button" class="wf-btn" @click="envDialog.open()">环境变量</button>
-        <button type="button" class="wf-btn" @click="openVersions">版本与上线</button>
-        <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
+        <button type="button" class="wf-btn wf-square" title="更多：校验、存为模板、环境变量" aria-label="更多操作" aria-haspopup="menu" @click="openMore"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
+        <div class="wf-release">
+          <button type="button" class="wf-btn" @click="openVersions"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 版本与上线</button>
+          <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
+        </div>
       </div>
     </header>
 
@@ -72,8 +76,18 @@
             <BaseEdge :id="edge.id" :path="routes[edge.id] || getSmoothStepPath(edge)[0]" :marker-end="heatOn ? undefined : edge.markerEnd" :style="heatOn ? edgeHeat(edge) : undefined" />
           </template>
           <Background :gap="18" />
-          <Controls :show-interactive="false" />
         </VueFlow>
+        <div class="wf-dock" role="toolbar" aria-label="画布工具">
+          <button type="button" :disabled="!canUndo" data-tip="撤销 Ctrl+Z" aria-label="撤销" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+          <button type="button" :disabled="!canRedo" data-tip="重做 Ctrl+Y" aria-label="重做" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+          <span class="wf-dock-sep" aria-hidden="true"></span>
+          <button type="button" data-tip="缩小" aria-label="缩小" @click="zoomOut()"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+          <button type="button" data-tip="放大" aria-label="放大" @click="zoomIn()"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+          <button type="button" data-tip="适应画面" aria-label="适应画面" @click="fitView({ padding: 0.12, maxZoom: 1 })"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+          <span class="wf-dock-sep" aria-hidden="true"></span>
+          <button type="button" :disabled="archived" data-tip="整理布局" aria-label="整理布局" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
+          <button type="button" class="wf-dock-wide" :class="{ on: heatOn }" :aria-pressed="heatOn" data-tip="最近 7 天的流量、出错和耗时" @click="toggleHeat"><i class="fa-solid fa-fire" aria-hidden="true"></i> 运行数据</button>
+        </div>
       </section>
 
       <aside class="wf-side" aria-label="节点设置和试运行">
@@ -414,10 +428,8 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { BaseEdge, getSmoothStepPath, Handle, Position, useVueFlow, VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
-import { Controls } from '@vue-flow/controls'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
-import '@vue-flow/controls/dist/style.css'
 import { http } from '../api/http'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
@@ -439,7 +451,7 @@ const KINDS = { choice: '选第几个', number: '数字', phone: '手机号', pl
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
 // 节点量好尺寸后才能按内容缩放；加载是异步的，所以每次载入图时重新适应一次
-const { findNode, fitView, getSelectedNodes, onNodeDragStart, onNodeDragStop, onNodesInitialized, screenToFlowCoordinate } = useVueFlow('wf-canvas')
+const { findNode, fitView, getSelectedNodes, onNodeDragStart, onNodeDragStop, onNodesInitialized, screenToFlowCoordinate, zoomIn, zoomOut } = useVueFlow('wf-canvas')
 let needFit = false
 onNodesInitialized(() => {
   if (!needFit) return
@@ -1153,6 +1165,18 @@ async function tidy() {
   fitView({ padding: 0.12, maxZoom: 1, duration: still ? 0 : 350 })
 }
 
+// 顶部页签去到访问 / 日志 / 监测 / 评测，和那几个页面的页签一致
+const PAGES = [['access', '访问'], ['list', '日志'], ['stats', '监测'], ['eval', '评测']]
+
+function openMore(event) {
+  const box = event.currentTarget.getBoundingClientRect()
+  contextMenu.value.open({ clientX: box.right - 220, clientY: box.bottom + 6 }, '更多', [
+    { label: '校验流程', icon: 'fa-circle-check', run: validate },
+    { label: '存为模板', icon: 'fa-shapes', run: openTemplateDialog },
+    { label: '环境变量', icon: 'fa-key', run: () => envDialog.value.open() }
+  ])
+}
+
 // ---------- 右键菜单 ----------
 const contextMenu = ref(null)
 const probeInput = ref(null)
@@ -1300,17 +1324,44 @@ onUnmounted(() => {
 
 <style scoped>
 .wf { display: flex; flex-direction: column; flex: 1; inline-size: 100%; min-inline-size: 0; block-size: 100dvh; background: var(--bg-primary); color: var(--text-primary); }
-.wf-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--border-color); background: var(--bg-secondary); }
-.wf-name { min-width: 0; inline-size: 220px; padding: 5px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 600; }
+.wf-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border-color); background: var(--bg-secondary); }
+.wf-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wf-title-text { min-width: 0; }
+.wf-meta { display: flex; align-items: center; gap: 8px; margin: 0; padding-inline: 8px; white-space: nowrap; }
+.wf-tabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); }
+.wf-tab { padding: 5px 14px; border-radius: 8px; color: var(--text-secondary); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.wf-tab:hover { color: var(--text-primary); }
+.wf-tab.active { background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 1px 2px rgba(15, 23, 42, .14); }
+.wf-tab:focus-visible, .wf-dock button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+.wf-release { display: flex; }
+.wf-release .wf-btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.wf-release .wf-btn:last-child { border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -1px; padding-inline: 18px; }
+.wf-btn.wf-square { width: 36px; padding-inline: 0; }
+.wf-dock { position: absolute; inset-inline: 0; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 2px; width: max-content; margin-inline: auto; padding: 5px; border: 1px solid var(--border-color); border-radius: 14px; background: color-mix(in srgb, var(--bg-panel) 92%, transparent); box-shadow: 0 10px 30px -12px rgba(15, 23, 42, .35); backdrop-filter: blur(8px); }
+.wf-dock button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; border: 0; border-radius: 9px; background: transparent; color: var(--text-secondary); font-size: 13px; cursor: pointer; }
+.wf-dock button:hover:not(:disabled) { background: var(--surface-subtle); color: var(--text-primary); }
+.wf-dock button:disabled { opacity: .35; cursor: default; }
+.wf-dock button.wf-dock-wide { padding-inline: 10px; white-space: nowrap; }
+.wf-dock button.on { background: color-mix(in srgb, var(--accent-blue) 14%, transparent); color: var(--accent-blue); }
+.wf-dock button::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0; padding: 4px 9px; border-radius: 7px; background: var(--text-primary); color: var(--bg-secondary); font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.wf-dock button:hover::after, .wf-dock button:focus-visible::after { opacity: 1; }
+.wf-dock-sep { width: 1px; height: 18px; margin-inline: 4px; background: var(--border-color); }
+@media (max-width: 1150px) {
+  /* 窄屏时页签换到第二行 */
+  .wf-top { grid-template-columns: minmax(0, 1fr) auto; }
+  .wf-tabs { grid-column: 1 / -1; grid-row: 2; justify-self: center; max-width: 100%; overflow-x: auto; }
+}
+.wf-name { min-width: 0; inline-size: 100%; max-inline-size: 260px; padding: 1px 7px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 600; }
 .wf-name:hover:not(:disabled), .wf-name:focus { border-color: var(--border-color); background: var(--bg-input); }
 .wf-tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, .16); color: var(--accent-amber); }
-.wf-back { color: var(--text-secondary); text-decoration: none; font-size: 13px; }
+.wf-back { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border: 1px solid var(--border-color); border-radius: 10px; color: var(--text-secondary); text-decoration: none; font-size: 13px; }
+.wf-back:hover { border-color: var(--border-hover); color: var(--text-primary); }
 .wf-state { margin: 0; font-size: 12px; color: var(--text-muted); }
-.wf-actions { margin-inline-start: auto; display: flex; gap: 8px; }
+.wf-actions { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .wf-error { margin: 0; padding: 8px 18px; font-size: 13px; background: rgba(244, 63, 94, .14); color: var(--accent-rose); }
 .wf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr) 320px; }
 .wf-card h2 { margin: 0; font-size: 13px; }
-.wf-canvas { min-height: 0; min-width: 0; }
+.wf-canvas { position: relative; min-height: 0; min-width: 0; }
 .wf-body.testing { grid-template-columns: 236px minmax(0, 1fr) 320px auto; grid-template-rows: minmax(0, 1fr); }
 .wf-body.testing.no-side { grid-template-columns: 236px minmax(0, 1fr) auto; }
 .wf-body.no-side .wf-side { display: none; }
@@ -1385,8 +1436,6 @@ onUnmounted(() => {
 .wf-node-sub { margin: 0; padding: 7px 10px; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .wf-port { position: relative; padding: 4px 12px; text-align: end; font-size: 11.5px; color: var(--text-secondary); }
 .wf-node :deep(.vue-flow__handle) { width: 11px; height: 11px; background: var(--tone); border: 2px solid var(--bg-secondary); }
-.wf-canvas :deep(.vue-flow__controls-button) { background: var(--bg-panel); border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
-.wf-canvas :deep(.vue-flow__controls-button svg) { fill: currentColor; }
 .wf-note { margin: 0; padding: 8px 18px; font-size: 12.5px; background: rgba(245, 158, 11, .14); color: var(--accent-amber); }
 .wf-error .wf-link { margin-inline-start: 12px; }
 .wf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
