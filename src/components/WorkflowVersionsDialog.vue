@@ -13,6 +13,11 @@
       </div>
       <button v-if="online && !archived" type="button" class="wv-btn" :disabled="busy" @click="ask('offline')">下线</button>
     </section>
+    <div v-if="online && canary" class="wv-canary">
+      <span><i class="fa-solid fa-flask" aria-hidden="true"></i> 灰度中：v{{ canary.version }} 接 {{ canary.percent }}% 的会话{{ canary.channels.length ? '（' + canary.channels.map(c => CHANNELS[c]).join('、') + '）' : '' }}</span>
+      <button type="button" class="wv-btn" :disabled="busy" @click="stopCanary">停止灰度</button>
+      <button type="button" class="wv-btn primary" :disabled="busy" @click="promote">全量上线</button>
+    </div>
     <form v-if="pending?.type === 'offline'" class="wv-confirm wv-confirm-top" @submit.prevent="confirm">
       <span>下线后调用立即被拒绝。</span>
       <input v-model.trim="reason" type="text" maxlength="200" autocomplete="off" placeholder="原因（可不填）" aria-label="下线原因">
@@ -44,6 +49,7 @@
               <td class="end">
                 <template v-if="!v.online && !archived">
                   <button type="button" class="wv-link" :disabled="busy" @click="ask('online', v)">{{ online ? '切换' : '上线' }}</button>
+                  <button v-if="online" type="button" class="wv-link" :disabled="busy" @click="ask('canary', v)">灰度</button>
                   <button type="button" class="wv-link danger" :disabled="busy" @click="ask('delete', v)">删除</button>
                 </template>
                 <span v-else class="wv-muted">—</span>
@@ -56,9 +62,16 @@
                     <span>让 v{{ v.version }} 对外服务？</span>
                     <input v-model.trim="reason" type="text" maxlength="200" autocomplete="off" placeholder="原因（可不填，记到上线记录）" aria-label="上线原因">
                   </template>
+                  <template v-else-if="pending.type === 'canary'">
+                    <label class="wv-inline">给 v{{ v.version }} <input v-model.number="percent" class="wv-num" type="number" min="1" max="99" required> % 的会话</label>
+                    <fieldset class="wv-channels">
+                      <legend>只对这些来源（都不选 = 全部）</legend>
+                      <label v-for="(label, key) in CHANNELS" :key="key"><input v-model="channels" type="checkbox" :value="key"> {{ label }}</label>
+                    </fieldset>
+                  </template>
                   <span v-else class="grow">删除 v{{ v.version }}？删掉后不能恢复上线。</span>
                   <button type="button" class="wv-btn" @click="pending = null">取消</button>
-                  <button type="submit" class="wv-btn" :class="pending.type === 'delete' ? 'danger' : 'primary'" :disabled="busy">{{ pending.type === 'delete' ? '确认删除' : '确认上线' }}</button>
+                  <button type="submit" class="wv-btn" :class="pending.type === 'delete' ? 'danger' : 'primary'" :disabled="busy">{{ { delete: '确认删除', canary: '开始灰度', online: '确认上线' }[pending.type] }}</button>
                 </form>
               </td>
             </tr>
@@ -92,7 +105,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { http } from '../api/http'
 
 const props = defineProps({
@@ -102,7 +115,11 @@ const props = defineProps({
 })
 const emit = defineEmits(['changed'])
 
-const ACTIONS = { ONLINE: '上线', SWITCH: '切换', OFFLINE: '下线' }
+const ACTIONS = { ONLINE: '上线', SWITCH: '切换', OFFLINE: '下线', CANARY: '开始灰度', CANARY_OFF: '停止灰度' }
+const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道' }
+const canary = ref(null)
+const percent = ref(10)
+const channels = ref([])
 const dialog = ref(null)
 const tab = ref('versions')
 const versions = ref([])
@@ -140,23 +157,54 @@ function switchTab(next) {
 
 function ask(type, version) {
   reason.value = ''
+  percent.value = 10
+  channels.value = []
   error.value = ''
   pending.value = { type, version }
 }
 
 async function load() {
-  const [v, l] = await Promise.all([
+  const [v, l, r] = await Promise.all([
     http.get(`/api/workflows/${props.workflowId}/versions`),
-    http.get(`/api/workflows/${props.workflowId}/releases`)
+    http.get(`/api/workflows/${props.workflowId}/releases`),
+    http.get(`/api/workflows/${props.workflowId}/release-rules`)
   ])
+  canary.value = r.data?.canary || null
   const failed = [v, l].find(r => !r.success)
   if (failed) error.value = failed.message || '加载失败'
   versions.value = v.data || []
   releases.value = l.data || []
 }
 
+async function setCanary(body) {
+  busy.value = true
+  error.value = ''
+  const res = await http.put(`/api/workflows/${props.workflowId}/release-rules/canary`, body)
+  if (!res.success) error.value = res.message || '操作失败'
+  pending.value = null
+  await load()
+  busy.value = false
+}
+
+function stopCanary() {
+  setCanary({ versionId: null, percent: 0, channels: [] })
+}
+
+function promote() {
+  const version = versions.value.find(v => v.id === canary.value.versionId)
+  if (version) {
+    tab.value = 'versions'
+    query.value = `v${version.version}`
+    nextTick(() => ask('online', version))
+  }
+}
+
 async function confirm() {
   const { type, version } = pending.value
+  if (type === 'canary') {
+    await setCanary({ versionId: version.id, percent: percent.value, channels: channels.value })
+    return
+  }
   const base = `/api/workflows/${props.workflowId}`
   busy.value = true
   error.value = ''
@@ -222,6 +270,14 @@ defineExpose({ open })
 .wv-status-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .wv-status-text b { font-size: 14px; }
 .wv-status-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
+.wv-canary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 20px 0; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent-amber) 40%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--accent-amber) 9%, transparent); font-size: 12.5px; }
+.wv-canary span { flex: 1; min-width: 200px; }
+.wv-inline { display: inline-flex; align-items: center; gap: 6px; }
+.wv-confirm input.wv-num { flex: 0 0 68px; min-width: 0; }
+.wv-channels { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0; }
+.wv-channels legend { float: left; margin-right: 8px; padding: 0; color: var(--text-muted); }
+.wv-channels label { display: inline-flex; align-items: center; gap: 4px; }
+.wv-confirm .wv-channels input { flex: none; min-width: 0; width: auto; height: auto; }
 .wv-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px 8px; border-bottom: 1px solid var(--border-color); }
 .wv-tabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-input); }
 .wv-tabs button { border: 0; border-radius: 7px; padding: 5px 14px; background: transparent; color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; }

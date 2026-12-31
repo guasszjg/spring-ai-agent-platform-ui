@@ -16,6 +16,7 @@
             <button type="button" class="debug-tab" :class="{ active: tab === 'access' }" @click="tab = 'access'">访问</button>
             <button type="button" class="debug-tab" :class="{ active: tab === 'list' }" @click="tab = 'list'">日志</button>
             <button type="button" class="debug-tab" :class="{ active: tab === 'stats' }" @click="tab = 'stats'">监测</button>
+            <button type="button" class="debug-tab" :class="{ active: tab === 'eval' }" @click="tab = 'eval'">评测</button>
           </div>
         </div>
       </div>
@@ -154,6 +155,14 @@
       </div>
     </section>
 
+    <section v-else-if="tab === 'eval'" class="debug-workspace logs-workspace">
+      <div class="workspace-heading">
+        <h2>评测</h2>
+        <p>用一套固定的题检查版本，改完流程跑一遍就知道好坏。</p>
+      </div>
+      <WorkflowEvalPanel :workflow-id="id" :versions="versions" :nodes="nodeOptions" />
+    </section>
+
     <section v-else class="debug-workspace logs-workspace">
       <div class="workspace-heading">
         <h2>监测</h2>
@@ -231,6 +240,9 @@
           <div class="logs-msg logs-msg-user"><div class="logs-msg-role">用户</div><div class="logs-msg-content">{{ detail.row.message }}</div></div>
           <div class="logs-msg"><div class="logs-msg-role">工作流</div><div class="logs-msg-content">{{ detail.row.reply || '—' }}</div></div>
           <p v-if="detail.error" class="runs-error">{{ detail.error }}</p>
+          <div class="runs-to-eval">
+            <button type="button" class="btn-refresh runs-add" :disabled="added === detail.row.id" @click="addToEval">{{ added === detail.row.id ? '已加入评测' : '加入评测' }}</button>
+          </div>
           <div v-if="detail.row.feedback" class="logs-msg"><div class="logs-msg-role">评价</div><div class="logs-msg-content">{{ detail.row.feedback === 'up' ? '好评' : '差评' }}<template v-if="detail.row.feedbackNote">：{{ detail.row.feedbackNote }}</template></div></div>
           <div class="logs-msg">
             <div class="logs-msg-role">走过的节点</div>
@@ -257,6 +269,7 @@ import ShareLinksPanel from '../components/ShareLinksPanel.vue'
 import PublishChannelsPanel from '../components/PublishChannelsPanel.vue'
 import WorkflowApiPanel from '../components/WorkflowApiPanel.vue'
 import WorkflowInsights from '../components/WorkflowInsights.vue'
+import WorkflowEvalPanel from '../components/WorkflowEvalPanel.vue'
 import { PUBLISH_CHANNELS } from '../components/publishChannelsMeta'
 import { http } from '../api/http'
 import { NODE_TYPES, portLabel } from '../utils/workflowGraph'
@@ -269,7 +282,7 @@ const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道', 
 
 const route = useRoute()
 const id = route.params.id
-const tab = ref(route.query.tab === 'access' ? 'access' : 'list')
+const tab = ref(['access', 'eval', 'stats'].includes(route.query.tab) ? route.query.tab : 'list')
 const shareTarget = ref(null)
 const channel = ref('web')
 const channelCounts = ref({})
@@ -369,6 +382,15 @@ async function open(runId) {
 
 watch(tab, value => { if (value === 'stats') loadStats() })
 
+// 日志里的问题直接变成评测题
+const added = ref('')
+async function addToEval() {
+  const row = detail.value.row
+  const res = await http.post(`/api/workflows/${id}/eval/cases`, { cases: [{ question: row.message }] })
+  if (res.success) added.value = row.id
+  else error.value = res.message || '加入失败'
+}
+
 const releaseState = ref('')
 const releaseText = computed(() => releaseState.value === 'ONLINE' ? '已上线' : releaseState.value === 'OFFLINE' ? '已下线' : '未上线')
 
@@ -402,6 +424,7 @@ onMounted(async () => {
 /* 内容窄时也占满整宽 */
 .debug-page { inline-size: 100%; }
 .runs-tab-link { text-decoration: none; }
+.runs-add { inline-size: auto; padding-inline: 12px; font-size: 12.5px; }
 .runs-thumb { margin-inline-start: 8px; font-size: 12px; }
 .runs-thumb.good { color: var(--accent-emerald); }
 .runs-thumb.poor { color: var(--accent-rose); }
