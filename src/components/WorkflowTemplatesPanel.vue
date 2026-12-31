@@ -84,12 +84,7 @@
         <template v-if="step === 1">
           <fieldset v-for="s in current.slots" :key="s.key">
             <legend>{{ s.label }}</legend>
-            <template v-if="s.kind === 'knowledge'">
-              <label v-for="kb in resources.knowledgeBases" :key="kb.id" class="tp-check">
-                <input v-model="values[s.key]" type="checkbox" :value="kb.id"> {{ kb.name }}
-              </label>
-              <p v-if="!resources.knowledgeBases.length" class="tp-hint">还没有可用的知识库，先去知识中心建一个。</p>
-            </template>
+            <KnowledgePicker v-if="s.kind === 'knowledge'" v-model="values[s.key]" :items="resources.knowledgeBases" :label="s.label" />
             <WorkflowToolPicker v-else-if="s.kind === 'agent'" v-model="values[s.key]" :tools="agentChoices" :by-kind="false" noun="智能体" icon="fa-robot" :label="s.label" empty="还没有可用的智能体，先去智能体页建一个" />
             <WorkflowToolPicker v-else-if="s.kind === 'workflow'" v-model="values[s.key]" :tools="workflowChoices" :by-kind="false" noun="工作流" icon="fa-diagram-project" :label="s.label" empty="还没有已上线的工作流，先建好子流程并上线" />
             <WorkflowToolPicker v-else v-model="values[s.key]" :tools="resources.tools" :label="s.label" />
@@ -122,6 +117,7 @@
 
 <script setup>
 import WorkflowToolPicker from './WorkflowToolPicker.vue'
+import KnowledgePicker from './KnowledgePicker.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { http } from '../api/http'
