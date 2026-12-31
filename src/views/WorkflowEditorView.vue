@@ -34,7 +34,7 @@
     <p v-else-if="error" class="wf-error" role="alert">{{ error }}
       <button v-if="saveFailed" type="button" class="wf-link" @click="save">重试保存</button>
     </p>
-    <p v-if="archived" class="wf-note">这个工作流已归档，只能查看。</p>
+    <p v-if="archived" class="wf-note">{{ access === 'VIEW' ? '你只能查看这个工作流。' : '这个工作流已归档，只能查看。' }}</p>
 
     <div class="wf-body" :class="{ testing: testOpen, 'no-side': testOpen && !selected && !issues }">
       <WorkflowPalette @add="addNode" />
@@ -419,7 +419,7 @@
     </dialog>
 
     <WorkflowContextMenu ref="contextMenu" />
-    <WorkflowVersionsDialog ref="versionsDialog" :workflow-id="id" :release="release" :archived="archived" @changed="onReleaseChanged" />
+    <WorkflowVersionsDialog ref="versionsDialog" :workflow-id="id" :release="release" :archived="archived || access !== 'OWNER'" @changed="onReleaseChanged" />
   </main>
 </template>
 
@@ -440,6 +440,7 @@ import WorkflowHttpFields from '../components/WorkflowHttpFields.vue'
 import WorkflowEnvDialog from '../components/WorkflowEnvDialog.vue'
 import WorkflowToolPicker from '../components/WorkflowToolPicker.vue'
 import WorkflowContextMenu from '../components/WorkflowContextMenu.vue'
+import { downloadWorkflow } from '../utils/workflowFile'
 import WorkflowVersionsDialog from '../components/WorkflowVersionsDialog.vue'
 import { renderMarkdown } from '../utils/markdown'
 import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, portsOf, toDefinition } from '../utils/workflowGraph'
@@ -525,7 +526,9 @@ const conflict = ref(false)
 const saveFailed = ref(false)
 const publishing = ref(false)
 const loaded = ref(false)
-const archived = computed(() => status.value === 'ARCHIVED')
+// 当前账号的权限：OWNER / EDIT / VIEW（协作者）
+const access = ref('OWNER')
+const archived = computed(() => status.value === 'ARCHIVED' || access.value === 'VIEW')
 let savedName = ''
 
 // 键盘选中节点（Tab 到节点后按回车）也要打开右侧设置
@@ -843,6 +846,7 @@ function apply(detail) {
   name.value = detail.name
   savedName = detail.name
   status.value = detail.status
+  access.value = detail.access || 'OWNER'
   latestVersion.value = detail.latestVersion
   applyRelease(detail)
 }
@@ -865,7 +869,7 @@ async function load() {
   conflict.value = false
   saveFailed.value = false
   loaded.value = true
-  http.get('/api/workflows/resources').then(r => {
+  http.get('/api/workflows/resources', { workflowId: id }).then(r => {
     if (r.success) Object.assign(resources, r.data)
     else showToast(r.message || '知识库和工具列表加载失败', 'error')
   })
@@ -1173,8 +1177,15 @@ function openMore(event) {
   contextMenu.value.open({ clientX: box.right - 220, clientY: box.bottom + 6 }, '更多', [
     { label: '校验流程', icon: 'fa-circle-check', run: validate },
     { label: '存为模板', icon: 'fa-shapes', run: openTemplateDialog },
-    { label: '环境变量', icon: 'fa-key', run: () => envDialog.value.open() }
+    { label: '导出文件', icon: 'fa-file-export', run: () => exportWorkflow(id, name.value) },
+    { label: '环境变量', icon: 'fa-key', disabled: access.value !== 'OWNER', run: () => envDialog.value.open() }
   ])
+}
+
+async function exportWorkflow(workflowId, title) {
+  if (dirty.value && !archived.value) await save()
+  const res = await downloadWorkflow(workflowId, title)
+  if (!res.success) showToast(res.message || '导出失败', 'error')
 }
 
 // ---------- 右键菜单 ----------

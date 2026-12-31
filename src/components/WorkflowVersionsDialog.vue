@@ -28,6 +28,7 @@
     <div class="wv-bar">
       <div class="wv-tabs" role="tablist" aria-label="版本与记录">
         <button type="button" role="tab" :aria-selected="tab === 'versions'" :class="{ active: tab === 'versions' }" @click="switchTab('versions')">版本 <em>{{ versions.length }}</em></button>
+        <button type="button" role="tab" :aria-selected="tab === 'diff'" :class="{ active: tab === 'diff' }" @click="compare()">对比</button>
         <button type="button" role="tab" :aria-selected="tab === 'logs'" :class="{ active: tab === 'logs' }" @click="switchTab('logs')">上线记录 <em>{{ releases.length }}</em></button>
       </div>
       <label v-if="tab === 'versions'" class="wv-search">
@@ -38,7 +39,8 @@
     <p v-if="error" class="wv-error" role="alert">{{ error }}</p>
 
     <div class="wv-body">
-      <table v-if="tab === 'versions'" class="wv-table">
+      <WorkflowDiffPanel v-if="tab === 'diff'" :workflow-id="workflowId" :versions="versions" :start="diffStart" />
+      <table v-else-if="tab === 'versions'" class="wv-table">
         <thead><tr><th scope="col">版本</th><th scope="col">说明</th><th scope="col">发布</th><th scope="col" class="end">操作</th></tr></thead>
         <tbody>
           <template v-for="v in paged" :key="v.id">
@@ -52,7 +54,7 @@
                   <button v-if="online" type="button" class="wv-link" :disabled="busy" @click="ask('canary', v)">灰度</button>
                   <button type="button" class="wv-link danger" :disabled="busy" @click="ask('delete', v)">删除</button>
                 </template>
-                <span v-else class="wv-muted">—</span>
+                <button type="button" class="wv-link" @click="compare(v)">对比</button>
               </td>
             </tr>
             <tr v-if="pending?.version?.id === v.id" class="wv-confirm-row">
@@ -94,7 +96,7 @@
       </table>
     </div>
 
-    <footer class="wv-pager">
+    <footer v-if="tab !== 'diff'" class="wv-pager">
       <span>共 {{ rows.length }} 条</span>
       <select v-model.number="size" aria-label="每页条数"><option v-for="n in [10, 20, 50]" :key="n" :value="n">{{ n }} 条/页</option></select>
       <button type="button" class="wv-btn" :disabled="page <= 1" @click="page--">上一页</button>
@@ -107,6 +109,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { http } from '../api/http'
+import WorkflowDiffPanel from './WorkflowDiffPanel.vue'
 
 const props = defineProps({
   workflowId: { type: String, required: true },
@@ -115,6 +118,15 @@ const props = defineProps({
 })
 const emit = defineEmits(['changed'])
 
+const diffStart = ref({ from: '', to: '' })
+// 从线上版本（没上线就用上一版）对比到选中的版本；没选版本时对比到草稿
+function compare(version) {
+  const live = current.value || versions.value[0]
+  diffStart.value = version
+    ? { from: live && live.id !== version.id ? live.id : (versions.value.find(v => v.version < version.version)?.id || ''), to: version.id }
+    : { from: live?.id || '', to: '' }
+  switchTab('diff')
+}
 const ACTIONS = { ONLINE: '上线', SWITCH: '切换', OFFLINE: '下线', CANARY: '开始灰度', CANARY_OFF: '停止灰度' }
 const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道' }
 const canary = ref(null)

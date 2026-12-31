@@ -4,7 +4,11 @@
       <div class="header-bar-left">
         <h2 class="header-bar-title">工作流</h2>
       </div>
-      <button type="button" class="btn-create-agent" @click="openLibrary"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>新建工作流</span></button>
+      <div class="wl-head-actions">
+        <button type="button" class="wl-btn wl-import" @click="fileInput.click()"><i class="fa-solid fa-file-import" aria-hidden="true"></i> 导入</button>
+        <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="onFile">
+        <button type="button" class="btn-create-agent" @click="openLibrary"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>新建工作流</span></button>
+      </div>
     </div>
 
     <section class="stats-grid">
@@ -47,11 +51,11 @@
             <tr v-for="row in records" :key="row.id">
               <td>
                 <div class="table-agent-meta">
-                  <button type="button" class="wl-tile" :style="{ '--tile': iconOf(row.icon).color }" title="换图标" :aria-label="`换 ${row.name} 的图标`" @click="openIcon(row)">
+                  <button type="button" class="wl-tile" :style="{ '--tile': iconOf(row.icon).color }" title="换图标" :disabled="row.access === 'VIEW'" :aria-label="`换 ${row.name} 的图标`" @click="openIcon(row)">
                     <i class="fa-solid" :class="iconOf(row.icon).icon" aria-hidden="true"></i>
                   </button>
                   <div class="table-agent-info">
-                    <RouterLink class="table-agent-title wl-name" :to="`/workflows/${row.id}`" :title="row.name">{{ row.name }}</RouterLink>
+                    <span class="wl-name-line"><RouterLink class="table-agent-title wl-name" :to="`/workflows/${row.id}`" :title="row.name">{{ row.name }}</RouterLink><span v-if="row.access !== 'OWNER'" class="spec-badge wl-shared">{{ row.access === 'EDIT' ? '协作 · 可编辑' : '协作 · 只看' }}</span></span>
                     <span class="wl-desc" :title="row.description">{{ row.description || '暂无说明' }}</span>
                   </div>
                 </div>
@@ -72,9 +76,7 @@
                 <div class="agent-actions" style="justify-content: flex-end; flex-wrap: nowrap;">
                   <RouterLink class="btn-card-action btn-chat-primary wl-open" :to="`/workflows/${row.id}`" :aria-label="`编排 ${row.name}`"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span>编排</span></RouterLink>
                   <RouterLink class="btn-card-action btn-action-icon wl-open" title="日志" :to="`/workflows/${row.id}/logs`" :aria-label="`看 ${row.name} 的日志`"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></RouterLink>
-                  <button type="button" class="btn-card-action btn-action-icon" title="复制" :aria-label="`复制 ${row.name}`" @click="copy(row)"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
-                  <button type="button" class="btn-card-action btn-action-icon" :title="row.status === 'ACTIVE' ? '归档' : '恢复'" :aria-label="`${row.status === 'ACTIVE' ? '归档' : '恢复'} ${row.name}`" @click="toggleArchive(row)"><i class="fa-solid" :class="row.status === 'ACTIVE' ? 'fa-box-archive' : 'fa-box-open'" aria-hidden="true"></i></button>
-                  <button type="button" class="btn-card-action btn-action-icon btn-action-danger" title="删除" :aria-label="`删除 ${row.name}`" @click="remove(row)"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                  <button type="button" class="btn-card-action btn-action-icon" title="更多：复制、导出、协作者、归档、删除" :aria-label="`${row.name} 的更多操作`" aria-haspopup="menu" @click="openMore($event, row)"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
                 </div>
               </td>
             </tr>
@@ -103,6 +105,10 @@
       </div>
     </section>
 
+    <WorkflowContextMenu ref="moreMenu" />
+    <WorkflowImportDialog ref="importDialog" @imported="onImported" @failed="message => showToast(message, 'error')" />
+    <WorkflowShareDialog ref="shareDialog" />
+
     <dialog ref="iconDialog" class="wl-dialog" aria-labelledby="wl-icon-title" closedby="any">
       <form class="wl-form" @submit.prevent="saveIcon">
         <h2 id="wl-icon-title">换图标</h2>
@@ -130,6 +136,10 @@ import { http } from '../api/http'
 import { confirmDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import { iconOf, WORKFLOW_ICONS } from '../utils/workflowIcons'
+import { downloadWorkflow } from '../utils/workflowFile'
+import WorkflowContextMenu from './WorkflowContextMenu.vue'
+import WorkflowImportDialog from './WorkflowImportDialog.vue'
+import WorkflowShareDialog from './WorkflowShareDialog.vue'
 
 const props = defineProps({ active: Boolean })
 const router = useRouter()
@@ -239,6 +249,40 @@ async function toggleArchive(row) {
   load()
 }
 
+const moreMenu = ref(null)
+const importDialog = ref(null)
+const shareDialog = ref(null)
+const fileInput = ref(null)
+
+function openMore(event, row) {
+  const box = event.currentTarget.getBoundingClientRect()
+  const owner = row.access === 'OWNER'
+  moreMenu.value.open({ clientX: box.right - 220, clientY: box.bottom + 6 }, row.name, [
+    { label: '复制', icon: 'fa-copy', run: () => copy(row) },
+    { label: '导出文件', icon: 'fa-file-export', run: () => exportRow(row) },
+    { label: '协作者', icon: 'fa-user-group', disabled: !owner, run: () => shareDialog.value.open(row) },
+    { divider: true },
+    { label: row.status === 'ACTIVE' ? '归档' : '恢复', icon: row.status === 'ACTIVE' ? 'fa-box-archive' : 'fa-box-open', disabled: !owner, run: () => toggleArchive(row) },
+    { label: '删除', icon: 'fa-trash-can', danger: true, disabled: !owner, run: () => remove(row) }
+  ])
+}
+
+async function exportRow(row) {
+  const res = await downloadWorkflow(row.id, row.name)
+  if (!res.success) showToast(res.message || '导出失败', 'error')
+}
+
+function onFile(event) {
+  const file = event.target.files[0]
+  event.target.value = ''
+  if (file) importDialog.value.open(file)
+}
+
+function onImported(detail) {
+  showToast('已导入', 'success')
+  router.push(`/workflows/${detail.id}`)
+}
+
 function formatTime(value) {
   return value ? String(value).replace('T', ' ').slice(0, 16) : '—'
 }
@@ -266,6 +310,11 @@ defineExpose({ load })
 .wl-bar .btn-refresh { block-size: 42px; inline-size: 42px; }
 .wl-tabs button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 .wl .pagination-controls { align-items: center; gap: 8px; }
+.wl .agent-table { min-width: 960px; }
+.wl-head-actions { display: flex; align-items: center; gap: 10px; }
+.wl-btn.wl-import { padding-block: 10px; border-radius: 10px; }
+.wl-name-line { display: flex; align-items: center; gap: 8px; }
+.wl-shared { flex-shrink: 0; }
 .wl-name { color: var(--text-primary); text-decoration: none; }
 .wl-name:hover { color: var(--accent-blue); }
 .wl-desc { display: block; max-inline-size: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
