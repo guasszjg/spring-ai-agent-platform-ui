@@ -15,6 +15,19 @@
     <div v-if="result.options?.length && !collapsed" class="rr-options" role="group" aria-label="选项">
       <button v-for="o in result.options" :key="o" type="button" @click="emit('choose', o)">{{ o }}</button>
     </div>
+    <form v-if="result.fields?.length && !collapsed" class="rr-form" @submit.prevent="submitForm">
+      <label v-for="f in result.fields" :key="f.name">{{ f.label }}
+        <select v-if="f.kind === 'choice'" v-model="filled[f.name]" required>
+          <option value="" disabled>请选择</option>
+          <option v-for="c in f.choices" :key="c" :value="c">{{ c }}</option>
+        </select>
+        <input v-else v-model.trim="filled[f.name]" :type="INPUT_TYPES[f.kind] || 'text'" required autocomplete="off">
+      </label>
+      <div class="rr-form-actions">
+        <button type="submit">提交</button>
+        <button type="button" class="ghost" @click="emit('choose', '取消')">取消</button>
+      </div>
+    </form>
     <button v-if="result.reply" type="button" class="rr-copy" @click="copy">
       <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i> {{ copied ? '已复制' : '复制回答' }}
     </button>
@@ -40,7 +53,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import FaqMediaGallery from './FaqMediaGallery.vue'
 import ReferenceFigures from './ReferenceFigures.vue'
 import { copyToClipboard } from '../utils/clipboard'
@@ -55,6 +68,10 @@ const props = defineProps({
 const emit = defineEmits(['focus', 'choose'])
 
 const html = computed(() => renderMarkdown(props.result.reply))
+const INPUT_TYPES = { number: 'number', phone: 'tel', date: 'date' }
+const filled = reactive({})
+// 按「名称：值」发回去，和在聊天里手打一样
+const submitForm = () => emit('choose', props.result.fields.map(f => `${f.label}：${filled[f.name] ?? ''}`).join('\n'))
 const tokens = computed(() => (props.result.promptTokens || 0) + (props.result.completionTokens || 0))
 const duration = ms => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} 秒`
 
@@ -86,6 +103,13 @@ async function copy() {
 .rr-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .rr-options button { padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--accent-blue) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--accent-blue) 8%, transparent); color: var(--accent-blue); font-size: 13px; cursor: pointer; }
 .rr-options button:hover { background: color-mix(in srgb, var(--accent-blue) 16%, transparent); }
+.rr-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card); }
+.rr-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.rr-form input, .rr-form select { padding: 7px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font-size: 13px; }
+.rr-form input:user-invalid, .rr-form select:user-invalid { border-color: var(--accent-rose); }
+.rr-form-actions { display: flex; gap: 8px; }
+.rr-form-actions button { padding: 6px 14px; border: 0; border-radius: var(--radius-sm); background: var(--accent-blue); color: #fff; font-size: 13px; cursor: pointer; }
+.rr-form-actions button.ghost { background: none; color: var(--text-secondary); }
 .rr-copy { align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--accent-blue); font-size: 12px; cursor: pointer; }
 .rr-path summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .rr-path ol { list-style: none; margin: 10px 0 0; padding: 0; }

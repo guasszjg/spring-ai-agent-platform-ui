@@ -20,6 +20,7 @@ export const NODE_TYPES = {
   HTTP: { label: 'HTTP 请求', icon: 'fa-globe' },
   TRANSFORM: { label: '数据处理', icon: 'fa-code' },
   LOOP: { label: '批量处理', icon: 'fa-repeat' },
+  FORM: { label: '表单', icon: 'fa-rectangle-list' },
   SUBFLOW: { label: '子流程', icon: 'fa-diagram-project' },
   AGENT: { label: '智能体', icon: 'fa-robot' },
   NAVIGATE: { label: '问路（已停用）', icon: 'fa-ban' },
@@ -30,7 +31,7 @@ export const NODE_TYPES = {
 // 节点颜色：画布、节点面板和模板缩略图共用
 export const NODE_TONES = {
   START: '#3b82f6', CLASSIFY: '#8b5cf6', EXTRACT: '#a855f7', FAQ: '#10b981', RETRIEVE: '#06b6d4', LLM: '#6366f1',
-  HTTP: '#0284c7', TRANSFORM: '#7c3aed', LOOP: '#ca8a04', SUBFLOW: '#2563eb', AGENT: '#9333ea', REWRITE: '#14b8a6', ENTITY: '#22c55e', OPTIONS: '#d946ef', HANDOFF: '#ef4444', TOOL: '#f97316', BRANCH: '#0ea5e9', SET: '#eab308', TEMPLATE: '#f59e0b', REPLY: '#ec4899', END: '#64748b', NAVIGATE: '#94a3b8'
+  HTTP: '#0284c7', TRANSFORM: '#7c3aed', LOOP: '#ca8a04', SUBFLOW: '#2563eb', FORM: '#c026d3', AGENT: '#9333ea', REWRITE: '#14b8a6', ENTITY: '#22c55e', OPTIONS: '#d946ef', HANDOFF: '#ef4444', TOOL: '#f97316', BRANCH: '#0ea5e9', SET: '#eab308', TEMPLATE: '#f59e0b', REPLY: '#ec4899', END: '#64748b', NAVIGATE: '#94a3b8'
 }
 
 // 出口名字，编辑器和运行记录页共用
@@ -46,6 +47,7 @@ const PORT_LABELS = {
   HTTP: { ok: '成功', error: '出错' },
   LOOP: { ok: '全部成功', error: '有失败' },
   TRANSFORM: { next: '算好了', error: '出错' },
+  FORM: { done: '填好了', cancel: '取消' },
   SUBFLOW: { ok: '成功', error: '出错' },
   AGENT: { ok: '成功', error: '出错' }
 }
@@ -65,6 +67,7 @@ export function portsOf(type, config) {
   if (type === 'LLM') return ['next', 'error']
   if (['TOOL', 'HTTP', 'LOOP', 'SUBFLOW', 'AGENT'].includes(type)) return ['ok', 'error']
   if (type === 'TRANSFORM') return ['next', 'error']
+  if (type === 'FORM') return ['done', 'cancel']
   if (type === 'NAVIGATE') return config.mode === 'SELECT' ? ['route', 'candidates', 'notfound', 'error', 'none'] : ['route', 'candidates', 'notfound', 'error']
   if (type === 'EXTRACT') return ['found', 'missing', 'error']
   if (type === 'CLASSIFY') return [...(config.intents || []).map(c => c.port).filter(Boolean), 'unknown', 'error']

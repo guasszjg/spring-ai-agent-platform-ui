@@ -305,6 +305,30 @@
             <p class="wf-hint">下一轮对话里用 <code v-pre>{{session.变量名}}</code> 读出来。值只写一个引用时，列表会原样记下。</p>
           </template>
 
+          <template v-else-if="selected.data.type === 'FORM'">
+            <label class="wf-field">给用户的话
+              <textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea>
+            </label>
+            <fieldset v-for="(f, i) in selected.data.config.fields" :key="i" class="wf-row">
+              <legend>字段 {{ i + 1 }}</legend>
+              <label>名称（给用户看）<input v-model="f.label" type="text" maxlength="20" autocomplete="off"></label>
+              <label>代号（英文）<input v-model="f.name" type="text" maxlength="40" autocomplete="off"></label>
+              <label>类型
+                <select v-model="f.kind">
+                  <option value="text">文字</option>
+                  <option value="number">数字</option>
+                  <option value="phone">电话</option>
+                  <option value="date">日期</option>
+                  <option value="choice">单选</option>
+                </select>
+              </label>
+              <label v-if="f.kind === 'choice'">可选项（逗号分开）<input v-model="f.choices" type="text" maxlength="300" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" :disabled="selected.data.config.fields.length <= 1" @click="selected.data.config.fields.splice(i, 1)">移除</button>
+            </fieldset>
+            <button type="button" class="wf-btn" :disabled="selected.data.config.fields.length >= 8" @click="addFormField">添加字段</button>
+            <p class="wf-hint">填到的值这样引用：<code v-pre>{{节点.data.代号}}</code>。用户回「取消」走取消出口；10 分钟没填完作废。</p>
+          </template>
+
           <template v-else-if="selected.data.type === 'OPTIONS'">
             <label class="wf-field">问用户什么<textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea></label>
             <fieldset v-for="(o, i) in selected.data.config.options" :key="o.port" class="wf-row">
@@ -585,6 +609,7 @@ const variables = computed(() => [
     { key: `${n.id}|data`, label: `${n.id} 结果里的字段` }
   ]),
   ...nodes.value.filter(n => n.data.type === 'EXTRACT').flatMap(n => extractKeys(n).map(k => ({ key: `${n.id}|data.${k}`, label: `${n.id} 取到的 ${k}` }))),
+  ...nodes.value.filter(n => n.data.type === 'FORM').flatMap(n => (n.data.config.fields || []).map(f => ({ key: `${n.id}|data.${f.name}`, label: `${n.id} 填的 ${f.label || f.name}` }))),
   ...sessionNames.value.flatMap(name => [
     { key: `session|${name}`, label: `记下的 ${name}` },
     { key: `session|${name}.size`, label: `记下的 ${name} 有几条` }
@@ -609,6 +634,7 @@ const references = computed(() => {
       for (const i of n.data.config.inputs || []) if (i.name) list.push(`{{${n.id}.inputs.${i.name}}}`)
     } else if (n.data.type === 'FAQ' || n.data.type === 'ENTITY') list.push(`{{${n.id}.answer}}`)
     else if (n.data.type === 'OPTIONS') list.push(`{{${n.id}.choice}}`)
+    else if (n.data.type === 'FORM') for (const f of n.data.config.fields || []) list.push(`{{${n.id}.data.${f.name}}}`)
     else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL', 'REWRITE', 'SUBFLOW', 'AGENT'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
     else if (n.data.type === 'EXTRACT') for (const k of extractKeys(n)) list.push(`{{${n.id}.data.${k}}}`)
     else if (n.data.type === 'HTTP' || n.data.type === 'LOOP') list.push(`{{${n.id}.text}}`, `{{${n.id}.data.字段}}`)
@@ -747,6 +773,7 @@ function summary(data) {
   if (data.type === 'AGENT') return resources.agents.find(a => a.id === data.config.agentId)?.name || '（还没选智能体）'
   if (data.type === 'EXTRACT') return (data.config.fields || []).map(f => KINDS[f.kind] || f.name).join('、') || '（还没填）'
   if (data.type === 'SET') return data.config.name ? `${data.config.action === 'clear' ? '清掉' : '记下'} ${data.config.name}` : '（还没填变量名）'
+  if (data.type === 'FORM') return (data.config.fields || []).map(f => f.label).filter(Boolean).join('、') || '（还没写字段）'
   if (data.type === 'OPTIONS') return (data.config.options || []).map(o => o.label).filter(Boolean).join(' / ') || '（还没写选项）'
   if (data.type === 'HANDOFF') return data.config.text || '（还没写内容）'
   if (data.type === 'REWRITE') return '把追问补成完整问题'
@@ -778,6 +805,7 @@ function addNode(type, position) {
   const config = type === 'REPLY' || type === 'TEMPLATE' ? { text: '' }
     : type === 'LLM' ? { prompt: '', inheritAgentPrompt: false, useHistory: true, evidence: '' }
     : type === 'FAQ' || type === 'RETRIEVE' || type === 'ENTITY' ? { knowledgeBaseIds: [] }
+    : type === 'FORM' ? { text: '请填一下信息', fields: [{ name: 'name', label: '姓名', kind: 'text' }, { name: 'phone', label: '电话', kind: 'phone' }] }
     : type === 'OPTIONS' ? { text: '请问您要咨询哪一类？', options: [{ port: 'opt1', label: '选项一' }, { port: 'opt2', label: '选项二' }] }
     : type === 'HTTP' ? { method: 'GET', url: '', headers: [], body: '' }
     : type === 'TRANSFORM' ? { outputs: [{ name: 'r1', expression: '' }] }
@@ -832,6 +860,11 @@ function addCase() {
 function removeCase(i) {
   const [gone] = selected.value.data.config.cases.splice(i, 1)
   edges.value = edges.value.filter(e => !(e.source === selectedId.value && e.sourceHandle === gone.port))
+}
+
+function addFormField() {
+  const fields = selected.value.data.config.fields
+  fields.push({ name: freeName('field', fields.map(f => f.name)), label: '', kind: 'text' })
 }
 
 function addOption() {

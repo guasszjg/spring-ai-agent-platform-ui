@@ -4,7 +4,7 @@ export const NODE_GROUPS = [
   { id: 'understand', label: '理解问题', icon: 'fa-comment-medical', types: ['CLASSIFY', 'REWRITE', 'EXTRACT'] },
   { id: 'knowledge', label: '查资料', icon: 'fa-book-open', types: ['FAQ', 'ENTITY', 'RETRIEVE'] },
   { id: 'answer', label: '生成回答', icon: 'fa-pen', types: ['LLM', 'TEMPLATE', 'REPLY'] },
-  { id: 'talk', label: '和用户互动', icon: 'fa-hand-pointer', types: ['OPTIONS', 'HANDOFF'] },
+  { id: 'talk', label: '和用户互动', icon: 'fa-hand-pointer', types: ['OPTIONS', 'FORM', 'HANDOFF'] },
   { id: 'connect', label: '连接外部系统', icon: 'fa-plug', types: ['TOOL', 'HTTP', 'LOOP', 'SUBFLOW', 'AGENT'] },
   { id: 'logic', label: '判断和处理', icon: 'fa-gears', types: ['BRANCH', 'TRANSFORM', 'SET', 'END'] }
 ]
@@ -20,6 +20,7 @@ export const NODE_INFO = {
   TEMPLATE: { summary: '把几段内容拼起来', detail: '用固定格式拼文字，可以把列表逐条写出来。不调模型。', example: '「查到以下店铺：1. … 2. …」', outs: '下一步' },
   REPLY: { summary: '把内容发给用户', detail: '回固定文字，或回上游生成的答案，可附图片。每条路结束前都要有回复。', example: '「欢迎光临」，或回复大模型的回答。', outs: '下一步' },
   OPTIONS: { summary: '给按钮让用户选', detail: '发出问题和选项后等用户选，选了再接着走。', example: '「您要咨询哪类？1. 停车 2. 会员」', outs: '每个选项一条线' },
+  FORM: { summary: '让用户填几项信息', detail: '一次问几个字段，填齐了再往下走；缺哪项追问哪项。', example: '报修时要姓名、电话、位置。', outs: '填好了、取消' },
   HANDOFF: { summary: '交给人工客服', detail: '告诉用户已转人工，并可通知飞书、钉钉、企业微信值班群。', example: '用户说「我要投诉」时通知值班同事。', outs: '下一步' },
   TOOL: { summary: '调用已配置的工具', detail: '用「工具」里配置的 MCP 或平台工具，比如导航、天气。', example: '调用商场导航查去某店铺的路线。', outs: '成功、出错' },
   HTTP: { summary: '调用你们系统的接口', detail: '直接填地址、请求头和请求体，结果可以被后面节点引用。', example: '向会员系统查询积分。', outs: '成功、出错' },
