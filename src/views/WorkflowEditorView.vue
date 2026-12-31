@@ -46,6 +46,10 @@
           @connect="onConnect"
           @node-click="({ node }) => (selectedId = node.id)"
           @pane-click="selectedId = ''"
+          @node-context-menu="onNodeMenu"
+          @edge-context-menu="onEdgeMenu"
+          @pane-context-menu="onPaneMenu"
+          @move-start="contextMenu?.close()"
         >
           <template #node-wf="{ id, data }">
             <div class="wf-node" :class="[`is-${data.type.toLowerCase()}`, { selected: id === selectedId, ran: ranIds.has(id), bad: badIds.has(id) }]" :style="{ '--tone': NODE_TONES[data.type] }">
@@ -347,7 +351,7 @@
 
           <form v-if="!['START', 'END'].includes(selected.data.type)" class="wf-try" aria-labelledby="wf-try-title" @submit.prevent="runNode">
             <h3 id="wf-try-title">只试这一步</h3>
-            <label class="wf-field">问题<input v-model.trim="probe" type="text" required maxlength="4000" autocomplete="off" :placeholder="testDrawer?.lastQuestion() || '例如：停车怎么收费'"></label>
+            <label class="wf-field">问题<input ref="probeInput" v-model.trim="probe" type="text" required maxlength="4000" autocomplete="off" :placeholder="testDrawer?.lastQuestion() || '例如：停车怎么收费'"></label>
             <label v-for="key in nodeVariables" :key="key" class="wf-field">上一步的值 <code>{{ key }}</code>
               <input v-model="mockValues[key]" :name="key" type="text" autocomplete="off">
             </label>
@@ -400,6 +404,7 @@
       </form>
     </dialog>
 
+    <WorkflowContextMenu ref="contextMenu" />
     <WorkflowVersionsDialog ref="versionsDialog" :workflow-id="id" :release="release" :archived="archived" @changed="onReleaseChanged" />
   </main>
 </template>
@@ -418,10 +423,11 @@ import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import WorkflowTestDrawer from '../components/WorkflowTestDrawer.vue'
 import WorkflowPalette from '../components/WorkflowPalette.vue'
-import { NODE_INFO } from '../utils/nodeCatalog'
+import { NODE_GROUPS, NODE_INFO } from '../utils/nodeCatalog'
 import WorkflowHttpFields from '../components/WorkflowHttpFields.vue'
 import WorkflowEnvDialog from '../components/WorkflowEnvDialog.vue'
 import WorkflowToolPicker from '../components/WorkflowToolPicker.vue'
+import WorkflowContextMenu from '../components/WorkflowContextMenu.vue'
 import WorkflowVersionsDialog from '../components/WorkflowVersionsDialog.vue'
 import { renderMarkdown } from '../utils/markdown'
 import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, portsOf, toDefinition } from '../utils/workflowGraph'
@@ -1147,12 +1153,122 @@ async function tidy() {
   fitView({ padding: 0.12, maxZoom: 1, duration: still ? 0 : 350 })
 }
 
+// ---------- 右键菜单 ----------
+const contextMenu = ref(null)
+const probeInput = ref(null)
+const clipboard = ref(null)
+const cloneNode = node => ({ type: node.data.type, config: JSON.parse(JSON.stringify(node.data.config)), position: { ...node.position } })
+
+// 放一份节点副本：开始节点只能有一个
+function place(copy, position) {
+  if (!copy || archived.value || copy.type === 'START') return
+  const id = freeName(copy.type.toLowerCase(), nodes.value.map(n => n.id))
+  nodes.value.push(flowNode(id, copy.type, JSON.parse(JSON.stringify(copy.config)), position || { x: copy.position.x + 40, y: copy.position.y + 40 }))
+  selectedId.value = id
+}
+function copyNode(node) {
+  if (!node || node.data.type === 'START') return
+  clipboard.value = cloneNode(node)
+  showToast('节点已复制', 'success')
+}
+
+// 从某个出口接一个新节点；出口原来连着别人时插到中间
+function attach(source, port, type, position) {
+  const from = nodes.value.find(n => n.id === source)
+  const old = targetOf(source, port)
+  const next = nodes.value.find(n => n.id === old)
+  addNode(type, position || (next
+    ? { x: (from.position.x + next.position.x) / 2, y: (from.position.y + next.position.y) / 2 + 60 }
+    : { x: from.position.x + 280, y: from.position.y + Math.max(0, portsOf(from.data.type, from.data.config).indexOf(port)) * 90 }))
+  const id = selectedId.value
+  const node = nodes.value.find(n => n.id === id)
+  setTarget(source, port, id)
+  const out = portsOf(type, node.data.config)[0]
+  if (old && out) setTarget(id, out, old)
+}
+
+// 节点清单：和左边面板一样分组
+function typeItems(pick, skip = []) {
+  return NODE_GROUPS.flatMap(g => [{ heading: g.label }, ...g.types.filter(t => !skip.includes(t)).map(t => ({
+    label: NODE_TYPES[t].label, icon: NODE_TYPES[t].icon, tone: NODE_TONES[t], run: () => pick(t)
+  }))])
+}
+
+function nextItem(node) {
+  const { type, config } = node.data
+  const ports = portsOf(type, config)
+  const types = port => typeItems(t => attach(node.id, port, t), targetOf(node.id, port) ? ['END'] : [])
+  if (!ports.length || archived.value) return null
+  if (ports.length === 1) return { label: '接下一步', icon: 'fa-arrow-right', children: types(ports[0]) }
+  return {
+    label: '接下一步', icon: 'fa-arrow-right',
+    children: ports.map(port => ({ label: portLabel(type, port, config) + (targetOf(node.id, port) ? '（插到中间）' : ''), icon: 'fa-circle-dot', children: types(port) }))
+  }
+}
+
+async function tryNode() {
+  await nextTick()
+  probeInput.value?.scrollIntoView({ block: 'center' })
+  probeInput.value?.focus()
+}
+
+function onNodeMenu({ event, node }) {
+  event.preventDefault()
+  selectedId.value = node.id
+  const start = node.data.type === 'START'
+  const locked = archived.value
+  const next = nextItem(node)
+  contextMenu.value.open(event, `${NODE_TYPES[node.data.type].label} ${node.id}`, [
+    ...(next ? [next] : []),
+    { label: '试这一步', icon: 'fa-play', disabled: start || node.data.type === 'END', run: tryNode },
+    { divider: true },
+    { label: '复制', icon: 'fa-copy', key: 'Ctrl+C', disabled: start, run: () => copyNode(node) },
+    { label: '创建副本', icon: 'fa-clone', key: 'Ctrl+D', disabled: start || locked, run: () => place(cloneNode(node)) },
+    { label: '断开连线', icon: 'fa-link-slash', disabled: locked || !edges.value.some(e => e.source === node.id || e.target === node.id), run: () => { edges.value = edges.value.filter(e => e.source !== node.id && e.target !== node.id) } },
+    { divider: true },
+    { label: '删除节点', icon: 'fa-trash-can', key: 'Delete', danger: true, disabled: start || locked, run: () => { selectedId.value = node.id; removeSelected() } }
+  ])
+}
+
+function onEdgeMenu({ event, edge }) {
+  event.preventDefault()
+  const locked = archived.value
+  const point = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
+  contextMenu.value.open(event, '连线', [
+    { label: '在中间插入节点', icon: 'fa-plus', disabled: locked, children: typeItems(t => attach(edge.source, edge.sourceHandle, t, { x: point.x - 100, y: point.y - 40 }), ['END']) },
+    { divider: true },
+    { label: '删除连线', icon: 'fa-trash-can', danger: true, disabled: locked, run: () => setTarget(edge.source, edge.sourceHandle, '') }
+  ])
+}
+
+function onPaneMenu(event) {
+  event.preventDefault()
+  selectedId.value = ''
+  const locked = archived.value
+  const point = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
+  const at = { x: point.x - 80, y: point.y - 20 }
+  contextMenu.value.open(event, '画布', [
+    { label: '添加节点', icon: 'fa-plus', disabled: locked, children: typeItems(t => addNode(t, at)) },
+    { label: '粘贴', icon: 'fa-paste', key: 'Ctrl+V', disabled: locked || !clipboard.value, run: () => place(clipboard.value, at) },
+    { divider: true },
+    { label: '撤销', icon: 'fa-rotate-left', key: 'Ctrl+Z', disabled: !canUndo.value, run: undo },
+    { label: '重做', icon: 'fa-rotate-right', key: 'Ctrl+Y', disabled: !canRedo.value, run: redo },
+    { divider: true },
+    { label: '整理布局', icon: 'fa-wand-magic-sparkles', disabled: locked, run: tidy },
+    { label: '适应画面', icon: 'fa-expand', run: () => fitView({ padding: 0.12, maxZoom: 1 }) }
+  ])
+}
+
 // 在输入框里按 Ctrl+Z 仍然是撤销打字
 function onShortcut(event) {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return
   if (event.target.closest?.('input, textarea, select, dialog')) return
   const key = event.key.toLowerCase()
-  if (key === 'z' && !event.shiftKey) undo()
+  const node = selected.value
+  if (key === 'c' && node && node.data.type !== 'START' && !String(window.getSelection())) copyNode(node)
+  else if (key === 'v' && clipboard.value && !archived.value) place(clipboard.value)
+  else if (key === 'd' && node && node.data.type !== 'START' && !archived.value) place(cloneNode(node))
+  else if (key === 'z' && !event.shiftKey) undo()
   else if (key === 'y' || (key === 'z' && event.shiftKey)) redo()
   else return
   event.preventDefault()
