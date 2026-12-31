@@ -40,6 +40,15 @@
     </div>
 
     <div class="wa-card">
+      <div class="wa-card-head">
+        <strong>接成 MCP 服务</strong>
+        <button type="button" class="wa-copy" @click="copy(mcpConfig)"><i class="fa-regular fa-copy" aria-hidden="true"></i> 复制</button>
+      </div>
+      <pre><code>{{ mcpConfig }}</code></pre>
+      <p class="wa-note">支持 Streamable HTTP 的客户端填上面的地址和凭证。凭证范围内已上线的工作流会列成工具。</p>
+    </div>
+
+    <div class="wa-card">
       <table>
         <thead><tr><th scope="col">方法</th><th scope="col">路径</th><th scope="col">权限</th><th scope="col">说明</th></tr></thead>
         <tbody>
@@ -85,6 +94,12 @@ const example = computed(() => {
   ].join('\n')
 })
 
+const mcpConfig = JSON.stringify({
+  mcpServers: {
+    agentmatrix: { url: `${window.location.origin}/open/v1/mcp`, headers: { Authorization: 'Bearer sk-live-你的密钥' } }
+  }
+}, null, 2)
+
 async function copy(text) {
   const done = await copyToClipboard(text)
   showToast(done ? '已复制' : '复制失败，请手动复制', done ? 'success' : 'error')
@@ -112,6 +127,7 @@ async function copy(text) {
 .wa-tabs { display: inline-flex; gap: 4px; }
 .wa-tabs button { border: 0; border-radius: 8px; padding: 6px 12px; background: none; color: var(--text-secondary); font-size: 13px; cursor: pointer; }
 .wa-tabs button.on { background: color-mix(in srgb, var(--accent-blue) 14%, transparent); color: var(--accent-blue); font-weight: 600; }
+.wa-note { margin: 0; padding: 0 16px 12px; font-size: 12px; color: var(--text-muted); }
 .wa-copy { border: 0; background: none; color: var(--accent-blue); font-size: 12px; cursor: pointer; }
 .wa-card pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.7; }
 .wa table { inline-size: 100%; border-collapse: collapse; font-size: 12.5px; }

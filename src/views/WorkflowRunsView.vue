@@ -288,7 +288,7 @@ const STATUS = {
   SUCCESS: { label: '成功', badge: 'badge-success' }, ERROR: { label: '节点出错', badge: 'badge-warning' },
   FAILED: { label: '失败', badge: 'badge-danger' }, STOPPED: { label: '已停止', badge: 'badge-warning' }
 }
-const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道', debug: '页面试运行', schedule: '定时', webhook: 'Webhook', batch: '批量', subflow: '子流程' }
+const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道', debug: '页面试运行', schedule: '定时', webhook: 'Webhook', batch: '批量', subflow: '子流程', agent: '智能体', mcp: 'MCP' }
 
 const route = useRoute()
 const id = route.params.id

@@ -136,7 +136,7 @@ const props = defineProps({
 })
 
 const STATUS = { QUEUED: '排队', RUNNING: '运行中', DONE: '成功', FAILED: '失败' }
-const SOURCES = { api: '开放接口', schedule: '定时', webhook: 'Webhook', batch: '批量' }
+const SOURCES = { api: '开放接口', schedule: '定时', webhook: 'Webhook', batch: '批量', agent: '智能体', mcp: 'MCP' }
 const WEEK = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 const base = `/api/workflows/${props.workflowId}`
