@@ -1,32 +1,32 @@
 <template>
   <button type="button" class="tpk-field" :aria-label="label" aria-haspopup="dialog" @click="open">
     <span v-if="current" class="tpk-value">
-      <span class="tpk-kind" :class="{ mcp: current.kind === 'mcp' }">{{ current.kind === 'mcp' ? 'MCP' : '平台' }}</span>
+      <span v-if="byKind" class="tpk-kind" :class="{ mcp: current.kind === 'mcp' }">{{ current.kind === 'mcp' ? 'MCP' : '平台' }}</span>
       <span class="tpk-name">{{ current.label }}</span>
     </span>
-    <span v-else class="tpk-value tpk-none">{{ modelValue ? modelValue + '（已不可用）' : '请选择工具' }}</span>
+    <span v-else class="tpk-value tpk-none">{{ modelValue ? modelValue + '（已不可用）' : '请选择' + noun }}</span>
     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
   </button>
 
   <Teleport to="body">
-    <dialog ref="dialog" class="tpk" aria-labelledby="tpk-title" closedby="any">
+    <dialog ref="dialog" class="tpk" :aria-labelledby="titleId" closedby="any">
       <header class="tpk-head">
-        <h2 id="tpk-title">选择工具</h2>
+        <h2 :id="titleId">选择{{ noun }}</h2>
         <button type="button" class="tpk-x" aria-label="关闭" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
       </header>
       <div class="tpk-bar">
-        <div class="tpk-tabs" role="tablist" aria-label="工具类型">
+        <div v-if="byKind" class="tpk-tabs" role="tablist" aria-label="工具类型">
           <button v-for="t in tabs" :key="t.key" type="button" role="tab" :aria-selected="tab === t.key" :class="{ active: tab === t.key }" @click="tab = t.key">{{ t.label }} <em>{{ t.count }}</em></button>
         </div>
         <label class="tpk-search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <input v-model="query" type="search" autocomplete="off" autofocus placeholder="搜名称、说明、服务" aria-label="搜索工具" @keydown.enter.prevent>
+          <input v-model="query" type="search" autocomplete="off" autofocus :placeholder="byKind ? '搜名称、说明、服务' : '搜名称、说明'" :aria-label="'搜索' + noun" @keydown.enter.prevent>
         </label>
       </div>
       <ul class="tpk-list">
         <li v-for="t in paged" :key="t.name">
-          <button type="button" class="tpk-row" :class="{ selected: t.name === modelValue }" :aria-pressed="t.name === modelValue" @click="pick(t.name)">
-            <span class="tpk-ico" :class="{ mcp: t.kind === 'mcp' }" aria-hidden="true"><i class="fa-solid" :class="t.kind === 'mcp' ? 'fa-plug' : 'fa-screwdriver-wrench'"></i></span>
+          <button type="button" class="tpk-row" :class="{ selected: t.name === modelValue }" :aria-pressed="t.name === modelValue" :disabled="t.disabled" @click="pick(t.name)">
+            <span class="tpk-ico" :class="{ mcp: t.kind === 'mcp' }" aria-hidden="true"><i class="fa-solid" :class="t.kind === 'mcp' ? 'fa-plug' : icon"></i></span>
             <span class="tpk-text">
               <span class="tpk-title"><b>{{ t.label }}</b><span v-if="t.source" class="tpk-source">{{ t.source }}</span></span>
               <span class="tpk-desc">{{ t.description || t.name }}</span>
@@ -34,7 +34,7 @@
             <i v-if="t.name === modelValue" class="fa-solid fa-check tpk-check" aria-hidden="true"></i>
           </button>
         </li>
-        <li v-if="!filtered.length" class="tpk-empty">{{ tools.length ? '没有匹配的工具' : '还没有可用的工具，先去「工具」页添加' }}</li>
+        <li v-if="!filtered.length" class="tpk-empty">{{ tools.length ? '没有匹配的' + noun : empty }}</li>
       </ul>
       <footer class="tpk-pager">
         <span>共 {{ filtered.length }} 个</span>
@@ -47,14 +47,20 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
   tools: { type: Array, default: () => [] },
-  label: { type: String, default: '调用哪个工具' }
+  label: { type: String, default: '调用哪个工具' },
+  noun: { type: String, default: '工具' },
+  icon: { type: String, default: 'fa-screwdriver-wrench' },
+  empty: { type: String, default: '还没有可用的工具，先去「工具」页添加' },
+  // 按平台 / MCP 分页签，只有选工具时需要
+  byKind: { type: Boolean, default: true }
 })
 const emit = defineEmits(['update:modelValue'])
+const titleId = useId()
 
 const SIZE = 8
 const dialog = ref(null)
@@ -121,6 +127,8 @@ function pick(name) {
 .tpk-list { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .tpk-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }
 .tpk-row:hover { background: var(--surface-subtle); }
+.tpk-row:disabled { opacity: .5; cursor: not-allowed; }
+.tpk-search:only-child { max-width: none; }
 .tpk-row.selected { border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent); background: color-mix(in srgb, var(--accent-blue) 9%, transparent); }
 .tpk-ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--accent-blue) 14%, transparent); color: var(--accent-blue); font-size: 13px; }
 .tpk-ico.mcp { background: color-mix(in srgb, var(--accent-emerald) 16%, transparent); color: var(--accent-emerald); }

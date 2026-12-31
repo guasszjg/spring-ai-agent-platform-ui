@@ -197,18 +197,12 @@
           </template>
 
           <template v-else-if="selected.data.type === 'SUBFLOW' || selected.data.type === 'AGENT'">
-            <label v-if="selected.data.type === 'SUBFLOW'" class="wf-field">调用哪个工作流
-              <select v-model="selected.data.config.workflowId">
-                <option value="">请选择</option>
-                <option v-for="w in callableWorkflows" :key="w.id" :value="w.id" :disabled="!w.online">{{ w.name }}{{ w.online ? '' : '（未上线）' }}</option>
-              </select>
-            </label>
-            <label v-else class="wf-field">调用哪个智能体
-              <select v-model="selected.data.config.agentId">
-                <option value="">请选择</option>
-                <option v-for="a in resources.agents" :key="a.id" :value="a.id">{{ a.name }}</option>
-              </select>
-            </label>
+            <div v-if="selected.data.type === 'SUBFLOW'" class="wf-field">调用哪个工作流
+              <WorkflowToolPicker v-model="selected.data.config.workflowId" :tools="workflowChoices" :by-kind="false" noun="工作流" label="调用哪个工作流" icon="fa-diagram-project" empty="还没有别的工作流" />
+            </div>
+            <div v-else class="wf-field">调用哪个智能体
+              <WorkflowToolPicker v-model="selected.data.config.agentId" :tools="agentChoices" :by-kind="false" noun="智能体" label="调用哪个智能体" icon="fa-robot" empty="还没有可用的智能体" />
+            </div>
             <label class="wf-field">问它什么（不填就用用户的问题）
               <textarea v-model="selected.data.config.message" rows="3" maxlength="2000"></textarea>
             </label>
@@ -617,6 +611,12 @@ const variables = computed(() => [
 ])
 const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'ENTITY', 'LLM', 'TEMPLATE', 'SUBFLOW', 'AGENT'].includes(n.data.type)))
 const callableWorkflows = computed(() => (resources.workflows || []).filter(w => w.id !== id))
+const workflowChoices = computed(() => callableWorkflows.value.map(w => ({
+  name: w.id, label: w.name, description: w.description || '没有说明', source: w.online ? '' : '未上线', disabled: !w.online
+})))
+const agentChoices = computed(() => (resources.agents || []).map(a => ({
+  name: a.id, label: a.name, description: a.description || '没有说明', source: a.tag
+})))
 function addArg(input) {
   const name = input.value.trim()
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) return showToast('变量名只能用英文、数字、下划线', 'error')
