@@ -5,7 +5,7 @@ export const NODE_GROUPS = [
   { id: 'knowledge', label: '查资料', icon: 'fa-book-open', types: ['FAQ', 'ENTITY', 'RETRIEVE'] },
   { id: 'answer', label: '生成回答', icon: 'fa-pen', types: ['LLM', 'TEMPLATE', 'REPLY'] },
   { id: 'talk', label: '和用户互动', icon: 'fa-hand-pointer', types: ['OPTIONS', 'HANDOFF'] },
-  { id: 'connect', label: '连接外部系统', icon: 'fa-plug', types: ['TOOL', 'HTTP', 'LOOP'] },
+  { id: 'connect', label: '连接外部系统', icon: 'fa-plug', types: ['TOOL', 'HTTP', 'LOOP', 'SUBFLOW', 'AGENT'] },
   { id: 'logic', label: '判断和处理', icon: 'fa-gears', types: ['BRANCH', 'TRANSFORM', 'SET', 'END'] }
 ]
 
@@ -24,6 +24,8 @@ export const NODE_INFO = {
   TOOL: { summary: '调用已配置的工具', detail: '用「工具」里配置的 MCP 或平台工具，比如导航、天气。', example: '调用商场导航查去某店铺的路线。', outs: '成功、出错' },
   HTTP: { summary: '调用你们系统的接口', detail: '直接填地址、请求头和请求体，结果可以被后面节点引用。', example: '向会员系统查询积分。', outs: '成功、出错' },
   LOOP: { summary: '对列表逐项处理', detail: '对一组数据每项发一次请求或调一次工具，最多 10 项，请求可同时发。', example: '查到 3 个订单，逐个查物流。', outs: '全部成功、有失败' },
+  SUBFLOW: { summary: '调用另一个工作流', detail: '把一段常用流程单独做成工作流并上线，这里直接调用它的线上版本。', example: '多个流程都要先「查会员等级」，做成一个子流程。', outs: '成功、出错' },
+  AGENT: { summary: '让智能体来回答', detail: '按智能体当前发布的提示词、知识库和工具回答，不写它的会话。', example: '售后问题交给售后智能体。', outs: '成功、出错' },
   BRANCH: { summary: '按条件走不同路', detail: '比较某个值，满足哪个条件走哪条线。', example: '会员等级是金卡走专属回复。', outs: '每个条件一条线，另有「其他情况」' },
   TRANSFORM: { summary: '计算和整理数据', detail: '用表达式拼接、截取、计算。不能写脚本。', example: '单价 × 数量算总价。', outs: '算好了、出错' },
   SET: { summary: '记住一个值下次用', detail: '把值存进当前会话，下一轮还能读到，到时间自动忘掉。', example: '记住用户问过的楼层。', outs: '下一步' },

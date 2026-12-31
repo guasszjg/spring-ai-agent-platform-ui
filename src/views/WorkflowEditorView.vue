@@ -196,6 +196,38 @@
             <p class="wf-hint">不用的参数留空。结果里的字段可以这样引用：<code v-pre>{{节点.data.字段}}</code></p>
           </template>
 
+          <template v-else-if="selected.data.type === 'SUBFLOW' || selected.data.type === 'AGENT'">
+            <label v-if="selected.data.type === 'SUBFLOW'" class="wf-field">调用哪个工作流
+              <select v-model="selected.data.config.workflowId">
+                <option value="">请选择</option>
+                <option v-for="w in callableWorkflows" :key="w.id" :value="w.id" :disabled="!w.online">{{ w.name }}{{ w.online ? '' : '（未上线）' }}</option>
+              </select>
+            </label>
+            <label v-else class="wf-field">调用哪个智能体
+              <select v-model="selected.data.config.agentId">
+                <option value="">请选择</option>
+                <option v-for="a in resources.agents" :key="a.id" :value="a.id">{{ a.name }}</option>
+              </select>
+            </label>
+            <label class="wf-field">问它什么（不填就用用户的问题）
+              <textarea v-model="selected.data.config.message" rows="3" maxlength="2000"></textarea>
+            </label>
+            <template v-if="selected.data.type === 'SUBFLOW'">
+              <fieldset v-for="(value, key) in selected.data.config.args" :key="key" class="wf-row">
+                <legend>输入变量 {{ key }}</legend>
+                <label>值<input v-model="selected.data.config.args[key]" type="text" autocomplete="off"></label>
+                <button type="button" class="wf-link danger" @click="delete selected.data.config.args[key]">移除</button>
+              </fieldset>
+              <label class="wf-field">加一个输入变量（子流程开始节点里的名字，回车添加）
+                <input type="text" maxlength="40" autocomplete="off" @keydown.enter.prevent="addArg($event.target)">
+              </label>
+            </template>
+            <label class="wf-field">出错时改用这段话（可不填）
+              <input v-model="selected.data.config.fallback" type="text" maxlength="500" autocomplete="off">
+            </label>
+            <p class="wf-hint">结果这样引用：<code v-pre>{{节点.text}}</code>，也可以让「回复」节点直接回它。{{ selected.data.type === 'SUBFLOW' ? '子流程里不能有「选项」节点。' : '带工具的智能体，试运行时要勾选真实调用。' }}</p>
+          </template>
+
           <WorkflowHttpFields v-else-if="selected.data.type === 'HTTP'" :config="selected.data.config" />
 
           <template v-else-if="selected.data.type === 'TRANSFORM'">
@@ -447,7 +479,7 @@ import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, po
 import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
-const resources = reactive({ knowledgeBases: [], models: [], tools: [] })
+const resources = reactive({ knowledgeBases: [], models: [], tools: [], workflows: [], agents: [] })
 const KINDS = { choice: '选第几个', number: '数字', phone: '手机号', plate: '车牌号', date: '日期', custom: '自定义（用模型）' }
 const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
 
@@ -558,7 +590,15 @@ const variables = computed(() => [
     { key: `session|${name}.size`, label: `记下的 ${name} 有几条` }
   ])
 ])
-const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'ENTITY', 'LLM', 'TEMPLATE'].includes(n.data.type)))
+const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'ENTITY', 'LLM', 'TEMPLATE', 'SUBFLOW', 'AGENT'].includes(n.data.type)))
+const callableWorkflows = computed(() => (resources.workflows || []).filter(w => w.id !== id))
+function addArg(input) {
+  const name = input.value.trim()
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) return showToast('变量名只能用英文、数字、下划线', 'error')
+  const config = selected.value.data.config
+  config.args = { [name]: '', ...config.args }
+  input.value = ''
+}
 const retrieveNodes = computed(() => nodes.value.filter(n => n.data.type === 'RETRIEVE'))
 const references = computed(() => {
   const list = []
@@ -569,7 +609,7 @@ const references = computed(() => {
       for (const i of n.data.config.inputs || []) if (i.name) list.push(`{{${n.id}.inputs.${i.name}}}`)
     } else if (n.data.type === 'FAQ' || n.data.type === 'ENTITY') list.push(`{{${n.id}.answer}}`)
     else if (n.data.type === 'OPTIONS') list.push(`{{${n.id}.choice}}`)
-    else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL', 'REWRITE'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
+    else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL', 'REWRITE', 'SUBFLOW', 'AGENT'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
     else if (n.data.type === 'EXTRACT') for (const k of extractKeys(n)) list.push(`{{${n.id}.data.${k}}}`)
     else if (n.data.type === 'HTTP' || n.data.type === 'LOOP') list.push(`{{${n.id}.text}}`, `{{${n.id}.data.字段}}`)
     else if (n.data.type === 'TRANSFORM') for (const o of n.data.config.outputs || []) if (o.name) list.push(`{{${n.id}.data.${o.name}}}`)
@@ -579,7 +619,7 @@ const references = computed(() => {
   return list
 })
 
-const hasTools = computed(() => nodes.value.some(n => ['TOOL', 'HTTP', 'LOOP'].includes(n.data.type)))
+const hasTools = computed(() => nodes.value.some(n => ['TOOL', 'HTTP', 'LOOP', 'SUBFLOW', 'AGENT'].includes(n.data.type)))
 const envDialog = ref(null)
 const envNames = ref([])
 // 能给出列表的上游节点和会话变量
@@ -703,6 +743,8 @@ function summary(data) {
   if (data.type === 'CLASSIFY') return `${data.config.intents?.length || 0} 个意图`
   if (data.type === 'TOOL') return data.config.tool || '（还没选工具）'
   if (data.type === 'NAVIGATE') return '请删除，换成工具节点'
+  if (data.type === 'SUBFLOW') return resources.workflows.find(w => w.id === data.config.workflowId)?.name || '（还没选工作流）'
+  if (data.type === 'AGENT') return resources.agents.find(a => a.id === data.config.agentId)?.name || '（还没选智能体）'
   if (data.type === 'EXTRACT') return (data.config.fields || []).map(f => KINDS[f.kind] || f.name).join('、') || '（还没填）'
   if (data.type === 'SET') return data.config.name ? `${data.config.action === 'clear' ? '清掉' : '记下'} ${data.config.name}` : '（还没填变量名）'
   if (data.type === 'OPTIONS') return (data.config.options || []).map(o => o.label).filter(Boolean).join(' / ') || '（还没写选项）'
@@ -743,6 +785,8 @@ function addNode(type, position) {
     : type === 'HANDOFF' ? { text: '已为您转人工客服，请稍候。', webhook: '' }
     : type === 'CLASSIFY' ? { intents: [{ port: 'intent1', description: '' }] }
     : type === 'TOOL' ? { tool: '', args: {} }
+    : type === 'SUBFLOW' ? { workflowId: '', message: '', args: {} }
+    : type === 'AGENT' ? { agentId: '', message: '' }
     : type === 'EXTRACT' ? { fields: [{ name: 'choice', kind: 'choice', description: '' }] }
     : type === 'SET' ? { name: '', action: 'set', value: '', minutes: 10 }
     : type === 'BRANCH' ? { cases: [{ port: 'case1', left: { from: startId(), field: 'message' }, op: 'contains', right: '' }] }
