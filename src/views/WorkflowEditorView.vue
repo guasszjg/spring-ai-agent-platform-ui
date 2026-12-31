@@ -1170,7 +1170,7 @@ async function tidy() {
 }
 
 // 顶部页签去到访问 / 日志 / 监测 / 评测，和那几个页面的页签一致
-const PAGES = [['access', '访问'], ['list', '日志'], ['stats', '监测'], ['eval', '评测']]
+const PAGES = [['access', '访问'], ['list', '日志'], ['stats', '监测'], ['eval', '评测'], ['tasks', '任务']]
 
 function openMore(event) {
   const box = event.currentTarget.getBoundingClientRect()

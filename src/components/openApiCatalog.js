@@ -265,6 +265,60 @@ export const OPEN_API_GROUPS = [
         ],
         exampleBody: { rating: 'down', comment: '价格是旧的', user: 'u-001' },
         exampleResponse: ok({ message_id: 'msg-0f3a9c2b7d1e4a5f8c90' })
+      },
+      {
+        id: 'workflow-run',
+        name: '跑一次任务（不带会话）',
+        method: 'POST',
+        path: '/workflows/{id}/runs',
+        scope: 'workflows:run',
+        description: '传内容和输入变量，跑一次线上版本。response_mode 为 blocking 时等结果，async 时马上返回编号。',
+        pathParams: [{ name: 'id', type: 'string', required: true, default: '', description: '工作流编号' }],
+        bodySchema: [
+          { name: 'message', type: 'string', required: false, default: '生成今日播报', description: '发给工作流的话' },
+          { name: 'inputs', type: 'object', required: false, default: '{}', description: '开始节点的输入变量' },
+          { name: 'response_mode', type: 'string', required: false, default: 'blocking', description: 'blocking / async' }
+        ],
+        exampleBody: { message: '生成今日播报', inputs: {}, response_mode: 'blocking' },
+        exampleResponse: ok({ id: 'task-9f2c', source: 'api', status: 'DONE', reply: '今天的活动是……', tokens: 120, durationMs: 1800 })
+      },
+      {
+        id: 'workflow-run-get',
+        name: '查任务结果',
+        method: 'GET',
+        path: '/workflows/{id}/runs/{runId}',
+        scope: 'workflows:run',
+        description: '只能查本凭证发起的任务。status 为 QUEUED、RUNNING、DONE 或 FAILED。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: '', description: '工作流编号' },
+          { name: 'runId', type: 'string', required: true, default: '', description: '任务编号' }
+        ],
+        exampleResponse: ok({ id: 'task-9f2c', status: 'DONE', reply: '今天的活动是……' })
+      },
+      {
+        id: 'workflow-batch',
+        name: '批量跑任务',
+        method: 'POST',
+        path: '/workflows/{id}/runs/batch',
+        scope: 'workflows:run',
+        description: '一次最多 100 条，返回批次编号；用 GET /workflows/{id}/runs/batch/{batchId} 查结果。',
+        pathParams: [{ name: 'id', type: 'string', required: true, default: '', description: '工作流编号' }],
+        bodySchema: [{ name: 'items', type: 'array', required: true, default: '[]', description: '每项有 message 和 inputs' }],
+        exampleBody: { items: [{ message: '停车怎么收费' }, { message: '几点开门' }] },
+        exampleResponse: ok({ batch_id: 'batch-77ad' })
+      },
+      {
+        id: 'workflow-batch-get',
+        name: '查批量结果',
+        method: 'GET',
+        path: '/workflows/{id}/runs/batch/{batchId}',
+        scope: 'workflows:run',
+        description: '返回这一批里每条任务的状态和结果。',
+        pathParams: [
+          { name: 'id', type: 'string', required: true, default: '', description: '工作流编号' },
+          { name: 'batchId', type: 'string', required: true, default: '', description: '批次编号' }
+        ],
+        exampleResponse: ok({ items: [{ id: 'task-1', status: 'DONE', reply: '首小时免费' }] })
       }
     ]
   },

@@ -17,6 +17,7 @@
             <button type="button" class="debug-tab" :class="{ active: tab === 'list' }" @click="tab = 'list'">日志</button>
             <button type="button" class="debug-tab" :class="{ active: tab === 'stats' }" @click="tab = 'stats'">监测</button>
             <button type="button" class="debug-tab" :class="{ active: tab === 'eval' }" @click="tab = 'eval'">评测</button>
+            <button type="button" class="debug-tab" :class="{ active: tab === 'tasks' }" @click="tab = 'tasks'">任务</button>
           </div>
         </div>
       </div>
@@ -155,6 +156,14 @@
       </div>
     </section>
 
+    <section v-else-if="tab === 'tasks'" class="debug-workspace logs-workspace">
+      <div class="workspace-heading">
+        <h2>任务</h2>
+        <p>不用对话，自动或成批地跑这个工作流。</p>
+      </div>
+      <WorkflowTasksPanel v-if="shareTarget" :workflow-id="id" :online="releaseState === 'ONLINE'" :inputs="shareTarget.promptVariables" />
+    </section>
+
     <section v-else-if="tab === 'eval'" class="debug-workspace logs-workspace">
       <div class="workspace-heading">
         <h2>评测</h2>
@@ -270,6 +279,7 @@ import PublishChannelsPanel from '../components/PublishChannelsPanel.vue'
 import WorkflowApiPanel from '../components/WorkflowApiPanel.vue'
 import WorkflowInsights from '../components/WorkflowInsights.vue'
 import WorkflowEvalPanel from '../components/WorkflowEvalPanel.vue'
+import WorkflowTasksPanel from '../components/WorkflowTasksPanel.vue'
 import { PUBLISH_CHANNELS } from '../components/publishChannelsMeta'
 import { http } from '../api/http'
 import { NODE_TYPES, portLabel } from '../utils/workflowGraph'
@@ -278,11 +288,11 @@ const STATUS = {
   SUCCESS: { label: '成功', badge: 'badge-success' }, ERROR: { label: '节点出错', badge: 'badge-warning' },
   FAILED: { label: '失败', badge: 'badge-danger' }, STOPPED: { label: '已停止', badge: 'badge-warning' }
 }
-const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道', debug: '页面试运行' }
+const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道', debug: '页面试运行', schedule: '定时', webhook: 'Webhook', batch: '批量' }
 
 const route = useRoute()
 const id = route.params.id
-const tab = ref(['access', 'eval', 'stats'].includes(route.query.tab) ? route.query.tab : 'list')
+const tab = ref(['access', 'eval', 'stats', 'tasks'].includes(route.query.tab) ? route.query.tab : 'list')
 const shareTarget = ref(null)
 const channel = ref('web')
 const channelCounts = ref({})
