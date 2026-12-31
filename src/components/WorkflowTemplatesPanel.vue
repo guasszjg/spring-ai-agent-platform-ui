@@ -80,13 +80,7 @@
               </label>
               <p v-if="!resources.knowledgeBases.length" class="tp-hint">还没有可用的知识库，先去知识中心建一个。</p>
             </template>
-            <label v-else>
-              <span class="tp-sr">{{ s.label }}</span>
-              <select v-model="values[s.key]">
-                <option value="">请选择工具</option>
-                <option v-for="t in resources.tools" :key="t.name" :value="t.name">{{ t.label }}</option>
-              </select>
-            </label>
+            <WorkflowToolPicker v-else v-model="values[s.key]" :tools="resources.tools" :label="s.label" />
           </fieldset>
         </template>
 
@@ -114,6 +108,7 @@
 </template>
 
 <script setup>
+import WorkflowToolPicker from './WorkflowToolPicker.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { http } from '../api/http'

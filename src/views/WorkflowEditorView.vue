@@ -169,12 +169,9 @@
           </template>
 
           <template v-else-if="selected.data.type === 'TOOL'">
-            <label class="wf-field">调用哪个工具
-              <select :value="selected.data.config.tool || ''" @change="setTool($event.target.value)">
-                <option value="">请选择</option>
-                <option v-for="t in resources.tools" :key="t.name" :value="t.name">{{ t.label }}</option>
-              </select>
-            </label>
+            <div class="wf-field">调用哪个工具
+              <WorkflowToolPicker :model-value="selected.data.config.tool || ''" :tools="resources.tools" @update:model-value="setTool" />
+            </div>
             <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">参数 {{ key }}
               <input v-model="selected.data.config.args[key]" type="text" autocomplete="off">
             </label>
@@ -212,12 +209,9 @@
               </select>
             </label>
             <template v-if="selected.data.config.action === 'tool'">
-              <label class="wf-field">调用哪个工具
-                <select :value="selected.data.config.tool || ''" @change="setTool($event.target.value)">
-                  <option value="">请选择</option>
-                  <option v-for="t in resources.tools" :key="t.name" :value="t.name">{{ t.label }}</option>
-                </select>
-              </label>
+              <div class="wf-field">调用哪个工具
+                <WorkflowToolPicker :model-value="selected.data.config.tool || ''" :tools="resources.tools" @update:model-value="setTool" />
+              </div>
               <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">参数 {{ key }}<input v-model="selected.data.config.args[key]" type="text" autocomplete="off"></label>
             </template>
             <template v-else>
@@ -427,6 +421,7 @@ import WorkflowPalette from '../components/WorkflowPalette.vue'
 import { NODE_INFO } from '../utils/nodeCatalog'
 import WorkflowHttpFields from '../components/WorkflowHttpFields.vue'
 import WorkflowEnvDialog from '../components/WorkflowEnvDialog.vue'
+import WorkflowToolPicker from '../components/WorkflowToolPicker.vue'
 import WorkflowVersionsDialog from '../components/WorkflowVersionsDialog.vue'
 import { renderMarkdown } from '../utils/markdown'
 import { edgeOf, flowNode, fromDefinition, NODE_TONES, NODE_TYPES, portLabel, portsOf, toDefinition } from '../utils/workflowGraph'
