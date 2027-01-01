@@ -1,39 +1,49 @@
 <template>
   <div class="rr">
-    <dl class="rr-stats">
-      <div><dt>总耗时</dt><dd>{{ duration(elapsed) }}</dd></div>
-      <div v-if="tokens"><dt>token</dt><dd :title="`提问 ${result.promptTokens} · 回答 ${result.completionTokens}`">{{ tokens.toLocaleString() }}</dd></div>
-      <div v-if="result.model"><dt>模型</dt><dd class="rr-model" :title="result.model">{{ result.model }}</dd></div>
-    </dl>
+    <div class="rr-tabs" role="tablist" aria-label="运行结果" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
+      <button v-for="t in tabs" :key="t.key" type="button" role="tab" :aria-selected="tab === t.key" :tabindex="tab === t.key ? 0 : -1" @click="tab = t.key">
+        <i class="fa-solid" :class="t.icon" aria-hidden="true"></i> {{ t.label }}
+        <small v-if="t.count">{{ t.count }}</small>
+      </button>
+    </div>
 
-    <div class="rr-answer">
-      <div v-if="result.reply" class="rr-md" v-html="html"></div>
-      <p v-else class="rr-muted">没有回复内容。</p>
-      <FaqMediaGallery v-if="result.images?.length || result.videos?.length" :images="result.images" :videos="result.videos" />
-      <ReferenceFigures v-if="result.figures?.length" :attachments="result.figures" />
-    </div>
-    <div v-if="result.options?.length && !collapsed" class="rr-options" role="group" aria-label="选项">
-      <button v-for="o in result.options" :key="o" type="button" @click="emit('choose', o)">{{ o }}</button>
-    </div>
-    <form v-if="result.fields?.length && !collapsed" class="rr-form" @submit.prevent="submitForm">
-      <label v-for="f in result.fields" :key="f.name">{{ f.label }}
-        <select v-if="f.kind === 'choice'" v-model="filled[f.name]" required>
-          <option value="" disabled>请选择</option>
-          <option v-for="c in f.choices" :key="c" :value="c">{{ c }}</option>
-        </select>
-        <input v-else v-model.trim="filled[f.name]" :type="INPUT_TYPES[f.kind] || 'text'" required autocomplete="off">
-      </label>
-      <div class="rr-form-actions">
-        <button type="submit">提交</button>
-        <button type="button" class="ghost" @click="emit('choose', '取消')">取消</button>
+    <div v-show="tab === 'answer'" class="rr-pane" role="tabpanel" aria-label="回答">
+      <div class="rr-answer">
+        <div v-if="result.reply" class="rr-md" v-html="html"></div>
+        <p v-else class="rr-muted">没有回复内容。</p>
+        <FaqMediaGallery v-if="result.images?.length || result.videos?.length" :images="result.images" :videos="result.videos" />
+        <ReferenceFigures v-if="result.figures?.length" :attachments="result.figures" />
       </div>
-    </form>
-    <button v-if="result.reply" type="button" class="rr-copy" @click="copy">
-      <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i> {{ copied ? '已复制' : '复制回答' }}
-    </button>
+      <div v-if="result.options?.length && !collapsed" class="rr-options" role="group" aria-label="选项">
+        <button v-for="o in result.options" :key="o" type="button" @click="emit('choose', o)">{{ o }}</button>
+      </div>
+      <form v-if="result.fields?.length && !collapsed" class="rr-form" @submit.prevent="submitForm">
+        <label v-for="f in result.fields" :key="f.name">{{ f.label }}
+          <select v-if="f.kind === 'choice'" v-model="filled[f.name]" required>
+            <option value="" disabled>请选择</option>
+            <option v-for="c in f.choices" :key="c" :value="c">{{ c }}</option>
+          </select>
+          <input v-else v-model.trim="filled[f.name]" :type="INPUT_TYPES[f.kind] || 'text'" required autocomplete="off">
+        </label>
+        <div class="rr-form-actions">
+          <button type="submit">提交</button>
+          <button type="button" class="ghost" @click="emit('choose', '取消')">取消</button>
+        </div>
+      </form>
+      <footer class="rr-foot">
+        <button v-if="result.reply" type="button" class="rr-copy" :title="copied ? '已复制' : '复制回答'" aria-label="复制回答" @click="copy">
+          <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i>
+        </button>
+        <time v-if="at" :datetime="at.toISOString()" :title="at.toLocaleString()">{{ clock(at) }}</time>
+        <span class="rr-meta" :title="tokens ? `提问 ${result.promptTokens} · 回答 ${result.completionTokens} token` : ''">
+          <span>{{ duration(elapsed) }}</span>
+          <span v-if="tokens">{{ tokens.toLocaleString() }} token</span>
+          <span v-if="result.model" class="rr-model" :title="result.model">{{ result.model }}</span>
+        </span>
+      </footer>
+    </div>
 
-    <details class="rr-path" :open="!collapsed">
-      <summary>执行过程 · {{ result.path.length }} 步</summary>
+    <div v-if="tab === 'steps'" class="rr-pane rr-path" role="tabpanel" aria-label="执行过程">
       <ol>
         <li v-for="(step, i) in result.path" :key="i" :class="{ bad: step.port === 'error' }" :style="{ '--tone': NODE_TONES[step.type] || 'var(--text-muted)' }">
           <span class="rr-dot" aria-hidden="true"><i class="fa-solid" :class="NODE_TYPES[step.type]?.icon"></i></span>
@@ -48,25 +58,47 @@
           </div>
         </li>
       </ol>
-    </details>
+    </div>
+
+    <div v-if="trace" v-show="tab === 'trace'" class="rr-pane" role="tabpanel" aria-label="调用链分析">
+      <WorkflowTracePanel :trace="trace" embedded @focus="id => emit('focus', id)" />
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import WorkflowTracePanel from './WorkflowTracePanel.vue'
 import FaqMediaGallery from './FaqMediaGallery.vue'
 import ReferenceFigures from './ReferenceFigures.vue'
 import { copyToClipboard } from '../utils/clipboard'
+import { clock } from '../utils/clock'
 import { markdownToPlainText, renderMarkdown } from '../utils/markdown'
 import { NODE_TONES, NODE_TYPES, portLabel } from '../utils/workflowGraph'
 
 const props = defineProps({
   result: { type: Object, required: true },
   elapsed: { type: Number, default: 0 },
-  collapsed: Boolean
+  collapsed: Boolean,
+  at: { type: Date, default: null },
+  // 打开了调用链分析时传进来，和执行过程分两个页签
+  trace: { type: Object, default: null }
 })
 const emit = defineEmits(['focus', 'choose'])
 
+// 默认只看回答，想看过程和链路再切过去
+const tab = ref('answer')
+const tabs = computed(() => [
+  { key: 'answer', label: '回答', icon: 'fa-comment-dots' },
+  { key: 'steps', label: '执行过程', icon: 'fa-list-ul', count: props.result.path.length },
+  ...(props.trace ? [{ key: 'trace', label: '调用链分析', icon: 'fa-chart-gantt' }] : [])
+])
+// 关掉调用链分析开关时，停在那个页签上的回到回答
+watch(() => props.trace, value => { if (!value && tab.value === 'trace') tab.value = 'answer' })
+function step(by) {
+  const keys = tabs.value.map(t => t.key)
+  tab.value = keys[(keys.indexOf(tab.value) + by + keys.length) % keys.length]
+}
 const html = computed(() => renderMarkdown(props.result.reply))
 const INPUT_TYPES = { number: 'number', phone: 'tel', date: 'date' }
 const filled = reactive({})
@@ -84,11 +116,6 @@ async function copy() {
 
 <style scoped>
 .rr { display: flex; flex-direction: column; gap: 10px; min-inline-size: 0; }
-.rr-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.rr-stats div { display: flex; gap: 6px; align-items: baseline; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent-blue) 10%, transparent); font-size: 12px; min-inline-size: 0; }
-.rr-stats dt { color: var(--text-muted); }
-.rr-stats dd { margin: 0; color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
-.rr-model { max-inline-size: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rr-answer { padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-input); font-size: 13.5px; line-height: 1.7; overflow-wrap: anywhere; }
 .rr-md :deep(p) { margin: 0 0 8px; }
 .rr-md :deep(> :last-child) { margin-block-end: 0; }
@@ -110,9 +137,20 @@ async function copy() {
 .rr-form-actions { display: flex; gap: 8px; }
 .rr-form-actions button { padding: 6px 14px; border: 0; border-radius: var(--radius-sm); background: var(--accent-blue); color: #fff; font-size: 13px; cursor: pointer; }
 .rr-form-actions button.ghost { background: none; color: var(--text-secondary); }
-.rr-copy { align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--accent-blue); font-size: 12px; cursor: pointer; }
-.rr-path summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
-.rr-path ol { list-style: none; margin: 10px 0 0; padding: 0; }
+.rr-tabs { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 2px; max-inline-size: 100%; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--text-muted) 13%, transparent); }
+.rr-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 0; border-radius: 8px; background: none; color: var(--text-secondary); font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.rr-tabs button:hover { color: var(--text-primary); }
+.rr-tabs button[aria-selected="true"] { background: var(--bg-card); color: var(--accent-blue); box-shadow: 0 1px 4px rgb(15 23 42 / .12); }
+.rr-tabs small { padding: 0 6px; border-radius: 999px; font-size: 10.5px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.rr-pane { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.rr-foot { display: flex; align-items: center; gap: 10px; padding-inline: 2px; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rr-copy { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border: 0; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.rr-copy:hover { color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+.rr-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; min-inline-size: 0; }
+.rr-meta > span + span::before { content: '·'; margin-inline: 6px; }
+.rr-model { max-inline-size: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-path { border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card); }
+.rr-path ol { list-style: none; margin: 0; padding: 14px 14px 4px; }
 .rr-path li { position: relative; display: flex; gap: 10px; padding-block-end: 10px; }
 /* 步骤之间的连线 */
 .rr-path li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 11px; inset-block: 24px 0; inline-size: 2px; background: var(--border-color); }
@@ -126,5 +164,5 @@ async function copy() {
 .rr-node { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .rr-node:hover { color: var(--accent-blue); text-decoration: underline; }
 .rr-path li.bad .rr-dot, .rr-path li.bad .rr-node { color: var(--accent-rose); }
-.rr button:focus-visible, .rr summary:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.rr button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 </style>

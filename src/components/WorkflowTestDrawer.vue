@@ -6,6 +6,11 @@
 
     <header class="td-head">
       <h2 id="td-title"><i class="fa-solid fa-comments" aria-hidden="true"></i> 试运行</h2>
+      <label class="td-switch" title="打开后，可以看每一步怎么走、花了多久">
+        <input v-model="tracing" type="checkbox" role="switch">
+        <span aria-hidden="true"></span>
+        调用链分析
+      </label>
       <button type="button" class="td-icon" title="清空对话，重新开始" aria-label="清空对话" :disabled="!turns.length" @click="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
       <button type="button" class="td-icon" title="关闭" aria-label="关闭试运行" @click="emit('close')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </header>
@@ -17,12 +22,25 @@
         <p class="td-muted">用的是画布上的草稿，会真的查知识库、调用模型。日志里记为「页面试运行」。</p>
       </div>
       <template v-for="(turn, i) in turns" :key="i">
-        <div class="td-user"><p>{{ turn.question }}</p></div>
+        <div class="td-user">
+          <div class="td-meta">
+            <button type="button" class="td-copy" :title="turn.copied ? '已复制' : '复制问题'" aria-label="复制问题" @click="copyQuestion(turn)">
+              <i :class="turn.copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i>
+            </button>
+            <time :datetime="turn.askedAt.toISOString()" :title="turn.askedAt.toLocaleString()">{{ clock(turn.askedAt) }}</time>
+          </div>
+          <p>{{ turn.question }}</p>
+        </div>
         <div class="td-bot">
           <div v-if="turn.pending && turn.partial" class="td-partial" v-html="renderMarkdown(turn.partial)"></div>
           <p v-else-if="turn.pending" class="td-typing" role="status"><i></i><i></i><i></i><span class="td-sr">运行中</span></p>
           <p v-else-if="turn.error" class="td-error">{{ turn.error }}</p>
-          <WorkflowRunResult v-else :result="turn.result" :elapsed="turn.elapsed" :collapsed="i < turns.length - 1" @focus="id => emit('focus', id)" @choose="choose" />
+          <WorkflowRunResult v-else :result="turn.result" :elapsed="turn.elapsed" :collapsed="i < turns.length - 1" :at="turn.answeredAt" :trace="tracing && turn.trace?.steps.length ? turn.trace : null" @focus="id => emit('focus', id)" @choose="choose" />
+          <p v-if="turn.error && turn.answeredAt" class="td-meta"><time :datetime="turn.answeredAt.toISOString()" :title="turn.answeredAt.toLocaleString()">{{ clock(turn.answeredAt) }}</time></p>
+          <template v-if="tracing">
+            <WorkflowTracePanel v-if="turn.error && turn.trace?.steps.length" class="td-trace" :trace="turn.trace" @focus="id => emit('focus', id)" />
+            <p v-else-if="turn.result && !turn.trace" class="td-notrace">这一条没有链路数据。开关打开后发送的问题才会记录。</p>
+          </template>
         </div>
       </template>
     </div>
@@ -51,10 +69,13 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { renderMarkdown } from '../utils/markdown'
+import { copyToClipboard } from '../utils/clipboard'
+import { clock } from '../utils/clock'
 import WorkflowRunResult from './WorkflowRunResult.vue'
+import WorkflowTracePanel from './WorkflowTracePanel.vue'
 
 const props = defineProps({
   workflowId: { type: String, required: true },
@@ -87,6 +108,9 @@ const turns = ref([])
 const draft = ref('')
 const values = reactive({})
 const realTools = ref(false)
+// 调用链分析默认关，记住上次的选择
+const tracing = ref(localStorage.getItem('workflowTestTrace') === '1')
+watch(tracing, on => localStorage.setItem('workflowTestTrace', on ? '1' : '0'))
 const scroller = ref(null)
 const box = ref(null)
 let controller = null
@@ -106,6 +130,11 @@ function inputs() {
 
 const toBottom = () => nextTick(() => { if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight })
 
+async function copyQuestion(turn) {
+  turn.copied = await copyToClipboard(turn.question)
+  setTimeout(() => { turn.copied = false }, 1500)
+}
+
 function choose(label) {
   draft.value = label
   send()
@@ -123,7 +152,7 @@ async function send() {
   if (!question || running.value) return
   const history = turns.value.filter(t => t.result).slice(-10)
     .flatMap(t => [{ role: 'user', content: t.question }, { role: 'assistant', content: t.result.reply || '' }])
-  const turn = reactive({ question, pending: true, partial: '', result: null, error: '', elapsed: 0 })
+  const turn = reactive({ question, pending: true, partial: '', result: null, error: '', elapsed: 0, trace: null, askedAt: new Date(), answeredAt: null, copied: false })
   turns.value.push(turn)
   draft.value = ''
   emit('result', null)
@@ -134,14 +163,16 @@ async function send() {
   let failure = ''
   controller = new AbortController()
   const res = await http.stream(`/api/workflows/${props.workflowId}/debug-runs/stream`, {
-    definition: props.definition(), message: question, inputs: inputs(), realTools: realTools.value, session: current, history
+    definition: props.definition(), message: question, inputs: inputs(), realTools: realTools.value, session: current, history, trace: tracing.value
   }, {
     signal: controller.signal,
     onEvent(event, data) {
       if (event === 'delta') {
         turn.partial += data.text
         toBottom()
-      } else if (event === 'done') done = data
+      } else if (event === 'step') addStep(turn, data)
+      else if (event === 'trace') turn.trace = data
+      else if (event === 'done') done = data
       else if (event === 'error') failure = data.message
     }
   })
@@ -149,6 +180,7 @@ async function send() {
   if (current !== session.value) return
   turn.pending = false
   turn.elapsed = performance.now() - began
+  turn.answeredAt = new Date()
   if (done) {
     turn.result = done
     emit('result', done)
@@ -157,6 +189,14 @@ async function send() {
     emit('failed')
   }
   toBottom()
+}
+
+// 运行中收到的步骤先记下（同一步开始和结束各推一次），等结束再显示，避免发送时闪一下链路
+function addStep(turn, step) {
+  turn.trace ||= { steps: [] }
+  const at = turn.trace.steps.findIndex(s => s.id === step.id)
+  if (at < 0) turn.trace.steps.push(step)
+  else turn.trace.steps[at] = step
 }
 
 function reset() {
@@ -186,6 +226,15 @@ defineExpose({
 .td-head { display: flex; align-items: center; gap: 4px; padding: 10px 12px 10px 16px; border-block-end: 1px solid var(--border-color); }
 .td-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; margin-inline-end: auto; font-size: 14px; color: var(--text-primary); }
 .td-head h2 i { color: var(--accent-blue); }
+.td-switch { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+.td-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.td-switch span { position: relative; inline-size: 30px; block-size: 17px; border-radius: 999px; background: color-mix(in srgb, var(--text-muted) 40%, transparent); transition: background .2s; }
+.td-switch span::after { content: ''; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; inline-size: 13px; block-size: 13px; border-radius: 50%; background: #fff; transition: translate .2s; }
+.td-switch input:checked + span { background: var(--accent-blue); }
+.td-switch input:checked + span::after { translate: 13px 0; }
+.td-switch input:focus-visible + span { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.td-trace { margin-block-start: 10px; }
+.td-notrace { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
 .td-icon { display: grid; place-items: center; inline-size: 30px; block-size: 30px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer; }
 .td-icon:hover:not(:disabled) { background: var(--bg-input); color: var(--text-primary); }
 .td-icon:disabled { opacity: .35; cursor: default; }
@@ -194,9 +243,16 @@ defineExpose({
 .td-empty span { display: inline-grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 14px; font-size: 20px; color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
 .td-empty p { margin: 10px 0 0; }
 .td-muted { color: var(--text-muted); font-size: 12px; }
-.td-user { display: flex; justify-content: flex-end; }
+.td-user { display: flex; justify-content: flex-end; align-items: flex-end; gap: 8px; }
+.td-user .td-meta { flex: none; gap: 6px; padding-block-end: 2px; }
+.td-copy { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 6px; }
+.td-meta .td-copy:hover { background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
 .td-user p { max-inline-size: 85%; margin: 0; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: var(--accent-blue); color: #fff; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .td-bot { min-inline-size: 0; }
+.td-meta { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.td-meta button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.td-meta button:hover { color: var(--accent-blue); }
+p.td-meta { margin-block-start: 4px; }
 .td-error { margin: 0; padding: 9px 13px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent-rose) 12%, transparent); color: var(--accent-rose); font-size: 13px; }
 .td-partial { padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-input); font-size: 13.5px; line-height: 1.7; color: var(--text-primary); overflow-wrap: anywhere; }
 .td-partial :deep(p) { margin: 0 0 8px; }
