@@ -157,12 +157,6 @@
               <div class="badge-status" :class="statusClass(p)">
                 <span class="status-dot"></span><span>{{ statusLabel(p) }}</span>
               </div>
-              <div v-if="capability(p)" class="gw-capability" :title="capability(p).title">
-                <span v-for="it in capability(p).items" :key="it.key" :class="it.ok ? 'ok' : 'no'">
-                  <i class="fa-solid" :class="it.ok ? 'fa-check' : 'fa-xmark'" aria-hidden="true"></i>{{ it.label }}
-                </span>
-                <em v-if="p.capabilityStale">已过期</em>
-              </div>
             </td>
             <td>
               <label class="switch" :title="p.configured ? '启用调度' : '请先配置通道参数'">
@@ -186,10 +180,10 @@
                 </button>
                 <button
                   class="btn-card-action btn-action-icon"
-                  title="能力检测：结构化输出、工具调用、长上下文（会调用模型）"
+                  title="能力检测：查看结果或重新检测"
                   aria-label="能力检测"
-                  :disabled="checking === p.id || !p.configured"
-                  @click="checkCapability(p)"
+                  :disabled="!p.configured"
+                  @click="capTarget = p"
                 >
                   <i :class="checking === p.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-stethoscope'"></i>
                 </button>
@@ -506,6 +500,47 @@
             <button type="submit" class="btn-create-agent" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- 能力检测：上次结果 + 重新检测 -->
+    <div class="modal-backdrop" :class="{ open: !!capTarget }" @click.self="capTarget = null">
+      <div v-if="capTarget" class="modal-dialog gw-cap-modal" role="dialog" aria-modal="true" aria-labelledby="gw-cap-title">
+        <div class="modal-header">
+          <h3 id="gw-cap-title"><i class="fa-solid fa-stethoscope"></i> 能力检测 · {{ capTarget.name }}</h3>
+          <button type="button" class="btn-modal-close" aria-label="关闭" @click="capTarget = null"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body gw-cap-body">
+          <section>
+            <div class="gw-cap-head">
+              <strong>上次结果</strong>
+              <span v-if="capResult">{{ capResult.model }} · {{ capResult.at }}</span>
+            </div>
+            <p v-if="capResult && capTarget.capabilityStale" class="gw-cap-stale">
+              <i class="fa-solid fa-triangle-exclamation"></i> 通道改过了，这个结果已过期，请重新检测。
+            </p>
+            <ul v-if="capResult" class="gw-cap-list">
+              <li v-for="it in capResult.items" :key="it.key" :class="it.ok ? 'ok' : 'no'">
+                <i class="fa-solid" :class="it.ok ? 'fa-circle-check' : 'fa-circle-xmark'" aria-hidden="true"></i>
+                <div>
+                  <b>{{ it.label }}<em>{{ it.ok ? '通过' : '未通过' }}</em></b>
+                  <span>{{ it.detail }}</span>
+                </div>
+              </li>
+            </ul>
+            <p v-else class="gw-cap-empty">还没有检测过。</p>
+          </section>
+          <section class="gw-cap-run">
+            <div>
+              <strong>{{ capResult ? '重新检测' : '开始检测' }}</strong>
+              <span>会调用这个通道约 12 次，按模型计费，可能要几分钟。</span>
+            </div>
+            <button type="button" class="btn-create-agent" :disabled="!!checking" @click="checkCapability(capTarget)">
+              <i class="fa-solid" :class="checking === capTarget.id ? 'fa-spinner fa-spin' : 'fa-play'"></i>
+              <span>{{ checking === capTarget.id ? '检测中...' : (checking ? '另一通道检测中' : (capResult ? '重新检测' : '开始检测')) }}</span>
+            </button>
+          </section>
+        </div>
       </div>
     </div>
   </div>
@@ -1052,17 +1087,24 @@ async function testInModal() {
 }
 
 const checking = ref('')
-function capability(p) {
-  if (!p.capabilityProbe) return null
+const capTarget = ref(null)
+const capResult = computed(() => {
+  const raw = capTarget.value?.capabilityProbe
+  if (!raw) return null
   try {
-    const d = JSON.parse(p.capabilityProbe)
-    return { items: d.items || [], title: `${d.model || ''} · ${(d.at || '').replace('T', ' ')}\n` + (d.items || []).map(i => `${i.label}：${i.detail}`).join('\n') }
+    const d = JSON.parse(raw)
+    return { model: d.model || '', at: (d.at || '').replace('T', ' '), items: d.items || [] }
   } catch {
     return null
   }
-}
+})
+watch(capTarget, (value, _, onCleanup) => {
+  if (!value) return
+  const onKey = (e) => { if (e.key === 'Escape') capTarget.value = null }
+  window.addEventListener('keydown', onKey)
+  onCleanup(() => window.removeEventListener('keydown', onKey))
+})
 async function checkCapability(p) {
-  if (!(await confirmDialog({ title: `检测「${p.name}」的能力？`, message: '会调用这个通道约 12 次，其中一次很长，按模型计费。可能要几分钟。', confirmText: '开始检测', tone: 'warning' }))) return
   checking.value = p.id
   try {
     const res = await http.post(`/api/model-gateway/providers/${p.id}/capability`)
@@ -1225,9 +1267,23 @@ onMounted(refresh)
   border-color: color-mix(in srgb, var(--accent-emerald) 38%, var(--bg-card));
   color: color-mix(in srgb, var(--accent-emerald) 60%, var(--text-primary));
 }
-.gw-capability { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font-size: 11px; }
-.gw-capability span { display: inline-flex; align-items: center; gap: 3px; }
-.gw-capability .ok { color: #059669; }
-.gw-capability .no { color: var(--accent-rose, #e11d48); }
-.gw-capability em { color: #b45309; font-style: normal; }
+.modal-dialog.gw-cap-modal { width: min(520px, 92vw); max-width: 520px; }
+.gw-cap-body { display: flex; flex-direction: column; gap: 16px; }
+.gw-cap-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.gw-cap-head span, .gw-cap-run div span, .gw-cap-list span, .gw-cap-empty { font-size: 12px; color: var(--text-muted); }
+.gw-cap-stale { margin: 0 0 10px; font-size: 12px; color: #d97706; }
+.gw-cap-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; }
+.gw-cap-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; }
+.gw-cap-list li + li { border-top: 1px solid var(--border-color); }
+.gw-cap-list li > i { margin-top: 3px; }
+.gw-cap-list li > div { flex: 1; min-width: 0; }
+.gw-cap-list b { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-primary); }
+.gw-cap-list em { font-style: normal; font-weight: 600; font-size: 12px; }
+.gw-cap-list span { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.gw-cap-list .ok > i, .gw-cap-list .ok em { color: #059669; }
+.gw-cap-list .no > i, .gw-cap-list .no em { color: var(--accent-rose, #e11d48); }
+.gw-cap-empty { margin: 0; padding: 18px; text-align: center; border: 1px dashed var(--border-color); border-radius: 10px; }
+.gw-cap-run { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+.gw-cap-run div { display: flex; flex-direction: column; gap: 2px; }
+.gw-cap-run button { flex-shrink: 0; }
 </style>
