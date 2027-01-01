@@ -157,6 +157,12 @@
               <div class="badge-status" :class="statusClass(p)">
                 <span class="status-dot"></span><span>{{ statusLabel(p) }}</span>
               </div>
+              <div v-if="capability(p)" class="gw-capability" :title="capability(p).title">
+                <span v-for="it in capability(p).items" :key="it.key" :class="it.ok ? 'ok' : 'no'">
+                  <i class="fa-solid" :class="it.ok ? 'fa-check' : 'fa-xmark'" aria-hidden="true"></i>{{ it.label }}
+                </span>
+                <em v-if="p.capabilityStale">已过期</em>
+              </div>
             </td>
             <td>
               <label class="switch" :title="p.configured ? '启用调度' : '请先配置通道参数'">
@@ -177,6 +183,15 @@
                   @click="probe(p)"
                 >
                   <i :class="probing === p.id ? 'fa-solid fa-spinner fa-spin' : (p.lastProbeStatus === 'SUCCESS' ? 'fa-solid fa-circle-check' : (p.lastProbeStatus === 'FAILED' ? 'fa-solid fa-circle-xmark' : 'fa-solid fa-plug-circle-check'))"></i>
+                </button>
+                <button
+                  class="btn-card-action btn-action-icon"
+                  title="能力检测：结构化输出、工具调用、长上下文（会调用模型）"
+                  aria-label="能力检测"
+                  :disabled="checking === p.id || !p.configured"
+                  @click="checkCapability(p)"
+                >
+                  <i :class="checking === p.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-stethoscope'"></i>
                 </button>
                 <button class="btn-card-action btn-chat-primary" @click="openEdit(p)">
                   <i class="fa-solid fa-gear"></i><span>配置</span>
@@ -1036,6 +1051,32 @@ async function testInModal() {
   }
 }
 
+const checking = ref('')
+function capability(p) {
+  if (!p.capabilityProbe) return null
+  try {
+    const d = JSON.parse(p.capabilityProbe)
+    return { items: d.items || [], title: `${d.model || ''} · ${(d.at || '').replace('T', ' ')}\n` + (d.items || []).map(i => `${i.label}：${i.detail}`).join('\n') }
+  } catch {
+    return null
+  }
+}
+async function checkCapability(p) {
+  if (!(await confirmDialog({ title: `检测「${p.name}」的能力？`, message: '会调用这个通道约 12 次，其中一次很长，按模型计费。可能要几分钟。', confirmText: '开始检测', tone: 'warning' }))) return
+  checking.value = p.id
+  try {
+    const res = await http.post(`/api/model-gateway/providers/${p.id}/capability`)
+    if (!res.success) {
+      showToast(res.message || '检测失败', 'error')
+      return
+    }
+    Object.assign(p, res.data)
+    showToast('能力检测完成', 'success')
+  } finally {
+    checking.value = ''
+  }
+}
+
 async function probe(p) {
   probing.value = p.id
   const res = await http.post(`/api/model-gateway/providers/${p.id}/probe`)
@@ -1184,4 +1225,9 @@ onMounted(refresh)
   border-color: color-mix(in srgb, var(--accent-emerald) 38%, var(--bg-card));
   color: color-mix(in srgb, var(--accent-emerald) 60%, var(--text-primary));
 }
+.gw-capability { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font-size: 11px; }
+.gw-capability span { display: inline-flex; align-items: center; gap: 3px; }
+.gw-capability .ok { color: #059669; }
+.gw-capability .no { color: var(--accent-rose, #e11d48); }
+.gw-capability em { color: #b45309; font-style: normal; }
 </style>

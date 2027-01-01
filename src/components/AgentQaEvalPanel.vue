@@ -20,10 +20,10 @@
         <template v-if="canManage">
           <button type="button" class="btn-create-agent qae-btn" @click="openCase(null)"><i class="fa-solid fa-plus"></i><span>新建题目</span></button>
           <button type="button" class="btn-secondary qae-btn" @click="openFromFaq"><i class="fa-solid fa-list-check"></i> 从 FAQ 生成</button>
-          <button type="button" class="btn-secondary qae-btn" :disabled="busy" @click="pickFile"><i class="fa-solid fa-file-import"></i> 导入 Excel</button>
+          <button type="button" class="btn-secondary qae-btn" :disabled="busy" @click="pickFile"><i class="fa-solid fa-file-import"></i> 导入 Excel / JSON</button>
           <button type="button" class="btn-secondary qae-btn" @click="downloadTemplate"><i class="fa-solid fa-download"></i> 模板</button>
           <button v-if="selected.size" type="button" class="btn-secondary qae-btn qae-danger" :disabled="busy" @click="removeSelected">删除所选 {{ selected.size }}</button>
-          <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="importFile">
+          <input ref="fileInput" type="file" accept=".xlsx,.xls,.json" hidden @change="importFile">
         </template>
       </div>
 
@@ -65,10 +65,61 @@
     </template>
 
     <!-- ========== 运行记录 ========== -->
+    <template v-else-if="!report && baseline">
+      <div class="qae-toolbar">
+        <button type="button" class="qae-back" @click="closeBaseline"><i class="fa-solid fa-arrow-left"></i> 运行记录</button>
+        <strong class="qae-report-title">基线报告</strong>
+        <span class="qae-tag" :class="baseline.finished ? 'st-done' : 'st-running'">{{ baseline.finished ? '已完成' : `运行中 ${baseline.done} / ${baseline.total}` }}</span>
+        <button type="button" class="btn-secondary qae-btn qae-right" @click="exportBaseline"><i class="fa-solid fa-file-export"></i> 导出</button>
+      </div>
+      <div class="qae-cards">
+        <div v-for="(m, k) in baseline.summary" :key="k" class="qae-card">
+          <span>{{ MODE_TEXT[k] }}</span><strong>{{ percent(m.passRate) }}</strong>
+          <em>{{ m.pass }} / {{ m.total }} 次通过 · 平均 {{ m.avgLatencyMs ?? '—' }} ms</em>
+          <em>模型调用 {{ m.modelCalls }} 次 · {{ (m.tokens || 0).toLocaleString() }} tokens<template v-if="m.contextKnown"> · 资料里有答案 {{ m.inContext }}/{{ m.contextKnown }}</template></em>
+        </div>
+      </div>
+      <div class="qae-table-card">
+        <table class="qae-table">
+          <thead><tr><th>类别</th><th v-for="k in baselineModes" :key="k">{{ MODE_TEXT[k] }}</th></tr></thead>
+          <tbody>
+            <tr v-for="(cells, name) in baseline.categories" :key="name">
+              <td>{{ CATEGORY_TEXT[name] || name }}</td>
+              <td v-for="k in baselineModes" :key="k">{{ cells[k] ? `${percent(cells[k].passRate)}（${cells[k].pass}/${cells[k].total}）` : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="qae-table-card">
+        <table class="qae-table">
+          <thead><tr><th>问题</th><th>类别</th><th v-for="k in baselineModes" :key="k">{{ MODE_TEXT[k] }}</th></tr></thead>
+          <tbody>
+            <tr v-for="row in pagedBaselineRows" :key="row.caseId">
+              <td class="qae-q">{{ row.question }}</td>
+              <td class="qae-muted">{{ CATEGORY_TEXT[row.category] || '-' }}</td>
+              <td v-for="k in baselineModes" :key="k" :title="row.modes[k]?.reply || ''">
+                <span v-if="row.modes[k]" class="qae-diff" :class="row.modes[k].pass === row.modes[k].total ? 'is-pass' : 'is-fail'">{{ row.modes[k].pass }}/{{ row.modes[k].total }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <Pager v-if="baseline.rows.length" v-model:page="baselinePage" v-model:size="resultSize" :total="baseline.rows.length" />
+    </template>
+
     <template v-else-if="!report">
       <div class="qae-toolbar">
         <span class="qae-muted">共 {{ runTotal }} 次运行</span>
-        <button v-if="canManage" type="button" class="btn-create-agent qae-btn qae-right" :disabled="!!activeRun" @click="openStart">
+        <span v-if="canManage" class="qae-right qae-baseline-start">
+          <select v-model="baselineGroup" aria-label="基线题组">
+            <option value="">全部题</option>
+            <option v-for="g in groups" :key="g" :value="g">{{ g }}</option>
+          </select>
+          <button type="button" class="btn-secondary qae-btn" :disabled="!!activeRun || busy || !cases.length" title="旧的检索方式各跑 3 次，作为深度检索的对照" @click="startBaseline">
+            <i class="fa-solid fa-scale-balanced"></i> 跑基线
+          </button>
+        </span>
+        <button v-if="canManage" type="button" class="btn-create-agent qae-btn" :disabled="!!activeRun" @click="openStart">
           <i class="fa-solid fa-play"></i><span>开始评测</span>
         </button>
       </div>
@@ -80,6 +131,7 @@
         <div class="qae-run-main">
           <div class="qae-run-title">
             <strong>{{ r.label || formatTime(r.createdAt) }}</strong>
+            <button v-if="r.batchId" type="button" class="qae-link" @click.stop="openBaseline(r.batchId)">基线报告</button>
             <span class="qae-tag">{{ r.mode === 'FULL' ? '完整问答' : '只测匹配' }}</span>
             <span class="qae-tag" :class="'st-' + r.status.toLowerCase()">{{ RUN_STATUS[r.status] }}</span>
             <span v-if="r.drift" class="qae-tag is-warn" :title="r.drift">有漂移</span>
@@ -213,6 +265,14 @@
               <label><input v-model="form.expectMedia" type="radio" value="NO" :disabled="!canManage"> 不应有</label>
             </div>
           </div>
+          <label class="qae-field"><span>类别</span>
+            <select v-model="form.category" :disabled="!canManage">
+              <option value="">不分类</option>
+              <option v-for="(t, k) in CATEGORY_TEXT" :key="k" :value="k">{{ t }}</option>
+            </select>
+          </label>
+          <label class="qae-field qae-top"><span>期望条目</span><textarea v-model="form.expectedText" rows="2" placeholder="列举题用：一行一个名称，回答里要全有" :disabled="!canManage"></textarea></label>
+          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="form.allowRefusal" type="checkbox" :disabled="!canManage"> 回答「无法确认」也算对</span></label>
           <label class="qae-field"><span>备注</span><input v-model="form.note" maxlength="500" :disabled="!canManage"></label>
           <label class="qae-field"><span></span><span class="qae-inline"><input v-model="form.enabled" type="checkbox" :disabled="!canManage"> 启用</span></label>
         </div>
@@ -308,7 +368,7 @@ const props = defineProps({
 const { showToast } = useToast()
 
 const PATH_TEXT = { ANY: '不限', FAQ: '应直答', NOT_FAQ: '不应直答', REFUSE: '应拒答' }
-const SOURCE_TEXT = { MANUAL: '手动', EXCEL: 'Excel', FAQ: 'FAQ', CORRECTION: '日志纠错' }
+const SOURCE_TEXT = { JSON: 'JSON', MANUAL: '手动', EXCEL: 'Excel', FAQ: 'FAQ', CORRECTION: '日志纠错' }
 const RUN_STATUS = { QUEUED: '排队中', RUNNING: '运行中', DONE: '已完成', FAILED: '失败', CANCELLED: '已停止', INTERRUPTED: '已中断' }
 const RESULT_STATUS = { PASS: '通过', FAIL: '未通过', ERROR: '异常', REVIEW: '待复核', PENDING: '未运行' }
 const FILTERS = [
@@ -320,6 +380,8 @@ const FILTERS = [
   { value: 'PASS', label: '通过' }
 ]
 
+const CATEGORY_TEXT = { SIMPLE: '简单', COMPOUND: '复合', ENUM: '列举', MISSING: '资料没有', CONFLICT: '资料冲突', ACCESS: '无权限' }
+const MODE_TEXT = { PRE_RETRIEVE: '先检索后回答', AGENTIC: '模型自主检索' }
 const base = computed(() => `/api/agents/${encodeURIComponent(props.agent.id)}/qa-eval`)
 const view = ref('cases')
 const cases = ref([])
@@ -446,7 +508,7 @@ const caseOpen = ref(false)
 // 先给全部字段默认值：弹窗一直在模板里，渲染时会读 form.question.trim()
 const form = reactive({
   id: '', question: '', groupName: '', holdout: false, expectPath: 'FAQ', expectFaqId: '', forbidText: '',
-  mustText: '', mustNotText: '', expectMedia: 'ANY', note: '', enabled: true, knowledgeBaseIds: []
+  mustText: '', mustNotText: '', category: '', expectedText: '', allowRefusal: false, expectMedia: 'ANY', note: '', enabled: true, knowledgeBaseIds: []
 })
 const lines = (t) => (t || '').split(/\n+/).map(s => s.trim()).filter(Boolean)
 function openCase(c) {
@@ -461,6 +523,9 @@ function openCase(c) {
     mustText: (c?.mustContain || []).join('\n'),
     mustNotText: (c?.mustNotContain || []).join('\n'),
     expectMedia: c?.expectMedia || 'ANY',
+    category: c?.category || '',
+    expectedText: (c?.expectedIds || []).join('\n'),
+    allowRefusal: !!c?.allowRefusal,
     note: c?.note || '',
     enabled: c ? c.enabled : true,
     knowledgeBaseIds: c?.knowledgeBaseIds || []
@@ -480,6 +545,9 @@ async function saveCase() {
     mustContain: lines(form.mustText),
     mustNotContain: lines(form.mustNotText),
     expectMedia: form.expectMedia,
+    category: form.category || null,
+    expectedIds: lines(form.expectedText),
+    allowRefusal: form.allowRefusal,
     note: form.note.trim() || null,
     enabled: form.enabled
   }
@@ -599,6 +667,48 @@ async function loadRuns() {
   }
 }
 
+const baseline = ref(null)
+const baselineGroup = ref('')
+const baselinePage = ref(1)
+let baselineTimer = null
+const groups = computed(() => [...new Set(cases.value.map(c => c.groupName).filter(Boolean))].sort())
+const baselineModes = computed(() => Object.keys(MODE_TEXT).filter(k => baseline.value?.summary?.[k]))
+const pagedBaselineRows = computed(() => (baseline.value?.rows || []).slice((baselinePage.value - 1) * resultSize.value, baselinePage.value * resultSize.value))
+
+async function startBaseline() {
+  const count = cases.value.filter(c => c.enabled && (!baselineGroup.value || c.groupName === baselineGroup.value)).length
+  if (!(await confirmDialog({ title: '跑基线对比？', message: `${count} 道题，两种旧的检索方式各跑 3 次，最多调用模型约 ${count * 6} 次起，按模型计费。通道不支持工具时只跑一种。`, confirmText: '开始', tone: 'warning' }))) return
+  busy.value = true
+  const res = await http.post(`${base.value}/baselines`, { groupName: baselineGroup.value || null, repeats: 3 })
+  busy.value = false
+  if (!res.success) {
+    showToast(res.message || '开始失败', 'error')
+    return
+  }
+  if (res.data.agenticSkipped) showToast('当前通道不支持工具调用，只跑「先检索后回答」', 'warning', 5000)
+  await loadRuns()
+  openBaseline(res.data.batchId)
+}
+async function openBaseline(batchId) {
+  clearTimeout(baselineTimer)
+  const res = await http.get(`${base.value}/baselines/${encodeURIComponent(batchId)}`)
+  if (!res.success) {
+    showToast(res.message || '加载基线报告失败', 'error')
+    return
+  }
+  if (baseline.value?.batchId !== batchId) baselinePage.value = 1
+  baseline.value = res.data
+  if (!res.data.finished) baselineTimer = setTimeout(() => openBaseline(batchId), 5000)
+}
+function closeBaseline() {
+  clearTimeout(baselineTimer)
+  baseline.value = null
+  loadRuns()
+}
+function exportBaseline() {
+  downloadFile(`${base.value}/baselines/${encodeURIComponent(baseline.value.batchId)}/export`, `基线报告-${baseline.value.batchId}.csv`)
+}
+
 const startOpen = ref(false)
 const startForm = reactive({ mode: 'MATCH', label: '' })
 const estimate = ref(null)
@@ -687,7 +797,7 @@ function exportCsv() {
 }
 
 onMounted(() => { loadCases(); loadRuns() })
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => { clearTimeout(timer); clearTimeout(baselineTimer) })
 </script>
 
 <style scoped>
@@ -792,4 +902,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .qae-modes input { display: none; }
 .qae-modes strong { font-size: 14px; color: var(--text-primary); }
 .qae-est { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; font-size: 13px; color: var(--text-secondary); background: var(--bg-input); border-radius: 10px; }
+.qae-baseline-start { display: inline-flex; gap: 8px; align-items: center; }
+.qae-baseline-start select { padding: 6px 9px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px; background: var(--bg-input, var(--bg-card, #fff)); color: var(--text-primary, inherit); }
+.qae-table-card + .qae-table-card { margin-top: 12px; }
 </style>
