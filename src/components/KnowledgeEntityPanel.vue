@@ -23,6 +23,18 @@
       </div>
     </div>
 
+    <form class="kep-alias" @submit.prevent="saveAliases(aliasDraft, null)">
+      <label for="kep-alias-keys"><b>别名字段</b><small>字段名带这些词的，值算别名。用别名问也能查到</small></label>
+      <div class="kep-alias-row">
+        <input id="kep-alias-keys" v-model.trim="aliasDraft" type="text" maxlength="300" :disabled="!canManage || saving" autocomplete="off">
+        <button v-if="canManage" type="submit" class="btn-secondary" :disabled="saving || aliasDraft === aliasKeys">保存</button>
+      </div>
+      <label class="kep-check">
+        <input type="checkbox" :checked="typoSuggest" :disabled="!canManage || saving" @change="saveAliases(null, $event.target.checked)">
+        名称只差一个字时，先反问「您是问××吗」
+      </label>
+    </form>
+
     <!-- 试一试：一个问题会整理出什么名单 -->
     <form class="kep-try" @submit.prevent="tryQuery">
       <label class="kep-sr" for="kep-try-input">试一试</label>
@@ -129,7 +141,7 @@
             <td v-if="canManage" class="kep-col-check">
               <input type="checkbox" :checked="selected.has(e.id)" :aria-label="`选中 ${e.name}`" @change="toggleOne(e.id)">
             </td>
-            <th scope="row" class="kep-name">{{ e.name }}</th>
+            <th scope="row" class="kep-name">{{ e.name }}<small v-if="e.aliases?.length" class="kep-aliases">{{ e.aliases.join('、') }}</small></th>
             <td class="kep-c-cat">{{ e.category || '—' }}</td>
             <td class="kep-c-loc">{{ e.location || '—' }}</td>
             <td class="kep-tags">
@@ -190,6 +202,9 @@ const activeCount = ref(0)
 const pendingDocuments = ref(0)
 const categories = ref({})
 const entityAnswer = ref(true)
+const aliasKeys = ref('')
+const aliasDraft = ref('')
+const typoSuggest = ref(false)
 const selected = ref(new Set())
 const tryText = ref('')
 const trying = ref(false)
@@ -248,6 +263,10 @@ async function load() {
     decidedCount.value = d.decidedCount || 0
     categories.value = d.categories || {}
     entityAnswer.value = d.entityAnswer !== false
+    // 正在改的内容不覆盖
+    if (aliasDraft.value === aliasKeys.value) aliasDraft.value = d.aliasKeys || ''
+    aliasKeys.value = d.aliasKeys || ''
+    typoSuggest.value = !!d.typoSuggest
   } finally {
     loading.value = false
   }
@@ -328,6 +347,23 @@ async function toggleAnswer(enabled) {
   }
 }
 
+async function saveAliases(keys, typo) {
+  saving.value = true
+  try {
+    const res = await http.put(`${base.value}/aliases`, { aliasKeys: keys, typoSuggest: typo })
+    if (!res.success) {
+      showToast(res.message || '保存失败', 'error')
+      return
+    }
+    if (keys !== null) aliasDraft.value = aliasKeys.value = res.data.aliasKeys
+    typoSuggest.value = res.data.typoSuggest
+    showToast('已保存', 'success')
+    if (keys !== null) await load()
+  } finally {
+    saving.value = false
+  }
+}
+
 async function reextract() {
   saving.value = true
   try {
@@ -373,6 +409,12 @@ onMounted(load)
 .kep-switch input:focus-visible { outline: 2px solid var(--accent-blue, #3b82f6); outline-offset: 2px; }
 .kep-stats { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-muted); }
 .kep-stats b { color: var(--text-primary, inherit); font-variant-numeric: tabular-nums; }
+.kep-alias { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 12px; font-size: 13px; }
+.kep-alias small { margin-left: 8px; color: var(--text-muted); font-size: 11.5px; }
+.kep-alias-row { display: flex; gap: 8px; }
+.kep-alias-row input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px; background: var(--bg-input, var(--bg-card, #fff)); color: var(--text-primary, inherit); }
+.kep-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
+.kep-aliases { display: block; max-width: 220px; margin-top: 2px; font-weight: 400; font-size: 11.5px; color: var(--text-muted); }
 .kep-try { display: flex; gap: 8px; }
 .kep-try input, .kep-filters input, .kep-filters select { padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px; background: var(--bg-input, var(--bg-card, #fff)); color: var(--text-primary, inherit); min-width: 0; }
 .kep-try input { flex: 1; }
