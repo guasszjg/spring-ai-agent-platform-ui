@@ -23,6 +23,7 @@
             </button>
           </div>
         </div>
+        <SourcePolicyPanel v-if="detail?.canManage" :kb-id="kbId" kind="DOCUMENT" :source-id="docId" />
         <div v-if="latestJob" class="kdd-job" :class="latestJob.status.toLowerCase()">
           <i :class="activeJob ? 'fa-solid fa-spinner fa-spin' : (latestJob.status === 'DONE' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-info')"></i>
           <span v-if="activeJob">{{ latestJob.status === 'QUEUED' ? $t('m2300') : $t('m2301', { p0: latestJob.doneUnits, p1: latestJob.totalUnits, p2: latestJob.extracted }) }}</span>
@@ -241,6 +242,7 @@
 </template>
 
 <script setup>
+import SourcePolicyPanel from './SourcePolicyPanel.vue'
 import { t } from '../i18n'
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'

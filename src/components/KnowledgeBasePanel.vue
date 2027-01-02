@@ -2564,6 +2564,7 @@
                 </div>
               </section>
             </div>
+            <SourcePolicyPanel v-if="faqModalOpen && faqForm.id && selectedKb && !isDifyPage" :kb-id="selectedKb.id" kind="FAQ" :source-id="faqForm.id" />
           </div>
 
           <div class="modal-footer">
@@ -2824,6 +2825,7 @@ import KbAvatar from './KbAvatar.vue'
 import KnowledgeEvalPanel from './KnowledgeEvalPanel.vue'
 import KnowledgeGrantDialog from './KnowledgeGrantDialog.vue'
 import KnowledgeDocumentDetail from './KnowledgeDocumentDetail.vue'
+import SourcePolicyPanel from './SourcePolicyPanel.vue'
 import KnowledgeFigureSettings from './KnowledgeFigureSettings.vue'
 import KnowledgeImageItems from './KnowledgeImageItems.vue'
 import KnowledgeEntityPanel from './KnowledgeEntityPanel.vue'
