@@ -1,5 +1,5 @@
 <template>
-  <div v-if="result" class="dsm">
+  <div v-if="columns.some(c => c.items.length)" class="dsm">
     <div v-for="col in columns" :key="col.key" class="dsm-col" :class="col.key">
       <strong>{{ col.title }} {{ col.items.length }}</strong>
       <ul><li v-for="(text, i) in col.items" :key="i">{{ text }}</li></ul>
@@ -14,7 +14,7 @@ import { gapText } from '../utils/deepTrace'
 
 const props = defineProps({ trace: { type: Object, default: null } })
 const result = computed(() => props.trace?.steps?.find(s => s.stage === 'DEEP_RESULT')?.detail || null)
-const columns = computed(() => [
+const columns = computed(() => !result.value ? [] : [
   { key: 'is-ok', title: t('deepOps.confirmed'), items: (result.value.facts || []).map(f => `${gapText(f)}：${f.value}`) },
   { key: 'is-warn', title: t('deepOps.missing'), items: (result.value.missing || []).map(gapText) },
   { key: 'is-bad', title: t('deepOps.conflict'), items: (result.value.conflicts || []).map(gapText) }
