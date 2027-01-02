@@ -43,7 +43,9 @@ import { http } from '../api/http'
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
-  agentId: { type: String, default: '' }
+  agentId: { type: String, default: '' },
+  providerId: { type: String, default: '' },
+  modelName: { type: String, default: '' }
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -68,10 +70,12 @@ function setLimit(f, raw) {
 }
 
 let seq = 0
-watch(() => [props.agentId, JSON.stringify(props.modelValue)], async () => {
+watch(() => [props.agentId, props.providerId, props.modelName, JSON.stringify(props.modelValue)], async () => {
   if (!props.agentId) return
   const mine = ++seq
-  const res = await http.post(`/api/agents/${props.agentId}/verified-policy/preview`, props.modelValue)
+  // 按调试页正在试的通道算，不是已发布的那个
+  const query = new URLSearchParams({ providerId: props.providerId, model: props.modelName })
+  const res = await http.post(`/api/agents/${props.agentId}/verified-policy/preview?${query}`, props.modelValue)
   if (mine === seq) preview.value = res.success ? res.data : null
 }, { immediate: true })
 </script>

@@ -404,7 +404,8 @@
               <template v-else><i class="fa-solid fa-circle-info"></i> {{ $t('m5687') }}</template>
             </p>
 
-            <VerifiedPolicyPanel v-if="knowledgeMode === 'VERIFIED'" v-model="policyDraft" :agent-id="agent?.id || ''" />
+            <VerifiedPolicyPanel v-if="knowledgeMode === 'VERIFIED'" v-model="policyDraft" :agent-id="agent?.id || ''"
+              :provider-id="routeDraft.primaryProviderId || ''" :model-name="routeDraft.primaryProviderId ? routeDraft.modelName || '' : ''" />
 
             <div class="kb-strategy-divider"></div>
 
