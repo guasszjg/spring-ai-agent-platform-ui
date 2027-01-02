@@ -362,7 +362,7 @@
           </div>
 
           <!-- 检索与 FAQ 直答策略面板 -->
-          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty || kbModeDirty || visionDirty || entityModeDirty }">
+          <div v-if="boundKnowledgeBases.length" class="kb-strategy-panel" :class="{ 'is-dirty': faqDirectDirty || kbModeDirty || policyDirty || visionDirty || entityModeDirty }">
             <!-- Row 1: 检索方式 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
@@ -383,12 +383,28 @@
                   :title="$t('m5685')"
                   @click="setKnowledgeMode('AGENTIC')"
                 >{{ $t('m0423') }}</button>
+                <button
+                  type="button"
+                  class="kb-seg-btn"
+                  :class="{ active: knowledgeMode === 'VERIFIED' }"
+                  :disabled="!deepFeature.enabled && knowledgeMode !== 'VERIFIED'"
+                  @click="setKnowledgeMode('VERIFIED')"
+                >{{ $t('deep.mode') }}<span v-if="!deepFeature.enabled" class="kb-pro-tag">{{ $t('deep.pro') }}</span></button>
+                <i
+                  v-if="!deepFeature.enabled"
+                  class="fa-regular fa-circle-question kb-help-icon"
+                  tabindex="0"
+                  :title="$t('deep.proHint')"
+                  :aria-label="$t('deep.proHint')"
+                ></i>
               </div>
             </div>
             <p v-if="knowledgeMode === 'AGENTIC'" class="kb-strategy-note" :class="{ 'is-warn': !routedSupportsTools }">
               <template v-if="routedSupportsTools">{{ $t('m5686') }}</template>
               <template v-else><i class="fa-solid fa-circle-info"></i> {{ $t('m5687') }}</template>
             </p>
+
+            <VerifiedPolicyPanel v-if="knowledgeMode === 'VERIFIED'" v-model="policyDraft" :agent-id="agent?.id || ''" />
 
             <div class="kb-strategy-divider"></div>
 
@@ -1731,6 +1747,7 @@ import LanguageToggle from '../components/LanguageToggle.vue'
 import { useToast } from '../composables/useToast'
 import AgentLogsPanel from '../components/AgentLogsPanel.vue'
 import AgentQaEvalPanel from '../components/AgentQaEvalPanel.vue'
+import VerifiedPolicyPanel from '../components/VerifiedPolicyPanel.vue'
 import KnowledgeOpsPanel from '../components/KnowledgeOpsPanel.vue'
 import AgentMonitorPanel from '../components/AgentMonitorPanel.vue'
 import { markdownToPlainText, renderMarkdown } from '../utils/markdown'
@@ -2087,6 +2104,7 @@ async function copyToMyAgent() {
       promptVariables: promptVariables.value,
       knowledgeBaseIds: [...boundKbIds.value],
       knowledgeMode: knowledgeMode.value,
+      verifiedPolicy: policyDraft.value,
       skillIds: [...boundSkillIds.value],
       ...faqDraftPayload(),
       ...visionDraftPayload()
@@ -2181,6 +2199,28 @@ const publishedKbIds = ref([])
 const publishedKnowledgeMode = ref('PRE_RETRIEVE')
 const knowledgeMode = ref('PRE_RETRIEVE')
 const publishedSkillIds = ref([])
+const deepFeature = ref({ enabled: false })
+http.get('/api/features').then(res => { if (res.success) deepFeature.value = res.data.deep_retrieval || { enabled: false } })
+const normalizeKbMode = (mode) => (mode === 'AGENTIC' || mode === 'VERIFIED' ? mode : 'PRE_RETRIEVE')
+const policyFrom = (data) => ({
+  schemaVersion: 1,
+  profile: data?.verifiedPolicy?.profile || 'AUTO',
+  missingReply: data?.verifiedPolicy?.missingReply || '这部分暂时无法确认，请咨询工作人员。',
+  showGaps: data?.verifiedPolicy?.showGaps !== false,
+  limits: data?.verifiedPolicy?.limits || null
+})
+const publishedPolicy = ref(policyFrom(null))
+const publishedPolicyRevision = ref(0)
+const policyDraft = ref(policyFrom(null))
+const policyDirty = computed(() => knowledgeMode.value === 'VERIFIED' && JSON.stringify(policyDraft.value) !== JSON.stringify(publishedPolicy.value))
+function syncPublishedPolicy(data) {
+  publishedPolicy.value = policyFrom(data)
+  publishedPolicyRevision.value = data?.verifiedPolicyRevision || 0
+}
+// 只在改过时带上，免得没动过的智能体产生新版本
+const policyPayload = () => (policyDirty.value
+  ? { verifiedPolicy: policyDraft.value, verifiedPolicyRevision: publishedPolicyRevision.value }
+  : {})
 const publishedToolsSnapshot = ref('')
 const publishedModelSettings = ref(null)
 const pendingBochaApiKey = ref(null)
@@ -2215,7 +2255,7 @@ const dirtyItems = computed(() => {
   if (modelSettingsDirty.value) items.push(t('m5613'))
   if (variablesDirty.value) items.push(t('m5675'))
   if (kbDirty.value) items.push(t('m5922'))
-  if (kbModeDirty.value) items.push(t('m0843'))
+  if (kbModeDirty.value || policyDirty.value) items.push(t('m0843'))
   if (faqDirectDirty.value) items.push(t('m5688'))
   if (visionDirty.value) items.push(t('m5721'))
   if (entityModeDirty.value) items.push(t('m5718'))
@@ -2232,7 +2272,8 @@ function syncAllPublishedSnapshots(data, { syncDrafts = true } = {}) {
     ? data.promptVariables.map(v => ({ ...v, options: Array.isArray(v.options) ? [...v.options] : [] }))
     : []
   publishedKbIds.value = Array.isArray(data.knowledgeBaseIds) ? [...data.knowledgeBaseIds] : []
-  publishedKnowledgeMode.value = data.knowledgeMode === 'AGENTIC' ? 'AGENTIC' : 'PRE_RETRIEVE'
+  publishedKnowledgeMode.value = normalizeKbMode(data.knowledgeMode)
+  syncPublishedPolicy(data)
   publishedSkillIds.value = Array.isArray(data.skillIds) ? [...data.skillIds] : []
   publishedModelSettings.value = modelSettingsFromAgent(data)
   if (syncDrafts) {
@@ -2245,6 +2286,7 @@ function syncAllPublishedSnapshots(data, { syncDrafts = true } = {}) {
     syncVariableValuesFromDefs(promptVariables.value, true)
     boundKbIds.value = [...publishedKbIds.value]
     knowledgeMode.value = publishedKnowledgeMode.value
+    policyDraft.value = policyFrom(data)
     boundSkillIds.value = [...publishedSkillIds.value]
     applyAgentSettings(data)
     loadPersistedTools(data)
@@ -2674,7 +2716,8 @@ function unbindKnowledgeBase(kb) {
 function setKnowledgeMode(mode) {
   if (!agent.value?.id || knowledgeMode.value === mode) return
   knowledgeMode.value = mode
-  showToast((mode === 'AGENTIC' ? t('m5950') : t('m5951')) + t('m5952'), 'success', 2200)
+  const label = mode === 'VERIFIED' ? t('deep.switched') : (mode === 'AGENTIC' ? t('m5950') : t('m5951'))
+  showToast(label + t('m5952'), 'success', 2200)
 }
 
 // FAQ 优先直答：和提示词、模型通道一样是草稿——在本页修改只随调试请求生效，「发布上线」后才写入智能体，线上才生效
@@ -3086,6 +3129,7 @@ async function sendChat() {
     entityAnswerModeDraft: entityModeDraft.value,
     knowledgeBaseIdsDraft: [...boundKbIds.value],
     knowledgeModeDraft: knowledgeMode.value,
+    verifiedPolicyDraft: knowledgeMode.value === 'VERIFIED' ? policyDraft.value : undefined,
     skillIdsDraft: [...boundSkillIds.value],
     promptVariablesDraft: promptVariables.value,
     toolParamBindingsDraft: toolParamBindingsPayload(),
@@ -3327,6 +3371,7 @@ async function publish(note) {
     promptVariables: promptVariables.value,
     knowledgeBaseIds: [...boundKbIds.value],
     knowledgeMode: knowledgeMode.value,
+    ...policyPayload(),
     skillIds: [...boundSkillIds.value],
     ...faqDraftPayload(),
     ...visionDraftPayload()
@@ -4168,7 +4213,9 @@ async function handleAssistantUiEffect(effect) {
     if (routeWasEdited) routeDraft.value = unsavedRoute
     publishedSkillIds.value = Array.isArray(res.data.skillIds) ? [...res.data.skillIds] : []
     boundSkillIds.value = [...publishedSkillIds.value]
-    publishedKnowledgeMode.value = res.data.knowledgeMode === 'AGENTIC' ? 'AGENTIC' : 'PRE_RETRIEVE'
+    publishedKnowledgeMode.value = normalizeKbMode(res.data.knowledgeMode)
+    syncPublishedPolicy(res.data)
+    policyDraft.value = policyFrom(res.data)
     knowledgeMode.value = publishedKnowledgeMode.value
     loadPersistedTools(res.data)
     publishedToolsSnapshot.value = serializeToolsSnapshot(tools)
@@ -4314,6 +4361,8 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.kb-pro-tag { margin-left: 4px; padding: 0 5px; border-radius: 999px; font-size: 10px; background: #d97706; color: #fff; }
+.kb-seg-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .preview-header-left {
   display: flex;
   flex-direction: column;
