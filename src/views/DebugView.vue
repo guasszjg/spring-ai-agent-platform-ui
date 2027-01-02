@@ -958,6 +958,7 @@
                 :videos="msg.videos"
               />
               <ReferenceFigures v-if="msg.attachments && msg.attachments.length" :attachments="msg.attachments" />
+              <DeepSummary v-if="msg.role === 'assistant' && msg.trace" :trace="msg.trace" />
               <div v-if="msg.streaming && streamWaitSec" class="msg-stream-wait">
                 <i class="fa-solid fa-circle-notch fa-spin"></i> {{ $t('m5783') }} {{ streamWaitSec }}{{ $t('m5784') }}
               </div>
@@ -1748,6 +1749,7 @@ import { useToast } from '../composables/useToast'
 import AgentLogsPanel from '../components/AgentLogsPanel.vue'
 import AgentQaEvalPanel from '../components/AgentQaEvalPanel.vue'
 import VerifiedPolicyPanel from '../components/VerifiedPolicyPanel.vue'
+import DeepSummary from '../components/DeepSummary.vue'
 import KnowledgeOpsPanel from '../components/KnowledgeOpsPanel.vue'
 import AgentMonitorPanel from '../components/AgentMonitorPanel.vue'
 import { markdownToPlainText, renderMarkdown } from '../utils/markdown'

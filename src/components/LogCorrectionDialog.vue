@@ -40,6 +40,15 @@
               <dt>{{ $t('m2945') }}</dt><dd>{{ ctx.evidence?.retrieve || $t('m2944') }}</dd>
               <template v-if="ctx.evidence?.error"><dt>{{ $t('m0730') }}</dt><dd class="lcd-bad">{{ ctx.evidence.error }}</dd></template>
             </dl>
+            <div v-if="ctx.deep" class="lcd-deep">
+              <p>{{ $t('deep.mode') }} · {{ $t('deepOps.stopReason') }}{{ stopText(ctx.deep.stopReason) }}</p>
+              <p v-for="(m, i) in ctx.deep.missing" :key="'m' + i">{{ $t('deepOps.missing') }} {{ gapText(m) }}（{{ m.reason }}）</p>
+              <p v-for="(c, i) in ctx.deep.conflicts" :key="'c' + i" class="lcd-bad">{{ $t('deepOps.conflict') }} {{ gapText(c) }}：{{ c.values.join(' / ') }}（{{ c.evidenceIds.join('、') }}）</p>
+              <details v-for="e in ctx.deep.evidence" :key="e.id">
+                <summary>{{ e.id }} · {{ e.source }} · {{ e.query }}</summary>
+                <p>{{ e.snippet }}</p>
+              </details>
+            </div>
           </div>
           <div v-if="ctx.corrections?.length" class="lcd-block">
             <span class="lcd-label">{{ $t('m2946') }}</span>
@@ -160,6 +169,7 @@
 </template>
 
 <script setup>
+import { stopText, gapText } from '../utils/deepTrace'
 import { t } from '../i18n'
 import { computed, defineComponent, h, ref, watch } from 'vue'
 import { http } from '../api/http'
@@ -383,6 +393,9 @@ const RetestResult = defineComponent({
 </script>
 
 <style scoped>
+.lcd-deep { margin-top: 8px; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.lcd-deep p { margin: 2px 0; }
+.lcd-deep summary { cursor: pointer; }
 .lcd-dialog { width: min(980px, 96vw); max-width: 96vw; }
 .lcd-empty { padding: 48px 0; text-align: center; color: var(--text-muted); }
 .lcd-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 20px; max-height: 68vh; overflow: auto; }

@@ -50,6 +50,18 @@
         </div>
       </div>
 
+      <div v-if="data.deep?.total" class="kop-panel">
+        <div class="kop-panel-head"><strong>{{ $t('deep.mode') }}</strong></div>
+        <div class="kop-cards">
+          <div class="kop-card"><span>{{ $t('deepOps.count') }}</span><strong>{{ data.deep.total }}</strong></div>
+          <div class="kop-card"><span>{{ $t('deepOps.partialRate') }}</span><strong>{{ Math.round(data.deep.partialRate * 100) }}%</strong></div>
+          <div class="kop-card"><span>{{ $t('deepOps.avgRetrievals') }}</span><strong>{{ data.deep.avgRetrievals }}</strong></div>
+          <div class="kop-card"><span>{{ $t('deepOps.avgModels') }}</span><strong>{{ data.deep.avgModelRequests }}</strong></div>
+        </div>
+        <p v-if="data.deep.topMissing.length">{{ $t('deepOps.topMissing') }}{{ data.deep.topMissing.map(x => `${x.name}（${x.count}）`).join('、') }}</p>
+        <p v-if="data.deep.topConflicts.length">{{ $t('deepOps.topConflicts') }}{{ data.deep.topConflicts.map(x => `${x.name}（${x.count}）`).join('、') }}</p>
+      </div>
+
       <!-- 趋势：柱子是轮次，线是直答率 -->
       <div class="kop-panel">
         <div class="kop-panel-head">

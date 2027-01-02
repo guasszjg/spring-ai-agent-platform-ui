@@ -146,7 +146,8 @@
               <span>{{ item.step.error }}</span>
             </div>
 
-            <div v-if="detailEntries(item.step).length" class="ctp-detail-kv">
+            <DeepStepDetail v-if="isDeep(item.step)" :step="item.step" />
+            <div v-else-if="detailEntries(item.step).length" class="ctp-detail-kv">
               <div v-for="kv in detailEntries(item.step)" :key="kv.key" class="ctp-kv-row">
                 <span class="ctp-kv-key">{{ kv.label }}</span>
                 <span class="ctp-kv-val">{{ kv.value }}</span>
@@ -169,7 +170,7 @@
               </div>
             </div>
 
-            <div v-if="!item.step.error && !detailEntries(item.step).length && !(item.step.detail?.topChunks?.length)" class="ctp-detail-empty">
+            <div v-if="!item.step.error && !isDeep(item.step) && !detailEntries(item.step).length && !(item.step.detail?.topChunks?.length)" class="ctp-detail-empty">
               {{ $t('m0780') }}
             </div>
           </div>
@@ -183,6 +184,9 @@
 import { t } from '../i18n'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { copyToClipboard } from '../utils/clipboard'
+import DeepStepDetail from './DeepStepDetail.vue'
+
+const isDeep = (step) => String(step?.stage || '').startsWith('DEEP_')
 
 const props = defineProps({
   trace: { type: Object, default: null },

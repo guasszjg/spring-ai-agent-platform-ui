@@ -90,6 +90,16 @@
           </tbody>
         </table>
       </div>
+      <div class="qae-toolbar">
+        <select v-model="categoryFilter" :aria-label="$t('deepOps.category')" @change="baselinePage = 1">
+          <option value="">{{ $t('deepOps.allCategories') }}</option>
+          <option v-for="(cells, name) in baseline.categories" :key="name" :value="name">{{ CATEGORY_TEXT[name] || name }}</option>
+        </select>
+        <select v-if="stopReasons.length" v-model="stopFilter" :aria-label="$t('deepOps.stopReason')" @change="baselinePage = 1">
+          <option value="">{{ $t('deepOps.allStops') }}</option>
+          <option v-for="s in stopReasons" :key="s" :value="s">{{ stopText(s) }}</option>
+        </select>
+      </div>
       <div class="qae-table-card">
         <table class="qae-table">
           <thead><tr><th>{{ $t('m0293') }}</th><th>{{ $t('m0309') }}</th><th v-for="k in baselineModes" :key="k">{{ MODE_TEXT[k] }}</th></tr></thead>
@@ -104,7 +114,7 @@
           </tbody>
         </table>
       </div>
-      <Pager v-if="baseline.rows.length" v-model:page="baselinePage" v-model:size="resultSize" :total="baseline.rows.length" />
+      <Pager v-if="filteredBaselineRows.length" v-model:page="baselinePage" v-model:size="resultSize" :total="filteredBaselineRows.length" />
     </template>
 
     <template v-else-if="!report">
@@ -354,6 +364,7 @@
 </template>
 
 <script setup>
+import { stopText } from '../utils/deepTrace'
 import { t } from '../i18n'
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
@@ -382,7 +393,7 @@ const FILTERS = [
 ]
 
 const CATEGORY_TEXT = { get SIMPLE() { return t('m0416') }, get COMPOUND() { return t('m0417') }, get ENUM() { return t('m0418') }, get MISSING() { return t('m0419') }, get CONFLICT() { return t('m0420') }, get ACCESS() { return t('m0421') } }
-const MODE_TEXT = { get PRE_RETRIEVE() { return t('m0422') }, get AGENTIC() { return t('m0423') } }
+const MODE_TEXT = { get PRE_RETRIEVE() { return t('m0422') }, get AGENTIC() { return t('m0423') }, get VERIFIED() { return t('deep.mode') } }
 const base = computed(() => `/api/agents/${encodeURIComponent(props.agent.id)}/qa-eval`)
 const view = ref('cases')
 const cases = ref([])
@@ -669,12 +680,18 @@ async function loadRuns() {
 }
 
 const baseline = ref(null)
+const categoryFilter = ref('')
+const stopFilter = ref('')
+const stopReasons = computed(() => [...new Set((baseline.value?.rows || []).map(r => r.modes.VERIFIED?.stopReason).filter(Boolean))])
+const filteredBaselineRows = computed(() => (baseline.value?.rows || []).filter(r =>
+  (!categoryFilter.value || (r.category || '未分类') === categoryFilter.value)
+  && (!stopFilter.value || r.modes.VERIFIED?.stopReason === stopFilter.value)))
 const baselineGroup = ref('')
 const baselinePage = ref(1)
 let baselineTimer = null
 const groups = computed(() => [...new Set(cases.value.map(c => c.groupName).filter(Boolean))].sort())
 const baselineModes = computed(() => Object.keys(MODE_TEXT).filter(k => baseline.value?.summary?.[k]))
-const pagedBaselineRows = computed(() => (baseline.value?.rows || []).slice((baselinePage.value - 1) * resultSize.value, baselinePage.value * resultSize.value))
+const pagedBaselineRows = computed(() => filteredBaselineRows.value.slice((baselinePage.value - 1) * resultSize.value, baselinePage.value * resultSize.value))
 
 async function startBaseline() {
   const count = cases.value.filter(c => c.enabled && (!baselineGroup.value || c.groupName === baselineGroup.value)).length
