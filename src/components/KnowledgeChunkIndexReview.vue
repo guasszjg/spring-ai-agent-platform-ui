@@ -6,13 +6,13 @@
       <div class="kci-job-text">
         <strong>{{ jobTitle }}</strong>
         <span class="kci-muted">
-          {{ job.providerName }} / {{ job.model }} · 已处理 {{ job.doneUnits }} / {{ job.totalUnits }} 个分块 · 生成 {{ job.generated }} 个问题
-          <template v-if="job.failedUnits"> · 失败 {{ job.failedUnits }} 个</template>
+          {{ job.providerName }} / {{ job.model }} {{ $t('m1549') }} {{ job.doneUnits }} / {{ job.totalUnits }} {{ $t('m2244') }} {{ job.generated }} {{ $t('m2245') }}
+          <template v-if="job.failedUnits"> {{ $t('m1551') }} {{ job.failedUnits }} {{ $t('m0566') }}</template>
         </span>
         <span v-if="job.errorMessage" class="kci-job-msg">{{ job.errorMessage }}</span>
       </div>
       <div v-if="active" class="kci-progress"><span :style="{ width: percent + '%' }"></span></div>
-      <button v-if="active && canManage" type="button" class="btn-secondary kci-btn" :disabled="busy" @click="cancelJob">停止</button>
+      <button v-if="active && canManage" type="button" class="btn-secondary kci-btn" :disabled="busy" @click="cancelJob">{{ $t('m0325') }}</button>
     </div>
 
     <div class="kci-toolbar">
@@ -21,17 +21,17 @@
           {{ s.label }}
         </button>
       </div>
-      <span class="kci-muted">{{ total }} 个分块</span>
+      <span class="kci-muted">{{ total }} {{ $t('m1875') }}</span>
       <button v-if="status === 'PENDING' && canManage && total > 0" type="button" class="btn-create-agent kci-btn kci-right"
               :disabled="busy" @click="approveAll">
-        <i class="fa-solid fa-check-double"></i><span>全部通过</span>
+        <i class="fa-solid fa-check-double"></i><span>{{ $t('m1580') }}</span>
       </button>
     </div>
 
     <div v-if="loading" class="kci-empty"><i class="fa-solid fa-spinner fa-spin"></i></div>
     <div v-else-if="!rows.length" class="kci-empty">
       <i class="fa-solid fa-layer-group"></i>
-      <p>{{ status === 'PENDING' ? '没有待审核的补充索引。打开某个文档的详情页，点「生成补充索引」开始生成。' : '没有记录' }}</p>
+      <p>{{ status === 'PENDING' ? $t('m2246') : $t('m1555') }}</p>
     </div>
 
     <div v-else class="kci-list">
@@ -45,17 +45,17 @@
           <template v-if="!row.missing">
             <div class="kci-content" :class="{ expanded: expanded.has(row.chunkId) }">{{ row.content }}</div>
             <button v-if="row.content && row.content.length > 160" type="button" class="kci-link" @click="toggle(row.chunkId)">
-              {{ expanded.has(row.chunkId) ? '收起' : '展开原文' }}
+              {{ expanded.has(row.chunkId) ? $t('m0607') : $t('m2247') }}
             </button>
             <div v-if="status === 'PENDING' && row.approved?.length" class="kci-approved">
-              <span class="kci-muted">已有索引项</span>
+              <span class="kci-muted">{{ $t('m2248') }}</span>
               <span v-for="a in row.approved" :key="a" class="kci-chip">{{ a }}</span>
             </div>
             <p v-if="row.sourceChanged" class="kci-warn">
-              <i class="fa-solid fa-circle-exclamation"></i> 生成后这个分块的内容变了，请核对问题是否还能从原文找到答案
+              <i class="fa-solid fa-circle-exclamation"></i> {{ $t('m2249') }}
             </p>
           </template>
-          <p v-else class="kci-warn">原分块已不存在（文档可能重建或删除）</p>
+          <p v-else class="kci-warn">{{ $t('m2250') }}</p>
         </div>
 
         <div class="kci-cands">
@@ -63,34 +63,35 @@
             <input v-if="status === 'PENDING' && canManage" v-model="edits[c.id]" class="kci-input" maxlength="200">
             <span v-else class="kci-text">{{ c.text }}</span>
             <template v-if="status === 'PENDING' && canManage">
-              <button type="button" class="kci-icon is-ok" title="通过" :disabled="busy || row.missing" @click="approve([c])">
+              <button type="button" class="kci-icon is-ok" :title="$t('m0321')" :disabled="busy || row.missing" @click="approve([c])">
                 <i class="fa-solid fa-check"></i>
               </button>
-              <button type="button" class="kci-icon is-no" title="丢弃" :disabled="busy" @click="discard([c.id])">
+              <button type="button" class="kci-icon is-no" :title="$t('m1560')" :disabled="busy" @click="discard([c.id])">
                 <i class="fa-solid fa-xmark"></i>
               </button>
             </template>
             <button v-else-if="status === 'APPROVED' && canManage" type="button" class="kci-link is-muted" :disabled="busy"
-                    title="删除这个索引项，以后不再用它召回" @click="revoke([c.id])">撤销</button>
+                    :title="$t('m2251')" @click="revoke([c.id])">{{ $t('m1241') }}</button>
             <span v-if="c.note && status !== 'APPROVED'" class="kci-note">{{ c.note }}</span>
           </div>
           <div v-if="status === 'PENDING' && canManage && row.candidates.length > 1" class="kci-card-actions">
-            <button type="button" class="kci-link" :disabled="busy || row.missing" @click="approve(row.candidates)">这个分块全部通过</button>
-            <button type="button" class="kci-link is-muted" :disabled="busy" @click="discard(row.candidates.map(c => c.id))">全部丢弃</button>
+            <button type="button" class="kci-link" :disabled="busy || row.missing" @click="approve(row.candidates)">{{ $t('m2252') }}</button>
+            <button type="button" class="kci-link is-muted" :disabled="busy" @click="discard(row.candidates.map(c => c.id))">{{ $t('m1562') }}</button>
           </div>
         </div>
       </div>
     </div>
 
     <div v-if="total > size" class="kci-pager">
-      <button type="button" class="btn-secondary kci-btn" :disabled="page <= 1" @click="page--">上一页</button>
-      <span class="kci-muted">第 {{ page }} / {{ Math.ceil(total / size) }} 页</span>
-      <button type="button" class="btn-secondary kci-btn" :disabled="page >= Math.ceil(total / size)" @click="page++">下一页</button>
+      <button type="button" class="btn-secondary kci-btn" :disabled="page <= 1" @click="page--">{{ $t('m0242') }}</button>
+      <span class="kci-muted">{{ $t('m0243') }} {{ page }} / {{ Math.ceil(total / size) }} {{ $t('m0244') }}</span>
+      <button type="button" class="btn-secondary kci-btn" :disabled="page >= Math.ceil(total / size)" @click="page++">{{ $t('m0245') }}</button>
     </div>
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -104,9 +105,9 @@ const emit = defineEmits(['changed'])
 const { showToast } = useToast()
 
 const STATUSES = [
-  { value: 'PENDING', label: '待审核' },
-  { value: 'APPROVED', label: '已通过' },
-  { value: 'DISCARDED', label: '已丢弃' }
+  { value: 'PENDING', get label() { return t('m1563') } },
+  { value: 'APPROVED', get label() { return t('m1564') } },
+  { value: 'DISCARDED', get label() { return t('m1565') } }
 ]
 const status = ref('PENDING')
 const rows = ref([])
@@ -124,7 +125,7 @@ const base = computed(() => `/api/knowledge-bases/${encodeURIComponent(props.kbI
 const active = computed(() => job.value && ['QUEUED', 'RUNNING'].includes(job.value.status))
 const percent = computed(() => job.value?.totalUnits ? Math.round(job.value.doneUnits * 100 / job.value.totalUnits) : 0)
 const jobTitle = computed(() => ({
-  QUEUED: '排队中', RUNNING: `正在生成 ${percent.value}%`, DONE: '最近一次生成已完成', FAILED: '最近一次生成失败', CANCELLED: '最近一次生成已停止'
+  QUEUED: t('m0411'), RUNNING: t('m1566', { p0: percent.value }), DONE: t('m1567'), FAILED: t('m1568'), CANCELLED: t('m1569')
 }[job.value?.status] || ''))
 const jobIcon = computed(() => active.value ? 'fa-solid fa-spinner fa-spin'
   : job.value?.status === 'DONE' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation')
@@ -155,7 +156,7 @@ async function loadRows(silent = false) {
   const res = await http.get(`${base.value}/review`, { status: status.value, page: page.value, size })
   loading.value = false
   if (!res.success) {
-    showToast(res.message || '加载失败', 'error')
+    showToast(res.message || t('m1570'), 'error')
     return
   }
   rows.value = res.data?.records || []
@@ -168,9 +169,9 @@ async function loadRows(silent = false) {
 }
 
 function report(data, verb) {
-  if (data?.approved) showToast(`已${verb} ${data.approved} 个，已加入检索索引`, 'success')
+  if (data?.approved) showToast(t('m2253', { p0: verb, p1: data.approved }), 'success')
   const skipped = data?.skipped || []
-  if (skipped.length) showToast(`${skipped.length} 个没有通过：「${skipped[0].text}」${skipped[0].reason}`, 'warning', 6000)
+  if (skipped.length) showToast(t('m1571', { p0: skipped.length, p1: skipped[0].text, p2: skipped[0].reason }), 'warning', 6000)
 }
 
 async function approve(list) {
@@ -180,19 +181,19 @@ async function approve(list) {
   })
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '通过失败', 'error')
+    showToast(res.message || t('m1576'), 'error')
     return
   }
-  report(res.data, '通过')
+  report(res.data, t('m0321'))
   await loadRows(true)
   emit('changed')
 }
 
 async function approveAll() {
   const r = await confirmDialog({
-    title: `全部通过 ${total.value} 个分块的补充索引？`,
-    message: '通过后这些问题立即参与检索，用来召回对应的分块，回答仍用分块原文。\n之后可以在「已通过」里逐条撤销。',
-    confirmText: '全部通过',
+    title: t('m2254', { p0: total.value }),
+    message: t('m2255'),
+    confirmText: t('m1580'),
     icon: 'fa-solid fa-check-double',
     task: runApproveAll
   })
@@ -211,11 +212,11 @@ async function runApproveAll({ progress, stopped }) {
   let skipped = 0
   let firstSkip = null
   let estimate = total.value
-  progress(0, estimate, '准备中…')
+  progress(0, estimate, t('m1581'))
   while (true) {
     const res = await http.post(`${base.value}/approve-all`, { after, limit: BATCH })
     if (!res.success) {
-      throw new Error((res.message || '操作失败') + (approved ? `（已通过 ${approved} 个）` : ''))
+      throw new Error((res.message || t('m0946')) + (approved ? t('m1582', { p0: approved }) : ''))
     }
     const d = res.data || {}
     done += d.processedTargets || 0
@@ -224,15 +225,15 @@ async function runApproveAll({ progress, stopped }) {
     if (!firstSkip && d.skipped?.length) firstSkip = d.skipped[0]
     estimate = done + (d.remaining || 0)
     after = d.cursor
-    progress(done, estimate, `已通过 ${approved} 个问题`)
+    progress(done, estimate, t('m2256', { p0: approved }))
     if (d.done || !d.processedTargets) break
     if (stopped()) {
-      return { message: `已停止。处理了 ${done} / ${estimate}，通过 ${approved} 个，剩下的还在待审核里。`, tone: 'warning' }
+      return { message: t('m1584', { p0: done, p1: estimate, p2: approved }), tone: 'warning' }
     }
   }
-  if (!skipped) return { message: `已通过 ${approved} 个问题，都已加入检索。`, tone: 'success' }
+  if (!skipped) return { message: t('m2257', { p0: approved }), tone: 'success' }
   return {
-    message: `已通过 ${approved} 个问题，${skipped} 个没有通过${firstSkip ? `（例如「${firstSkip.text}」：${firstSkip.reason}）` : ''}，留在待审核里逐条处理。`,
+    message: t('m2258', { p0: approved, p1: skipped, p2: firstSkip ? t('m1587', { p0: firstSkip.text, p1: firstSkip.reason }) : '' }),
     tone: 'warning'
   }
 }
@@ -249,14 +250,14 @@ async function post(path, ids, failText) {
   emit('changed')
 }
 
-const discard = (ids) => post('discard', ids, '丢弃失败')
-const revoke = (ids) => post('revoke', ids, '撤销失败')
+const discard = (ids) => post('discard', ids, t('m1588'))
+const revoke = (ids) => post('revoke', ids, t('m2259'))
 
 async function cancelJob() {
   busy.value = true
   const res = await http.post(`${base.value}/jobs/${job.value.id}/cancel`)
   busy.value = false
-  showToast(res.success ? '已停止' : (res.message || '停止失败'), res.success ? 'success' : 'error')
+  showToast(res.success ? t('m0413') : (res.message || t('m0453')), res.success ? 'success' : 'error')
   await loadJob()
 }
 

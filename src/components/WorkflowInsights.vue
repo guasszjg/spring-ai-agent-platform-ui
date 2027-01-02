@@ -2,71 +2,71 @@
   <div class="wi">
     <div v-if="stats.total" class="wi-grid">
       <section class="logs-table-card wi-card">
-        <h3>满意度 <span>分享链接和开放接口里的点赞点踩</span></h3>
+        <h3>{{ $t('m4963') }} <span>{{ $t('m4964') }}</span></h3>
         <div v-if="rated" class="wi-rate">
           <div class="wi-score">{{ Math.round(stats.up / rated * 100) }}<small>%</small></div>
-          <div class="wi-rate-bar" role="img" :aria-label="`好评 ${stats.up} 条，差评 ${stats.down} 条`">
+          <div class="wi-rate-bar" role="img" :aria-label="$t('m4965', { p0: stats.up, p1: stats.down })">
             <span :style="{ flexGrow: stats.up }" class="up"></span><span :style="{ flexGrow: stats.down }" class="down"></span>
           </div>
           <p><i class="fa-regular fa-thumbs-up" aria-hidden="true"></i> {{ stats.up }} <i class="fa-regular fa-thumbs-down" aria-hidden="true"></i> {{ stats.down }}</p>
         </div>
-        <p v-else class="wi-empty">还没有人评价</p>
+        <p v-else class="wi-empty">{{ $t('m4966') }}</p>
       </section>
       <section class="logs-table-card wi-card">
-        <h3>来源和版本</h3>
+        <h3>{{ $t('m4967') }}</h3>
         <table class="logs-table">
-          <thead><tr><th scope="col">分类</th><th scope="col">次数</th><th scope="col">出错</th><th scope="col">平均耗时</th></tr></thead>
+          <thead><tr><th scope="col">{{ $t('m0991') }}</th><th scope="col">{{ $t('m2858') }}</th><th scope="col">{{ $t('m2497') }}</th><th scope="col">{{ $t('m2480') }}</th></tr></thead>
           <tbody>
             <tr v-for="g in groups" :key="g.label"><td>{{ g.label }}</td><td class="num">{{ g.total }}</td><td class="num" :class="{ bad: g.failed }">{{ g.failed }}</td><td class="num">{{ seconds(g.avgMs) }}</td></tr>
           </tbody>
         </table>
       </section>
       <section class="logs-table-card wi-card">
-        <h3>问得最多 <span>红色是出错或被点踩的次数</span></h3>
+        <h3>{{ $t('m4968') }} <span>{{ $t('m4969') }}</span></h3>
         <ol class="wi-list">
           <li v-for="q in stats.questions" :key="q.message"><span :title="q.message">{{ q.message }}</span><em v-if="q.bad">{{ q.bad }}</em><b>{{ q.total }}</b></li>
         </ol>
       </section>
       <section class="logs-table-card wi-card">
-        <h3>最近差评</h3>
+        <h3>{{ $t('m4970') }}</h3>
         <ul class="wi-list">
           <li v-for="c in stats.complaints" :key="c.id">
-            <button type="button" @click="$emit('open', c.id)"><span>{{ c.message }}</span><small>{{ c.feedbackNote || '没写原因' }}</small></button>
+            <button type="button" @click="$emit('open', c.id)"><span>{{ c.message }}</span><small>{{ c.feedbackNote || $t('m4971') }}</small></button>
           </li>
         </ul>
-        <p v-if="!stats.complaints.length" class="wi-empty">没有差评</p>
+        <p v-if="!stats.complaints.length" class="wi-empty">{{ $t('m4972') }}</p>
       </section>
     </div>
 
     <section class="logs-table-card wi-card">
       <div class="wi-head">
-        <h3>告警 <span>{{ alert?.enabled ? '已开启，每分钟检查一次' : '未开启' }}</span></h3>
-        <button type="button" class="wi-btn" :disabled="!alert" @click="openSettings"><i class="fa-solid fa-gear" aria-hidden="true"></i> 设置</button>
+        <h3>{{ $t('m4327') }} <span>{{ alert?.enabled ? $t('m4973') : $t('m4974') }}</span></h3>
+        <button type="button" class="wi-btn" :disabled="!alert" @click="openSettings"><i class="fa-solid fa-gear" aria-hidden="true"></i> {{ $t('m4975') }}</button>
       </div>
       <ul v-if="alert?.events.length" class="wi-events">
         <li v-for="(e, i) in alert.events" :key="i"><span class="wi-kind">{{ KINDS[e.kind] || e.kind }}</span><span>{{ e.message }}</span><time>{{ String(e.at).replace('T', ' ').slice(0, 16) }}</time></li>
       </ul>
-      <p v-else class="wi-empty">没有告警记录</p>
+      <p v-else class="wi-empty">{{ $t('m4976') }}</p>
     </section>
 
     <dialog ref="dialog" class="wi-dialog" aria-labelledby="wi-alert-title" closedby="any">
       <form @submit.prevent="save">
-        <h2 id="wi-alert-title">告警设置</h2>
-        <label class="wi-switch"><input v-model="form.enabled" type="checkbox"> 开启告警（工作流上线时才检查）</label>
+        <h2 id="wi-alert-title">{{ $t('m4977') }}</h2>
+        <label class="wi-switch"><input v-model="form.enabled" type="checkbox"> {{ $t('m4978') }}</label>
         <div class="wi-fields">
-          <label>出错率超过（%）<input v-model.number="form.errorRate" type="number" min="1" max="100" required></label>
-          <label>95% 耗时超过（秒）<input v-model.number="form.slowSeconds" type="number" min="1" max="600" required></label>
-          <label>节点连续出错（次）<input v-model.number="form.nodeErrors" type="number" min="1" max="100" required></label>
+          <label>{{ $t('m4979') }}<input v-model.number="form.errorRate" type="number" min="1" max="100" required></label>
+          <label>{{ $t('m4980') }}<input v-model.number="form.slowSeconds" type="number" min="1" max="600" required></label>
+          <label>{{ $t('m4981') }}<input v-model.number="form.nodeErrors" type="number" min="1" max="100" required></label>
         </div>
-        <p class="wi-hint">出错率和耗时看最近 10 分钟，至少 5 次调用。知识库或模型失效也会报。同一类 30 分钟报一次。</p>
-        <label class="wi-wide">群机器人地址（可不填）
-          <input v-model.trim="form.webhook" type="url" autocomplete="off" :placeholder="alert?.hasWebhook ? '已保存，留空不改' : '飞书、钉钉、企业微信的机器人地址'">
+        <p class="wi-hint">{{ $t('m4982') }}</p>
+        <label class="wi-wide">{{ $t('m4983') }}
+          <input v-model.trim="form.webhook" type="url" autocomplete="off" :placeholder="alert?.hasWebhook ? $t('m4904') : $t('m4984')">
         </label>
-        <label v-if="alert?.hasWebhook" class="wi-switch"><input v-model="form.clearWebhook" type="checkbox"> 删掉已保存的地址</label>
+        <label v-if="alert?.hasWebhook" class="wi-switch"><input v-model="form.clearWebhook" type="checkbox"> {{ $t('m4985') }}</label>
         <p v-if="formError" class="wi-error" role="alert">{{ formError }}</p>
         <div class="wi-actions">
-          <button type="button" class="wi-btn" @click="dialog.close()">取消</button>
-          <button type="submit" class="wi-btn primary" :disabled="saving">保存</button>
+          <button type="button" class="wi-btn" @click="dialog.close()">{{ $t('m0175') }}</button>
+          <button type="submit" class="wi-btn primary" :disabled="saving">{{ $t('m0382') }}</button>
         </div>
       </form>
     </dialog>
@@ -74,6 +74,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { http } from '../api/http'
 
@@ -84,7 +85,7 @@ const props = defineProps({
 })
 defineEmits(['open'])
 
-const KINDS = { ERROR_RATE: '出错率', SLOW: '变慢', NODE: '节点出错', DEPENDENCY: '依赖失效' }
+const KINDS = { get ERROR_RATE() { return t('m4986') }, get SLOW() { return t('m4987') }, get NODE() { return t('m4988') }, get DEPENDENCY() { return t('m4989') } }
 const alert = ref(null)
 const dialog = ref(null)
 const form = reactive({ enabled: false, errorRate: 20, slowSeconds: 10, nodeErrors: 5, webhook: '', clearWebhook: false })
@@ -94,9 +95,9 @@ const saving = ref(false)
 const rated = computed(() => (props.stats.up || 0) + (props.stats.down || 0))
 const groups = computed(() => [
   ...(props.stats.channels || []).map(g => ({ ...g, label: props.channels[g.key] || g.key })),
-  ...(props.stats.versions || []).map(g => ({ ...g, label: g.key === '-' ? '无版本' : `版本 v${g.key}` }))
+  ...(props.stats.versions || []).map(g => ({ ...g, label: g.key === '-' ? t('m4990') : t('m4991', { p0: g.key }) }))
 ])
-const seconds = ms => ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} 秒`
+const seconds = ms => ms < 1000 ? `${ms} ms` : t('m0757', { p0: (ms / 1000).toFixed(1) })
 
 async function load() {
   const res = await http.get(`/api/workflows/${props.workflowId}/alerts`)
@@ -115,7 +116,7 @@ async function save() {
   const res = await http.put(`/api/workflows/${props.workflowId}/alerts`, { ...form })
   saving.value = false
   if (!res.success) {
-    formError.value = res.message || '保存失败'
+    formError.value = res.message || t('m0181')
     return
   }
   alert.value = res.data

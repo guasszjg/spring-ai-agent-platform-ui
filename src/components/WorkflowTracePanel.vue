@@ -1,23 +1,23 @@
 <template>
-  <section class="wt" :class="{ wide, embedded }" aria-label="调用链分析">
+  <section class="wt" :class="{ wide, embedded }" :aria-label="$t('m5039')">
     <header class="wt-head">
-      <h3 v-if="!embedded"><i class="fa-solid fa-chart-gantt" aria-hidden="true"></i> 调用链分析</h3>
+      <h3 v-if="!embedded"><i class="fa-solid fa-chart-gantt" aria-hidden="true"></i> {{ $t('m5039') }}</h3>
       <span class="wt-status" :class="status">{{ STATUS[status] }}</span>
-      <button type="button" class="wt-icon" :title="copied ? '已复制' : '复制链路 JSON'" aria-label="复制链路 JSON" @click="copy">
+      <button type="button" class="wt-icon" :title="copied ? $t('m0007') : $t('m5183')" :aria-label="$t('m5183')" @click="copy">
         <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i>
       </button>
-      <button v-if="!wide" type="button" class="wt-icon" title="放大查看" aria-label="放大查看" @click="openWide">
+      <button v-if="!wide" type="button" class="wt-icon" :title="$t('m5184')" :aria-label="$t('m5184')" @click="openWide">
         <i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
       </button>
     </header>
 
     <dl class="wt-kpis">
-      <div><dt>总耗时</dt><dd>{{ duration(total) }}</dd></div>
-      <div><dt>节点</dt><dd>{{ nodeCount }}</dd></div>
-      <div><dt>模型调用</dt><dd>{{ modelCalls }}</dd></div>
+      <div><dt>{{ $t('m0764') }}</dt><dd>{{ duration(total) }}</dd></div>
+      <div><dt>{{ $t('m0802') }}</dt><dd>{{ nodeCount }}</dd></div>
+      <div><dt>{{ $t('m0306') }}</dt><dd>{{ modelCalls }}</dd></div>
       <div>
         <dt>Token</dt>
-        <dd v-if="trace.totalTokens" :title="`输入 ${trace.promptTokens || 0} · 输出 ${trace.completionTokens || 0}`">{{ trace.totalTokens.toLocaleString() }}</dd>
+        <dd v-if="trace.totalTokens" :title="$t('m5185', { p0: trace.promptTokens || 0, p1: trace.completionTokens || 0 })">{{ trace.totalTokens.toLocaleString() }}</dd>
         <dd v-else>-</dd>
       </div>
     </dl>
@@ -33,7 +33,7 @@
 
     <p v-if="slowest" class="wt-slow">
       <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
-      最慢：<b>{{ slowest.title }}</b>，{{ duration(slowest.ms) }}（{{ percent(slowest.ms) }}%）
+      {{ $t('m5186') }}<b>{{ slowest.title }}</b>，{{ duration(slowest.ms) }}（{{ percent(slowest.ms) }}%）
     </p>
 
     <ol class="wt-rows">
@@ -54,7 +54,7 @@
         </button>
 
         <div v-if="open.has(row.step.id)" class="wt-detail">
-          <p class="wt-timing">开始于 +{{ duration(row.step.startOffsetMs) }} · 耗时 {{ duration(row.ms) }} · 占比 {{ percent(row.ms) }}%</p>
+          <p class="wt-timing">{{ $t('m5187') }}{{ duration(row.step.startOffsetMs) }} {{ $t('m5188') }} {{ duration(row.ms) }} {{ $t('m5189') }} {{ percent(row.ms) }}%</p>
           <p v-if="row.step.error" class="wt-error">{{ row.step.error }}</p>
           <template v-for="block in blocks(row.step)" :key="block.title">
             <h4>{{ block.title }}</h4>
@@ -63,29 +63,30 @@
             </dl>
           </template>
           <template v-if="row.step.detail?.topChunks?.length">
-            <h4>命中片段</h4>
+            <h4>{{ $t('m5190') }}</h4>
             <ul class="wt-chunks">
               <li v-for="(chunk, i) in row.step.detail.topChunks" :key="i">
-                <span>#{{ i + 1 }} {{ chunk.source }}<small v-if="chunk.score != null">分数 {{ Number(chunk.score).toFixed(3) }}</small></span>
+                <span>#{{ i + 1 }} {{ chunk.source }}<small v-if="chunk.score != null">{{ $t('m5191') }} {{ Number(chunk.score).toFixed(3) }}</small></span>
                 <p>{{ chunk.snippet }}</p>
               </li>
             </ul>
           </template>
           <button v-if="row.nodeId" type="button" class="wt-locate" @click="locate(row.nodeId)">
-            <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> 在画布上定位
+            <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> {{ $t('m5038') }}
           </button>
         </div>
       </li>
     </ol>
 
-    <dialog v-if="!wide" ref="dialog" class="wt-dialog" closedby="any" aria-label="调用链分析" @close="expanded = false">
-      <form method="dialog" class="wt-close"><button type="submit" class="wt-icon" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
+    <dialog v-if="!wide" ref="dialog" class="wt-dialog" closedby="any" :aria-label="$t('m5039')" @close="expanded = false">
+      <form method="dialog" class="wt-close"><button type="submit" class="wt-icon" :aria-label="$t('m0381')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
       <WorkflowTracePanel v-if="expanded" :trace="trace" :live="live" wide @focus="id => { dialog.close(); emit('focus', id) }" />
     </dialog>
   </section>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, reactive, ref } from 'vue'
 import { copyToClipboard } from '../utils/clipboard'
 import { NODE_TONES, NODE_TYPES, portLabel } from '../utils/workflowGraph'
@@ -100,7 +101,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['focus'])
 
-const STATUS = { running: '执行中', ok: '执行完成', error: '执行出错' }
+const STATUS = { get running() { return t('m0781') }, get ok() { return t('m0783') }, get error() { return t('m5192') } }
 const status = computed(() => props.live ? 'running' : props.trace.status || 'ok')
 
 const STAGES = {
@@ -144,10 +145,10 @@ const rows = computed(() => {
 
 // 耗时分布只算最底层的步骤，父步骤的时间已经包含在里面
 const CATEGORIES = [
-  { key: 'model', label: '模型', color: '#6366f1' },
-  { key: 'search', label: '检索', color: '#06b6d4' },
-  { key: 'tool', label: '工具与请求', color: '#f97316' },
-  { key: 'other', label: '其他', color: '#94a3b8' }
+  { key: 'model', get label() { return t('m0571') }, color: '#6366f1' },
+  { key: 'search', get label() { return t('m2712') }, color: '#06b6d4' },
+  { key: 'tool', get label() { return t('m5193') }, color: '#f97316' },
+  { key: 'other', get label() { return t('m2977') }, color: '#94a3b8' }
 ]
 function categoryOf(step) {
   const kind = step.stage === 'NODE' ? step.detail?.nodeType : step.stage
@@ -169,7 +170,7 @@ const slowest = computed(() => rows.value
   .filter(r => !parents.value.has(r.step.id) && r.ms > 0)
   .reduce((best, r) => !best || r.ms > best.ms ? r : best, null))
 
-const duration = ms => !ms ? '0 ms' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} 秒`
+const duration = ms => !ms ? '0 ms' : ms < 1000 ? `${Math.round(ms)} ms` : t('m0757', { p0: (ms / 1000).toFixed(2) })
 const percent = ms => total.value ? Math.min(100, Math.round(ms / total.value * 100)) : 0
 function bar(row) {
   const scale = Math.max(1, total.value)
@@ -178,16 +179,16 @@ function bar(row) {
 }
 
 const LABELS = {
-  query: '问题', model: '模型', streaming: '流式返回', messageCount: '消息条数', ttftMs: '首字延迟（ms）',
-  promptTokens: '输入 Token', completionTokens: '输出 Token', cachedPromptTokens: '缓存命中 Token', round: '推理轮次',
-  originalQuery: '原始问题', effectiveQuery: '改写后检索词', rewritten: '是否改写', searchMethod: '检索方式', engine: '检索引擎',
-  topK: 'Top K', threshold: '相似度阈值', vectorHits: '向量召回数', keywordHits: '关键词召回数', candidates: '候选数',
-  inputCandidates: '重排输入条数', outputCandidates: '重排输出条数', hitCount: '命中条数', topScore: '最高分', dimension: '向量维度',
-  knowledgeBases: '检索知识库', knowledgeBase: '知识库', contextBudgetTokens: '上下文预算', toolName: '工具', arguments: '入参',
-  resultPreview: '返回摘要', resultLength: '返回长度', provider: '引擎类型', errors: '异常信息', reason: '原因', toolCount: '可用工具数'
+  get query() { return t('m0293') }, get model() { return t('m0571') }, get streaming() { return t('m4871') }, get messageCount() { return t('m5194') }, get ttftMs() { return t('m5195') },
+  get promptTokens() { return t('m0868') }, get completionTokens() { return t('m0870') }, get cachedPromptTokens() { return t('m0869') }, get round() { return t('m0864') },
+  get originalQuery() { return t('m0840') }, get effectiveQuery() { return t('m0841') }, get rewritten() { return t('m0842') }, get searchMethod() { return t('m0843') }, get engine() { return t('m0844') },
+  topK: 'Top K', get threshold() { return t('m0845') }, get vectorHits() { return t('m0846') }, get keywordHits() { return t('m0847') }, get candidates() { return t('m5196') },
+  get inputCandidates() { return t('m0850') }, get outputCandidates() { return t('m0851') }, get hitCount() { return t('m5197') }, get topScore() { return t('m0853') }, get dimension() { return t('m0838') },
+  get knowledgeBases() { return t('m0855') }, get knowledgeBase() { return t('m0385') }, get contextBudgetTokens() { return t('m0858') }, get toolName() { return t('m0796') }, get arguments() { return t('m5198') },
+  get resultPreview() { return t('m0875') }, get resultLength() { return t('m0874') }, get provider() { return t('m0881') }, get errors() { return t('m0884') }, get reason() { return t('m2969') }, get toolCount() { return t('m0861') }
 }
 const SKIP = new Set(['inputs', 'outputs', 'topChunks', 'nodeId', 'nodeType', 'port', 'figureSelection'])
-const text = v => typeof v === 'boolean' ? (v ? '是' : '否') : typeof v === 'object' ? JSON.stringify(v) : String(v)
+const text = v => typeof v === 'boolean' ? (v ? t('m0903') : t('m0904')) : typeof v === 'object' ? JSON.stringify(v) : String(v)
 const items = (obj, label = k => k) => Object.entries(obj || {})
   .filter(([, v]) => v !== null && v !== undefined && v !== '')
   .map(([k, v]) => ({ key: label(k), value: text(v) }))
@@ -196,9 +197,9 @@ function blocks(step) {
   const detail = step.detail || {}
   const info = Object.fromEntries(Object.entries(detail).filter(([k]) => !SKIP.has(k)))
   return [
-    { title: '输入', items: items(detail.inputs, k => LABELS[k] || k) },
-    { title: '输出', items: items(detail.outputs) },
-    { title: '明细', items: items(info, k => LABELS[k] || k) }
+    { title: t('m5085'), items: items(detail.inputs, k => LABELS[k] || k) },
+    { title: t('m5199'), items: items(detail.outputs) },
+    { title: t('m5200'), items: items(info, k => LABELS[k] || k) }
   ].filter(b => b.items.length)
 }
 

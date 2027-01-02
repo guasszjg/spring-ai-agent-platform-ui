@@ -1,5 +1,5 @@
 <template>
-  <section v-if="items.length" class="rf" aria-label="参考图片">
+  <section v-if="items.length" class="rf" :aria-label="$t('m3816')">
     <header v-if="title || subtitle" class="rf-head">
       <i class="fa-regular fa-images" aria-hidden="true"></i>
       <span class="rf-title">{{ title }}</span>
@@ -19,7 +19,7 @@
               decoding="async"
               @error="markBroken(i)"
             >
-            <span v-else class="rf-missing"><i class="fa-regular fa-image" aria-hidden="true"></i> 资料已不可用</span>
+            <span v-else class="rf-missing"><i class="fa-regular fa-image" aria-hidden="true"></i> {{ $t('m3817') }}</span>
           </span>
           <span class="rf-caption">{{ label(f) }}</span>
           <span v-if="showRelation && relation(f)" class="rf-rel">{{ relation(f) }}</span>
@@ -32,38 +32,39 @@
       <template v-if="active">
         <div class="rf-dialog-bar">
           <h1 :id="titleId" class="rf-dialog-title">{{ label(active) }}</h1>
-          <span class="rf-dialog-source">{{ docName(active) }}<template v-if="pageOf(active)"> · 第 {{ pageOf(active) }} 页</template></span>
+          <span class="rf-dialog-source">{{ docName(active) }}<template v-if="pageOf(active)"> {{ $t('m1068') }} {{ pageOf(active) }} {{ $t('m0244') }}</template></span>
           <form method="dialog" class="rf-dialog-close">
-            <button type="submit" aria-label="关闭" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <button type="submit" :aria-label="$t('m0381')" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
           </form>
         </div>
         <div class="rf-stage">
-          <button v-if="items.length > 1" type="button" class="rf-nav prev" aria-label="上一张" @click="step(-1)">
+          <button v-if="items.length > 1" type="button" class="rf-nav prev" :aria-label="$t('m3818')" @click="step(-1)">
             <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
           </button>
           <img :src="full(active)" :alt="label(active)" :width="active.width || undefined" :height="active.height || undefined">
-          <button v-if="items.length > 1" type="button" class="rf-nav next" aria-label="下一张" @click="step(1)">
+          <button v-if="items.length > 1" type="button" class="rf-nav next" :aria-label="$t('m3819')" @click="step(1)">
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
           </button>
         </div>
-        <p class="rf-note">图片来自知识库原文，回答没有直接看过图片内容。<template v-if="items.length > 1"> {{ current + 1 }} / {{ items.length }}</template></p>
+        <p class="rf-note">{{ $t('m3820') }}<template v-if="items.length > 1"> {{ current + 1 }} / {{ items.length }}</template></p>
       </template>
     </dialog>
   </section>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref, nextTick } from 'vue'
 
 const props = defineProps({
   attachments: { type: Array, default: () => [] },
-  title: { type: String, default: '参考图片' },
-  subtitle: { type: String, default: '来自检索到的原文' },
+  title: { type: String, get default() { return t('m3816') } },
+  subtitle: { type: String, get default() { return t('m3821') } },
   // 召回测试里显示关联方式（图注 / 手动 / 识别）
   showRelation: { type: Boolean, default: false }
 })
 
-const RELATION = { CAPTION: '按图注关联', MANUAL: '手动关联', POSITION: '按位置关联', VLM_REVIEW: '模型复核关联', IMAGE_VECTOR: '按画面找到', OCR: 'OCR 识别关联', VLM: '模型识别关联' }
+const RELATION = { get CAPTION() { return t('m3822') }, get MANUAL() { return t('m3823') }, get POSITION() { return t('m3824') }, get VLM_REVIEW() { return t('m3825') }, get IMAGE_VECTOR() { return t('m3826') }, get OCR() { return t('m3827') }, get VLM() { return t('m3828') } }
 const relation = f => RELATION[f.relationType || f.relation_type] || ''
 
 const items = computed(() => (props.attachments || []).filter(a => a && (a.url || a.thumbnailUrl || a.thumbnail_url)))
@@ -75,14 +76,14 @@ const active = computed(() => (current.value >= 0 ? items.value[current.value] :
 
 const thumb = f => f.thumbnailUrl || f.thumbnail_url || f.url
 const full = f => f.url || f.thumbnailUrl || f.thumbnail_url
-const docName = f => f.documentName || f.document_name || '知识库文档'
+const docName = f => f.documentName || f.document_name || t('m3829')
 const pageOf = f => f.pageNumber ?? f.page_number ?? null
 
 function label(f) {
   if (f.caption) return f.caption
   const section = f.sectionTitle || f.section_title
   const page = pageOf(f)
-  return [section, page ? `第 ${page} 页` : ''].filter(Boolean).join(' · ') || '文档插图'
+  return [section, page ? t('m0916', { p0: page }) : ''].filter(Boolean).join(' · ') || t('m0917')
 }
 
 function markBroken(i) {

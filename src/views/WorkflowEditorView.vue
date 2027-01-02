@@ -2,9 +2,9 @@
   <main class="wf">
     <header class="wf-top">
       <div class="wf-title">
-        <RouterLink class="wf-back" to="/dashboard?tab=workflows" title="返回工作流列表" aria-label="返回工作流列表"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></RouterLink>
+        <RouterLink class="wf-back" to="/dashboard?tab=workflows" :title="$t('m6090')" :aria-label="$t('m6090')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></RouterLink>
         <div class="wf-title-text">
-          <label class="wf-sr" for="wf-name">工作流名称</label>
+          <label class="wf-sr" for="wf-name">{{ $t('m6091') }}</label>
           <input id="wf-name" v-model.trim="name" class="wf-name" type="text" maxlength="100" autocomplete="off" :disabled="archived" @change="rename">
           <p class="wf-meta">
             <span class="wf-tag" :class="{ live: release.state === 'ONLINE' }">{{ releaseText }}</span>
@@ -12,34 +12,35 @@
           </p>
         </div>
       </div>
-      <nav class="wf-tabs" aria-label="工作流页面">
-        <span class="wf-tab active" aria-current="page">编排</span>
+      <nav class="wf-tabs" :aria-label="$t('m6092')">
+        <span class="wf-tab active" aria-current="page">{{ $t('m5009') }}</span>
         <RouterLink v-for="[key, label] in PAGES" :key="key" class="wf-tab" :to="`/workflows/${id}/logs?tab=${key}`">{{ label }}</RouterLink>
       </nav>
       <div class="wf-actions">
-        <button type="button" class="wf-btn try" :class="{ on: testOpen }" :aria-pressed="testOpen" @click="testOpen = !testOpen"><i class="fa-solid fa-play" aria-hidden="true"></i> 试运行</button>
-        <button type="button" class="wf-btn wf-square" title="更多：校验、存为模板、环境变量" aria-label="更多操作" aria-haspopup="menu" @click="openMore"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
+        <LanguageToggle variant="compact" />
+        <button type="button" class="wf-btn try" :class="{ on: testOpen }" :aria-pressed="testOpen" @click="testOpen = !testOpen"><i class="fa-solid fa-play" aria-hidden="true"></i> {{ $t('m5159') }}</button>
+        <button type="button" class="wf-btn wf-square" :title="$t('m6093')" :aria-label="$t('m6094')" aria-haspopup="menu" @click="openMore"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
         <div class="wf-release">
-          <button type="button" class="wf-btn" @click="openVersions"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 版本与上线</button>
-          <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? '发布中…' : '发布' }}</button>
+          <button type="button" class="wf-btn" @click="openVersions"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> {{ $t('m5201') }}</button>
+          <button type="button" class="wf-btn primary" :disabled="publishing || archived" @click="publish">{{ publishing ? $t('m6095') : $t('m5220') }}</button>
         </div>
       </div>
     </header>
 
     <div v-if="conflict" class="wf-error" role="alert">
-      草稿已在别处改过，本页改动还没保存。
-      <button type="button" class="wf-link" @click="reload">丢弃本页改动，重新加载</button>
-      <button type="button" class="wf-link" @click="saveAsCopy">另存为副本</button>
+      {{ $t('m6096') }}
+      <button type="button" class="wf-link" @click="reload">{{ $t('m6097') }}</button>
+      <button type="button" class="wf-link" @click="saveAsCopy">{{ $t('m6098') }}</button>
     </div>
     <p v-else-if="error" class="wf-error" role="alert">{{ error }}
-      <button v-if="saveFailed" type="button" class="wf-link" @click="save">重试保存</button>
+      <button v-if="saveFailed" type="button" class="wf-link" @click="save">{{ $t('m6099') }}</button>
     </p>
-    <p v-if="archived" class="wf-note">{{ access === 'VIEW' ? '你只能查看这个工作流。' : '这个工作流已归档，只能查看。' }}</p>
+    <p v-if="archived" class="wf-note">{{ access === 'VIEW' ? $t('m6100') : $t('m6101') }}</p>
 
     <div class="wf-body" :class="{ testing: testOpen, 'no-side': testOpen && !selected && !issues }">
       <WorkflowPalette @add="addNode" />
 
-      <section class="wf-canvas" aria-label="流程画布" @dragover="onDragOver" @drop="onDrop">
+      <section class="wf-canvas" :aria-label="$t('m6102')" @dragover="onDragOver" @drop="onDrop">
         <VueFlow
           id="wf-canvas"
           v-model:nodes="nodes"
@@ -61,8 +62,8 @@
               <div class="wf-node-head">
                 <span class="wf-ico" aria-hidden="true"><i class="fa-solid" :class="NODE_TYPES[data.type].icon"></i></span>
                 <span>{{ NODE_TYPES[data.type].label }}</span>
-                <span v-if="ranIds.has(id)" class="wf-flag">已走过</span>
-                <span v-else-if="badIds.has(id)" class="wf-flag">有问题</span>
+                <span v-if="ranIds.has(id)" class="wf-flag">{{ $t('m6103') }}</span>
+                <span v-else-if="badIds.has(id)" class="wf-flag">{{ $t('m6104') }}</span>
               </div>
               <p class="wf-node-sub">{{ summary(data) }}</p>
               <p v-if="heatOn" class="wf-heat" :class="heatTone(id)">{{ heatText(id) }}</p>
@@ -77,99 +78,99 @@
           </template>
           <Background :gap="18" />
         </VueFlow>
-        <div class="wf-dock" role="toolbar" aria-label="画布工具">
-          <button type="button" :disabled="!canUndo" data-tip="撤销 Ctrl+Z" aria-label="撤销" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
-          <button type="button" :disabled="!canRedo" data-tip="重做 Ctrl+Y" aria-label="重做" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+        <div class="wf-dock" role="toolbar" :aria-label="$t('m6105')">
+          <button type="button" :disabled="!canUndo" :data-tip="$t('m6106')" :aria-label="$t('m1241')" aria-keyshortcuts="Control+Z" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+          <button type="button" :disabled="!canRedo" :data-tip="$t('m6107')" :aria-label="$t('m6108')" aria-keyshortcuts="Control+Y Control+Shift+Z" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
           <span class="wf-dock-sep" aria-hidden="true"></span>
-          <button type="button" data-tip="缩小" aria-label="缩小" @click="zoomOut()"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-          <button type="button" data-tip="放大" aria-label="放大" @click="zoomIn()"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
-          <button type="button" data-tip="适应画面" aria-label="适应画面" @click="fitView({ padding: 0.12, maxZoom: 1 })"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+          <button type="button" :data-tip="$t('m6109')" :aria-label="$t('m6109')" @click="zoomOut()"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+          <button type="button" :data-tip="$t('m6110')" :aria-label="$t('m6110')" @click="zoomIn()"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+          <button type="button" :data-tip="$t('m6111')" :aria-label="$t('m6111')" @click="fitView({ padding: 0.12, maxZoom: 1 })"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
           <span class="wf-dock-sep" aria-hidden="true"></span>
-          <button type="button" :disabled="archived" data-tip="整理布局" aria-label="整理布局" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
-          <button type="button" class="wf-dock-wide" :class="{ on: heatOn }" :aria-pressed="heatOn" data-tip="最近 7 天的流量、出错和耗时" @click="toggleHeat"><i class="fa-solid fa-fire" aria-hidden="true"></i> 运行数据</button>
+          <button type="button" :disabled="archived" :data-tip="$t('m6112')" :aria-label="$t('m6112')" @click="tidy"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
+          <button type="button" class="wf-dock-wide" :class="{ on: heatOn }" :aria-pressed="heatOn" :data-tip="$t('m6113')" @click="toggleHeat"><i class="fa-solid fa-fire" aria-hidden="true"></i> {{ $t('m6114') }}</button>
         </div>
       </section>
 
-      <aside class="wf-side" aria-label="节点设置和试运行">
+      <aside class="wf-side" :aria-label="$t('m6115')">
         <section v-if="selected" class="wf-card">
           <div class="wf-card-head">
             <h2>{{ NODE_TYPES[selected.data.type].label }} <code>{{ selected.id }}</code></h2>
-            <button v-if="selected.data.type !== 'START'" type="button" class="wf-link danger" @click="removeSelected">删除</button>
+            <button v-if="selected.data.type !== 'START'" type="button" class="wf-link danger" @click="removeSelected">{{ $t('m0327') }}</button>
           </div>
           <p v-if="NODE_INFO[selected.data.type]" class="wf-about" :style="{ '--tone': NODE_TONES[selected.data.type] }">{{ NODE_INFO[selected.data.type].detail }}</p>
 
           <template v-if="selected.data.type === 'START'">
             <fieldset v-for="(input, i) in selected.data.config.inputs" :key="i" class="wf-row">
-              <legend>输入变量 {{ i + 1 }}</legend>
-              <label>名称<input v-model.trim="input.name" type="text" maxlength="40" autocomplete="off"></label>
-              <label>类型
+              <legend>{{ $t('m4895') }} {{ i + 1 }}</legend>
+              <label>{{ $t('m0042') }}<input v-model.trim="input.name" type="text" maxlength="40" autocomplete="off"></label>
+              <label>{{ $t('m0082') }}
                 <select v-model="input.type">
-                  <option value="string">文字</option>
-                  <option value="number">数字</option>
-                  <option value="boolean">是否</option>
+                  <option value="string">{{ $t('m4882') }}</option>
+                  <option value="number">{{ $t('m5909') }}</option>
+                  <option value="boolean">{{ $t('m6116') }}</option>
                 </select>
               </label>
-              <label class="wf-check"><input v-model="input.required" type="checkbox"> 必填</label>
-              <label class="wf-check"><input v-model="input.fromTerminal" type="checkbox"> 来自终端凭证（客户端改不了）</label>
-              <button type="button" class="wf-link danger" @click="selected.data.config.inputs.splice(i, 1)">移除</button>
+              <label class="wf-check"><input v-model="input.required" type="checkbox"> {{ $t('m0083') }}</label>
+              <label class="wf-check"><input v-model="input.fromTerminal" type="checkbox"> {{ $t('m6117') }}</label>
+              <button type="button" class="wf-link danger" @click="selected.data.config.inputs.splice(i, 1)">{{ $t('m1485') }}</button>
             </fieldset>
-            <button type="button" class="wf-btn" @click="addInput">添加输入变量</button>
+            <button type="button" class="wf-btn" @click="addInput">{{ $t('m6118') }}</button>
           </template>
 
           <template v-else-if="selected.data.type === 'BRANCH'">
             <fieldset v-for="(c, i) in selected.data.config.cases" :key="i" class="wf-row">
-              <legend>条件 {{ i + 1 }}（按顺序，先成立先走）</legend>
-              <label>出口名<input :value="c.port" type="text" maxlength="40" autocomplete="off" @change="renamePort(c, $event)"></label>
-              <label>变量
+              <legend>{{ $t('m4886') }} {{ i + 1 }}{{ $t('m6119') }}</legend>
+              <label>{{ $t('m6120') }}<input :value="c.port" type="text" maxlength="40" autocomplete="off" @change="renamePort(c, $event)"></label>
+              <label>{{ $t('m5668') }}
                 <select :value="leftKey(c)" @change="setLeft(c, $event.target.value)">
                   <option v-for="v in variables" :key="v.key" :value="v.key">{{ v.label }}</option>
                 </select>
               </label>
-              <label v-if="isToolData(c)">字段名（如 state）
+              <label v-if="isToolData(c)">{{ $t('m6121') }}
                 <input :value="c.left.field.slice(5)" type="text" autocomplete="off" @change="c.left.field = `data.${$event.target.value.trim()}`">
               </label>
-              <label>比较
+              <label>{{ $t('m6122') }}
                 <select v-model="c.op">
                   <option v-for="(text, op) in OPS" :key="op" :value="op">{{ text }}</option>
                 </select>
               </label>
-              <label v-if="c.op !== 'empty' && c.op !== 'notEmpty'">值<input v-model="c.right" type="text" autocomplete="off"></label>
-              <button type="button" class="wf-link danger" @click="removeCase(i)">移除</button>
+              <label v-if="c.op !== 'empty' && c.op !== 'notEmpty'">{{ $t('m1203') }}<input v-model="c.right" type="text" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" @click="removeCase(i)">{{ $t('m1485') }}</button>
             </fieldset>
-            <button type="button" class="wf-btn" @click="addCase">添加条件</button>
+            <button type="button" class="wf-btn" @click="addCase">{{ $t('m6123') }}</button>
           </template>
 
           <template v-else-if="selected.data.type === 'REPLY'">
-            <label class="wf-field">回复什么
+            <label class="wf-field">{{ $t('m6124') }}
               <select :value="selected.data.config.from || ''" @change="setReplySource($event.target.value)">
-                <option value="">固定文字</option>
-                <option v-for="n in answerNodes" :key="n.id" :value="n.id">{{ NODE_TYPES[n.data.type].label }} {{ n.id }} 的回答</option>
+                <option value="">{{ $t('m6125') }}</option>
+                <option v-for="n in answerNodes" :key="n.id" :value="n.id">{{ NODE_TYPES[n.data.type].label }} {{ n.id }} {{ $t('m6126') }}</option>
               </select>
             </label>
-            <label v-if="!selected.data.config.from" class="wf-field">回复内容
+            <label v-if="!selected.data.config.from" class="wf-field">{{ $t('m6127') }}
               <textarea v-model="selected.data.config.text" rows="5" maxlength="4000"></textarea>
             </label>
-            <label class="wf-field">附带图片地址（可不填，一行一个）
+            <label class="wf-field">{{ $t('m6128') }}
               <textarea v-model="selected.data.config.images" rows="2" maxlength="2000"></textarea>
             </label>
           </template>
 
           <template v-else-if="selected.data.type === 'TEMPLATE'">
-            <label class="wf-field">模板内容
+            <label class="wf-field">{{ $t('m6129') }}
               <textarea v-model="selected.data.config.text" rows="6" maxlength="4000"></textarea>
             </label>
-            <p class="wf-hint">列表可以逐条写：<code v-pre>{{#each 节点.data.options}}{{index}}. {{item.name}} {{/each}}</code></p>
+            <p class="wf-hint">{{ $t('m6130') }}<code v-pre>{{ $t('m6131') }}</code></p>
           </template>
 
           <template v-else-if="selected.data.type === 'LLM'">
-            <label class="wf-field">给模型的要求
+            <label class="wf-field">{{ $t('m6132') }}
               <textarea v-model="selected.data.config.prompt" rows="5" maxlength="4000"></textarea>
             </label>
-            <label class="wf-check"><input v-model="selected.data.config.useHistory" type="checkbox"> 带上对话历史</label>
-            <label class="wf-field">只按哪份资料回答
+            <label class="wf-check"><input v-model="selected.data.config.useHistory" type="checkbox"> {{ $t('m6133') }}</label>
+            <label class="wf-field">{{ $t('m6134') }}
               <select v-model="selected.data.config.evidence">
-                <option value="">不带资料</option>
-                <option v-for="n in retrieveNodes" :key="n.id" :value="n.id">知识检索 {{ n.id }}</option>
+                <option value="">{{ $t('m6135') }}</option>
+                <option v-for="n in retrieveNodes" :key="n.id" :value="n.id">{{ $t('m2945') }} {{ n.id }}</option>
               </select>
             </label>
             
@@ -177,264 +178,264 @@
 
           <template v-else-if="selected.data.type === 'CLASSIFY'">
             <fieldset v-for="(c, i) in selected.data.config.intents" :key="i" class="wf-row">
-              <legend>意图 {{ i + 1 }}</legend>
-              <label>代号（英文）<input :value="c.port" type="text" maxlength="40" autocomplete="off" @change="renameIntent(c, $event)"></label>
-              <label>什么话算这一类<input v-model="c.description" type="text" maxlength="200" autocomplete="off"></label>
-              <button type="button" class="wf-link danger" @click="removeIntent(i)">移除</button>
+              <legend>{{ $t('m4885') }} {{ i + 1 }}</legend>
+              <label>{{ $t('m6136') }}<input :value="c.port" type="text" maxlength="40" autocomplete="off" @change="renameIntent(c, $event)"></label>
+              <label>{{ $t('m6137') }}<input v-model="c.description" type="text" maxlength="200" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" @click="removeIntent(i)">{{ $t('m1485') }}</button>
             </fieldset>
-            <button type="button" class="wf-btn" @click="addIntent">添加意图</button>
-            <p class="wf-hint">让模型只回一个代号。回得不对或分不清时走「分不清」。</p>
+            <button type="button" class="wf-btn" @click="addIntent">{{ $t('m6138') }}</button>
+            <p class="wf-hint">{{ $t('m6139') }}</p>
           </template>
 
           <template v-else-if="selected.data.type === 'TOOL'">
-            <div class="wf-field">调用哪个工具
+            <div class="wf-field">{{ $t('m5181') }}
               <WorkflowToolPicker :model-value="selected.data.config.tool || ''" :tools="resources.tools" @update:model-value="setTool" />
             </div>
-            <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">参数 {{ key }}
+            <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">{{ $t('m4884') }} {{ key }}
               <input v-model="selected.data.config.args[key]" type="text" autocomplete="off">
             </label>
-            <p class="wf-hint">不用的参数留空。结果里的字段可以这样引用：<code v-pre>{{节点.data.字段}}</code></p>
+            <p class="wf-hint">{{ $t('m6140') }}<code v-pre>{{ $t('m6141') }}</code></p>
           </template>
 
           <template v-else-if="selected.data.type === 'SUBFLOW' || selected.data.type === 'AGENT'">
-            <div v-if="selected.data.type === 'SUBFLOW'" class="wf-field">调用哪个工作流
-              <WorkflowToolPicker v-model="selected.data.config.workflowId" :tools="workflowChoices" :by-kind="false" noun="工作流" label="调用哪个工作流" icon="fa-diagram-project" empty="还没有别的工作流" />
+            <div v-if="selected.data.type === 'SUBFLOW'" class="wf-field">{{ $t('m6142') }}
+              <WorkflowToolPicker v-model="selected.data.config.workflowId" :tools="workflowChoices" :by-kind="false" :noun="$t('e010')" :label="$t('m6142')" icon="fa-diagram-project" :empty="$t('e015')" />
             </div>
-            <div v-else class="wf-field">调用哪个智能体
-              <WorkflowToolPicker v-model="selected.data.config.agentId" :tools="agentChoices" :by-kind="false" noun="智能体" label="调用哪个智能体" icon="fa-robot" empty="还没有可用的智能体" />
+            <div v-else class="wf-field">{{ $t('m6143') }}
+              <WorkflowToolPicker v-model="selected.data.config.agentId" :tools="agentChoices" :by-kind="false" :noun="$t('e009')" :label="$t('m6143')" icon="fa-robot" :empty="$t('e011')" />
             </div>
-            <label class="wf-field">问它什么（不填就用用户的问题）
+            <label class="wf-field">{{ $t('m6144') }}
               <textarea v-model="selected.data.config.message" rows="3" maxlength="2000"></textarea>
             </label>
             <template v-if="selected.data.type === 'SUBFLOW'">
               <fieldset v-for="(value, key) in selected.data.config.args" :key="key" class="wf-row">
-                <legend>输入变量 {{ key }}</legend>
-                <label>值<input v-model="selected.data.config.args[key]" type="text" autocomplete="off"></label>
-                <button type="button" class="wf-link danger" @click="delete selected.data.config.args[key]">移除</button>
+                <legend>{{ $t('m4895') }} {{ key }}</legend>
+                <label>{{ $t('m1203') }}<input v-model="selected.data.config.args[key]" type="text" autocomplete="off"></label>
+                <button type="button" class="wf-link danger" @click="delete selected.data.config.args[key]">{{ $t('m1485') }}</button>
               </fieldset>
-              <label class="wf-field">加一个输入变量（子流程开始节点里的名字，回车添加）
+              <label class="wf-field">{{ $t('m6145') }}
                 <input type="text" maxlength="40" autocomplete="off" @keydown.enter.prevent="addArg($event.target)">
               </label>
             </template>
-            <label class="wf-field">出错时改用这段话（可不填）
+            <label class="wf-field">{{ $t('m6146') }}
               <input v-model="selected.data.config.fallback" type="text" maxlength="500" autocomplete="off">
             </label>
-            <p class="wf-hint">结果这样引用：<code v-pre>{{节点.text}}</code>，也可以让「回复」节点直接回它。{{ selected.data.type === 'SUBFLOW' ? '子流程里不能有「选项」节点。' : '带工具的智能体，试运行时要勾选真实调用。' }}</p>
+            <p class="wf-hint">{{ $t('m6147') }}<code v-pre>{{ $t('m6148') }}</code>{{ $t('m6149') }}{{ selected.data.type === 'SUBFLOW' ? $t('m6150') : $t('m6151') }}</p>
           </template>
 
           <WorkflowHttpFields v-else-if="selected.data.type === 'HTTP'" :config="selected.data.config" />
 
           <template v-else-if="selected.data.type === 'TRANSFORM'">
             <fieldset v-for="(o, i) in selected.data.config.outputs" :key="i" class="wf-row">
-              <legend>结果 {{ i + 1 }}</legend>
-              <label>名称（英文）<input v-model.trim="o.name" type="text" maxlength="40" autocomplete="off"></label>
-              <label>表达式<textarea v-model="o.expression" rows="2" maxlength="500" spellcheck="false"></textarea></label>
-              <button type="button" class="wf-link danger" @click="selected.data.config.outputs.splice(i, 1)">移除</button>
+              <legend>{{ $t('m3897') }} {{ i + 1 }}</legend>
+              <label>{{ $t('m6152') }}<input v-model.trim="o.name" type="text" maxlength="40" autocomplete="off"></label>
+              <label>{{ $t('m6153') }}<textarea v-model="o.expression" rows="2" maxlength="500" spellcheck="false"></textarea></label>
+              <button type="button" class="wf-link danger" @click="selected.data.config.outputs.splice(i, 1)">{{ $t('m1485') }}</button>
             </fieldset>
-            <button type="button" class="wf-btn" :disabled="selected.data.config.outputs.length >= 8" @click="selected.data.config.outputs.push({ name: freeName('r', selected.data.config.outputs.map(o => o.name)), expression: '' })">添加结果</button>
-            <p class="wf-hint">例：<code v-pre>#join(#split({{start.message}}, '，'), '/')</code>、<code v-pre>{{api.data.price}} * 0.8</code>。可用函数：upper lower trim len sub replace split join number sum round。结果用 <code v-pre>{{节点.data.名称}}</code> 读。</p>
+            <button type="button" class="wf-btn" :disabled="selected.data.config.outputs.length >= 8" @click="selected.data.config.outputs.push({ name: freeName('r', selected.data.config.outputs.map(o => o.name)), expression: '' })">{{ $t('m6154') }}</button>
+            <p class="wf-hint">{{ $t('m6155') }}<code v-pre>#join(#split({{start.message}}, '，'), '/')</code>、<code v-pre>{{api.data.price}} * 0.8</code>{{ $t('m6156') }} <code v-pre>{{ $t('m6157') }}</code> {{ $t('m6158') }}</p>
           </template>
 
           <template v-else-if="selected.data.type === 'LOOP'">
             <fieldset class="wf-row">
-              <legend>处理哪个列表</legend>
-              <label>来自
+              <legend>{{ $t('m6159') }}</legend>
+              <label>{{ $t('m6160') }}
                 <select :value="selected.data.config.list?.from || ''" @change="setList('from', $event.target.value)">
-                  <option value="">请选择</option>
+                  <option value="">{{ $t('m2952') }}</option>
                   <option v-for="n in listSources" :key="n.id" :value="n.id">{{ n.label }}</option>
                 </select>
               </label>
-              <label>列表字段<input :value="selected.data.config.list?.field || ''" type="text" autocomplete="off" placeholder="data.items" @input="setList('field', $event.target.value.trim())"></label>
+              <label>{{ $t('m6161') }}<input :value="selected.data.config.list?.field || ''" type="text" autocomplete="off" placeholder="data.items" @input="setList('field', $event.target.value.trim())"></label>
             </fieldset>
-            <label class="wf-field">每一项做什么
+            <label class="wf-field">{{ $t('m6162') }}
               <select :value="selected.data.config.action || 'http'" @change="selected.data.config.action = $event.target.value">
-                <option value="http">发一次请求</option>
-                <option value="tool">调一次工具</option>
+                <option value="http">{{ $t('m6163') }}</option>
+                <option value="tool">{{ $t('m6164') }}</option>
               </select>
             </label>
             <template v-if="selected.data.config.action === 'tool'">
-              <div class="wf-field">调用哪个工具
+              <div class="wf-field">{{ $t('m5181') }}
                 <WorkflowToolPicker :model-value="selected.data.config.tool || ''" :tools="resources.tools" @update:model-value="setTool" />
               </div>
-              <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">参数 {{ key }}<input v-model="selected.data.config.args[key]" type="text" autocomplete="off"></label>
+              <label v-for="(value, key) in selected.data.config.args" :key="key" class="wf-field">{{ $t('m4884') }} {{ key }}<input v-model="selected.data.config.args[key]" type="text" autocomplete="off"></label>
             </template>
             <template v-else>
               <WorkflowHttpFields :config="selected.data.config" />
-              <label class="wf-check"><input v-model="selected.data.config.parallel" type="checkbox"> 同时发（更快）</label>
+              <label class="wf-check"><input v-model="selected.data.config.parallel" type="checkbox"> {{ $t('m6165') }}</label>
             </template>
-            <label class="wf-field">最多处理几项（1～10）<input v-model.number="selected.data.config.max" type="number" min="1" max="10" inputmode="numeric"></label>
-            <p class="wf-hint">当前项用 <code v-pre>{{item.字段}}</code>，纯文字项用 <code v-pre>{{item.value}}</code>，序号 <code v-pre>{{item.index}}</code>。</p>
+            <label class="wf-field">{{ $t('m6166') }}<input v-model.number="selected.data.config.max" type="number" min="1" max="10" inputmode="numeric"></label>
+            <p class="wf-hint">{{ $t('m6167') }} <code v-pre>{{ $t('m6168') }}</code>{{ $t('m6169') }} <code v-pre>{{item.value}}</code>{{ $t('m6170') }} <code v-pre>{{item.index}}</code>。</p>
           </template>
 
-          <p v-else-if="selected.data.type === 'NAVIGATE'" class="wf-hint">问路节点已停用。请删除它，改用「工具」节点调用导航工具，或新建时选「问路与咨询」模板。</p>
+          <p v-else-if="selected.data.type === 'NAVIGATE'" class="wf-hint">{{ $t('m6171') }}</p>
 
           <template v-else-if="selected.data.type === 'EXTRACT'">
             <fieldset v-for="(f, i) in selected.data.config.fields" :key="i" class="wf-row">
-              <legend>要取的内容 {{ i + 1 }}</legend>
-              <label>名称（英文）<input v-model.trim="f.name" type="text" maxlength="40" autocomplete="off"></label>
-              <label>类型
+              <legend>{{ $t('m4891') }} {{ i + 1 }}</legend>
+              <label>{{ $t('m6152') }}<input v-model.trim="f.name" type="text" maxlength="40" autocomplete="off"></label>
+              <label>{{ $t('m0082') }}
                 <select v-model="f.kind">
                   <option v-for="(text, k) in KINDS" :key="k" :value="k">{{ text }}</option>
                 </select>
               </label>
-              <label v-if="f.kind === 'custom'">取什么<input v-model="f.description" type="text" maxlength="200" autocomplete="off"></label>
-              <button type="button" class="wf-link danger" @click="selected.data.config.fields.splice(i, 1)">移除</button>
+              <label v-if="f.kind === 'custom'">{{ $t('m6172') }}<input v-model="f.description" type="text" maxlength="200" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" @click="selected.data.config.fields.splice(i, 1)">{{ $t('m1485') }}</button>
             </fieldset>
-            <button type="button" class="wf-btn" @click="addField">＋ 要取的内容</button>
-            <p class="wf-hint">从用户这句话里取。「选第几个」给出 <code v-pre>{{节点.data.名称}}</code>（从 1 数）和 <code v-pre>名称_index</code>（从 0 数，给工具用）。</p>
+            <button type="button" class="wf-btn" @click="addField">{{ $t('m6173') }}</button>
+            <p class="wf-hint">{{ $t('m6174') }} <code v-pre>{{ $t('m6157') }}</code>{{ $t('m6175') }} <code v-pre>{{ $t('m6176') }}</code>{{ $t('m6177') }}</p>
           </template>
 
           <template v-else-if="selected.data.type === 'SET'">
-            <label class="wf-field">变量名（英文）<input v-model.trim="selected.data.config.name" type="text" maxlength="40" autocomplete="off"></label>
-            <label class="wf-field">做什么
+            <label class="wf-field">{{ $t('m6178') }}<input v-model.trim="selected.data.config.name" type="text" maxlength="40" autocomplete="off"></label>
+            <label class="wf-field">{{ $t('m6179') }}
               <select v-model="selected.data.config.action">
-                <option value="set">记下一个值</option>
-                <option value="clear">清掉</option>
+                <option value="set">{{ $t('m6180') }}</option>
+                <option value="clear">{{ $t('m6181') }}</option>
               </select>
             </label>
             <template v-if="selected.data.config.action !== 'clear'">
-              <label class="wf-field">记什么<textarea v-model="selected.data.config.value" rows="3" maxlength="4000"></textarea></label>
-              <label class="wf-field">保留几分钟（1～60）<input v-model.number="selected.data.config.minutes" type="number" min="1" max="60" inputmode="numeric"></label>
+              <label class="wf-field">{{ $t('m6182') }}<textarea v-model="selected.data.config.value" rows="3" maxlength="4000"></textarea></label>
+              <label class="wf-field">{{ $t('m6183') }}<input v-model.number="selected.data.config.minutes" type="number" min="1" max="60" inputmode="numeric"></label>
             </template>
-            <p class="wf-hint">下一轮对话里用 <code v-pre>{{session.变量名}}</code> 读出来。值只写一个引用时，列表会原样记下。</p>
+            <p class="wf-hint">{{ $t('m6184') }} <code v-pre>{{ $t('m6185') }}</code> {{ $t('m6186') }}</p>
           </template>
 
           <template v-else-if="selected.data.type === 'FORM'">
-            <label class="wf-field">给用户的话
+            <label class="wf-field">{{ $t('m6187') }}
               <textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea>
             </label>
             <fieldset v-for="(f, i) in selected.data.config.fields" :key="i" class="wf-row">
-              <legend>字段 {{ i + 1 }}</legend>
-              <label>名称（给用户看）<input v-model="f.label" type="text" maxlength="20" autocomplete="off"></label>
-              <label>代号（英文）<input v-model="f.name" type="text" maxlength="40" autocomplete="off"></label>
-              <label>类型
+              <legend>{{ $t('m6188') }} {{ i + 1 }}</legend>
+              <label>{{ $t('m6189') }}<input v-model="f.label" type="text" maxlength="20" autocomplete="off"></label>
+              <label>{{ $t('m6136') }}<input v-model="f.name" type="text" maxlength="40" autocomplete="off"></label>
+              <label>{{ $t('m0082') }}
                 <select v-model="f.kind">
-                  <option value="text">文字</option>
-                  <option value="number">数字</option>
-                  <option value="phone">电话</option>
-                  <option value="date">日期</option>
-                  <option value="choice">单选</option>
+                  <option value="text">{{ $t('m4882') }}</option>
+                  <option value="number">{{ $t('m5909') }}</option>
+                  <option value="phone">{{ $t('m6190') }}</option>
+                  <option value="date">{{ $t('m6191') }}</option>
+                  <option value="choice">{{ $t('m6192') }}</option>
                 </select>
               </label>
-              <label v-if="f.kind === 'choice'">可选项（逗号分开）<input v-model="f.choices" type="text" maxlength="300" autocomplete="off"></label>
-              <button type="button" class="wf-link danger" :disabled="selected.data.config.fields.length <= 1" @click="selected.data.config.fields.splice(i, 1)">移除</button>
+              <label v-if="f.kind === 'choice'">{{ $t('m6193') }}<input v-model="f.choices" type="text" maxlength="300" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" :disabled="selected.data.config.fields.length <= 1" @click="selected.data.config.fields.splice(i, 1)">{{ $t('m1485') }}</button>
             </fieldset>
-            <button type="button" class="wf-btn" :disabled="selected.data.config.fields.length >= 8" @click="addFormField">添加字段</button>
-            <p class="wf-hint">填到的值这样引用：<code v-pre>{{节点.data.代号}}</code>。用户回「取消」走取消出口；10 分钟没填完作废。</p>
+            <button type="button" class="wf-btn" :disabled="selected.data.config.fields.length >= 8" @click="addFormField">{{ $t('m6194') }}</button>
+            <p class="wf-hint">{{ $t('m6195') }}<code v-pre>{{ $t('m6196') }}</code>{{ $t('m6197') }}</p>
           </template>
 
           <template v-else-if="selected.data.type === 'OPTIONS'">
-            <label class="wf-field">问用户什么<textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea></label>
+            <label class="wf-field">{{ $t('m6198') }}<textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea></label>
             <fieldset v-for="(o, i) in selected.data.config.options" :key="o.port" class="wf-row">
-              <legend>选项 {{ i + 1 }}</legend>
-              <label>显示的文字<input v-model="o.label" type="text" maxlength="40" autocomplete="off"></label>
-              <button type="button" class="wf-link danger" @click="removeOption(i)">移除</button>
+              <legend>{{ $t('m4887') }} {{ i + 1 }}</legend>
+              <label>{{ $t('m6199') }}<input v-model="o.label" type="text" maxlength="40" autocomplete="off"></label>
+              <button type="button" class="wf-link danger" @click="removeOption(i)">{{ $t('m1485') }}</button>
             </fieldset>
-            <button type="button" class="wf-btn" :disabled="(selected.data.config.options?.length || 0) >= 8" @click="addOption">添加选项</button>
-            <p class="wf-hint">发出问题和带序号的选项后本轮结束。用户点选、回序号或回文字就走那条线；回别的当新问题。选了什么用 <code>{{ '{' + '{' + selected.id + '.choice}' + '}' }}</code> 读。</p>
+            <button type="button" class="wf-btn" :disabled="(selected.data.config.options?.length || 0) >= 8" @click="addOption">{{ $t('m6200') }}</button>
+            <p class="wf-hint">{{ $t('m6201') }} <code>{{ '{' + '{' + selected.id + '.choice}' + '}' }}</code> {{ $t('m6158') }}</p>
           </template>
 
           <template v-else-if="selected.data.type === 'HANDOFF'">
-            <label class="wf-field">给用户的话<textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea></label>
-            <label class="wf-field">通知值班群（可不填）<input v-model.trim="selected.data.config.webhook" type="url" autocomplete="off" placeholder="飞书、钉钉或企业微信的群机器人地址"></label>
-            <p class="wf-hint">群里会收到工作流名、来源和问题（手机号等打码）。试运行默认不发。地址含密钥，不进模板。</p>
+            <label class="wf-field">{{ $t('m6187') }}<textarea v-model="selected.data.config.text" rows="3" maxlength="4000"></textarea></label>
+            <label class="wf-field">{{ $t('m6202') }}<input v-model.trim="selected.data.config.webhook" type="url" autocomplete="off" :placeholder="$t('m6203')"></label>
+            <p class="wf-hint">{{ $t('m6204') }}</p>
           </template>
 
           <template v-else-if="selected.data.type === 'REWRITE'">
-            <p class="wf-hint">用户追问时常说「它」「那个」，单看这一句查不到资料。这个节点先结合前面的对话，把这句话补完整，后面的节点用补完整的话去查。</p>
+            <p class="wf-hint">{{ $t('m6205') }}</p>
             <dl class="wf-example">
-              <dt>上一句</dt><dd>商场有火锅店吗？</dd>
-              <dt>这一句</dt><dd>它几点关门？</dd>
-              <dt class="out">改写成</dt><dd class="out">商场火锅店几点关门？</dd>
+              <dt>{{ $t('m6206') }}</dt><dd>{{ $t('m6207') }}</dd>
+              <dt>{{ $t('m6208') }}</dt><dd>{{ $t('m6209') }}</dd>
+              <dt class="out">{{ $t('m6210') }}</dt><dd class="out">{{ $t('m6211') }}</dd>
             </dl>
-            <p class="wf-hint">放在查知识库的节点前面。第一句话没有前文，原样通过，不调用模型；追问时会多调一次模型。</p>
+            <p class="wf-hint">{{ $t('m6212') }}</p>
           </template>
 
           <template v-else-if="selected.data.type === 'FAQ' || selected.data.type === 'RETRIEVE' || selected.data.type === 'ENTITY'">
             <fieldset class="wf-row wf-kb">
-              <legend>查哪些知识库</legend>
+              <legend>{{ $t('m6213') }}</legend>
               <div class="wf-kb-head">
-                <span>已选 {{ selectedKbs.length }} 个</span>
-                <button v-if="selectedKbs.length" type="button" class="wf-link" @click="selected.data.config.knowledgeBaseIds = []">清空</button>
+                <span>{{ $t('m0561') }} {{ selectedKbs.length }} {{ $t('m0566') }}</span>
+                <button v-if="selectedKbs.length" type="button" class="wf-link" @click="selected.data.config.knowledgeBaseIds = []">{{ $t('m1694') }}</button>
               </div>
               <input v-if="knowledgeChoices.length > KB_PAGE_SIZE" v-model.trim="kbQuery" type="search" class="wf-kb-search"
-                     placeholder="搜索知识库名称" aria-label="搜索知识库名称" autocomplete="off">
+                     :placeholder="$t('m6214')" :aria-label="$t('m6214')" autocomplete="off">
               <div class="wf-kb-list">
                 <label v-for="kb in pagedKbs" :key="kb.id" class="wf-check wf-kb-item" :class="{ on: selectedKbs.includes(kb.id) }" :title="kb.name">
                   <input type="checkbox" :value="kb.id" :checked="selectedKbs.includes(kb.id)" @change="toggleKb(kb.id, $event.target.checked)">
                   <span class="wf-kb-name">{{ kb.name }}</span>
                 </label>
               </div>
-              <p v-if="!knowledgeChoices.length" class="wf-hint">还没有可用的知识库。</p>
-              <p v-else-if="!filteredKbs.length" class="wf-hint">没有匹配的知识库。</p>
+              <p v-if="!knowledgeChoices.length" class="wf-hint">{{ $t('m6215') }}</p>
+              <p v-else-if="!filteredKbs.length" class="wf-hint">{{ $t('m6216') }}</p>
               <div v-if="filteredKbs.length > KB_PAGE_SIZE" class="wf-kb-pager">
-                <span>共 {{ filteredKbs.length }} 个</span>
-                <button type="button" class="wf-kb-page" :disabled="kbPage <= 1" aria-label="上一页" @click="kbPage--">‹</button>
+                <span>{{ $t('m0038') }} {{ filteredKbs.length }} {{ $t('m0566') }}</span>
+                <button type="button" class="wf-kb-page" :disabled="kbPage <= 1" :aria-label="$t('m0242')" @click="kbPage--">‹</button>
                 <span>{{ kbPage }} / {{ kbPages }}</span>
-                <button type="button" class="wf-kb-page" :disabled="kbPage >= kbPages" aria-label="下一页" @click="kbPage++">›</button>
+                <button type="button" class="wf-kb-page" :disabled="kbPage >= kbPages" :aria-label="$t('m0245')" @click="kbPage++">›</button>
               </div>
             </fieldset>
-            <label v-if="selected.data.type === 'FAQ'" class="wf-field">直答门槛（0.5～1，不填用默认）
+            <label v-if="selected.data.type === 'FAQ'" class="wf-field">{{ $t('m6217') }}
               <input :value="selected.data.config.threshold ?? ''" type="number" min="0.5" max="1" step="0.01" inputmode="decimal" @change="setThreshold($event.target.value)">
             </label>
-            <p class="wf-hint">{{ selected.data.type === 'FAQ' ? '命中时不参考历史，直接回复标准答案和图片，不调用模型。' : selected.data.type === 'ENTITY' ? '问店铺、楼层、电话这类问题时，直接按知识库的名单回答，不调用模型。后面接「回复」节点。' : '查到的资料交给下游的大模型节点。' }}</p>
+            <p class="wf-hint">{{ selected.data.type === 'FAQ' ? $t('m6218') : selected.data.type === 'ENTITY' ? $t('m6219') : $t('m6220') }}</p>
           </template>
 
           <template v-if="selected.data.type === 'LLM' || selected.data.type === 'CLASSIFY' || selected.data.type === 'REWRITE' || (selected.data.type === 'EXTRACT' && selected.data.config.fields.some(f => f.kind === 'custom'))">
-            <label class="wf-field">用哪个模型
+            <label class="wf-field">{{ $t('m6221') }}
               <select :value="selected.data.config.providerId || ''" @change="setProvider($event.target.value)">
-                <option value="">网关的默认对话模型</option>
+                <option value="">{{ $t('m6222') }}</option>
                 <option v-for="m in resources.models" :key="m.id" :value="m.id">{{ m.name }}</option>
               </select>
             </label>
-            <label v-if="channelModels.length > 1" class="wf-field">通道里的型号
+            <label v-if="channelModels.length > 1" class="wf-field">{{ $t('m6223') }}
               <select :value="selected.data.config.model || ''" @change="selected.data.config.model = $event.target.value">
-                <option value="">通道默认</option>
+                <option value="">{{ $t('m6224') }}</option>
                 <option v-for="m in channelModels" :key="m" :value="m">{{ m }}</option>
               </select>
             </label>
           </template>
 
           <fieldset v-if="['TOOL', 'HTTP', 'LLM'].includes(selected.data.type)" class="wf-row">
-            <legend>失败时</legend>
-            <label>重试几次（0～3）<input v-model.number="selected.data.config.retry" type="number" min="0" max="3" inputmode="numeric" placeholder="0"></label>
-            <label>默认值（填了就按成功继续）<input v-model="selected.data.config.fallback" type="text" maxlength="500" autocomplete="off" placeholder="不填走「出错」"></label>
+            <legend>{{ $t('m6225') }}</legend>
+            <label>{{ $t('m6226') }}<input v-model.number="selected.data.config.retry" type="number" min="0" max="3" inputmode="numeric" placeholder="0"></label>
+            <label>{{ $t('m6227') }}<input v-model="selected.data.config.fallback" type="text" maxlength="500" autocomplete="off" :placeholder="$t('m6228')"></label>
           </fieldset>
 
           <p v-if="['REPLY', 'TEMPLATE', 'LLM', 'HTTP'].includes(selected.data.type) && !selected.data.config.from" class="wf-hint">
-            可以引用：<code v-for="v in references" :key="v" class="wf-ref">{{ v }}</code>
+            {{ $t('m6229') }}<code v-for="v in references" :key="v" class="wf-ref">{{ v }}</code>
           </p>
 
           <label v-for="port in portsOf(selected.data.type, selected.data.config)" :key="port" class="wf-field">
-            「{{ portLabel(selected.data.type, port, selected.data.config) }}」的下一步
+            「{{ portLabel(selected.data.type, port, selected.data.config) }}{{ $t('m6230') }}
             <select :value="targetOf(selected.id, port)" @change="setTarget(selected.id, port, $event.target.value)">
-              <option value="">未连接</option>
+              <option value="">{{ $t('m6231') }}</option>
               <option v-for="n in targetsFor(selected.id)" :key="n.id" :value="n.id">{{ NODE_TYPES[n.data.type].label }} {{ n.id }}</option>
             </select>
           </label>
 
           <form v-if="!['START', 'END'].includes(selected.data.type)" class="wf-try" aria-labelledby="wf-try-title" @submit.prevent="runNode">
-            <h3 id="wf-try-title">只试这一步</h3>
-            <label class="wf-field">问题<input ref="probeInput" v-model.trim="probe" type="text" required maxlength="4000" autocomplete="off" :placeholder="testDrawer?.lastQuestion() || '例如：停车怎么收费'"></label>
-            <label v-for="key in nodeVariables" :key="key" class="wf-field">上一步的值 <code>{{ key }}</code>
+            <h3 id="wf-try-title">{{ $t('m6232') }}</h3>
+            <label class="wf-field">{{ $t('m0293') }}<input ref="probeInput" v-model.trim="probe" type="text" required maxlength="4000" autocomplete="off" :placeholder="testDrawer?.lastQuestion() || $t('m6233')"></label>
+            <label v-for="key in nodeVariables" :key="key" class="wf-field">{{ $t('m6234') }} <code>{{ key }}</code>
               <input v-model="mockValues[key]" :name="key" type="text" autocomplete="off">
             </label>
-            <button type="submit" class="wf-btn" :disabled="running">{{ running ? '运行中…' : '试这一步' }}</button>
+            <button type="submit" class="wf-btn" :disabled="running">{{ running ? $t('m6235') : $t('m6236') }}</button>
             
             <div role="status">
               <template v-if="nodeResult?.step.nodeId === selected.id">
-                <p class="wf-note">走向：{{ portLabel(selected.data.type, nodeResult.step.port, selected.data.config) || '结束' }}（{{ nodeResult.step.ms }} ms）</p>
+                <p class="wf-note">{{ $t('m6237') }}{{ portLabel(selected.data.type, nodeResult.step.port, selected.data.config) || $t('m5405') }}（{{ nodeResult.step.ms }} ms）</p>
                 <p v-if="nodeResult.step.detail" class="wf-hint">{{ nodeResult.step.detail }}</p>
                 <div v-if="nodeOutput" class="wf-reply wf-md" v-html="renderMarkdown(nodeOutput)"></div>
               </template>
             </div>
           </form>
         </section>
-        <p v-else class="wf-card wf-hint">点一个节点改设置。</p>
+        <p v-else class="wf-card wf-hint">{{ $t('m6238') }}</p>
 
         <section v-if="issues" class="wf-card" aria-live="polite">
-          <h2>校验</h2>
-          <p v-if="!issues.length" class="wf-ok">没有问题。</p>
+          <h2>{{ $t('m6239') }}</h2>
+          <p v-if="!issues.length" class="wf-ok">{{ $t('m6240') }}</p>
           <ul v-else class="wf-path">
             <li v-for="(issue, i) in issues" :key="i">
               <button v-if="issue.nodeId" type="button" class="wf-link" @click="selectedId = issue.nodeId">{{ issue.nodeId }}</button>
@@ -452,18 +453,18 @@
 
     <dialog ref="templateDialog" class="wf-dialog wf-small" aria-labelledby="wf-tpl-title" closedby="any">
       <form class="wf-dialog-body" @submit.prevent="saveTemplate">
-        <h2 id="wf-tpl-title">存为模板</h2>
-        <p class="wf-hint">只存流程，不带知识库、工具和模型。</p>
-        <label class="wf-field">模板名称<input v-model.trim="template.name" type="text" maxlength="100" required autocomplete="off"></label>
-        <label class="wf-field">分类
+        <h2 id="wf-tpl-title">{{ $t('m6241') }}</h2>
+        <p class="wf-hint">{{ $t('m6242') }}</p>
+        <label class="wf-field">{{ $t('m0507') }}<input v-model.trim="template.name" type="text" maxlength="100" required autocomplete="off"></label>
+        <label class="wf-field">{{ $t('m0991') }}
           <select v-model="template.category">
             <option v-for="c in TEMPLATE_CATEGORIES" :key="c" :value="c">{{ c }}</option>
           </select>
         </label>
         <p v-if="dialogError" class="wf-error" role="alert">{{ dialogError }}</p>
         <div class="wf-actions">
-          <button type="button" class="wf-btn" @click="templateDialog.close()">取消</button>
-          <button type="submit" class="wf-btn primary" :disabled="busy">保存</button>
+          <button type="button" class="wf-btn" @click="templateDialog.close()">{{ $t('m0175') }}</button>
+          <button type="submit" class="wf-btn primary" :disabled="busy">{{ $t('m0382') }}</button>
         </div>
       </form>
     </dialog>
@@ -474,6 +475,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { BaseEdge, getSmoothStepPath, Handle, Position, useVueFlow, VueFlow } from '@vue-flow/core'
@@ -481,6 +483,7 @@ import { Background } from '@vue-flow/background'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import { http } from '../api/http'
+import LanguageToggle from '../components/LanguageToggle.vue'
 import { confirmDialog, promptDialog } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import WorkflowTestDrawer from '../components/WorkflowTestDrawer.vue'
@@ -498,8 +501,8 @@ import { layoutWorkflow } from '../utils/workflowLayout'
 import { routeEdges } from '../utils/workflowRouting'
 
 const resources = reactive({ knowledgeBases: [], models: [], tools: [], workflows: [], agents: [] })
-const KINDS = { choice: '选第几个', number: '数字', phone: '手机号', plate: '车牌号', date: '日期', custom: '自定义（用模型）' }
-const OPS = { eq: '等于', ne: '不等于', contains: '包含', gt: '大于', lt: '小于', empty: '为空', notEmpty: '不为空' }
+const KINDS = { get choice() { return t('m6243') }, get number() { return t('m5909') }, get phone() { return t('m6244') }, get plate() { return t('m6245') }, get date() { return t('m6191') }, get custom() { return t('m6246') } }
+const OPS = { get eq() { return t('m6247') }, get ne() { return t('m6248') }, get contains() { return t('m6249') }, get gt() { return t('m6250') }, get lt() { return t('m6251') }, get empty() { return t('m6252') }, get notEmpty() { return t('m6253') } }
 
 // 节点量好尺寸后才能按内容缩放；加载是异步的，所以每次载入图时重新适应一次
 const { findNode, fitView, getSelectedNodes, onNodeDragStart, onNodeDragStop, onNodesInitialized, screenToFlowCoordinate, zoomIn, zoomOut } = useVueFlow('wf-canvas')
@@ -534,7 +537,7 @@ async function toggleHeat() {
   }
   const res = await http.get(`/api/workflows/${id}/node-stats`, { days: 7 })
   if (!res.success) {
-    showToast(res.message || '读取运行数据失败', 'error')
+    showToast(res.message || t('m6254'), 'error')
     return
   }
   heat.value = {
@@ -543,13 +546,13 @@ async function toggleHeat() {
     edges: Object.fromEntries(res.data.edges.map(e => [`${e.source}|${e.port}|${e.target}`, e.count]))
   }
   heatOn.value = true
-  if (!res.data.total) showToast('最近 7 天还没有线上调用', 'info')
+  if (!res.data.total) showToast(t('m6255'), 'info')
 }
 function heatText(nodeId) {
   const n = heat.value.nodes[nodeId]
-  if (!n) return '7 天内没走过'
-  const rate = n.errors ? ` · 出错 ${Math.round(n.errors / n.count * 100)}%` : ''
-  return `${n.count} 次 · ${n.avgMs < 1000 ? n.avgMs + ' ms' : (n.avgMs / 1000).toFixed(1) + ' 秒'}${rate}`
+  if (!n) return t('m6256')
+  const rate = n.errors ? t('m6257', { p0: Math.round(n.errors / n.count * 100) }) : ''
+  return t('m6258', { p0: n.count, p1: n.avgMs < 1000 ? n.avgMs + ' ms' : (n.avgMs / 1000).toFixed(1) + t('m1382'), p2: rate })
 }
 function heatTone(nodeId) {
   const n = heat.value.nodes[nodeId]
@@ -587,39 +590,39 @@ watch(() => getSelectedNodes.value[0]?.id, id => { if (id) selectedId.value = id
 const definition = computed(() => toDefinition(nodes.value, edges.value))
 const dirty = computed(() => JSON.stringify(definition.value) !== savedJson.value)
 const stateText = computed(() => {
-  if (!loaded.value) return '加载中…'
-  if (saving.value) return '保存中…'
-  return dirty.value ? '有改动未保存' : '草稿已保存'
+  if (!loaded.value) return t('m0597')
+  if (saving.value) return t('m3050')
+  return dirty.value ? t('m6259') : t('m6260')
 })
 const selected = computed(() => nodes.value.find(n => n.id === selectedId.value))
 const ranIds = computed(() => new Set((result.value?.path || []).map(s => s.nodeId)))
 const badIds = computed(() => new Set((issues.value || []).map(i => i.nodeId).filter(Boolean)))
 const declaredInputs = computed(() => nodes.value.find(n => n.data.type === 'START')?.data.config.inputs?.filter(i => i.name) || [])
 const variables = computed(() => [
-  { key: `${startId()}|message`, label: '问题' },
+  { key: `${startId()}|message`, label: t('m0293') },
   ...declaredInputs.value.map(i => ({ key: `${startId()}|inputs.${i.name}`, label: i.name })),
   ...nodes.value.filter(n => n.data.type === 'TOOL').flatMap(n => [
-    { key: `${n.id}|text`, label: `${n.id} 的结果文字` },
-    { key: `${n.id}|data`, label: `${n.id} 结果里的字段` }
+    { key: `${n.id}|text`, label: t('m6261', { p0: n.id }) },
+    { key: `${n.id}|data`, label: t('m6262', { p0: n.id }) }
   ]),
-  ...nodes.value.filter(n => n.data.type === 'EXTRACT').flatMap(n => extractKeys(n).map(k => ({ key: `${n.id}|data.${k}`, label: `${n.id} 取到的 ${k}` }))),
-  ...nodes.value.filter(n => n.data.type === 'FORM').flatMap(n => (n.data.config.fields || []).map(f => ({ key: `${n.id}|data.${f.name}`, label: `${n.id} 填的 ${f.label || f.name}` }))),
+  ...nodes.value.filter(n => n.data.type === 'EXTRACT').flatMap(n => extractKeys(n).map(k => ({ key: `${n.id}|data.${k}`, label: t('m6263', { p0: n.id, p1: k }) }))),
+  ...nodes.value.filter(n => n.data.type === 'FORM').flatMap(n => (n.data.config.fields || []).map(f => ({ key: `${n.id}|data.${f.name}`, label: t('m6264', { p0: n.id, p1: f.label || f.name }) }))),
   ...sessionNames.value.flatMap(name => [
-    { key: `session|${name}`, label: `记下的 ${name}` },
-    { key: `session|${name}.size`, label: `记下的 ${name} 有几条` }
+    { key: `session|${name}`, label: t('m6265', { p0: name }) },
+    { key: `session|${name}.size`, label: t('m6266', { p0: name }) }
   ])
 ])
 const answerNodes = computed(() => nodes.value.filter(n => ['FAQ', 'ENTITY', 'LLM', 'TEMPLATE', 'SUBFLOW', 'AGENT'].includes(n.data.type)))
 const callableWorkflows = computed(() => (resources.workflows || []).filter(w => w.id !== id))
 const workflowChoices = computed(() => callableWorkflows.value.map(w => ({
-  name: w.id, label: w.name, description: w.description || '没有说明', source: w.online ? '' : '未上线', disabled: !w.online
+  name: w.id, label: w.name, description: w.description || t('m4958'), source: w.online ? '' : t('m4252'), disabled: !w.online
 })))
 const agentChoices = computed(() => (resources.agents || []).map(a => ({
-  name: a.id, label: a.name, description: a.description || '没有说明', source: a.tag
+  name: a.id, label: a.name, description: a.description || t('m4958'), source: a.tag
 })))
 function addArg(input) {
   const name = input.value.trim()
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) return showToast('变量名只能用英文、数字、下划线', 'error')
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) return showToast(t('m6267'), 'error')
   const config = selected.value.data.config
   config.args = { [name]: '', ...config.args }
   input.value = ''
@@ -637,7 +640,7 @@ const references = computed(() => {
     else if (n.data.type === 'FORM') for (const f of n.data.config.fields || []) list.push(`{{${n.id}.data.${f.name}}}`)
     else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL', 'REWRITE', 'SUBFLOW', 'AGENT'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
     else if (n.data.type === 'EXTRACT') for (const k of extractKeys(n)) list.push(`{{${n.id}.data.${k}}}`)
-    else if (n.data.type === 'HTTP' || n.data.type === 'LOOP') list.push(`{{${n.id}.text}}`, `{{${n.id}.data.字段}}`)
+    else if (n.data.type === 'HTTP' || n.data.type === 'LOOP') list.push(`{{${n.id}.text}}`, t('m6268', { p0: n.id }))
     else if (n.data.type === 'TRANSFORM') for (const o of n.data.config.outputs || []) if (o.name) list.push(`{{${n.id}.data.${o.name}}}`)
   }
   for (const name of sessionNames.value) list.push(`{{session.${name}}}`)
@@ -652,7 +655,7 @@ const envNames = ref([])
 const listSources = computed(() => [
   ...nodes.value.filter(n => n.id !== selectedId.value && ['TOOL', 'HTTP', 'LOOP', 'EXTRACT', 'TRANSFORM'].includes(n.data.type))
     .map(n => ({ id: n.id, label: `${NODE_TYPES[n.data.type].label} ${n.id}` })),
-  { id: 'session', label: '会话变量' }
+  { id: 'session', label: t('m5394') }
 ])
 
 function setList(key, value) {
@@ -663,7 +666,7 @@ const selectedKbs = computed(() => selected.value?.data.config.knowledgeBaseIds 
 // 已选但现在无权使用或被删掉的知识库也要列出来，好取消勾选
 const knowledgeChoices = computed(() => [
   ...resources.knowledgeBases,
-  ...selectedKbs.value.filter(id => !resources.knowledgeBases.some(k => k.id === id)).map(id => ({ id, name: `无权使用或已删除（${id}）` }))
+  ...selectedKbs.value.filter(id => !resources.knowledgeBases.some(k => k.id === id)).map(id => ({ id, name: t('m6269', { p0: id }) }))
 ])
 // 知识库多时搜索加分页；已选的排前面，打开节点就能看到
 const KB_PAGE_SIZE = 8
@@ -741,7 +744,7 @@ function renameIntent(c, event) {
   const name = event.target.value.trim()
   const taken = selected.value.data.config.intents.some(x => x !== c && x.port === name)
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(name) || ['unknown', 'error'].includes(name) || taken) {
-    error.value = '代号只能用字母、数字、下划线和横线，不能重复，不能叫 unknown、error。'
+    error.value = t('m6270')
     event.target.value = c.port
     return
   }
@@ -763,31 +766,31 @@ function setReplySource(value) {
 }
 
 function summary(data) {
-  if (data.type === 'REPLY') return data.config.from ? `回复 ${data.config.from} 的回答` : data.config.text || '（还没写内容）'
-  if (data.type === 'TEMPLATE') return data.config.text || '（还没写内容）'
-  if (data.type === 'LLM') return data.config.evidence ? `只按 ${data.config.evidence} 的资料回答` : '直接让模型回答'
-  if (data.type === 'CLASSIFY') return `${data.config.intents?.length || 0} 个意图`
-  if (data.type === 'TOOL') return data.config.tool || '（还没选工具）'
-  if (data.type === 'NAVIGATE') return '请删除，换成工具节点'
-  if (data.type === 'SUBFLOW') return resources.workflows.find(w => w.id === data.config.workflowId)?.name || '（还没选工作流）'
-  if (data.type === 'AGENT') return resources.agents.find(a => a.id === data.config.agentId)?.name || '（还没选智能体）'
-  if (data.type === 'EXTRACT') return (data.config.fields || []).map(f => KINDS[f.kind] || f.name).join('、') || '（还没填）'
-  if (data.type === 'SET') return data.config.name ? `${data.config.action === 'clear' ? '清掉' : '记下'} ${data.config.name}` : '（还没填变量名）'
-  if (data.type === 'FORM') return (data.config.fields || []).map(f => f.label).filter(Boolean).join('、') || '（还没写字段）'
-  if (data.type === 'OPTIONS') return (data.config.options || []).map(o => o.label).filter(Boolean).join(' / ') || '（还没写选项）'
-  if (data.type === 'HANDOFF') return data.config.text || '（还没写内容）'
-  if (data.type === 'REWRITE') return '把追问补成完整问题'
-  if (data.type === 'HTTP') return data.config.url ? `${data.config.method || 'GET'} ${data.config.url}` : '（还没填地址）'
-  if (data.type === 'TRANSFORM') return (data.config.outputs || []).map(o => o.name).filter(Boolean).join('、') || '（还没填）'
-  if (data.type === 'LOOP') return data.config.list?.from ? `逐项处理 ${data.config.list.from}.${data.config.list.field}` : '（还没选列表）'
+  if (data.type === 'REPLY') return data.config.from ? t('m6271', { p0: data.config.from }) : data.config.text || t('m6272')
+  if (data.type === 'TEMPLATE') return data.config.text || t('m6272')
+  if (data.type === 'LLM') return data.config.evidence ? t('m6273', { p0: data.config.evidence }) : t('m6274')
+  if (data.type === 'CLASSIFY') return t('m6275', { p0: data.config.intents?.length || 0 })
+  if (data.type === 'TOOL') return data.config.tool || t('m6276')
+  if (data.type === 'NAVIGATE') return t('m6277')
+  if (data.type === 'SUBFLOW') return resources.workflows.find(w => w.id === data.config.workflowId)?.name || t('m6278')
+  if (data.type === 'AGENT') return resources.agents.find(a => a.id === data.config.agentId)?.name || t('m6279')
+  if (data.type === 'EXTRACT') return (data.config.fields || []).map(f => KINDS[f.kind] || f.name).join('、') || t('m6280')
+  if (data.type === 'SET') return data.config.name ? `${data.config.action === 'clear' ? t('m6181') : t('m6281')} ${data.config.name}` : t('m6282')
+  if (data.type === 'FORM') return (data.config.fields || []).map(f => f.label).filter(Boolean).join('、') || t('m6283')
+  if (data.type === 'OPTIONS') return (data.config.options || []).map(o => o.label).filter(Boolean).join(' / ') || t('m6284')
+  if (data.type === 'HANDOFF') return data.config.text || t('m6272')
+  if (data.type === 'REWRITE') return t('m5146')
+  if (data.type === 'HTTP') return data.config.url ? `${data.config.method || 'GET'} ${data.config.url}` : t('m6285')
+  if (data.type === 'TRANSFORM') return (data.config.outputs || []).map(o => o.name).filter(Boolean).join('、') || t('m6280')
+  if (data.type === 'LOOP') return data.config.list?.from ? t('m6286', { p0: data.config.list.from, p1: data.config.list.field }) : t('m6287')
   if (data.type === 'FAQ' || data.type === 'RETRIEVE' || data.type === 'ENTITY') {
     const ids = data.config.knowledgeBaseIds || []
-    if (!ids.length) return '（还没选知识库）'
-    return ids.map(k => resources.knowledgeBases.find(x => x.id === k)?.name || '不可用').join('、')
+    if (!ids.length) return t('m6288')
+    return ids.map(k => resources.knowledgeBases.find(x => x.id === k)?.name || t('m2341')).join('、')
   }
-  if (data.type === 'BRANCH') return `${data.config.cases?.length || 0} 个条件`
-  if (data.type === 'START') return `${data.config.inputs?.length || 0} 个输入变量`
-  return '返回回复'
+  if (data.type === 'BRANCH') return t('m6289', { p0: data.config.cases?.length || 0 })
+  if (data.type === 'START') return t('m6290', { p0: data.config.inputs?.length || 0 })
+  return t('m6291')
 }
 
 function startId() {
@@ -805,12 +808,12 @@ function addNode(type, position) {
   const config = type === 'REPLY' || type === 'TEMPLATE' ? { text: '' }
     : type === 'LLM' ? { prompt: '', inheritAgentPrompt: false, useHistory: true, evidence: '' }
     : type === 'FAQ' || type === 'RETRIEVE' || type === 'ENTITY' ? { knowledgeBaseIds: [] }
-    : type === 'FORM' ? { text: '请填一下信息', fields: [{ name: 'name', label: '姓名', kind: 'text' }, { name: 'phone', label: '电话', kind: 'phone' }] }
-    : type === 'OPTIONS' ? { text: '请问您要咨询哪一类？', options: [{ port: 'opt1', label: '选项一' }, { port: 'opt2', label: '选项二' }] }
+    : type === 'FORM' ? { text: t('m6292'), fields: [{ name: 'name', label: t('m6293'), kind: 'text' }, { name: 'phone', label: t('m6190'), kind: 'phone' }] }
+    : type === 'OPTIONS' ? { text: t('m6294'), options: [{ port: 'opt1', label: t('m6295') }, { port: 'opt2', label: t('m6296') }] }
     : type === 'HTTP' ? { method: 'GET', url: '', headers: [], body: '' }
     : type === 'TRANSFORM' ? { outputs: [{ name: 'r1', expression: '' }] }
     : type === 'LOOP' ? { list: { from: '', field: '' }, action: 'http', method: 'GET', url: '', headers: [], args: {}, max: 10, parallel: true }
-    : type === 'HANDOFF' ? { text: '已为您转人工客服，请稍候。', webhook: '' }
+    : type === 'HANDOFF' ? { text: t('m6297'), webhook: '' }
     : type === 'CLASSIFY' ? { intents: [{ port: 'intent1', description: '' }] }
     : type === 'TOOL' ? { tool: '', args: {} }
     : type === 'SUBFLOW' ? { workflowId: '', message: '', args: {} }
@@ -881,7 +884,7 @@ function renamePort(c, event) {
   const name = event.target.value.trim()
   const taken = selected.value.data.config.cases.some(x => x !== c && x.port === name)
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(name) || name === 'default' || taken) {
-    error.value = '出口名只能用字母、数字、下划线和横线，不能重复，不能叫 default。'
+    error.value = t('m6298')
     event.target.value = c.port
     return
   }
@@ -933,7 +936,7 @@ async function load() {
   const res = await http.get(`/api/workflows/${id}`)
   http.get(`/api/workflows/${id}/env`).then(r => { if (r.success) envNames.value = r.data.map(v => v.name) })
   if (!res.success) {
-    error.value = res.message || '加载失败'
+    error.value = res.message || t('m1570')
     return
   }
   loaded.value = false
@@ -948,7 +951,7 @@ async function load() {
   loaded.value = true
   http.get('/api/workflows/resources', { workflowId: id }).then(r => {
     if (r.success) Object.assign(resources, r.data)
-    else showToast(r.message || '知识库和工具列表加载失败', 'error')
+    else showToast(r.message || t('m6299'), 'error')
   })
 }
 
@@ -978,8 +981,8 @@ async function write() {
   if (!res.success) {
     saveFailed.value = true
     // 修订对不上时服务端返回 409 的固定文案
-    if ((res.message || '').includes('别处修改')) conflict.value = true
-    else error.value = res.message || '保存失败，改动还在页面上。'
+    if ((res.message || '').includes(t('m6300'))) conflict.value = true
+    else error.value = res.message || t('m6301')
     return false
   }
   saveFailed.value = false
@@ -1003,7 +1006,7 @@ async function rename() {
   }
   const res = await http.patch(`/api/workflows/${id}`, { name: name.value })
   if (!res.success) {
-    showToast(res.message || '改名失败', 'error')
+    showToast(res.message || t('m6302'), 'error')
     name.value = savedName
     return
   }
@@ -1012,14 +1015,14 @@ async function rename() {
 
 async function saveAsCopy() {
   const def = JSON.parse(JSON.stringify(definition.value))
-  const created = await http.post('/api/workflows', { name: `${savedName.slice(0, 94)}（副本）`, template: 'BLANK' })
+  const created = await http.post('/api/workflows', { name: t('m6303', { p0: savedName.slice(0, 94) }), template: 'BLANK' })
   if (!created.success) {
-    showToast(created.message || '另存失败', 'error')
+    showToast(created.message || t('m6304'), 'error')
     return
   }
   const res = await http.put(`/api/workflows/${created.data.id}/draft`, { revision: created.data.revision, definition: def })
   if (!res.success) {
-    showToast(res.message || '另存失败', 'error')
+    showToast(res.message || t('m6304'), 'error')
     return
   }
   savedJson.value = JSON.stringify(definition.value)
@@ -1031,7 +1034,7 @@ async function validate() {
   error.value = ''
   const res = await http.post(`/api/workflows/${id}/validate`, { definition: definition.value })
   if (res.success) issues.value = res.data
-  else error.value = res.message || '校验失败'
+  else error.value = res.message || t('m6305')
   return res.success ? res.data : null
 }
 
@@ -1040,29 +1043,29 @@ async function publish() {
   const found = await validate()
   if (!found) return
   if (found.length) {
-    showToast(`还有 ${found.length} 个问题，先处理完再发布`, 'error')
+    showToast(t('m6306', { p0: found.length }), 'error')
     return
   }
-  const note = await promptDialog({ title: '发布新版本', message: '发布后这个版本不会再变。已绑定的智能体不会自动升级。', placeholder: '版本说明（可不填）', confirmText: '发布' })
+  const note = await promptDialog({ title: t('m6307'), message: t('m6308'), placeholder: t('m6309'), confirmText: t('m5220') })
   if (note === null) return
   publishing.value = true
   const res = await http.post(`/api/workflows/${id}/versions`, { revision: revision.value, note })
   publishing.value = false
   if (!res.success) {
-    error.value = res.message || '发布失败'
+    error.value = res.message || t('m5980')
     return
   }
   latestVersion.value = res.data.version
-  showToast(`已发布 v${res.data.version}`, 'success')
+  showToast(t('m6310', { p0: res.data.version }), 'success')
 }
 
 // ---------- 版本与上线 ----------
 const versionsDialog = ref(null)
 const release = reactive({ state: 'DRAFT', version: null, revision: 1 })
 const releaseText = computed(() => {
-  if (release.state === 'ONLINE') return `线上 v${release.version}`
-  if (release.state === 'OFFLINE') return '已下线'
-  return latestVersion.value ? `已发布 v${latestVersion.value}，未上线` : '未发布'
+  if (release.state === 'ONLINE') return t('m5202', { p0: release.version })
+  if (release.state === 'OFFLINE') return t('m5007')
+  return latestVersion.value ? t('m6311', { p0: latestVersion.value }) : t('m5004')
 })
 
 function openVersions() {
@@ -1078,7 +1081,7 @@ function onReleaseChanged(detail) {
   latestVersion.value = detail.latestVersion
 }
 
-const TEMPLATE_CATEGORIES = ['客服问答', '导购问路', '会员营销', '信息收集', '通用']
+const TEMPLATE_CATEGORIES = [t('m5126'), t('m5127'), t('m5129'), t('m5130'), t('m5133')]
 const templateDialog = ref(null)
 const template = reactive({ name: '', category: '通用' })
 
@@ -1090,18 +1093,18 @@ function openTemplateDialog() {
 
 async function saveTemplate() {
   if (!(await save())) {
-    dialogError.value = '草稿还没保存成功'
+    dialogError.value = t('m6312')
     return
   }
   busy.value = true
   const res = await http.post(`/api/workflows/${id}/template`, { ...template })
   busy.value = false
   if (!res.success) {
-    dialogError.value = res.message || '保存失败'
+    dialogError.value = res.message || t('m0181')
     return
   }
   templateDialog.value.close()
-  showToast('已存到「我的模板」', 'success')
+  showToast(t('m6313'), 'success')
 }
 
 function formatTime(value) {
@@ -1142,7 +1145,7 @@ const nodeOutput = computed(() => nodeResult.value?.reply || nodeResult.value?.o
 async function runNode() {
   const question = probe.value || testDrawer.value?.lastQuestion()
   if (!question) {
-    error.value = '先填一个问题'
+    error.value = t('m6314')
     return
   }
   error.value = ''
@@ -1159,7 +1162,7 @@ async function runNode() {
   })
   running.value = false
   if (res.success) nodeResult.value = res.data
-  else error.value = res.message || '运行失败'
+  else error.value = res.message || t('m5173')
 }
 
 // ---------- 撤销 / 重做 ----------
@@ -1247,22 +1250,22 @@ async function tidy() {
 }
 
 // 顶部页签去到访问 / 日志 / 监测 / 评测，和那几个页面的页签一致
-const PAGES = [['access', '访问'], ['list', '日志'], ['stats', '监测'], ['eval', '评测'], ['tasks', '任务']]
+const PAGES = [['access', t('m6315')], ['list', t('m0217')], ['stats', t('m0262')], ['eval', t('m1256')], ['tasks', t('m6316')]]
 
 function openMore(event) {
   const box = event.currentTarget.getBoundingClientRect()
-  contextMenu.value.open({ clientX: box.right - 220, clientY: box.bottom + 6 }, '更多', [
-    { label: '校验流程', icon: 'fa-circle-check', run: validate },
-    { label: '存为模板', icon: 'fa-shapes', run: openTemplateDialog },
-    { label: '导出文件', icon: 'fa-file-export', run: () => exportWorkflow(id, name.value) },
-    { label: '环境变量', icon: 'fa-key', disabled: access.value !== 'OWNER', run: () => envDialog.value.open() }
+  contextMenu.value.open({ clientX: box.right - 220, clientY: box.bottom + 6 }, t('m6317'), [
+    { label: t('m6318'), icon: 'fa-circle-check', run: validate },
+    { label: t('m6241'), icon: 'fa-shapes', run: openTemplateDialog },
+    { label: t('m5024'), icon: 'fa-file-export', run: () => exportWorkflow(id, name.value) },
+    { label: t('m4898'), icon: 'fa-key', disabled: access.value !== 'OWNER', run: () => envDialog.value.open() }
   ])
 }
 
 async function exportWorkflow(workflowId, title) {
   if (dirty.value && !archived.value) await save()
   const res = await downloadWorkflow(workflowId, title)
-  if (!res.success) showToast(res.message || '导出失败', 'error')
+  if (!res.success) showToast(res.message || t('m2197'), 'error')
 }
 
 // ---------- 右键菜单 ----------
@@ -1281,7 +1284,7 @@ function place(copy, position) {
 function copyNode(node) {
   if (!node || node.data.type === 'START') return
   clipboard.value = cloneNode(node)
-  showToast('节点已复制', 'success')
+  showToast(t('m6319'), 'success')
 }
 
 // 从某个出口接一个新节点；出口原来连着别人时插到中间
@@ -1311,10 +1314,10 @@ function nextItem(node) {
   const ports = portsOf(type, config)
   const types = port => typeItems(t => attach(node.id, port, t), targetOf(node.id, port) ? ['END'] : [])
   if (!ports.length || archived.value) return null
-  if (ports.length === 1) return { label: '接下一步', icon: 'fa-arrow-right', children: types(ports[0]) }
+  if (ports.length === 1) return { label: t('m6320'), icon: 'fa-arrow-right', children: types(ports[0]) }
   return {
-    label: '接下一步', icon: 'fa-arrow-right',
-    children: ports.map(port => ({ label: portLabel(type, port, config) + (targetOf(node.id, port) ? '（插到中间）' : ''), icon: 'fa-circle-dot', children: types(port) }))
+    label: t('m6320'), icon: 'fa-arrow-right',
+    children: ports.map(port => ({ label: portLabel(type, port, config) + (targetOf(node.id, port) ? t('m6321') : ''), icon: 'fa-circle-dot', children: types(port) }))
   }
 }
 
@@ -1332,13 +1335,13 @@ function onNodeMenu({ event, node }) {
   const next = nextItem(node)
   contextMenu.value.open(event, `${NODE_TYPES[node.data.type].label} ${node.id}`, [
     ...(next ? [next] : []),
-    { label: '试这一步', icon: 'fa-play', disabled: start || node.data.type === 'END', run: tryNode },
+    { label: t('m6236'), icon: 'fa-play', disabled: start || node.data.type === 'END', run: tryNode },
     { divider: true },
-    { label: '复制', icon: 'fa-copy', key: 'Ctrl+C', disabled: start, run: () => copyNode(node) },
-    { label: '创建副本', icon: 'fa-clone', key: 'Ctrl+D', disabled: start || locked, run: () => place(cloneNode(node)) },
-    { label: '断开连线', icon: 'fa-link-slash', disabled: locked || !edges.value.some(e => e.source === node.id || e.target === node.id), run: () => { edges.value = edges.value.filter(e => e.source !== node.id && e.target !== node.id) } },
+    { label: t('m0035'), icon: 'fa-copy', key: 'Ctrl+C', disabled: start, run: () => copyNode(node) },
+    { label: t('m6322'), icon: 'fa-clone', key: 'Ctrl+D', disabled: start || locked, run: () => place(cloneNode(node)) },
+    { label: t('m6323'), icon: 'fa-link-slash', disabled: locked || !edges.value.some(e => e.source === node.id || e.target === node.id), run: () => { edges.value = edges.value.filter(e => e.source !== node.id && e.target !== node.id) } },
     { divider: true },
-    { label: '删除节点', icon: 'fa-trash-can', key: 'Delete', danger: true, disabled: start || locked, run: () => { selectedId.value = node.id; removeSelected() } }
+    { label: t('m6324'), icon: 'fa-trash-can', key: 'Delete', danger: true, disabled: start || locked, run: () => { selectedId.value = node.id; removeSelected() } }
   ])
 }
 
@@ -1346,10 +1349,10 @@ function onEdgeMenu({ event, edge }) {
   event.preventDefault()
   const locked = archived.value
   const point = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
-  contextMenu.value.open(event, '连线', [
-    { label: '在中间插入节点', icon: 'fa-plus', disabled: locked, children: typeItems(t => attach(edge.source, edge.sourceHandle, t, { x: point.x - 100, y: point.y - 40 }), ['END']) },
+  contextMenu.value.open(event, t('m4880'), [
+    { label: t('m6325'), icon: 'fa-plus', disabled: locked, children: typeItems(t => attach(edge.source, edge.sourceHandle, t, { x: point.x - 100, y: point.y - 40 }), ['END']) },
     { divider: true },
-    { label: '删除连线', icon: 'fa-trash-can', danger: true, disabled: locked, run: () => setTarget(edge.source, edge.sourceHandle, '') }
+    { label: t('m6326'), icon: 'fa-trash-can', danger: true, disabled: locked, run: () => setTarget(edge.source, edge.sourceHandle, '') }
   ])
 }
 
@@ -1359,15 +1362,15 @@ function onPaneMenu(event) {
   const locked = archived.value
   const point = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
   const at = { x: point.x - 80, y: point.y - 20 }
-  contextMenu.value.open(event, '画布', [
-    { label: '添加节点', icon: 'fa-plus', disabled: locked, children: typeItems(t => addNode(t, at)) },
-    { label: '粘贴', icon: 'fa-paste', key: 'Ctrl+V', disabled: locked || !clipboard.value, run: () => place(clipboard.value, at) },
+  contextMenu.value.open(event, t('m6327'), [
+    { label: t('m5026'), icon: 'fa-plus', disabled: locked, children: typeItems(t => addNode(t, at)) },
+    { label: t('m6328'), icon: 'fa-paste', key: 'Ctrl+V', disabled: locked || !clipboard.value, run: () => place(clipboard.value, at) },
     { divider: true },
-    { label: '撤销', icon: 'fa-rotate-left', key: 'Ctrl+Z', disabled: !canUndo.value, run: undo },
-    { label: '重做', icon: 'fa-rotate-right', key: 'Ctrl+Y', disabled: !canRedo.value, run: redo },
+    { label: t('m1241'), icon: 'fa-rotate-left', key: 'Ctrl+Z', disabled: !canUndo.value, run: undo },
+    { label: t('m6108'), icon: 'fa-rotate-right', key: 'Ctrl+Y', disabled: !canRedo.value, run: redo },
     { divider: true },
-    { label: '整理布局', icon: 'fa-wand-magic-sparkles', disabled: locked, run: tidy },
-    { label: '适应画面', icon: 'fa-expand', run: () => fitView({ padding: 0.12, maxZoom: 1 }) }
+    { label: t('m6112'), icon: 'fa-wand-magic-sparkles', disabled: locked, run: tidy },
+    { label: t('m6111'), icon: 'fa-expand', run: () => fitView({ padding: 0.12, maxZoom: 1 }) }
   ])
 }
 
@@ -1394,7 +1397,7 @@ function warnUnsaved(event) {
 onBeforeRouteLeave(async () => {
   if (!loaded.value || !dirty.value || archived.value) return true
   if (await save()) return true
-  return confirmDialog({ title: '改动还没保存', message: '离开后本页改动会丢失。', confirmText: '仍然离开', tone: 'danger' })
+  return confirmDialog({ title: t('m6329'), message: t('m6330'), confirmText: t('m6331'), tone: 'danger' })
 })
 
 onMounted(() => {

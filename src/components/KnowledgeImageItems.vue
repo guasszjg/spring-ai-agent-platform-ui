@@ -9,108 +9,107 @@
   >
     <div v-if="dropping" class="kii-drop" aria-hidden="true">
       <i class="fa-solid fa-cloud-arrow-up"></i>
-      <span>松开鼠标，把图片加到待上传</span>
+      <span>{{ $t('m2773') }}</span>
     </div>
     <div class="kii-intro">
       <i class="fa-regular fa-image" aria-hidden="true"></i>
       <p>
-        直接上传导视图、设备面板、产品图等图片，每张图是一条独立知识。提问时按「说明」和图中文字找到图片，回答下方配上原图。
-        没有配置识别模型时只按你写的说明检索，所以说明请写清楚。
+        {{ $t('m2774') }}
       </p>
     </div>
 
     <div class="kii-toolbar">
       <span class="kii-summary">
-        共 {{ summary.total || 0 }} 张
-        <template v-if="summary.pending"> · 识别中 {{ summary.pending }}</template>
-        <template v-if="summary.failed"> · 识别失败 {{ summary.failed }}</template>
-        <template v-if="summary.noResult"> · 没有可检索内容 {{ summary.noResult }}</template>
+        {{ $t('m0038') }} {{ summary.total || 0 }} {{ $t('m0934') }}
+        <template v-if="summary.pending"> {{ $t('m2534') }} {{ summary.pending }}</template>
+        <template v-if="summary.failed"> {{ $t('m2775') }} {{ summary.failed }}</template>
+        <template v-if="summary.noResult"> {{ $t('m2776') }} {{ summary.noResult }}</template>
       </span>
       <div class="kii-tools">
-        <input v-model.trim="keyword" type="search" placeholder="搜索文件名、说明、识别文字" aria-label="搜索图片" @keyup.enter="reload">
-        <select v-model="status" aria-label="按状态筛选" @change="reload">
-          <option value="">全部</option>
-          <option value="PENDING">识别中</option>
-          <option value="FAILED">识别失败</option>
-          <option value="NO_RESULT">没有可检索内容</option>
-          <option value="DISABLED">已停用</option>
+        <input v-model.trim="keyword" type="search" :placeholder="$t('m2777')" :aria-label="$t('m2778')" @keyup.enter="reload">
+        <select v-model="status" :aria-label="$t('m2406')" @change="reload">
+          <option value="">{{ $t('m0223') }}</option>
+          <option value="PENDING">{{ $t('m1745') }}</option>
+          <option value="FAILED">{{ $t('m2603') }}</option>
+          <option value="NO_RESULT">{{ $t('m2779') }}</option>
+          <option value="DISABLED">{{ $t('m0185') }}</option>
         </select>
-        <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button>
+        <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ $t('m0006') }}</button>
         <button v-if="canManage" type="button" class="btn-primary" :disabled="uploading" @click="pickFiles">
-          <i class="fa-solid fa-upload" aria-hidden="true"></i> 上传图片
+          <i class="fa-solid fa-upload" aria-hidden="true"></i> {{ $t('m2780') }}
         </button>
         <input ref="fileInput" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.bmp,.webp,image/*" @change="onPicked">
       </div>
     </div>
-    <p v-if="canManage && textImageMode && !staged.length" class="kii-hint">也可以把图片直接拖到这里。</p>
+    <p v-if="canManage && textImageMode && !staged.length" class="kii-hint">{{ $t('m2781') }}</p>
 
     <div v-if="canManage && items.length" class="kii-batch" :class="{ on: selected.size }">
       <label class="kii-check">
-        <input type="checkbox" :checked="allOnPage" :indeterminate.prop="someOnPage" aria-label="选中本页全部" @change="toggleAll">
-        <span>{{ selected.size ? `已选 ${selected.size} 张` : '选择本页' }}</span>
+        <input type="checkbox" :checked="allOnPage" :indeterminate.prop="someOnPage" :aria-label="$t('m2423')" @change="toggleAll">
+        <span>{{ selected.size ? $t('m2782', { p0: selected.size }) : $t('m2783') }}</span>
       </label>
       <template v-if="selected.size">
-        <button type="button" class="btn-secondary" :disabled="busy" @click="batch({ enabled: true }, '已启用')">启用</button>
-        <button type="button" class="btn-secondary" :disabled="busy" @click="batch({ enabled: false }, '已停用')">停用</button>
+        <button type="button" class="btn-secondary" :disabled="busy" @click="batch({ enabled: true }, $t('m1827'))">{{ $t('m0187') }}</button>
+        <button type="button" class="btn-secondary" :disabled="busy" @click="batch({ enabled: false }, $t('m0185'))">{{ $t('m1373') }}</button>
         <span class="kii-batch-cap">
-          <select v-model="batchMode" aria-label="说明的修改方式">
-            <option value="REPLACE">说明改成</option>
-            <option value="PREFIX">说明前加上</option>
-            <option value="APPEND">说明后加上</option>
-            <option value="CLEAR">清空说明</option>
+          <select v-model="batchMode" :aria-label="$t('m2784')">
+            <option value="REPLACE">{{ $t('m2785') }}</option>
+            <option value="PREFIX">{{ $t('m2786') }}</option>
+            <option value="APPEND">{{ $t('m2787') }}</option>
+            <option value="CLEAR">{{ $t('m2788') }}</option>
           </select>
-          <input v-if="batchMode !== 'CLEAR'" v-model="batchCaption" type="text" maxlength="500" placeholder="例如：万象城 B1 层" aria-label="说明文字" @keyup.enter="applyCaption">
-          <button type="button" class="btn-secondary" :disabled="busy || (batchMode !== 'CLEAR' && !batchCaption.trim())" @click="applyCaption">应用</button>
+          <input v-if="batchMode !== 'CLEAR'" v-model="batchCaption" type="text" maxlength="500" :placeholder="$t('m2789')" :aria-label="$t('m2790')" @keyup.enter="applyCaption">
+          <button type="button" class="btn-secondary" :disabled="busy || (batchMode !== 'CLEAR' && !batchCaption.trim())" @click="applyCaption">{{ $t('m2791') }}</button>
         </span>
-        <button type="button" class="kii-link danger" :disabled="busy" @click="removeSelected">删除</button>
-        <button type="button" class="kii-link" @click="selected = new Set()">取消选择</button>
+        <button type="button" class="kii-link danger" :disabled="busy" @click="removeSelected">{{ $t('m0327') }}</button>
+        <button type="button" class="kii-link" @click="selected = new Set()">{{ $t('m1786') }}</button>
       </template>
     </div>
 
     <p v-if="!textImageMode" class="kii-warn">
-      这个知识库还是纯文字模式。先在右上角「图文设置」里切换到图文关联，才能上传图片。
+      {{ $t('m2792') }}
     </p>
 
-    <section v-if="staged.length" class="kii-stage" aria-label="待上传的图片">
+    <section v-if="staged.length" class="kii-stage" :aria-label="$t('m2793')">
       <header>
-        <strong>待上传 {{ staged.length }} 张</strong>
-        <span class="kii-muted">每张可以写一句说明（可选）；一次最多 {{ MAX_FILES }} 张，单张不超过 10 MB</span>
+        <strong>{{ $t('m2794') }} {{ staged.length }} {{ $t('m0934') }}</strong>
+        <span class="kii-muted">{{ $t('m2795') }} {{ MAX_FILES }} {{ $t('m2796') }}</span>
       </header>
       <ul>
         <li v-for="(s, i) in staged" :key="s.key">
           <img :src="s.preview" :alt="s.file.name" width="72" height="54">
           <div class="kii-stage-body">
             <span class="kii-name">{{ s.file.name }}</span>
-            <input v-model="s.caption" type="text" maxlength="500" placeholder="说明：这张图是什么、在哪里用（可选）" :aria-label="`${s.file.name} 的说明`">
+            <input v-model="s.caption" type="text" maxlength="500" :placeholder="$t('m2797')" :aria-label="$t('m2798', { p0: s.file.name })">
           </div>
-          <button type="button" class="kii-link danger" @click="unstage(i)">移除</button>
+          <button type="button" class="kii-link danger" @click="unstage(i)">{{ $t('m1485') }}</button>
         </li>
       </ul>
       <div class="kii-stage-actions">
-        <button type="button" class="btn-secondary" :disabled="uploading" @click="clearStaged">全部清除</button>
+        <button type="button" class="btn-secondary" :disabled="uploading" @click="clearStaged">{{ $t('m2799') }}</button>
         <button type="button" class="btn-primary" :disabled="uploading" @click="upload">
           <i :class="uploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'" aria-hidden="true"></i>
-          {{ uploading ? '上传中…' : `上传 ${staged.length} 张` }}
+          {{ uploading ? $t('m2800') : $t('m2801', { p0: staged.length }) }}
         </button>
       </div>
     </section>
 
     <section v-if="rejected.length" class="kii-warn" role="status">
-      <strong>有 {{ rejected.length }} 张没有上传：</strong>
+      <strong>{{ $t('m2802') }} {{ rejected.length }} {{ $t('m2803') }}</strong>
       <ul>
         <li v-for="(r, i) in rejected" :key="i">{{ r.name }}：{{ r.reason }}</li>
       </ul>
     </section>
 
-    <div v-if="loading && !items.length" class="kii-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 加载中…</div>
+    <div v-if="loading && !items.length" class="kii-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{ $t('m0597') }}</div>
     <div v-else-if="!items.length" class="kii-empty">
       <i class="fa-regular fa-images" aria-hidden="true"></i>
-      <p>{{ summary.total ? '没有符合条件的图片' : '还没有上传图片' }}</p>
+      <p>{{ summary.total ? $t('m0931') : $t('m2804') }}</p>
     </div>
     <ul v-else class="kii-grid">
       <li v-for="f in items" :key="f.id" class="kii-item" :class="{ picked: selected.has(f.id) }">
-        <label v-if="canManage" class="kii-pick" :title="selected.has(f.id) ? '取消选择' : '选择'">
-          <input type="checkbox" :checked="selected.has(f.id)" :aria-label="`选择 ${f.caption || f.name}`" @change="toggleOne(f.id)">
+        <label v-if="canManage" class="kii-pick" :title="selected.has(f.id) ? $t('m1786') : $t('m2805')">
+          <input type="checkbox" :checked="selected.has(f.id)" :aria-label="$t('m2806', { p0: f.caption || f.name })" @change="toggleOne(f.id)">
         </label>
         <button type="button" class="kii-card" :class="{ off: !f.enabled }" @click="openDetail(f)">
           <span class="kii-thumb">
@@ -131,14 +130,14 @@
       :total="total"
       :total-pages="totalPages"
       :size-options="[12, 24, 48]"
-      unit="张"
+      :unit="$t('m0934')"
     />
 
     <dialog ref="dlg" class="kii-dialog" closedby="any" aria-labelledby="kii-title" @close="active = null">
       <template v-if="active">
         <header class="kii-dhead">
           <h1 id="kii-title">{{ active.name }}</h1>
-          <form method="dialog" class="kii-dclose"><button type="submit" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
+          <form method="dialog" class="kii-dclose"><button type="submit" :aria-label="$t('m0381')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
         </header>
         <div class="kii-dbody">
           <figure class="kii-view">
@@ -148,35 +147,35 @@
           <div class="kii-info">
             <div class="kii-row">
               <span class="kii-chip" :class="stateTone(active)">{{ stateLabel(active) }}</span>
-              <label v-if="canManage" class="kii-switch"><input type="checkbox" :checked="active.enabled" :disabled="busy" @change="toggle"> 启用</label>
+              <label v-if="canManage" class="kii-switch"><input type="checkbox" :checked="active.enabled" :disabled="busy" @change="toggle"> {{ $t('m0187') }}</label>
             </div>
             <p v-if="active.recognitionStatus === 'FAILED' && active.errorMessage" class="kii-warn">{{ active.errorMessage }}</p>
             <p v-if="active.enabled && !active.searchable && active.recognitionStatus !== 'PENDING'" class="kii-warn">
-              {{ active.hasContent ? '检索索引没有建好（可能是向量服务出错），这张图暂时搜不到。请稍后点「保存」重试，或重建索引。' : '现在没有说明、识别文字和描述，这张图不会被检索到。请写一句说明。' }}
+              {{ active.hasContent ? $t('m2807') : $t('m2808') }}
             </p>
 
             <label class="kii-field">
-              <span>说明（人工填写，会和图中文字一起交给回答模型）</span>
-              <textarea v-model="captionDraft" rows="3" maxlength="500" :disabled="!canManage" placeholder="例如：广告机背面接口示意图，含 HDMI、USB、电源口"></textarea>
+              <span>{{ $t('m2809') }}</span>
+              <textarea v-model="captionDraft" rows="3" maxlength="500" :disabled="!canManage" :placeholder="$t('m2810')"></textarea>
             </label>
             <label class="kii-field">
               <span>
-                描述（只用来帮助检索，不交给回答模型）
-                <em v-if="active.descriptionEdited" class="kii-muted">· 已人工修改，重新识别不会覆盖</em>
+                {{ $t('m2811') }}
+                <em v-if="active.descriptionEdited" class="kii-muted">{{ $t('m2812') }}</em>
               </span>
-              <textarea v-model="descriptionDraft" rows="3" maxlength="2000" :disabled="!canManage" placeholder="可由识别模型生成，也可以自己写"></textarea>
+              <textarea v-model="descriptionDraft" rows="3" maxlength="2000" :disabled="!canManage" :placeholder="$t('m2813')"></textarea>
             </label>
             <div v-if="canManage" class="kii-row">
-              <button type="button" class="btn-primary" :disabled="busy || !dirty" @click="save">保存</button>
+              <button type="button" class="btn-primary" :disabled="busy || !dirty" @click="save">{{ $t('m0382') }}</button>
               <button type="button" class="btn-secondary" :disabled="busy || active.recognitionStatus === 'PENDING'" @click="recognize">
-                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 重新识别
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{ $t('m2565') }}
               </button>
-              <button type="button" class="kii-link danger" :disabled="busy" @click="remove">删除这张图</button>
+              <button type="button" class="kii-link danger" :disabled="busy" @click="remove">{{ $t('m2814') }}</button>
             </div>
             <p v-if="notice" class="kii-notice" :class="notice.tone" role="status">{{ notice.text }}</p>
 
             <div v-if="active.recognizedText" class="kii-block">
-              <div class="kii-block-title">图中文字<span class="kii-muted">{{ active.recognizer === 'OCR' ? 'OCR' : '模型识别' }}</span></div>
+              <div class="kii-block-title">{{ $t('m0921') }}<span class="kii-muted">{{ active.recognizer === 'OCR' ? 'OCR' : $t('m0943') }}</span></div>
               <pre class="kii-text">{{ active.recognizedText }}</pre>
             </div>
           </div>
@@ -187,6 +186,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -246,10 +246,10 @@ async function batch(body, okText) {
   try {
     const res = await http.post(`${base.value}/batch`, { ids, ...body })
     if (!res.success) {
-      showToast(res.message || '修改失败', 'error')
+      showToast(res.message || t('m2815'), 'error')
       return
     }
-    showToast(`${okText} ${res.data?.changed ?? ids.length} 张`, 'success')
+    showToast(t('m0901', { p0: okText, p1: res.data?.changed ?? ids.length }), 'success')
     emit('changed')
     await load()
   } finally {
@@ -258,21 +258,21 @@ async function batch(body, okText) {
 }
 function applyCaption() {
   if (batchMode.value !== 'CLEAR' && !batchCaption.value.trim()) return
-  batch({ caption: batchMode.value === 'CLEAR' ? '' : batchCaption.value.trim(), captionMode: batchMode.value }, '已改说明')
+  batch({ caption: batchMode.value === 'CLEAR' ? '' : batchCaption.value.trim(), captionMode: batchMode.value }, t('m2816'))
     .then(() => { batchCaption.value = '' })
 }
 async function removeSelected() {
   const ids = [...selected.value]
   if (!ids.length) return
-  if (!(await confirmDialog({ title: `删除选中的 ${ids.length} 张图片？`, message: '说明、识别结果和检索内容都会删除，不能恢复。', confirmText: '删除', tone: 'danger' }))) return
+  if (!(await confirmDialog({ title: t('m2817', { p0: ids.length }), message: t('m2818'), confirmText: t('m0327'), tone: 'danger' }))) return
   busy.value = true
   try {
     const res = await http.post(`${base.value}/delete`, { ids })
     if (!res.success) {
-      showToast(res.message || '删除失败', 'error')
+      showToast(res.message || t('m0433'), 'error')
       return
     }
-    showToast(`已删除 ${res.data?.deleted ?? ids.length} 张`, 'success')
+    showToast(t('m2819', { p0: res.data?.deleted ?? ids.length }), 'success')
     selected.value = new Set()
     emit('changed')
     await load()
@@ -303,7 +303,7 @@ function onDrop(e) {
   dropping.value = false
   if (!props.canManage || !hasFiles(e)) return
   if (!props.textImageMode) {
-    showToast('先在「图文设置」里切换到图文关联', 'warning')
+    showToast(t('m2820'), 'warning')
     return
   }
   addFiles(Array.from(e.dataTransfer.files || []).filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|gif|bmp|webp)$/i.test(f.name)))
@@ -345,7 +345,7 @@ async function load() {
   try {
     const res = await http.get(base.value, { keyword: keyword.value, status: status.value, page: page.value, size: pageSize.value })
     if (!res.success) {
-      showToast(res.message || '加载图片失败', 'error')
+      showToast(res.message || t('m2597'), 'error')
       return
     }
     items.value = res.data?.items || []
@@ -359,7 +359,7 @@ async function load() {
         if (wasPending && fresh.recognitionStatus !== 'PENDING') {
           captionDraft.value = fresh.caption || ''
           descriptionDraft.value = fresh.description || ''
-          tell(fresh.recognitionStatus === 'FAILED' ? 'error' : 'success', fresh.recognitionStatus === 'FAILED' ? '识别失败' : '识别完成')
+          tell(fresh.recognitionStatus === 'FAILED' ? 'error' : 'success', fresh.recognitionStatus === 'FAILED' ? t('m2603') : t('m2598'))
         }
       }
     }
@@ -370,10 +370,10 @@ async function load() {
   }
 }
 
-const STATE = { NONE: '未识别', PENDING: '识别中', TEXT: '已识别', NO_TEXT: '图中无文字', FAILED: '识别失败', SKIPPED: '已跳过' }
+const STATE = { get NONE() { return t('m2608') }, get PENDING() { return t('m1745') }, get TEXT() { return t('m2821') }, get NO_TEXT() { return t('m2822') }, get FAILED() { return t('m2603') }, get SKIPPED() { return t('m2611') } }
 function stateLabel(f) {
-  if (!f.enabled) return '已停用'
-  if (!f.searchable && f.recognitionStatus !== 'PENDING') return f.hasContent ? '索引未建好' : '没有可检索内容'
+  if (!f.enabled) return t('m0185')
+  if (!f.searchable && f.recognitionStatus !== 'PENDING') return f.hasContent ? t('m2823') : t('m2779')
   return STATE[f.recognitionStatus] || f.recognitionStatus
 }
 function stateTone(f) {
@@ -391,7 +391,7 @@ function sizeText(b) {
 
 function pickFiles() {
   if (!props.textImageMode) {
-    showToast('先在「图文设置」里切换到图文关联', 'warning')
+    showToast(t('m2820'), 'warning')
     return
   }
   fileInput.value?.click()
@@ -407,11 +407,11 @@ function addFiles(files) {
   const problems = []
   for (const file of files) {
     if (staged.value.length >= MAX_FILES) {
-      problems.push({ name: file.name, reason: `一次最多 ${MAX_FILES} 张` })
+      problems.push({ name: file.name, reason: t('m2824', { p0: MAX_FILES }) })
       continue
     }
     if (file.size > MAX_BYTES) {
-      problems.push({ name: file.name, reason: '超过 10 MB' })
+      problems.push({ name: file.name, reason: t('m2825') })
       continue
     }
     staged.value.push({ key: ++stagedSeq, file, caption: '', preview: URL.createObjectURL(file) })
@@ -440,14 +440,14 @@ async function upload() {
     })
     const res = await http.upload(base.value, form)
     if (!res.success) {
-      showToast(res.message || '上传失败', 'error')
+      showToast(res.message || t('m2826'), 'error')
       return
     }
     const created = res.data?.created?.length || 0
     rejected.value = res.data?.rejected || []
     if (created) {
-      const tail = res.data?.recognizing ? `，${res.data.recognizing} 张正在识别` : (res.data?.recognizerAvailable ? '' : '，没有可用的识别模型，只按说明检索')
-      showToast(`已上传 ${created} 张${tail}`, 'success')
+      const tail = res.data?.recognizing ? t('m2827', { p0: res.data.recognizing }) : (res.data?.recognizerAvailable ? '' : t('m2828'))
+      showToast(t('m2829', { p0: created, p1: tail }), 'success')
       emit('changed')
     }
     clearStaged()
@@ -486,7 +486,7 @@ async function patch(body, okText) {
   try {
     const res = await http.patch(`${base.value}/${encodeURIComponent(active.value.id)}`, body)
     if (!res.success) {
-      tell('error', res.message || '保存失败')
+      tell('error', res.message || t('m0181'))
       return false
     }
     active.value = res.data
@@ -505,11 +505,11 @@ function save() {
   const body = {}
   if (captionDraft.value !== (active.value.caption || '')) body.caption = captionDraft.value
   if (descriptionDraft.value !== (active.value.description || '')) body.description = descriptionDraft.value
-  return patch(body, '已保存')
+  return patch(body, t('m1528'))
 }
 
 function toggle(e) {
-  return patch({ enabled: e.target.checked }, e.target.checked ? '已启用' : '已停用')
+  return patch({ enabled: e.target.checked }, e.target.checked ? t('m1827') : t('m0185'))
 }
 
 async function recognize() {
@@ -520,14 +520,14 @@ async function recognize() {
     const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/figures/recognize`,
       { scope: 'FIGURE', figureId: id, confirm: true })
     if (!res.success) {
-      tell('error', res.message || '无法识别')
+      tell('error', res.message || t('m2830'))
       return
     }
     if (!res.data?.queued) {
-      tell('error', res.data?.recognizerReason || '没有可用的识别模型，请先在模型网关里配置')
+      tell('error', res.data?.recognizerReason || t('m2831'))
       return
     }
-    tell('success', '已加入识别队列')
+    tell('success', t('m2832'))
     await load()
   } finally {
     busy.value = false
@@ -537,16 +537,16 @@ async function recognize() {
 async function remove() {
   const f = active.value
   if (!f) return
-  if (!(await confirmDialog({ title: '删除这张图片？', message: `「${f.name}」连同说明、识别结果和检索内容都会删除，不能恢复。`, confirmText: '删除', tone: 'danger' }))) return
+  if (!(await confirmDialog({ title: t('m2833'), message: t('m2834', { p0: f.name }), confirmText: t('m0327'), tone: 'danger' }))) return
   busy.value = true
   try {
     const res = await http.delete(`${base.value}/${encodeURIComponent(f.id)}`)
     if (!res.success) {
-      tell('error', res.message || '删除失败')
+      tell('error', res.message || t('m0433'))
       return
     }
     dlg.value?.close()
-    showToast('已删除', 'success')
+    showToast(t('m2200'), 'success')
     emit('changed')
     await load()
   } finally {

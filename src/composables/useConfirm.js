@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { reactive } from 'vue'
 
 /**
@@ -49,7 +50,7 @@ const DANGER = /删除|撤销|重置|清空|放弃|停用|关闭|吊销|移除|�
 function fromText(text) {
   const s = String(text || '').trim()
   const m = s.match(/^([^\n？?]{2,60}[？?])\s*([\s\S]*)$/)
-  const title = m ? m[1] : (s.length <= 40 && !s.includes('\n') ? s : '请确认')
+  const title = m ? m[1] : (s.length <= 40 && !s.includes('\n') ? s : t('m5276'))
   const message = m ? m[2].trim() : (title === s ? '' : s)
   return { title, message, tone: DANGER.test(s) ? 'danger' : 'primary' }
 }
@@ -62,12 +63,12 @@ function show(mode, options) {
     Object.assign(state, {
       open: true,
       mode,
-      title: o.title || (mode === 'prompt' ? '请输入' : '确认操作'),
+      title: o.title || (mode === 'prompt' ? t('m5277') : t('m5278')),
       message: o.message || '',
       detail: o.detail || '',
       detailLabel: o.detailLabel || '',
-      confirmText: o.confirmText || '确定',
-      cancelText: o.cancelText || '取消',
+      confirmText: o.confirmText || t('m2926'),
+      cancelText: o.cancelText || t('m0175'),
       tone: o.tone || 'primary',
       icon: o.icon || '',
       placeholder: o.placeholder || '',
@@ -112,11 +113,11 @@ async function confirm() {
       stopped: () => state.stopRequested
     })
     state.result = r ?? true
-    state.resultMessage = r?.message || '已完成'
+    state.resultMessage = r?.message || t('m0302')
     state.resultTone = r?.tone || 'success'
   } catch (e) {
     state.result = { error: e }
-    state.resultMessage = e?.message || '操作失败'
+    state.resultMessage = e?.message || t('m0946')
     state.resultTone = 'error'
   } finally {
     state.running = false
@@ -126,7 +127,7 @@ async function confirm() {
 
 function stop() {
   state.stopRequested = true
-  state.progressText = '正在停止，等这一批处理完…'
+  state.progressText = t('m5279')
 }
 
 export function confirmDialog(options) {

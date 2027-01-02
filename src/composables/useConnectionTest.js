@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { ref, watch } from 'vue'
 
 // 输入变更或关闭弹窗后，旧请求的结果不再属于当前配置。
@@ -22,11 +23,11 @@ export function useConnectionTest(sources) {
       if (current !== revision) return
       testResult.value = {
         success: !!res.success,
-        message: res.message || (res.success ? '连接成功' : '连接失败')
+        message: res.message || (res.success ? t('m5280') : t('m3059'))
       }
     } catch (error) {
       if (current !== revision) return
-      testResult.value = { success: false, message: error.message || '测试异常' }
+      testResult.value = { success: false, message: error.message || t('m5281') }
     } finally {
       if (current === revision) testing.value = false
     }

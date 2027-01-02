@@ -1,26 +1,27 @@
 <template>
   <dialog ref="dialog" class="wm" aria-labelledby="wm-title" closedby="closerequest">
     <form v-if="preview" @submit.prevent="submit">
-      <h2 id="wm-title">导入工作流</h2>
-      <label class="wm-field">名称<input v-model.trim="name" type="text" maxlength="100" required autocomplete="off" autofocus></label>
-      <p class="wm-hint">{{ preview.definition.nodes.length }} 个节点。文件里不带知识库、工具和密钥，在这里重新选；也可以先不选，导入后在编辑页补。</p>
+      <h2 id="wm-title">{{ $t('m4956') }}</h2>
+      <label class="wm-field">{{ $t('m0042') }}<input v-model.trim="name" type="text" maxlength="100" required autocomplete="off" autofocus></label>
+      <p class="wm-hint">{{ preview.definition.nodes.length }} {{ $t('m4957') }}</p>
       <fieldset v-for="s in preview.slots" :key="s.key">
         <legend>{{ s.label }}</legend>
         <KnowledgePicker v-if="s.kind === 'knowledge'" v-model="values[s.key]" :items="resources.knowledgeBases" :label="s.label" />
-        <WorkflowToolPicker v-else-if="s.kind === 'agent'" v-model="values[s.key]" :tools="agentChoices" :by-kind="false" noun="智能体" icon="fa-robot" :label="s.label" empty="还没有可用的智能体" />
-        <WorkflowToolPicker v-else-if="s.kind === 'workflow'" v-model="values[s.key]" :tools="workflowChoices" :by-kind="false" noun="工作流" icon="fa-diagram-project" :label="s.label" empty="还没有已上线的工作流" />
+        <WorkflowToolPicker v-else-if="s.kind === 'agent'" v-model="values[s.key]" :tools="agentChoices" :by-kind="false" :noun="$t('e009')" icon="fa-robot" :label="s.label" :empty="$t('e011')" />
+        <WorkflowToolPicker v-else-if="s.kind === 'workflow'" v-model="values[s.key]" :tools="workflowChoices" :by-kind="false" :noun="$t('e010')" icon="fa-diagram-project" :label="s.label" :empty="$t('e012')" />
         <WorkflowToolPicker v-else v-model="values[s.key]" :tools="resources.tools" :label="s.label" />
       </fieldset>
       <p v-if="error" class="wm-error" role="alert">{{ error }}</p>
       <div class="wm-foot">
-        <button type="button" class="wm-btn" @click="dialog.close()">取消</button>
-        <button type="submit" class="wm-btn primary" :disabled="busy">{{ busy ? '导入中…' : '导入' }}</button>
+        <button type="button" class="wm-btn" @click="dialog.close()">{{ $t('m0175') }}</button>
+        <button type="submit" class="wm-btn primary" :disabled="busy">{{ busy ? $t('m4559') : $t('m4560') }}</button>
       </div>
     </form>
   </dialog>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, reactive, ref } from 'vue'
 import { http } from '../api/http'
 import WorkflowToolPicker from './WorkflowToolPicker.vue'
@@ -32,31 +33,31 @@ const preview = ref(null)
 const name = ref('')
 const values = reactive({})
 const resources = reactive({ knowledgeBases: [], tools: [], agents: [], workflows: [] })
-const agentChoices = computed(() => resources.agents.map(a => ({ name: a.id, label: a.name, description: a.description || '没有说明', source: a.tag })))
+const agentChoices = computed(() => resources.agents.map(a => ({ name: a.id, label: a.name, description: a.description || t('m4958'), source: a.tag })))
 const workflowChoices = computed(() => resources.workflows.map(w => ({
-  name: w.id, label: w.name, description: w.description || '没有说明', source: w.online ? '' : '未上线', disabled: !w.online
+  name: w.id, label: w.name, description: w.description || t('m4958'), source: w.online ? '' : t('m4252'), disabled: !w.online
 })))
 const error = ref('')
 const busy = ref(false)
 let content = null
 
 async function open(file) {
-  if (file.size > 500_000) return emit('failed', '文件太大')
+  if (file.size > 500_000) return emit('failed', t('m4959'))
   try {
     content = JSON.parse(await file.text())
   } catch {
-    return emit('failed', '这不是工作流导出文件')
+    return emit('failed', t('m4960'))
   }
   const [res, options] = await Promise.all([
     http.post('/api/workflows/import/preview', { file: content }),
     http.get('/api/workflows/resources')
   ])
-  if (!res.success) return emit('failed', res.message || '读不了这个文件')
+  if (!res.success) return emit('failed', res.message || t('m4961'))
   if (options.success) Object.assign(resources, options.data)
   for (const key of Object.keys(values)) delete values[key]
   for (const s of res.data.slots) values[s.key] = s.kind === 'knowledge' ? [] : ''
   preview.value = res.data
-  name.value = res.data.name || '导入的工作流'
+  name.value = res.data.name || t('m4962')
   error.value = ''
   dialog.value.showModal()
 }
@@ -67,7 +68,7 @@ async function submit() {
   const res = await http.post('/api/workflows/import', { file: content, name: name.value, values: chosen })
   busy.value = false
   if (!res.success) {
-    error.value = res.message || '导入失败'
+    error.value = res.message || t('m0440')
     return
   }
   dialog.value.close()

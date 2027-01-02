@@ -5,7 +5,7 @@
         <div class="sidebar-header-row">
           <a
             class="sidebar-brand"
-            :title="sidebarCollapsed ? '点击展开侧边栏' : 'AgentMatrix Enterprise'"
+            :title="sidebarCollapsed ? $t('m5432') : 'AgentMatrix Enterprise'"
             @click.prevent="sidebarCollapsed ? toggleSidebar() : (currentTab = 'overview')"
           >
             <AgentLogo :size="26" />
@@ -17,7 +17,7 @@
             v-show="!sidebarCollapsed"
             type="button"
             class="btn-sidebar-header-toggle"
-            title="收起侧边栏"
+            :title="$t('m5433')"
             @click.stop="toggleSidebar"
           >
             <PanelLeftClose :size="16" :stroke-width="1.75" />
@@ -34,11 +34,11 @@
           <!-- Category Section Header (Expanded) -->
           <div v-show="!sidebarCollapsed && group.id !== 'metrics'" class="nav-section-header">
             <span class="nav-section-title">
-              <span>{{ group.title }}</span>
+              <span>{{ $tr(group.title) }}</span>
             </span>
           </div>
           <!-- Collapsed Divider -->
-          <div v-show="sidebarCollapsed && gIdx > 0" class="nav-section-divider" :title="group.title"></div>
+          <div v-show="sidebarCollapsed && gIdx > 0" class="nav-section-divider" :title="$tr(group.title)"></div>
 
           <!-- Submenu Items -->
           <template v-for="item in group.items" :key="item.id">
@@ -52,23 +52,23 @@
           >
             <button
               class="sidebar-nav-item nav-parent"
-              :aria-label="item.name"
+              :aria-label="$tr(item.name)"
               :class="{
                 active: isChildActive(item) && (sidebarCollapsed || !isNavExpanded(item)),
                 'has-active-child': isChildActive(item)
               }"
-              :title="sidebarCollapsed ? '' : (item.title || item.name)"
+              :title="sidebarCollapsed ? '' : $tr(item.title || item.name)"
               :aria-expanded="!sidebarCollapsed && isNavExpanded(item)"
               @click="handleParentClick(item)"
             >
               <span class="nav-item-icon-wrap">
                 <component :is="navIcons[item.id] || Circle" :size="16" :stroke-width="1.75" />
               </span>
-              <span v-show="!sidebarCollapsed" class="nav-item-name">{{ item.name }}</span>
+              <span v-show="!sidebarCollapsed" class="nav-item-name">{{ $tr(item.name) }}</span>
               <span
                 v-if="!sidebarCollapsed && !isNavExpanded(item) && childWarnings(item)"
                 class="nav-status-dot is-warn"
-                :title="childWarnings(item) + ' 项需要处理'"
+                :title="childWarnings(item) + $t('m5434')"
               ></span>
               <ChevronDown v-show="!sidebarCollapsed" class="nav-chevron" :size="14" :stroke-width="2" />
             </button>
@@ -80,11 +80,11 @@
                   class="sidebar-nav-item nav-child"
                   :aria-current="currentTab === child.id ? 'page' : undefined"
                   :class="{ active: currentTab === child.id }"
-                  :title="child.statusText ? child.name + '：' + child.statusText : child.name"
+                  :title="child.statusText ? $tr(child.name) + '：' + $tr(child.statusText) : $tr(child.name)"
                   :tabindex="isNavExpanded(item) ? 0 : -1"
                   @click="handleNavClick(child)"
                 >
-                  <span class="nav-item-name">{{ child.name }}</span>
+                  <span class="nav-item-name">{{ $tr(child.name) }}</span>
                   <span v-if="child.status" class="nav-status-dot" :class="'is-' + child.status"></span>
                 </button>
               </div>
@@ -93,16 +93,16 @@
           <button
             v-else
             class="sidebar-nav-item"
-            :aria-label="item.name"
+            :aria-label="$tr(item.name)"
             :aria-current="currentTab === item.id ? 'page' : undefined"
             :class="{ active: currentTab === item.id }"
-            :title="item.title || item.name"
+            :title="$tr(item.title || item.name)"
             @click="handleNavClick(item)"
           >
             <span class="nav-item-icon-wrap">
               <component :is="navIcons[item.id] || Circle" :size="16" :stroke-width="1.75" />
             </span>
-            <span v-show="!sidebarCollapsed" class="nav-item-name">{{ item.name }}</span>
+            <span v-show="!sidebarCollapsed" class="nav-item-name">{{ $tr(item.name) }}</span>
             <span
               v-if="!sidebarCollapsed && item.badge"
               class="nav-badge-pill"
@@ -130,7 +130,7 @@
           @mouseenter="cancelFlyoutClose"
           @mouseleave="scheduleFlyoutClose"
         >
-          <div class="nav-flyout-title">{{ flyout.item.name }}</div>
+          <div class="nav-flyout-title">{{ $tr(flyout.item.name) }}</div>
           <button
             v-for="child in flyoutChildren"
             :key="child.id"
@@ -138,26 +138,26 @@
             :class="{ active: currentTab === child.id }"
             @click="handleNavClick(child); flyout = null"
           >
-            <span>{{ child.name }}</span>
-            <span v-if="child.status" class="nav-status-dot" :class="'is-' + child.status" :title="child.statusText"></span>
+            <span>{{ $tr(child.name) }}</span>
+            <span v-if="child.status" class="nav-status-dot" :class="'is-' + child.status" :title="$tr(child.statusText)"></span>
           </button>
         </div>
       </Teleport>
 
       <div class="sidebar-footer">
-        <div class="sidebar-user-card" :title="user.nickname || user.username || '平台用户'" @click="openProfileModal">
+        <div class="sidebar-user-card" :title="user.nickname || user.username || $t('m5435')" @click="openProfileModal">
           <div class="user-meta-left">
             <div class="user-avatar-wrap">
               <UserAvatar :name="user.nickname || user.username" :seed="user.username" :size="30" />
             </div>
             <div v-show="!sidebarCollapsed" class="user-text-info">
-              <span class="user-name-text">{{ user.nickname || user.username || '平台用户' }}</span>
+              <span class="user-name-text">{{ user.nickname || user.username || $t('m5435') }}</span>
               <span class="user-role-text" :class="'role-' + (user.role || '').toLowerCase()">
-                <span>{{ user.roleName || (isSuperAdmin ? '超级管理员' : (user.role === 'VIEWER' ? '只读观察员' : '开发者')) }}</span>
+                <span>{{ user.roleName || (isSuperAdmin ? $t('m2772') : (user.role === 'VIEWER' ? $t('m3839') : $t('m0754'))) }}</span>
               </span>
             </div>
           </div>
-          <button v-show="!sidebarCollapsed" class="btn-sidebar-logout" title="退出登录" @click.stop="logout">
+          <button v-show="!sidebarCollapsed" class="btn-sidebar-logout" :title="$t('m5436')" @click.stop="logout">
             <LogOut :size="15" :stroke-width="1.75" />
           </button>
         </div>
@@ -170,16 +170,17 @@
           <h2 class="topbar-page-title">{{ pageTitle }}</h2>
         </div>
         <div class="topbar-right">
-          <button class="btn-theme-toggle" title="切换主题" @click="toggleTheme">
+          <LanguageToggle />
+          <button class="btn-theme-toggle" :title="$t('m5437')" @click="toggleTheme">
             <component :is="theme === 'light' ? Sun : Moon" :size="16" :stroke-width="1.75" />
           </button>
-          <div class="topbar-user-menu" style="cursor: pointer;" title="点击打开个人中心与安全设置" @click="openProfileModal">
+          <div class="topbar-user-menu" style="cursor: pointer;" :title="$t('m5438')" @click="openProfileModal">
             <UserAvatar :name="user.nickname || user.username" :seed="user.username" :size="26" />
             <div class="topbar-user-info">
-              <span class="topbar-user-name">{{ user.nickname || user.username || '管理员' }}</span>
-              <span class="topbar-user-tag" :class="'role-' + (user.role || '').toLowerCase()">{{ user.roleName || (isSuperAdmin ? '超级管理员' : (user.role === 'VIEWER' ? '只读观察员' : '开发者')) }}</span>
+              <span class="topbar-user-name">{{ user.nickname || user.username || $t('m5439') }}</span>
+              <span class="topbar-user-tag" :class="'role-' + (user.role || '').toLowerCase()">{{ user.roleName || (isSuperAdmin ? $t('m2772') : (user.role === 'VIEWER' ? $t('m3839') : $t('m0754'))) }}</span>
             </div>
-            <button class="btn-topbar-logout" title="退出登录" @click.stop="logout">
+            <button class="btn-topbar-logout" :title="$t('m5436')" @click.stop="logout">
               <i class="fa-solid fa-arrow-right-from-bracket"></i>
             </button>
           </div>
@@ -189,66 +190,66 @@
       <section v-show="currentTab === 'overview'" class="app-subview active">
         <div class="overview-hero-row">
           <div class="overview-heading">
-            <h2>用量与成本</h2>
-            <p v-if="isSuperAdmin">全平台 Token 用量、调用趋势与成本<template v-if="Number(stats.deletedAgentTokens || 0) > 0">，含已删除智能体 {{ formatToken(stats.deletedAgentTokens) }} Token</template></p>
-            <p v-else>仅统计你名下智能体的 Token、调用与成本，不含平台公共智能体</p>
+            <h2>{{ $t('m5440') }}</h2>
+            <p v-if="isSuperAdmin">{{ $t('m5441') }}<template v-if="Number(stats.deletedAgentTokens || 0) > 0">{{ $t('m5442') }} {{ formatToken(stats.deletedAgentTokens) }} Token</template></p>
+            <p v-else>{{ $t('m5443') }}</p>
           </div>
           <div class="overview-date-filter">
-            <button class="btn-time-range" :class="{ active: timeRange === 'today' }" @click="changeRange('today')">今日</button>
-            <button class="btn-time-range" :class="{ active: timeRange === '7days' }" @click="changeRange('7days')">近7天</button>
-            <button class="btn-time-range" :class="{ active: timeRange === '30days' }" @click="changeRange('30days')">近30天</button>
+            <button class="btn-time-range" :class="{ active: timeRange === 'today' }" @click="changeRange('today')">{{ $t('m3735') }}</button>
+            <button class="btn-time-range" :class="{ active: timeRange === '7days' }" @click="changeRange('7days')">{{ $t('m4061') }}</button>
+            <button class="btn-time-range" :class="{ active: timeRange === '30days' }" @click="changeRange('30days')">{{ $t('m4062') }}</button>
           </div>
         </div>
         <div v-if="Number(stats.failoverCount || 0) > 0" class="overview-failover-note">
           <i class="fa-solid fa-triangle-exclamation"></i>
-          所选时间内有 {{ Number(stats.failoverCount).toLocaleString() }} 次调用因主通道失败切换到了备用通道，请到「大语言模型」检查主通道。
+          {{ $t('m5444') }} {{ Number(stats.failoverCount).toLocaleString() }} {{ $t('m5445') }}
         </div>
         <div class="token-stats-grid">
           <div class="token-stat-card token-card-blue">
-            <div class="token-card-header"><span class="token-card-title">Token 总量</span><div class="token-card-icon icon-blue"><i class="fa-solid fa-ticket"></i></div></div>
+            <div class="token-card-header"><span class="token-card-title">{{ $t('m5446') }}</span><div class="token-card-icon icon-blue"><i class="fa-solid fa-ticket"></i></div></div>
             <div class="token-card-val">{{ formatToken(totalTokens) }}</div>
             <div class="token-card-footer">
               <span :class="Number(stats.tokenChangePercent || 0) >= 0 ? 'stat-trend-up' : 'stat-trend-down'">
                 <i :class="Number(stats.tokenChangePercent || 0) >= 0 ? 'fa-solid fa-arrow-trend-up' : 'fa-solid fa-arrow-trend-down'"></i>
                 {{ Number(stats.tokenChangePercent || 0) >= 0 ? '+' : '' }}{{ stats.tokenChangePercent || 0 }}%
               </span>
-              <span>对比上一周期</span>
+              <span>{{ $t('m0266') }}</span>
             </div>
           </div>
           <div class="token-stat-card token-card-purple">
-            <div class="token-card-header"><span class="token-card-title">输入 Token</span><div class="token-card-icon icon-purple"><i class="fa-solid fa-arrow-down-long"></i></div></div>
+            <div class="token-card-header"><span class="token-card-title">{{ $t('m0868') }}</span><div class="token-card-icon icon-purple"><i class="fa-solid fa-arrow-down-long"></i></div></div>
             <div class="token-card-val">{{ formatToken(stats.promptTokens) }}</div>
-            <div class="token-card-footer"><span>占比 {{ promptShare }}%</span><span class="token-share" aria-hidden="true"><span :style="{ width: promptShare + '%' }"></span></span></div>
+            <div class="token-card-footer"><span>{{ $t('m5447') }} {{ promptShare }}%</span><span class="token-share" aria-hidden="true"><span :style="{ width: promptShare + '%' }"></span></span></div>
           </div>
           <div class="token-stat-card token-card-emerald">
-            <div class="token-card-header"><span class="token-card-title">输出 Token</span><div class="token-card-icon icon-emerald"><i class="fa-solid fa-arrow-up-long"></i></div></div>
+            <div class="token-card-header"><span class="token-card-title">{{ $t('m0870') }}</span><div class="token-card-icon icon-emerald"><i class="fa-solid fa-arrow-up-long"></i></div></div>
             <div class="token-card-val">{{ formatToken(stats.completionTokens) }}</div>
-            <div class="token-card-footer"><span>占比 {{ completionShare }}%</span><span class="token-share" aria-hidden="true"><span :style="{ width: completionShare + '%' }"></span></span></div>
+            <div class="token-card-footer"><span>{{ $t('m5447') }} {{ completionShare }}%</span><span class="token-share" aria-hidden="true"><span :style="{ width: completionShare + '%' }"></span></span></div>
           </div>
             <div class="token-stat-card token-card-amber">
-            <div class="token-card-header"><span class="token-card-title">预估成本</span><div class="token-card-icon icon-amber"><i class="fa-solid fa-coins"></i></div></div>
+            <div class="token-card-header"><span class="token-card-title">{{ $t('m5448') }}</span><div class="token-card-icon icon-amber"><i class="fa-solid fa-coins"></i></div></div>
             <div class="token-card-val">{{ formatCny(stats.estimatedCostCny) }}</div>
-            <div class="token-card-footer"><span>按官方定价估算，不含向量化、重排和联网搜索</span></div>
+            <div class="token-card-footer"><span>{{ $t('m5449') }}</span></div>
           </div>
         </div>
         <div class="charts-grid-row">
           <div class="chart-card-box">
-            <div class="chart-header"><div class="chart-title-group"><h3><i class="fa-solid fa-chart-line" style="color: var(--accent-blue);"></i> Token 趋势</h3><p>输入 / 输出</p></div></div>
+            <div class="chart-header"><div class="chart-title-group"><h3><i class="fa-solid fa-chart-line" style="color: var(--accent-blue);"></i> {{ $t('m5450') }}</h3><p>{{ $t('m5451') }}</p></div></div>
             <div class="chart-canvas-wrapper"><canvas ref="trendCanvas"></canvas></div>
           </div>
           <div class="chart-card-box">
-            <div class="chart-header"><div class="chart-title-group"><h3><i class="fa-solid fa-chart-pie" style="color: var(--accent-purple);"></i> 模型占比</h3><p>按 Token 用量</p></div></div>
+            <div class="chart-header"><div class="chart-title-group"><h3><i class="fa-solid fa-chart-pie" style="color: var(--accent-purple);"></i> {{ $t('m5452') }}</h3><p>{{ $t('m5453') }}</p></div></div>
             <div class="chart-canvas-wrapper" style="max-height: 260px;"><canvas ref="donutCanvas"></canvas></div>
           </div>
         </div>
         <div class="charts-grid-row-equal">
           <div class="chart-card-box">
             <div class="chart-header">
-              <div class="chart-title-group"><h3><i class="fa-solid fa-ranking-star" style="color: var(--brand);"></i> 调用排行</h3><p>所选时间内的调用次数</p></div>
-              <button class="btn-filter-pill" @click="currentTab = 'agents'">查看全部 →</button>
+              <div class="chart-title-group"><h3><i class="fa-solid fa-ranking-star" style="color: var(--brand);"></i> {{ $t('m5454') }}</h3><p>{{ $t('m5455') }}</p></div>
+              <button class="btn-filter-pill" @click="currentTab = 'agents'">{{ $t('m5456') }}</button>
             </div>
             <div class="ranking-list-card">
-              <div v-if="!(stats.ranking || []).length" class="ranking-item-row"><div class="ranking-name">暂无调用数据</div></div>
+              <div v-if="!(stats.ranking || []).length" class="ranking-item-row"><div class="ranking-name">{{ $t('m5457') }}</div></div>
               <div v-for="item in (stats.ranking || [])" :key="item.rank" class="ranking-item-row">
                 <div class="ranking-meta-left">
                   <div class="ranking-badge-idx" :class="item.rank <= 3 ? 'top-' + item.rank : ''">{{ item.rank }}</div>
@@ -259,14 +260,14 @@
                   </div>
                 </div>
                 <div class="ranking-stats-right">
-                  <div class="ranking-calls-num">{{ Number(item.calls || 0).toLocaleString() }} 次</div>
+                  <div class="ranking-calls-num">{{ Number(item.calls || 0).toLocaleString() }} {{ $t('m0273') }}</div>
                   <div class="ranking-tokens-num">{{ formatToken(item.tokens) }} Tokens</div>
                 </div>
               </div>
             </div>
           </div>
           <div class="chart-card-box">
-            <div class="chart-header"><div class="chart-title-group"><h3><i class="fa-solid fa-stopwatch" style="color: var(--accent-emerald);"></i> 响应时延</h3><p>按分类平均值</p></div></div>
+            <div class="chart-header"><div class="chart-title-group"><h3><i class="fa-solid fa-stopwatch" style="color: var(--accent-emerald);"></i> {{ $t('m5458') }}</h3><p>{{ $t('m5459') }}</p></div></div>
             <div class="chart-canvas-wrapper"><canvas ref="latencyCanvas"></canvas></div>
           </div>
         </div>
@@ -275,15 +276,15 @@
       <section v-show="currentTab === 'agents'" class="app-subview active">
         <div class="dashboard-header-bar">
           <div class="header-bar-left">
-            <h2 class="header-bar-title">智能体</h2>
+            <h2 class="header-bar-title">{{ $t('m0251') }}</h2>
           </div>
-          <button v-if="user.role !== 'VIEWER'" class="btn-create-agent" @click="openCreate"><i class="fa-solid fa-plus"></i><span>新建智能体</span></button>
+          <button v-if="user.role !== 'VIEWER'" class="btn-create-agent" @click="openCreate"><i class="fa-solid fa-plus"></i><span>{{ $t('m5460') }}</span></button>
         </div>
         <section class="stats-grid">
-          <div class="stat-card"><div class="stat-info"><span class="stat-label">智能体总数</span><span class="stat-value">{{ agentAssetTotal }}</span></div><div class="stat-icon-wrapper icon-blue"><i class="fa-solid fa-layer-group"></i></div></div>
-          <div class="stat-card"><div class="stat-info"><span class="stat-label">运行中</span><span class="stat-value">{{ runningAgentTotal }}</span></div><div class="stat-icon-wrapper icon-emerald"><i class="fa-solid fa-bolt-lightning"></i></div></div>
-          <div class="stat-card"><div class="stat-info"><span class="stat-label">累计调用</span><span class="stat-value">{{ Number(stats.totalCalls || 0).toLocaleString() }}</span></div><div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-comments"></i></div></div>
-          <div class="stat-card"><div class="stat-info"><span class="stat-label">平均响应</span><span class="stat-value">{{ stats.avgResponseTimeMs || 0 }}ms</span></div><div class="stat-icon-wrapper icon-amber"><i class="fa-solid fa-stopwatch"></i></div></div>
+          <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m5461') }}</span><span class="stat-value">{{ agentAssetTotal }}</span></div><div class="stat-icon-wrapper icon-blue"><i class="fa-solid fa-layer-group"></i></div></div>
+          <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m0192') }}</span><span class="stat-value">{{ runningAgentTotal }}</span></div><div class="stat-icon-wrapper icon-emerald"><i class="fa-solid fa-bolt-lightning"></i></div></div>
+          <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m5462') }}</span><span class="stat-value">{{ Number(stats.totalCalls || 0).toLocaleString() }}</span></div><div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-comments"></i></div></div>
+          <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m5463') }}</span><span class="stat-value">{{ stats.avgResponseTimeMs || 0 }}ms</span></div><div class="stat-icon-wrapper icon-amber"><i class="fa-solid fa-stopwatch"></i></div></div>
         </section>
         <section class="toolbar-section">
           <div class="search-box-wrapper">
@@ -293,7 +294,7 @@
               class="search-input"
               type="search"
               autocomplete="off"
-              placeholder="搜索名称、账号、Prompt、业务编码或标签..."
+              :placeholder="$t('m5464')"
               @input="debounceSearch"
             >
           </div>
@@ -302,33 +303,33 @@
             <button
               class="btn-scope-pill"
               :class="{ active: scopeFilter === 'all' }"
-              title="查看全量可见智能体（系统公共 + 个人资产）"
+              :title="$t('m5465')"
               @click="setScope('all')"
             >
               <i class="fa-solid fa-cubes"></i>
-              <span>全部智能体</span>
+              <span>{{ $t('m0049') }}</span>
             </button>
             <button
               class="btn-scope-pill"
               :class="{ active: scopeFilter === 'mine' }"
-              title="仅筛选由我创建或克隆的专属个人智能体"
+              :title="$t('m5466')"
               @click="setScope('mine')"
             >
               <i class="fa-solid fa-user-check"></i>
-              <span>我的专属资产</span>
+              <span>{{ $t('m5467') }}</span>
             </button>
             <button
               class="btn-scope-pill"
               :class="{ active: scopeFilter === 'system' }"
-              title="仅筛选平台内置的标准系统公共智能体"
+              :title="$t('m5468')"
               @click="setScope('system')"
             >
               <i class="fa-solid fa-shield-halved"></i>
-              <span>系统公共预置</span>
+              <span>{{ $t('m5469') }}</span>
             </button>
           </div>
           <div class="category-filter-group">
-            <button v-for="cat in categories" :key="cat" class="btn-filter-pill" :class="{ active: category === cat }" @click="setCategory(cat)">{{ cat }}</button>
+            <button v-for="cat in categories" :key="cat" class="btn-filter-pill" :class="{ active: category === cat }" @click="setCategory(cat)">{{ $tr(cat) }}</button>
           </div>
           <div class="filter-actions">
             <div class="view-mode-group">
@@ -336,28 +337,28 @@
               <button class="btn-view-mode" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'"><i class="fa-solid fa-list-ul"></i></button>
             </div>
             <select v-model="statusFilter" class="status-select" @change="loadAgents">
-              <option value="">全部运行状态</option>
-              <option value="RUNNING">运行中</option>
-              <option value="IDLE">空闲中</option>
-              <option value="DISABLED">已停用</option>
+              <option value="">{{ $t('m5470') }}</option>
+              <option value="RUNNING">{{ $t('m0192') }}</option>
+              <option value="IDLE">{{ $t('m5471') }}</option>
+              <option value="DISABLED">{{ $t('m0185') }}</option>
             </select>
-            <button class="btn-refresh" title="强制刷新智能体列表" @click="resetAgentList(true)"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': agentsLoading }"></i></button>
+            <button class="btn-refresh" :title="$t('m5472')" @click="resetAgentList(true)"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': agentsLoading }"></i></button>
           </div>
         </section>
         <section>
           <div v-if="agentsLoading" class="empty-state">
             <i class="fa-solid fa-circle-notch fa-spin" style="color: var(--accent-blue); font-size: 32px;"></i>
-            <h4>正在加载智能体资产列表...</h4>
-            <p class="empty-sub-hint" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">正在从服务端获取最新状态，请稍候</p>
+            <h4>{{ $t('m5473') }}</h4>
+            <p class="empty-sub-hint" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">{{ $t('m5474') }}</p>
           </div>
           <div v-else-if="!agents.length" class="empty-state">
             <AgentMascot class="empty-mascot" :size="64" animated />
-            <h4>未找到符合条件的智能体</h4>
+            <h4>{{ $t('m5475') }}</h4>
             <p v-if="keyword || category !== '全部' || scopeFilter !== 'all' || statusFilter" class="empty-sub-hint" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
-              当前筛选条件未匹配到任何资产（{{ scopeFilter !== 'all' ? (scopeFilter === 'mine' ? '专属资产' : '系统公共') : '' }} {{ category !== '全部' ? category : '' }} {{ keyword ? `关键词: "${keyword}"` : '' }} {{ statusFilter ? statusLabel(statusFilter) : '' }}）
+              {{ $t('m5476') }}{{ scopeFilter !== 'all' ? (scopeFilter === 'mine' ? $t('m5477') : $t('m0498')) : '' }} {{ category !== '全部' ? category : '' }} {{ keyword ? $t('m5478', { p0: keyword }) : '' }} {{ statusFilter ? statusLabel(statusFilter) : '' }}）
             </p>
             <p v-else class="empty-sub-hint" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
-              当前暂无可见的智能体资产，您可以点击新建智能体快速创建
+              {{ $t('m5479') }}
             </p>
             <div class="empty-actions" style="margin-top: 14px; display: flex; gap: 10px; justify-content: center;">
               <button
@@ -368,11 +369,11 @@
                 @click="resetAgentList(true)"
               >
                 <i class="fa-solid fa-filter-circle-xmark"></i>
-                <span style="margin-left: 6px;">清空筛选条件并查看全部</span>
+                <span style="margin-left: 6px;">{{ $t('m0472') }}</span>
               </button>
               <button type="button" class="btn-create-agent" @click="openCreate">
                 <i class="fa-solid fa-plus"></i>
-                <span style="margin-left: 6px;">新建智能体</span>
+                <span style="margin-left: 6px;">{{ $t('m5460') }}</span>
               </button>
             </div>
           </div>
@@ -386,13 +387,13 @@
                     <div class="agent-title-box">
                       <div class="agent-title-row">
                         <h3 :title="a.name">{{ a.name }}</h3>
-                        <span v-if="a.isSystem" class="agent-scope-pill scope-system" title="系统公共预置资产，全员共享"><i class="fa-solid fa-shield-halved"></i> 公共</span>
-                        <span v-else class="agent-scope-pill scope-mine" title="专属个人智能体资产"><i class="fa-solid fa-user-check"></i> 专属</span><span v-if="expiringShare[a.id]" class="agent-scope-pill share-expiring-pill" :title="shareExpiringTitle(a.id)" @click.stop="openDebugAccess(a)"><i class="fa-regular fa-clock"></i> 链接即将到期</span>
+                        <span v-if="a.isSystem" class="agent-scope-pill scope-system" :title="$t('m5480')"><i class="fa-solid fa-shield-halved"></i> {{ $t('m1622') }}</span>
+                        <span v-else class="agent-scope-pill scope-mine" :title="$t('m5481')"><i class="fa-solid fa-user-check"></i> {{ $t('m5482') }}</span><span v-if="expiringShare[a.id]" class="agent-scope-pill share-expiring-pill" :title="shareExpiringTitle(a.id)" @click.stop="openDebugAccess(a)"><i class="fa-regular fa-clock"></i> {{ $t('m5483') }}</span>
                       </div>
                       <div class="agent-sub-meta">
-                        <span class="agent-cat-badge"><i class="fa-solid fa-layer-group"></i> {{ a.category || '通用' }}</span>
-                        <span class="agent-owner-inline" :title="'资产归属: ' + (a.isSystem ? '系统公共预置' : accountLabel(a))">
-                          <i class="fa-regular fa-user"></i> {{ a.isSystem ? '系统公共' : accountLabel(a) }}
+                        <span class="agent-cat-badge"><i class="fa-solid fa-layer-group"></i> {{ a.category || $t('m5133') }}</span>
+                        <span class="agent-owner-inline" :title="$t('m5484') + (a.isSystem ? $t('m5469') : accountLabel(a))">
+                          <i class="fa-regular fa-user"></i> {{ a.isSystem ? $t('m0498') : accountLabel(a) }}
                         </span>
                       </div>
                     </div>
@@ -405,13 +406,13 @@
 
                 <!-- 独立全宽专属标识栏 (ID + 业务编码)，横跨卡片全宽，white-space: nowrap，彻底杜绝折行撕裂 -->
                 <div class="agent-card-id-strip">
-                  <div class="agent-id-pill" title="点击一键复制真实智能体 ID (agent_id，开放接口必填)" @click.stop="copyText(a.id, '智能体 ID 已复制: ' + a.id)">
+                  <div class="agent-id-pill" :title="$t('m5485')" @click.stop="copyText(a.id, $t('m3584') + a.id)">
                     <i class="fa-solid fa-fingerprint id-icon"></i>
                     <span class="id-label">ID:</span>
                     <code class="id-code">{{ a.id }}</code>
                     <i class="fa-regular fa-copy copy-icon"></i>
                   </div>
-                  <div v-if="a.code" class="agent-code-chip" :title="'业务编码: ' + a.code">
+                  <div v-if="a.code" class="agent-code-chip" :title="$t('m5486') + a.code">
                     <i class="fa-solid fa-code"></i>
                     <span>{{ a.code }}</span>
                   </div>
@@ -419,7 +420,7 @@
 
                 <!-- 描述说明 -->
                 <div class="agent-card-desc" :class="{ 'is-empty': !a.description }" :title="a.description || ''">
-                  {{ a.description || '暂无智能体描述信息，点击编辑可添加职责与场景说明' }}
+                  {{ a.description || $t('m5487') }}
                 </div>
 
                 <!-- 核心技术规格 -->
@@ -428,20 +429,20 @@
                     <i class="fa-solid fa-microchip"></i>
                     <span>{{ agentRouteLabel(a) }}</span>
                   </span>
-                  <span class="spec-badge" :title="'采样温度: ' + (a.temperature != null ? a.temperature : 0.7)">
+                  <span class="spec-badge" :title="$t('m5488') + (a.temperature != null ? a.temperature : 0.7)">
                     <i class="fa-solid fa-temperature-half"></i>
                     <span>T: {{ a.temperature != null ? a.temperature : 0.7 }}</span>
                   </span>
-                  <span v-if="a.systemPrompt" class="spec-badge spec-prompt-flag" title="已配置专用 System Prompt">
+                  <span v-if="a.systemPrompt" class="spec-badge spec-prompt-flag" :title="$t('m5489')">
                     <i class="fa-solid fa-terminal"></i>
-                    <span>Prompt 设定</span>
+                    <span>{{ $t('m5490') }}</span>
                   </span>
                 </div>
 
                 <!-- System Prompt 预览微窗 -->
-                <div class="agent-prompt-preview" :title="'System Prompt: ' + (a.systemPrompt || '暂未设定')">
+                <div class="agent-prompt-preview" :title="'System Prompt: ' + (a.systemPrompt || $t('m5491'))">
                   <i class="fa-solid fa-terminal prompt-lead-icon"></i>
-                  <span class="prompt-text">{{ a.systemPrompt || '暂未设定 System Prompt' }}</span>
+                  <span class="prompt-text">{{ a.systemPrompt || $t('m0499') }}</span>
                 </div>
 
                 <!-- 标签 -->
@@ -453,27 +454,27 @@
               <!-- 底部操作与指标栏 -->
               <div class="agent-footer">
                 <div class="agent-stats-metric">
-                  <span :title="'累计调用次数: ' + (a.callCount || 0)"><i class="fa-regular fa-comment-dots"></i> {{ Number(a.callCount || 0).toLocaleString() }} 次</span>
-                  <span :title="'平均响应耗时: ' + (a.avgResponseTimeMs || 0) + 'ms'"><i class="fa-regular fa-clock"></i> {{ a.avgResponseTimeMs || 0 }}ms</span>
+                  <span :title="$t('m5492') + (a.callCount || 0)"><i class="fa-regular fa-comment-dots"></i> {{ Number(a.callCount || 0).toLocaleString() }} {{ $t('m0273') }}</span>
+                  <span :title="$t('m5493') + (a.avgResponseTimeMs || 0) + 'ms'"><i class="fa-regular fa-clock"></i> {{ a.avgResponseTimeMs || 0 }}ms</span>
                 </div>
                 <div class="agent-actions">
-                  <button class="btn-card-action btn-chat-primary" title="进入智能体独立会话调试界面" @click="goDebug(a.id)">
+                  <button class="btn-card-action btn-chat-primary" :title="$t('m5494')" @click="goDebug(a.id)">
                     <i class="fa-solid fa-sliders"></i>
-                    <span>调试</span>
+                    <span>{{ $t('m2868') }}</span>
                   </button>
-                  <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon" title="编辑智能体配置" @click="openEdit(a)">
+                  <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon" :title="$t('m5495')" @click="openEdit(a)">
                     <i class="fa-regular fa-pen-to-square"></i>
                   </button>
-                  <button v-else class="btn-card-action btn-action-icon disabled-locked" title="系统公共预置资产受保护，请先“复制专属”后再修改" @click="copyAgent(a)">
+                  <button v-else class="btn-card-action btn-action-icon disabled-locked" :title="$t('m5496')" @click="copyAgent(a)">
                     <i class="fa-solid fa-lock"></i>
                   </button>
-                  <button class="btn-card-action btn-action-icon" :class="{ 'btn-clone-highlight': a.isSystem && !isSuperAdmin }" :title="a.isSystem ? '复制为我的专属智能体（拥有独立配置）' : '复制智能体'" :disabled="copying" @click="copyAgent(a)">
+                  <button class="btn-card-action btn-action-icon" :class="{ 'btn-clone-highlight': a.isSystem && !isSuperAdmin }" :title="a.isSystem ? $t('m5497') : $t('m5498')" :disabled="copying" @click="copyAgent(a)">
                     <i class="fa-regular fa-copy"></i>
                   </button>
-                  <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon" :title="a.status === 'RUNNING' ? '停用智能体' : '启用智能体'" @click="toggleStatus(a)">
+                  <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon" :title="a.status === 'RUNNING' ? $t('m3281') : $t('m5499')" @click="toggleStatus(a)">
                     <i class="fa-solid fa-power-off"></i>
                   </button>
-                  <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon btn-action-danger" title="删除智能体" @click="openDelete(a)">
+                  <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m3275')" @click="openDelete(a)">
                     <i class="fa-regular fa-trash-can"></i>
                   </button>
                 </div>
@@ -485,14 +486,14 @@
               <table class="agent-table">
                 <thead>
                   <tr>
-                    <th style="min-width: 280px;">智能体资产信息</th>
-                    <th style="min-width: 110px;">所属账号</th>
-                    <th style="min-width: 100px;">业务分类</th>
-                    <th style="min-width: 120px;">调度模型</th>
-                    <th style="width: 130px; min-width: 110px; max-width: 140px;">系统提示词</th>
-                    <th style="min-width: 95px;">调用统计</th>
-                    <th style="min-width: 95px;">运行状态</th>
-                    <th style="min-width: 200px; text-align: right;">操作管理</th>
+                    <th style="min-width: 280px;">{{ $t('m5500') }}</th>
+                    <th style="min-width: 110px;">{{ $t('m0489') }}</th>
+                    <th style="min-width: 100px;">{{ $t('m0490') }}</th>
+                    <th style="min-width: 120px;">{{ $t('m5501') }}</th>
+                    <th style="width: 130px; min-width: 110px; max-width: 140px;">{{ $t('m0492') }}</th>
+                    <th style="min-width: 95px;">{{ $t('m5502') }}</th>
+                    <th style="min-width: 95px;">{{ $t('m4741') }}</th>
+                    <th style="min-width: 200px; text-align: right;">{{ $t('m0495') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -503,17 +504,17 @@
                         <div class="table-agent-info">
                           <div class="table-agent-title-row">
                             <span class="table-agent-title" :title="a.name">{{ a.name }}</span>
-                            <span v-if="a.isSystem" class="agent-scope-pill scope-system-sm" title="系统公共预置资产，全员共享"><i class="fa-solid fa-shield-halved"></i> 公共</span>
-                            <span v-else class="agent-scope-pill scope-mine-sm" title="专属智能体资产"><i class="fa-solid fa-user-check"></i> 专属</span><span v-if="expiringShare[a.id]" class="agent-scope-pill share-expiring-pill" :title="shareExpiringTitle(a.id)" @click.stop="openDebugAccess(a)"><i class="fa-regular fa-clock"></i> 链接即将到期</span>
+                            <span v-if="a.isSystem" class="agent-scope-pill scope-system-sm" :title="$t('m5480')"><i class="fa-solid fa-shield-halved"></i> {{ $t('m1622') }}</span>
+                            <span v-else class="agent-scope-pill scope-mine-sm" :title="$t('m5503')"><i class="fa-solid fa-user-check"></i> {{ $t('m5482') }}</span><span v-if="expiringShare[a.id]" class="agent-scope-pill share-expiring-pill" :title="shareExpiringTitle(a.id)" @click.stop="openDebugAccess(a)"><i class="fa-regular fa-clock"></i> {{ $t('m5483') }}</span>
                           </div>
                           <div class="table-agent-id-row">
-                            <div class="table-id-pill" title="点击一键复制真实智能体 ID (agent_id)" @click.stop="copyText(a.id, '智能体 ID 已复制: ' + a.id)">
+                            <div class="table-id-pill" :title="$t('m5504')" @click.stop="copyText(a.id, $t('m3584') + a.id)">
                               <i class="fa-solid fa-fingerprint id-lead-icon"></i>
                               <span class="id-tag-label">ID:</span>
                               <code class="id-val">{{ a.id }}</code>
                               <i class="fa-regular fa-copy copy-hint-icon"></i>
                             </div>
-                            <div v-if="a.code" class="table-code-pill" :title="'业务编码: ' + a.code">
+                            <div v-if="a.code" class="table-code-pill" :title="$t('m5486') + a.code">
                               <i class="fa-solid fa-code"></i>
                               <span class="code-val">{{ a.code }}</span>
                             </div>
@@ -522,25 +523,25 @@
                       </div>
                     </td>
                     <td>
-                      <div class="table-owner-cell" :title="a.isSystem ? '系统公共预置' : accountLabel(a)">
+                      <div class="table-owner-cell" :title="a.isSystem ? $t('m5469') : accountLabel(a)">
                         <i class="fa-regular fa-user"></i>
-                        <span>{{ a.isSystem ? '系统公共' : accountLabel(a) }}</span>
+                        <span>{{ a.isSystem ? $t('m0498') : accountLabel(a) }}</span>
                       </div>
                     </td>
                     <td>
-                      <span class="spec-badge"><i class="fa-solid fa-layer-group"></i> {{ a.category || '通用' }}</span>
+                      <span class="spec-badge"><i class="fa-solid fa-layer-group"></i> {{ a.category || $t('m5133') }}</span>
                     </td>
                     <td>
                       <span class="spec-badge spec-model" :class="{ 'spec-model-warn': agentRoute(a).primaryUnavailable }" :title="agentRouteTitle(a)"><i class="fa-solid fa-microchip"></i> {{ agentRouteLabel(a) }}</span>
                     </td>
                     <td>
-                      <div class="table-prompt-cell" :title="'System Prompt 完整内容 (鼠标悬停查看):\n' + (a.systemPrompt || '暂无设定')">
+                      <div class="table-prompt-cell" :title="$t('m5505') + (a.systemPrompt || $t('m5506'))">
                         <i class="fa-solid fa-terminal prompt-cell-icon"></i>
-                        <span class="prompt-cell-text">{{ a.systemPrompt || '未设定' }}</span>
+                        <span class="prompt-cell-text">{{ a.systemPrompt || $t('m5507') }}</span>
                       </div>
                     </td>
                     <td>
-                      <span class="table-call-count"><i class="fa-regular fa-message"></i> {{ Number(a.callCount || 0).toLocaleString() }} 次</span>
+                      <span class="table-call-count"><i class="fa-regular fa-message"></i> {{ Number(a.callCount || 0).toLocaleString() }} {{ $t('m0273') }}</span>
                     </td>
                     <td>
                       <div class="badge-status" :class="statusClass(a.status)">
@@ -550,23 +551,23 @@
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
                       <div class="agent-actions" style="justify-content: flex-end; flex-wrap: nowrap;">
-                        <button class="btn-card-action btn-chat-primary" title="进入智能体独立会话调试界面" @click="goDebug(a.id)">
+                        <button class="btn-card-action btn-chat-primary" :title="$t('m5494')" @click="goDebug(a.id)">
                           <i class="fa-solid fa-sliders"></i>
-                          <span>调试</span>
+                          <span>{{ $t('m2868') }}</span>
                         </button>
-                        <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon" title="编辑智能体配置" @click="openEdit(a)">
+                        <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon" :title="$t('m5495')" @click="openEdit(a)">
                           <i class="fa-regular fa-pen-to-square"></i>
                         </button>
-                        <button v-else class="btn-card-action btn-action-icon disabled-locked" title="系统公共资产受保护不可直接修改，请点击复制专属" @click="copyAgent(a)">
+                        <button v-else class="btn-card-action btn-action-icon disabled-locked" :title="$t('m5508')" @click="copyAgent(a)">
                           <i class="fa-solid fa-lock"></i>
                         </button>
-                        <button class="btn-card-action btn-action-icon" :class="{ 'btn-clone-highlight': a.isSystem && !isSuperAdmin }" :title="a.isSystem ? '复制为我的专属智能体' : '复制智能体'" :disabled="copying" @click="copyAgent(a)">
+                        <button class="btn-card-action btn-action-icon" :class="{ 'btn-clone-highlight': a.isSystem && !isSuperAdmin }" :title="a.isSystem ? $t('m5509') : $t('m5498')" :disabled="copying" @click="copyAgent(a)">
                           <i class="fa-regular fa-copy"></i>
                         </button>
-                        <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon" :title="a.status === 'RUNNING' ? '停用智能体' : '启用智能体'" @click="toggleStatus(a)">
+                        <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon" :title="a.status === 'RUNNING' ? $t('m3281') : $t('m5499')" @click="toggleStatus(a)">
                           <i class="fa-solid fa-power-off"></i>
                         </button>
-                        <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon btn-action-danger" title="删除智能体" @click="openDelete(a)">
+                        <button v-if="canManageAgent(a)" class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m3275')" @click="openDelete(a)">
                           <i class="fa-regular fa-trash-can"></i>
                         </button>
                       </div>
@@ -578,7 +579,7 @@
           </div>
         </section>
         <section class="pagination-container">
-          <div class="page-summary">共 {{ pageResult.total || 0 }} 个智能体 · 第 {{ pageResult.page || 1 }} / {{ Math.max(1, pageResult.totalPages || 1) }} 页</div>
+          <div class="page-summary">{{ $t('m0038') }} {{ pageResult.total || 0 }} {{ $t('m5510') }} {{ pageResult.page || 1 }} / {{ Math.max(1, pageResult.totalPages || 1) }} {{ $t('m0244') }}</div>
           <div class="pagination-controls">
             <button class="btn-page" :disabled="page <= 1" @click="changePage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
             <button v-for="n in Math.max(1, pageResult.totalPages || 1)" :key="n" class="btn-page" :class="{ active: n === page }" @click="page = n; loadAgents()">{{ n }}</button>
@@ -673,13 +674,13 @@
     </div>
   </div>
 
-  <div v-if="assistantCopyTarget" class="modal-backdrop open" role="dialog" aria-label="确认复制智能体">
+  <div v-if="assistantCopyTarget" class="modal-backdrop open" role="dialog" :aria-label="$t('m5511')">
     <div class="modal-dialog">
-      <div class="modal-header"><h3>复制智能体</h3></div>
-      <div class="modal-body">将「{{ assistantCopyTarget.name }}」复制为你的独立智能体。</div>
+      <div class="modal-header"><h3>{{ $t('m5498') }}</h3></div>
+      <div class="modal-body">{{ $t('m5512') }}{{ assistantCopyTarget.name }}{{ $t('m5513') }}</div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" :disabled="copying" @click="assistantCopyTarget = null">取消</button>
-        <button type="button" class="btn-create-agent" :disabled="copying" @click="confirmAssistantCopy">确认复制</button>
+        <button type="button" class="btn-secondary" :disabled="copying" @click="assistantCopyTarget = null">{{ $t('m0175') }}</button>
+        <button type="button" class="btn-create-agent" :disabled="copying" @click="confirmAssistantCopy">{{ $t('m5514') }}</button>
       </div>
     </div>
   </div>
@@ -687,59 +688,59 @@
   <div class="modal-backdrop" :class="{ open: agentModalOpen }">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3>{{ form.id ? '编辑智能体' : '注册新智能体' }}</h3>
+        <h3>{{ form.id ? $t('m5515') : $t('m5516') }}</h3>
         <button class="btn-modal-close" :disabled="saving" @click="agentModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form @submit.prevent="saveAgent">
         <div class="modal-body">
-          <p v-if="assistantAgentForm" class="section-hint">AI 助手已准备表单，请核对后保存。</p>
+          <p v-if="assistantAgentForm" class="section-hint">{{ $t('m5517') }}</p>
           <div v-if="!form.id" class="form-group">
-            <label class="form-label">行业模板</label>
+            <label class="form-label">{{ $t('m5518') }}</label>
             <TemplatePicker ref="templatePickerRef" @select="applyTemplate" />
           </div>
           <div :class="{ 'form-row-2': form.id }">
-            <div class="form-group"><label class="form-label">智能体名称 *</label><input v-model="form.name" class="form-control-styled" required></div>
-            <div v-if="form.id" class="form-group"><label class="form-label">唯一业务标识 Code</label><input :value="form.code" class="form-control-styled" readonly title="由系统生成，不可修改"></div>
+            <div class="form-group"><label class="form-label">{{ $t('m5519') }}</label><input v-model="form.name" class="form-control-styled" required></div>
+            <div v-if="form.id" class="form-group"><label class="form-label">{{ $t('m5520') }}</label><input :value="form.code" class="form-control-styled" readonly :title="$t('m5521')"></div>
           </div>
           <div class="form-row-2">
             <div class="form-group">
-              <label class="form-label">所属业务分类</label>
+              <label class="form-label">{{ $t('m5522') }}</label>
               <select v-model="form.category" class="form-control-styled">
                 <option v-for="c in formCategoryOptions" :key="c" :value="c">{{ c }}</option>
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">调度大模型</label>
+              <label class="form-label">{{ $t('m5523') }}</label>
               <div class="form-control-styled" style="display:flex;align-items:center;min-height:40px;">{{ formRouteLabel }}</div>
               <p class="section-hint" style="margin-top:6px;">{{ formRouteHint }}</p>
             </div>
           </div>
           <div class="form-row-2">
             <div class="form-group">
-              <label class="form-label">采样温度</label>
+              <label class="form-label">{{ $t('m5524') }}</label>
               <div class="slider-wrapper">
                 <input v-model.number="form.temperature" type="range" class="range-slider" min="0" max="2" step="0.1">
                 <span class="slider-value-pill">{{ form.temperature }}</span>
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label">初始运行状态</label>
+              <label class="form-label">{{ $t('m5525') }}</label>
               <select v-model="form.status" class="form-control-styled">
-                <option value="RUNNING">运行中</option>
-                <option value="IDLE">空闲中</option>
-                <option value="DISABLED">已停用</option>
+                <option value="RUNNING">{{ $t('m0192') }}</option>
+                <option value="IDLE">{{ $t('m5471') }}</option>
+                <option value="DISABLED">{{ $t('m0185') }}</option>
               </select>
             </div>
           </div>
-          <div class="form-group"><label class="form-label">系统提示词 *</label><textarea v-model="form.systemPrompt" class="form-control-styled" rows="4" required></textarea></div>
-          <div class="form-group"><label class="form-label">业务功能描述</label><input v-model="form.description" class="form-control-styled"></div>
-          <div class="form-group"><label class="form-label">业务标签 (逗号分隔)</label><input v-model="form.tagsText" class="form-control-styled"></div>
+          <div class="form-group"><label class="form-label">{{ $t('m5526') }}</label><textarea v-model="form.systemPrompt" class="form-control-styled" rows="4" required></textarea></div>
+          <div class="form-group"><label class="form-label">{{ $t('m5527') }}</label><input v-model="form.description" class="form-control-styled"></div>
+          <div class="form-group"><label class="form-label">{{ $t('m0520') }}</label><input v-model="form.tagsText" class="form-control-styled"></div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" :disabled="saving" @click="agentModalOpen = false">取消</button>
+          <button type="button" class="btn-secondary" :disabled="saving" @click="agentModalOpen = false">{{ $t('m0175') }}</button>
           <button type="submit" class="btn-create-agent" :disabled="saving">
             <i :class="saving ? 'fa-solid fa-spinner fa-spin' : (form.id ? 'fa-solid fa-floppy-disk' : 'fa-solid fa-check')"></i>
-            <span>{{ saving ? '保存中...' : (form.id ? '保存修改' : '保存并生效') }}</span>
+            <span>{{ saving ? $t('m0524') : (form.id ? $t('m0525') : $t('m2982')) }}</span>
           </button>
         </div>
       </form>
@@ -749,15 +750,15 @@
   <div class="modal-backdrop" :class="{ open: deleteModalOpen }">
     <div class="modal-dialog" style="max-width: 420px;">
       <div class="modal-header">
-        <h3 style="color: var(--accent-rose);"><i class="fa-solid fa-triangle-exclamation"></i> 确认删除智能体</h3>
+        <h3 style="color: var(--accent-rose);"><i class="fa-solid fa-triangle-exclamation"></i> {{ $t('m5528') }}</h3>
         <button class="btn-modal-close" @click="deleteModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body" style="padding: 20px 24px;">
-        <p style="font-size: 14px; color: var(--text-secondary);">确定要彻底删除智能体 <strong>{{ pendingDelete?.name }}</strong> 吗？</p>
+        <p style="font-size: 14px; color: var(--text-secondary);">{{ $t('m5529') }} <strong>{{ pendingDelete?.name }}</strong> {{ $t('m0529') }}</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" @click="deleteModalOpen = false">取消</button>
-        <button type="button" class="btn-danger-confirm" :disabled="saving" @click="confirmDelete">确认删除</button>
+        <button type="button" class="btn-secondary" @click="deleteModalOpen = false">{{ $t('m0175') }}</button>
+        <button type="button" class="btn-danger-confirm" :disabled="saving" @click="confirmDelete">{{ $t('m0531') }}</button>
       </div>
     </div>
   </div>
@@ -771,8 +772,8 @@
             <i class="fa-solid fa-user-gear"></i>
           </div>
           <div>
-            <h3 style="margin: 0; font-size: 1rem;">个人中心</h3>
-            <span style="font-size: 0.8rem; color: var(--text-secondary);">管理个人昵称与安全登录密码</span>
+            <h3 style="margin: 0; font-size: 1rem;">{{ $t('m5530') }}</h3>
+            <span style="font-size: 0.8rem; color: var(--text-secondary);">{{ $t('m5531') }}</span>
           </div>
         </div>
         <button class="btn-modal-close" @click="profileModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
@@ -789,20 +790,20 @@
             </div>
           </div>
           <div style="font-size: 0.78rem; font-weight: 500; padding: 3px 10px; border-radius: 6px; color: var(--text-secondary); border: 1px solid var(--border-color);">
-            <span>{{ user.roleName || (isSuperAdmin ? '超级管理员' : (user.role === 'VIEWER' ? '只读观察员' : '开发者')) }}</span>
+            <span>{{ user.roleName || (isSuperAdmin ? $t('m2772') : (user.role === 'VIEWER' ? $t('m3839') : $t('m0754'))) }}</span>
           </div>
         </div>
 
         <!-- Edit Profile Section -->
         <form @submit.prevent="saveUserProfile">
           <div class="form-group" style="margin-bottom: 0;">
-            <label class="form-label" style="font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">修改姓名 / 昵称</label>
+            <label class="form-label" style="font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;">{{ $t('m5532') }}</label>
             <div style="display: flex; gap: 10px;">
-              <input v-model="profileForm.nickname" class="form-control-styled" placeholder="输入新的昵称" required style="flex: 1;">
+              <input v-model="profileForm.nickname" class="form-control-styled" :placeholder="$t('m5533')" required style="flex: 1;">
               <button type="submit" class="btn-profile-primary" :disabled="savingProfile">
                 <i v-if="savingProfile" class="fa-solid fa-circle-notch fa-spin"></i>
                 <i v-else class="fa-solid fa-check"></i>
-                <span>{{ savingProfile ? '更新中...' : '保存昵称' }}</span>
+                <span>{{ savingProfile ? $t('m4820') : $t('m5534') }}</span>
               </button>
             </div>
           </div>
@@ -811,27 +812,27 @@
         <div style="border-top: 1px solid var(--border-color); padding-top: 16px;">
           <h4 style="margin: 0 0 12px 0; font-size: 0.95rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
             <i class="fa-solid fa-lock" style="color: var(--text-muted);"></i>
-            <span>修改登录密码</span>
+            <span>{{ $t('m5535') }}</span>
           </h4>
           <form style="display: flex; flex-direction: column; gap: 12px;" @submit.prevent="saveUserPassword">
             <div class="form-group" style="margin-bottom: 0;">
-              <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">当前原密码</label>
-              <input v-model="passwordForm.oldPassword" type="password" class="form-control-styled" placeholder="请输入当前旧密码" required>
+              <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">{{ $t('m5536') }}</label>
+              <input v-model="passwordForm.oldPassword" type="password" class="form-control-styled" :placeholder="$t('m5537')" required>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
-              <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">新密码 (至少6位)</label>
-              <input v-model="passwordForm.newPassword" type="password" class="form-control-styled" placeholder="请输入高强度新密码" required minlength="6">
+              <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">{{ $t('m5538') }}</label>
+              <input v-model="passwordForm.newPassword" type="password" class="form-control-styled" :placeholder="$t('m5539')" required minlength="6">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
-              <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">确认新密码</label>
-              <input v-model="passwordForm.confirmPassword" type="password" class="form-control-styled" placeholder="请再次确认新密码" required minlength="6">
+              <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">{{ $t('m4793') }}</label>
+              <input v-model="passwordForm.confirmPassword" type="password" class="form-control-styled" :placeholder="$t('m5540')" required minlength="6">
             </div>
             <div v-if="passwordForm.newPassword && passwordForm.confirmPassword && passwordForm.newPassword !== passwordForm.confirmPassword" style="font-size: 0.8rem; color: #ef4444; display: flex; align-items: center; gap: 6px; padding: 2px 2px;">
               <i class="fa-solid fa-circle-exclamation"></i>
-              <span>两次输入的新密码不一致</span>
+              <span>{{ $t('m5541') }}</span>
             </div>
             <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px;">
-              <button type="button" class="btn-secondary" @click="profileModalOpen = false">取消</button>
+              <button type="button" class="btn-secondary" @click="profileModalOpen = false">{{ $t('m0175') }}</button>
               <button
                 type="submit"
                 class="btn-submit-password"
@@ -839,7 +840,7 @@
               >
                 <i v-if="changingPassword" class="fa-solid fa-circle-notch fa-spin"></i>
                 <i v-else class="fa-solid fa-key"></i>
-                <span>{{ changingPassword ? '正在提交...' : '确认修改密码' }}</span>
+                <span>{{ changingPassword ? $t('m5542') : $t('m4800') }}</span>
               </button>
             </div>
           </form>
@@ -857,8 +858,8 @@
             <i class="fa-solid fa-shield-halved"></i>
           </div>
           <div>
-            <h3 style="margin: 0; font-size: 1.15rem; color: var(--text-primary);">安全提示：请设置新密码</h3>
-            <span style="font-size: 0.8rem; color: var(--accent-amber);">初始临时密码登录后必须修改密码以激活账号</span>
+            <h3 style="margin: 0; font-size: 1.15rem; color: var(--text-primary);">{{ $t('m5543') }}</h3>
+            <span style="font-size: 0.8rem; color: var(--accent-amber);">{{ $t('m5544') }}</span>
           </div>
         </div>
       </div>
@@ -866,19 +867,19 @@
       <form @submit.prevent="handleForcedPasswordChange">
         <div class="modal-body" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;">
           <p style="font-size: 0.86rem; color: var(--text-secondary); line-height: 1.5; margin: 0;">
-            检测到账号 <strong>@{{ user.username }}</strong> 当前处于临时凭据状态。为保障企业资产与模型调用安全，在继续使用平台前请首先设置您的专属密码。
+            {{ $t('m5545') }} <strong>@{{ user.username }}</strong> {{ $t('m5546') }}
           </p>
           <div class="form-group" style="margin-bottom: 0;">
-            <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">新密码 (至少6位) *</label>
-            <input v-model="forcePasswordForm.newPassword" type="password" class="form-control-styled" required minlength="6" placeholder="请输入新密码">
+            <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">{{ $t('m5547') }}</label>
+            <input v-model="forcePasswordForm.newPassword" type="password" class="form-control-styled" required minlength="6" :placeholder="$t('m5548')">
           </div>
           <div class="form-group" style="margin-bottom: 0;">
-            <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">确认新密码 *</label>
-            <input v-model="forcePasswordForm.confirmPassword" type="password" class="form-control-styled" required minlength="6" placeholder="请再次输入新密码">
+            <label class="form-label" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">{{ $t('m5549') }}</label>
+            <input v-model="forcePasswordForm.confirmPassword" type="password" class="form-control-styled" required minlength="6" :placeholder="$t('m4794')">
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="logout">退出登录</button>
+          <button type="button" class="btn-secondary" @click="logout">{{ $t('m5436') }}</button>
           <button
             type="submit"
             class="btn-submit-password"
@@ -886,7 +887,7 @@
           >
             <i v-if="forcingPassword" class="fa-solid fa-circle-notch fa-spin"></i>
             <i v-else class="fa-solid fa-shield-halved"></i>
-            <span>{{ forcingPassword ? '设置中...' : '设置密码并激活进入' }}</span>
+            <span>{{ forcingPassword ? $t('m5550') : $t('m5551') }}</span>
           </button>
         </div>
       </form>
@@ -899,6 +900,8 @@ import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted,
 import { useRoute, useRouter } from 'vue-router'
 import Chart from 'chart.js/auto'
 import { http } from '../api/http'
+import {syncLocaleFromPreferences, t } from '../i18n'
+import LanguageToggle from '../components/LanguageToggle.vue'
 import { useToast } from '../composables/useToast'
 import { accountLabel } from '../composables/useAccountOptions'
 import GatewayPanel from '../components/GatewayPanel.vue'
@@ -1021,7 +1024,7 @@ const statusFilter = ref('')
 
 function resetAgentList(forceReload = true) {
   keyword.value = ''
-  category.value = '全部'
+  category.value = t('m0223')
   scopeFilter.value = 'all'
   statusFilter.value = ''
   page.value = 1
@@ -1034,10 +1037,10 @@ function resetAgentList(forceReload = true) {
 const viewMode = ref(localStorage.getItem('agentViewMode') || 'card')
 const sidebarCollapsed = ref(localStorage.getItem('sidebarCollapsed') === 'true')
 
-async function copyText(text, msg = '智能体 ID 已复制') {
+async function copyText(text, msg = t('m5552')) {
   if (!text) return
   const copied = await copyToClipboard(text)
-  showToast(copied ? msg : '复制失败', copied ? 'success' : 'error')
+  showToast(copied ? msg : t('m0017'), copied ? 'success' : 'error')
 }
 
 function toggleSidebar() {
@@ -1055,7 +1058,7 @@ const routedModel = ref('')
 const routedModelLabel = computed(() => {
   if (routedChannel.value && routedModel.value) return `${routedChannel.value} · ${routedModel.value}`
   if (routedModel.value) return routedModel.value
-  return '未配置网关'
+  return t('m5553')
 })
 
 // 每个智能体实际使用的通道：自选了主通道的按自选（不可用时与后端一致改用平台默认），否则跟随平台默认
@@ -1067,25 +1070,25 @@ function agentRoute(a) {
 function agentRouteLabel(a) {
   if (!routeOptions.value) return routedModelLabel.value
   const r = agentRoute(a)
-  if (!r.primary) return '未配置网关'
+  if (!r.primary) return t('m5553')
   return r.model ? `${r.primary.name} · ${r.model}` : r.primary.name
 }
 function agentRouteTitle(a) {
   const r = agentRoute(a)
-  let title = `调度模型: ${agentRouteLabel(a)}`
+  let title = t('m5554', { p0: agentRouteLabel(a) })
   if (!routeOptions.value) return title
-  if (r.primaryUnavailable) title += `\n已选主通道${r.primaryUnavailable}，当前改用平台默认`
-  else title += r.followPlatform ? '\n跟随平台默认通道' : '\n智能体自选通道'
-  if (r.fallback) title += `\n备用通道: ${r.fallback.name}${r.fallbackFollow ? '（跟随平台）' : ''}`
+  if (r.primaryUnavailable) title += t('m5555', { p0: r.primaryUnavailable })
+  else title += r.followPlatform ? t('m5556') : t('m5557')
+  if (r.fallback) title += t('m5558', { p0: r.fallback.name, p1: r.fallbackFollow ? t('m3125') : '' })
   return title
 }
 const formAgent = computed(() => (form.id ? agents.value.find(x => x.id === form.id) : null))
 const formRouteLabel = computed(() => (formAgent.value ? agentRouteLabel(formAgent.value) : routedModelLabel.value))
 const formRouteHint = computed(() => {
-  if (!formAgent.value) return '新智能体跟随平台默认通道；创建后可在调试页选择通道'
+  if (!formAgent.value) return t('m5559')
   const r = agentRoute(formAgent.value)
-  if (r.primaryUnavailable) return `已选主通道${r.primaryUnavailable}，当前改用平台默认。请到调试页重新选择`
-  return r.followPlatform ? '跟随平台默认通道。可在调试页右上角选择通道，发布后生效' : '智能体自选的通道。可在调试页右上角修改，发布后生效'
+  if (r.primaryUnavailable) return t('m5560', { p0: r.primaryUnavailable })
+  return r.followPlatform ? t('m5561') : t('m5562')
 })
 const agentModalOpen = ref(false)
 const deleteModalOpen = ref(false)
@@ -1103,7 +1106,7 @@ let searchTimer = null
 const categories = ['全部', '代码研发', '运维架构', '产品策划', '知识库客服', '数据分析', '内容创作']
 // 表单分类选项：内置分类 + 通用智能 + 当前值（模板可能带入内置列表之外的分类，如"金融风控"）
 const formCategoryOptions = computed(() => {
-  const list = [...categories.slice(1), '通用智能']
+  const list = [...categories.slice(1), t('m0474')]
   if (form.category && !list.includes(form.category)) list.push(form.category)
   return list
 })
@@ -1132,19 +1135,19 @@ const isSuperAdmin = computed(() => {
 const isViewer = computed(() => user.value?.role === 'VIEWER')
 
 const pageTitle = computed(() => {
-  if (currentTab.value === 'overview') return '概览'
-  if (currentTab.value === 'agents') return '智能体'
-  if (currentTab.value === 'templates') return '场景模板'
-  if (currentTab.value === 'tools') return '工具'
-  if (currentTab.value === 'skills') return '技能库'
-  if (currentTab.value === 'workflows') return '工作流'
-  if (currentTab.value === 'workflow-templates') return '工作流模板'
-  if (currentTab.value === 'knowledge') return '通用知识库'
-  if (currentTab.value === 'knowledge-dify') return 'Dify 知识库'
-  if (isGatewayTab.value) return '模型网关'
-  if (currentTab.value === 'users') return '用户'
-  if (currentTab.value === 'roles') return '角色与权限'
-  if (currentTab.value === 'security') return '开放与安全'
+  if (currentTab.value === 'overview') return t('m5294')
+  if (currentTab.value === 'agents') return t('m0251')
+  if (currentTab.value === 'templates') return t('m5300')
+  if (currentTab.value === 'tools') return t('m0796')
+  if (currentTab.value === 'skills') return t('m4512')
+  if (currentTab.value === 'workflows') return t('m3792')
+  if (currentTab.value === 'workflow-templates') return t('m5103')
+  if (currentTab.value === 'knowledge') return t('m2074')
+  if (currentTab.value === 'knowledge-dify') return t('m2073')
+  if (isGatewayTab.value) return t('m1547')
+  if (currentTab.value === 'users') return t('m0250')
+  if (currentTab.value === 'roles') return t('m3830')
+  if (currentTab.value === 'security') return t('m4240')
   return 'AgentMatrix'
 })
 
@@ -1229,7 +1232,7 @@ function triggerTabRefresh(tabId) {
 
 function handleNavClick(item) {
   if (superAdminOnlyTabs.includes(item.id) && !isSuperAdmin.value) {
-    showToast('无权限访问该功能，仅超级管理员可用', 'error')
+    showToast(t('m5566'), 'error')
     return
   }
   if (currentTab.value === item.id) {
@@ -1336,7 +1339,7 @@ function openProfileModal() {
 
 async function saveUserProfile() {
   if (!profileForm.nickname.trim()) {
-    showToast('用户昵称不能为空', 'error')
+    showToast(t('m4840'), 'error')
     return
   }
   savingProfile.value = true
@@ -1345,13 +1348,14 @@ async function saveUserProfile() {
     if (res.success && res.data) {
       user.value = res.data
       localStorage.setItem('user', JSON.stringify(res.data))
-      showToast('昵称已成功更新', 'success')
+      syncLocaleFromPreferences(res.data.preferences)
+      showToast(t('m5567'), 'success')
       profileModalOpen.value = false
     } else {
-      showToast(res.message || '更新失败', 'error')
+      showToast(res.message || t('m4342'), 'error')
     }
   } catch (e) {
-    showToast('网络异常: ' + e.message, 'error')
+    showToast(t('m4834') + e.message, 'error')
   } finally {
     savingProfile.value = false
   }
@@ -1359,11 +1363,11 @@ async function saveUserProfile() {
 
 async function saveUserPassword() {
   if (passwordForm.newPassword.length < 6) {
-    showToast('新密码长度不能少于 6 位', 'error')
+    showToast(t('m4844'), 'error')
     return
   }
   if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-    showToast('两次输入的新密码不一致', 'error')
+    showToast(t('m5541'), 'error')
     return
   }
   changingPassword.value = true
@@ -1375,13 +1379,14 @@ async function saveUserPassword() {
     if (res.success && res.data) {
       user.value = res.data
       localStorage.setItem('user', JSON.stringify(res.data))
-      showToast('密码修改成功，安全凭据已更新', 'success')
+      syncLocaleFromPreferences(res.data.preferences)
+      showToast(t('m5568'), 'success')
       profileModalOpen.value = false
     } else {
-      showToast(res.message || '密码修改失败', 'error')
+      showToast(res.message || t('m5569'), 'error')
     }
   } catch (e) {
-    showToast('网络异常: ' + e.message, 'error')
+    showToast(t('m4834') + e.message, 'error')
   } finally {
     changingPassword.value = false
   }
@@ -1389,11 +1394,11 @@ async function saveUserPassword() {
 
 async function handleForcedPasswordChange() {
   if (forcePasswordForm.newPassword.length < 6) {
-    showToast('新密码长度不能少于 6 位', 'error')
+    showToast(t('m4844'), 'error')
     return
   }
   if (forcePasswordForm.newPassword !== forcePasswordForm.confirmPassword) {
-    showToast('两次输入的新密码不一致', 'error')
+    showToast(t('m5541'), 'error')
     return
   }
   forcingPassword.value = true
@@ -1404,12 +1409,13 @@ async function handleForcedPasswordChange() {
     if (res.success && res.data) {
       user.value = res.data
       localStorage.setItem('user', JSON.stringify(res.data))
-      showToast('密码设置成功，账号已激活！欢迎使用平台', 'success')
+      syncLocaleFromPreferences(res.data.preferences)
+      showToast(t('m5570'), 'success')
     } else {
-      showToast(res.message || '密码设置失败', 'error')
+      showToast(res.message || t('m5571'), 'error')
     }
   } catch (e) {
-    showToast('网络异常: ' + e.message, 'error')
+    showToast(t('m4834') + e.message, 'error')
   } finally {
     forcingPassword.value = false
   }
@@ -1432,7 +1438,7 @@ function formatCny(value) {
   if (n < 0.01) return '¥' + n.toFixed(4)
   return '¥' + n.toFixed(2)
 }
-function statusLabel(s) { return s === 'IDLE' ? '空闲中' : s === 'DISABLED' ? '已停用' : '运行中' }
+function statusLabel(s) { return s === 'IDLE' ? t('m5471') : s === 'DISABLED' ? t('m0185') : t('m0192') }
 function statusClass(s) { return s === 'IDLE' ? 'badge-warning' : s === 'DISABLED' ? 'badge-danger' : 'badge-success' }
 
 function toggleTheme() {
@@ -1451,7 +1457,7 @@ async function logout() {
   localStorage.removeItem('token')
   localStorage.removeItem('user')
   localStorage.removeItem('csrf_token')
-  showToast('已安全退出登录', 'info', 1000)
+  showToast(t('m5572'), 'info', 1000)
   setTimeout(() => {
     window.location.href = '/login'
   }, 100)
@@ -1517,7 +1523,7 @@ async function loadExpiringShare() {
 }
 function shareExpiringTitle(agentId) {
   const list = expiringShare.value[agentId] || []
-  return list.map(l => `分享链接「${l.name}」将于 ${new Date(l.expiresAt).toLocaleString()} 到期`).join('\n') + '\n点击前往延期'
+  return list.map(l => t('m5573', { p0: l.name, p1: new Date(l.expiresAt).toLocaleString() })).join('\n') + t('m5574')
 }
 function openDebugAccess(a) {
   router.push({ path: `/debug/${a.id}`, query: { tab: 'access' } })
@@ -1557,7 +1563,7 @@ async function openKbFromQuery(id) {
     const res = await http.get(`/api/knowledge-bases/${encodeURIComponent(id)}`)
     const kb = res?.success ? res.data : null
     if (!kb) {
-      showToast('知识库不存在或无权查看', 'error')
+      showToast(t('m5575'), 'error')
       return
     }
     const tab = kb.provider === 'SPRING_AI' ? 'knowledge' : 'knowledge-dify'
@@ -1565,7 +1571,7 @@ async function openKbFromQuery(id) {
     if (currentTab.value !== tab) currentTab.value = tab
     await nextTick()
     const opened = await kbPanelOf(tab)?.openById?.(id)
-    if (!opened) showToast('知识库不存在或无权查看', 'error')
+    if (!opened) showToast(t('m5575'), 'error')
   } finally {
     kbOpening = null
     if (queryKbId() === id) {
@@ -1588,7 +1594,7 @@ let skipNextTabRefresh = false
 
 watch(currentTab, (tab) => {
   if (superAdminOnlyTabs.includes(tab) && !isSuperAdmin.value) {
-    showToast('无权限访问该模块，已自动返回概览', 'error')
+    showToast(t('m5576'), 'error')
     currentTab.value = 'overview'
     return
   }
@@ -1703,7 +1709,7 @@ function openCreate() {
 
 function openEdit(agent) {
   Object.assign(form, {
-    id: agent.id, name: agent.name, code: agent.code, category: agent.category || '通用智能',
+    id: agent.id, name: agent.name, code: agent.code, category: agent.category || t('m0474'),
     modelName: routedModel.value || agent.modelName || '', avatar: agent.avatar || '🤖',
     temperature: agent.temperature != null ? agent.temperature : 0.7,
     status: agent.status || 'RUNNING', systemPrompt: agent.systemPrompt || '',
@@ -1724,7 +1730,7 @@ function onUseTemplateFromPanel(t) {
 function applyTemplate(t) {
   if (!t) return
   form.name = t.name || ''
-  form.category = t.category || '通用智能'
+  form.category = t.category || t('m0474')
   form.modelName = routedModel.value || ''
   form.systemPrompt = t.systemPrompt || ''
   form.description = t.description || ''
@@ -1740,7 +1746,7 @@ watch(agentModalOpen, (open) => { if (!open) assistantAgentForm.value = false })
 async function focusSavedAgent(saved) {
   if (!saved?.id) return
   keyword.value = saved.name || ''
-  category.value = '全部'
+  category.value = t('m0223')
   statusFilter.value = ''
   scopeFilter.value = 'all'
   page.value = 1
@@ -1758,7 +1764,7 @@ async function confirmAssistantCopy() {
 
 async function prepareAgentForm(effect) {
   if (agentModalOpen.value || assistantCopyTarget.value || saving.value || copying.value) {
-    showToast('请先完成或关闭当前智能体表单', 'warning')
+    showToast(t('m5577'), 'warning')
     return false
   }
   if (!(await switchTabForCopilot('agents'))) return false
@@ -1770,7 +1776,7 @@ async function prepareAgentForm(effect) {
         || currentTab.value !== 'agents' || agentModalOpen.value || assistantCopyTarget.value) return false
     if (effect.operation === 'agent_copy') {
       assistantCopyTarget.value = result.data
-      finishCopilotHud('请确认要复制的智能体')
+      finishCopilotHud(t('m5578'))
       return true
     }
     if (effect.operation !== 'agent_edit' || !canManageAgent(result.data)) return false
@@ -1785,7 +1791,7 @@ async function prepareAgentForm(effect) {
   }
   if (Array.isArray(fields.tags)) form.tagsText = fields.tags.filter(tag => typeof tag === 'string').join(', ')
   assistantAgentForm.value = true
-  finishCopilotHud('智能体表单已打开，请核对后保存')
+  finishCopilotHud(t('m5579'))
   return true
 }
 
@@ -1804,7 +1810,7 @@ async function saveAgent() {
       const path = '/api/agents/' + encodeURIComponent(form.id)
       const latest = await http.get(path)
       if (!latest?.success || latest.data?.id !== form.id) {
-        showToast(latest?.message || '无法读取智能体的最新配置，请稍后再试', 'error')
+        showToast(latest?.message || t('m5580'), 'error')
         return
       }
       res = await http.put(path, { ...latest.data, ...payload })
@@ -1812,11 +1818,11 @@ async function saveAgent() {
       res = await http.post('/api/agents', { ...payload, modelName: routedModel.value || form.modelName })
     }
     if (!res?.success) {
-      showToast(res?.message || '保存失败', 'error')
+      showToast(res?.message || t('m0181'), 'error')
       return
     }
     const fromAssistant = assistantAgentForm.value
-    showToast(res.message || '保存成功', 'success')
+    showToast(res.message || t('m5581'), 'success')
     agentModalOpen.value = false
     if (fromAssistant) {
       await focusSavedAgent(res.data)
@@ -1831,10 +1837,10 @@ async function toggleStatus(agent) {
   const next = agent.status === 'RUNNING' ? 'DISABLED' : 'RUNNING'
   const res = await http.patch(`/api/agents/${agent.id}/status`, { status: next })
   if (res.success) {
-    showToast(`智能体已切换为 [${next === 'RUNNING' ? '运行中' : '已停用'}]`, 'success', 2000)
+    showToast(t('m5582', { p0: next === 'RUNNING' ? t('m0192') : t('m0185') }), 'success', 2000)
     refresh()
   } else {
-    showToast(res.message || '状态切换失败', 'error')
+    showToast(res.message || t('m5583'), 'error')
   }
 }
 
@@ -1849,11 +1855,11 @@ async function confirmDelete() {
   const res = await http.del(`/api/agents/${pendingDelete.value.id}`)
   saving.value = false
   if (res.success) {
-    showToast('智能体已成功删除', 'success')
+    showToast(t('m5584'), 'success')
     deleteModalOpen.value = false
     refresh()
   } else {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
   }
 }
 
@@ -1865,14 +1871,14 @@ async function copyAgent(agent) {
   try {
     const res = await http.post(`/api/agents/${agent.id}/copy`)
     if (res.success) {
-      showToast(`已成功复制智能体「${res.data?.name || agent.name}」，已存入您的个人专属资产`, 'success')
+      showToast(t('m5585', { p0: res.data?.name || agent.name }), 'success')
       if (!assistantCopyTarget.value) refresh()
       return res.data
     } else {
-      showToast(res.message || '复制智能体失败', 'error')
+      showToast(res.message || t('m5586'), 'error')
     }
   } catch (err) {
-    showToast('复制失败: ' + (err.message || '网络错误'), 'error')
+    showToast(t('m5587') + (err.message || t('m0541')), 'error')
   } finally {
     copying.value = false
   }
@@ -1932,8 +1938,8 @@ function renderCharts() {
     data: {
       labels: trend.map((p) => p.label),
       datasets: [
-        { ...line, label: `输入${unit ? ' (' + unit + ')' : ''}`, data: prompt.map((v) => Number((v / divisor).toFixed(2))), borderColor: colors.input, backgroundColor: colors.inputFill, fill: true },
-        { ...line, label: `输出${unit ? ' (' + unit + ')' : ''}`, data: completion.map((v) => Number((v / divisor).toFixed(2))), borderColor: colors.output, backgroundColor: colors.output, borderDash: [5, 3], fill: false }
+        { ...line, label: t('m5588', { p0: unit ? ' (' + unit + ')' : '' }), data: prompt.map((v) => Number((v / divisor).toFixed(2))), borderColor: colors.input, backgroundColor: colors.inputFill, fill: true },
+        { ...line, label: t('m5589', { p0: unit ? ' (' + unit + ')' : '' }), data: completion.map((v) => Number((v / divisor).toFixed(2))), borderColor: colors.output, backgroundColor: colors.output, borderDash: [5, 3], fill: false }
       ]
     },
     options: chartBaseOptions(colors)
@@ -1945,7 +1951,7 @@ function renderCharts() {
   donutChart = new Chart(donutCanvas.value, {
     type: 'doughnut',
     data: {
-      labels: labels.length ? labels : ['暂无数据'],
+      labels: labels.length ? labels : [t('m2856')],
       datasets: [{
         data: labels.length ? labels.map(k => modelMap[k]) : [1],
         backgroundColor: labels.length ? labels.map((_, i) => colors.modelColors[i % colors.modelColors.length]) : [colors.empty],
@@ -1961,7 +1967,7 @@ function renderCharts() {
   if (latencyChart) latencyChart.destroy()
   latencyChart = new Chart(latencyCanvas.value, {
     type: 'bar',
-    data: { labels: latency.map((r) => r.category), datasets: [{ label: '平均响应 (ms)', data: latency.map((r) => r.avgLatencyMs || 0), backgroundColor: colors.latency, borderRadius: 4, maxBarThickness: 28 }] },
+    data: { labels: latency.map((r) => r.category), datasets: [{ label: t('m5590'), data: latency.map((r) => r.avgLatencyMs || 0), backgroundColor: colors.latency, borderRadius: 4, maxBarThickness: 28 }] },
     options: chartBaseOptions(colors, { legend: false })
   })
 }
@@ -2016,7 +2022,7 @@ async function handleAssistantUiEffect(effect) {
     if (destTab === 'overview') {
       await switchTabForCopilot('overview')
       await loadStats()
-      finishCopilotHud(effect.label || '已切换到概览页')
+      finishCopilotHud(effect.label || t('m5591'))
       return
     }
     if (destTab === 'gateway' || GATEWAY_TABS.includes(destTab)) {
@@ -2024,7 +2030,7 @@ async function handleAssistantUiEffect(effect) {
       if (!(await switchTabForCopilot(tab))) return false
       await nextTick()
       await gatewayPanelRef.value?.refreshSection?.(tab.slice(GATEWAY_TAB_PREFIX.length))
-      finishCopilotHud('已打开模型网关页面')
+      finishCopilotHud(t('m5592'))
       return true
     }
     if (destTab === 'knowledge' || destTab === 'knowledge-dify') {
@@ -2046,7 +2052,7 @@ async function handleAssistantUiEffect(effect) {
         return
       }
       await kbPanelOf(destTab)?.resetToList?.(true)
-      finishCopilotHud(effect.label || '已打开知识库列表')
+      finishCopilotHud(effect.label || t('m5593'))
       return
     }
     if (['agents', 'templates', 'skills', 'tools', 'users', 'roles', 'assistant-eval', 'security'].includes(destTab)) {
@@ -2061,7 +2067,7 @@ async function handleAssistantUiEffect(effect) {
       }
       if (await switchTabForCopilot(destTab)) {
         triggerTabRefresh(destTab)
-        finishCopilotHud(effect.label || '已切换页面')
+        finishCopilotHud(effect.label || t('m5594'))
       }
       return
     }
@@ -2072,7 +2078,7 @@ async function handleAssistantUiEffect(effect) {
     await loadAgents()
     await nextTick()
     spotlightAgentResult(effect.agentId)
-    finishCopilotHud(effect.label || '已同步智能体变更')
+    finishCopilotHud(effect.label || t('m5595'))
     return
   }
 
@@ -2082,13 +2088,13 @@ async function handleAssistantUiEffect(effect) {
     await switchTabForCopilot('overview')
     timeRange.value = range
     await loadStats()
-    finishCopilotHud('已更新概览时间范围')
+    finishCopilotHud(t('m5596'))
     return true
   }
   if (effect.kind === 'console_form' && target === 'roles') {
     if (!(await switchTabForCopilot('roles'))) return false
     await rolesPanelRef.value?.loadRoles?.()
-    finishCopilotHud('已打开角色权限矩阵')
+    finishCopilotHud(t('m5597'))
     return true
   }
   if (effect.kind === 'console_form' && target === 'assistant-eval') {
@@ -2100,7 +2106,7 @@ async function handleAssistantUiEffect(effect) {
   if (target === 'agents') {
     await switchTabForCopilot('agents')
     if (effect.kind === 'search' || effect.kind === 'focus_agent') {
-      category.value = '全部'
+      category.value = t('m0223')
       page.value = 1
       statusFilter.value = effect.status || ''
       scopeFilter.value = (effect.scope === 'mine' || effect.scope === 'system') ? effect.scope : 'all'
@@ -2112,7 +2118,7 @@ async function handleAssistantUiEffect(effect) {
             await loadAgents()
             await nextTick()
             spotlightAgentResult(effect.agentId)
-            finishCopilotHud(`已定位搜索「${effect.keyword}」的结果`)
+            finishCopilotHud(t('m5598', { p0: effect.keyword }))
           }
         })
       } else {
@@ -2120,7 +2126,7 @@ async function handleAssistantUiEffect(effect) {
         await loadAgents()
         await nextTick()
         spotlightAgentResult(effect.agentId)
-        finishCopilotHud(effect.status ? '已按状态筛选智能体列表' : '已刷新智能体列表')
+        finishCopilotHud(effect.status ? t('m5599') : t('m5600'))
       }
       return
     }
@@ -2128,12 +2134,12 @@ async function handleAssistantUiEffect(effect) {
       const id = effect.resourceId
       const result = id ? await http.get('/api/agents/' + encodeURIComponent(id)) : null
       if (!result?.success || result.data?.id !== id || !dashboardActive || currentTab.value !== 'agents') {
-        showCopilotHud('智能体已创建，暂未加载到对应记录', 'error', 3800)
+        showCopilotHud(t('m5601'), 'error', 3800)
         return false
       }
       await focusSavedAgent(result.data)
       loadStats()
-      finishCopilotHud('已创建并定位智能体')
+      finishCopilotHud(t('m5602'))
       return true
     }
     if (effect.kind === 'agent_status_updated' && effect.agentId) {
@@ -2152,7 +2158,7 @@ async function handleAssistantUiEffect(effect) {
     await Promise.all([loadAgents(), loadStats()])
     await nextTick()
     spotlightAgentResult(effect.resourceId || effect.agentId)
-    finishCopilotHud(effect.label || '智能体列表已同步更新')
+    finishCopilotHud(effect.label || t('m5603'))
     return
   }
 
@@ -2162,7 +2168,7 @@ async function handleAssistantUiEffect(effect) {
     if (effect.kbId && effect.kind !== 'resource_deleted') {
       const response = await http.get('/api/knowledge-bases/' + encodeURIComponent(effect.kbId))
       if (!response?.success || !response.data) {
-        showToast('找不到目标知识库或无权查看', 'error')
+        showToast(t('m5604'), 'error')
         return false
       }
       kb = response.data
@@ -2208,7 +2214,7 @@ async function handleAssistantUiEffect(effect) {
     await nextTick()
     if (effect.kind === 'console_form') return gatewayPanelRef.value?.applyAssistantUiEffect?.(effect)
     await gatewayPanelRef.value?.refreshSection?.(tab.slice(GATEWAY_TAB_PREFIX.length))
-    finishCopilotHud('已刷新对应的模型网关页面')
+    finishCopilotHud(t('m5605'))
     return true
   }
 }
@@ -2220,6 +2226,7 @@ onMounted(() => {
     if (res.success && res.data) {
       user.value = res.data
       localStorage.setItem('user', JSON.stringify(res.data))
+      syncLocaleFromPreferences(res.data.preferences)
       if (superAdminOnlyTabs.includes(currentTab.value) && !isSuperAdmin.value) {
         currentTab.value = 'overview'
       }

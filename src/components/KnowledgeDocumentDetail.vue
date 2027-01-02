@@ -2,58 +2,58 @@
   <div class="kdd">
     <div class="kdd-main">
       <div class="kdd-head">
-        <button type="button" class="kdd-back" @click="$emit('back')"><i class="fa-solid fa-arrow-left"></i> 返回文档列表</button>
+        <button type="button" class="kdd-back" @click="$emit('back')"><i class="fa-solid fa-arrow-left"></i> {{ $t('m2294') }}</button>
         <div class="kdd-title-row">
-          <h3 class="kdd-title" :title="doc?.name"><i class="fa-regular fa-file-lines"></i> {{ doc?.name || '加载中…' }}</h3>
+          <h3 class="kdd-title" :title="doc?.name"><i class="fa-regular fa-file-lines"></i> {{ doc?.name || $t('m0597') }}</h3>
           <div class="kdd-actions">
             <button type="button" class="btn-secondary" :disabled="!detail || exporting" @click="exportChunks">
-              <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-export'"></i> 导出分块
+              <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-export'"></i> {{ $t('m2295') }}
             </button>
             <button v-if="detail?.canManage && isSpringAi" type="button" class="btn-secondary" :disabled="!!activeJob" @click="openQa">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> 提取问答对
+              <i class="fa-solid fa-wand-magic-sparkles"></i> {{ $t('m2296') }}
             </button>
             <button v-if="detail?.canManage && isSpringAi" type="button" class="btn-secondary"
-                    title="让 AI 给每个分块想几个顾客会怎么问，审核后只用于召回" @click="indexGenOpen = true">
-              <i class="fa-solid fa-layer-group"></i> 生成补充索引
+                    :title="$t('m2297')" @click="indexGenOpen = true">
+              <i class="fa-solid fa-layer-group"></i> {{ $t('m0949') }}
             </button>
             <button v-if="detail?.canManage && isSpringAi" type="button" class="btn-secondary"
-                    :disabled="!detail.originalAvailable" :title="detail.originalAvailable ? '' : '找不到上传时保存的原件，无法重新解析'"
+                    :disabled="!detail.originalAvailable" :title="detail.originalAvailable ? '' : $t('m2298')"
                     @click="openReparse">
-              <i class="fa-solid fa-scissors"></i> 修改分块参数
+              <i class="fa-solid fa-scissors"></i> {{ $t('m2299') }}
             </button>
           </div>
         </div>
         <div v-if="latestJob" class="kdd-job" :class="latestJob.status.toLowerCase()">
           <i :class="activeJob ? 'fa-solid fa-spinner fa-spin' : (latestJob.status === 'DONE' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-info')"></i>
-          <span v-if="activeJob">{{ latestJob.status === 'QUEUED' ? '问答对提取排队中…' : `正在提取问答对 ${latestJob.doneUnits}/${latestJob.totalUnits} 段，已得 ${latestJob.extracted} 条` }}</span>
-          <span v-else-if="latestJob.status === 'DONE'">上次提取完成：{{ latestJob.extracted }} 条问答待审核（{{ latestJob.providerName }} · {{ latestJob.model }}，{{ (latestJob.promptTokens + latestJob.completionTokens).toLocaleString() }} tokens）</span>
-          <span v-else>上次提取{{ latestJob.status === 'CANCELLED' ? '已停止' : '失败' }}：{{ latestJob.errorMessage || '' }}</span>
+          <span v-if="activeJob">{{ latestJob.status === 'QUEUED' ? $t('m2300') : $t('m2301', { p0: latestJob.doneUnits, p1: latestJob.totalUnits, p2: latestJob.extracted }) }}</span>
+          <span v-else-if="latestJob.status === 'DONE'">{{ $t('m2302') }}{{ latestJob.extracted }} {{ $t('m2303') }}{{ latestJob.providerName }} · {{ latestJob.model }}，{{ (latestJob.promptTokens + latestJob.completionTokens).toLocaleString() }} tokens）</span>
+          <span v-else>{{ $t('m2304') }}{{ latestJob.status === 'CANCELLED' ? $t('m0413') : $t('m0412') }}：{{ latestJob.errorMessage || '' }}</span>
           <span v-if="!activeJob && latestJob.errorMessage && latestJob.status === 'DONE'" class="kdd-muted">{{ latestJob.errorMessage }}</span>
-          <button type="button" class="kdd-link" @click="$emit('open-review')">去审核</button>
-          <button v-if="activeJob && detail?.canManage" type="button" class="kdd-link danger" @click="cancelJob">停止</button>
+          <button type="button" class="kdd-link" @click="$emit('open-review')">{{ $t('m2305') }}</button>
+          <button v-if="activeJob && detail?.canManage" type="button" class="kdd-link danger" @click="cancelJob">{{ $t('m0325') }}</button>
         </div>
-        <div v-if="isSpringAi" class="kdd-tabs" role="tablist" aria-label="文档内容">
+        <div v-if="isSpringAi" class="kdd-tabs" role="tablist" :aria-label="$t('m2306')">
           <button type="button" role="tab" class="kdd-tab" :class="{ active: view === 'chunks' }" :aria-selected="view === 'chunks'" @click="view = 'chunks'">
-            <i class="fa-solid fa-table-list" aria-hidden="true"></i> 分块 <span class="kdd-tab-n">{{ chunkTotal }}</span>
+            <i class="fa-solid fa-table-list" aria-hidden="true"></i> {{ $t('m0952') }} <span class="kdd-tab-n">{{ chunkTotal }}</span>
           </button>
           <button type="button" role="tab" class="kdd-tab" :class="{ active: view === 'figures' }" :aria-selected="view === 'figures'" @click="view = 'figures'">
-            <i class="fa-regular fa-images" aria-hidden="true"></i> 图片 <span class="kdd-tab-n">{{ figureCount }}</span>
+            <i class="fa-regular fa-images" aria-hidden="true"></i> {{ $t('m1064') }} <span class="kdd-tab-n">{{ figureCount }}</span>
           </button>
         </div>
         <div v-show="view === 'chunks'" class="kdd-toolbar">
           <span class="kdd-summary">
-            {{ chunkTotal }} 个分块<template v-if="detail && detail.enabledChunkCount !== detail.chunkCount">（{{ detail.enabledChunkCount }} 个启用）</template>
-            <template v-if="detail?.parentCount"> · {{ detail.parentCount }} 个父块</template>
+            {{ chunkTotal }} {{ $t('m1875') }}<template v-if="detail && detail.enabledChunkCount !== detail.chunkCount">（{{ detail.enabledChunkCount }} {{ $t('m2307') }}</template>
+            <template v-if="detail?.parentCount"> · {{ detail.parentCount }} {{ $t('m2308') }}</template>
           </span>
           <div class="kdd-filter">
             <select v-model="status" @change="reload">
-              <option value="">全部</option>
-              <option value="enabled">启用</option>
-              <option value="disabled">停用</option>
+              <option value="">{{ $t('m0223') }}</option>
+              <option value="enabled">{{ $t('m0187') }}</option>
+              <option value="disabled">{{ $t('m1373') }}</option>
             </select>
             <div class="kdd-search">
               <i class="fa-solid fa-magnifying-glass"></i>
-              <input v-model="keyword" placeholder="搜索分块内容（空格分隔多个词）" @input="searchLater">
+              <input v-model="keyword" :placeholder="$t('m2309')" @input="searchLater">
             </div>
           </div>
         </div>
@@ -71,16 +71,16 @@
       />
 
       <div v-show="view === 'chunks'" class="kdd-list">
-        <div v-if="loading" class="kdd-empty"><i class="fa-solid fa-spinner fa-spin"></i> 加载中…</div>
-        <div v-else-if="!chunks.length" class="kdd-empty">{{ keyword || status ? '没有符合条件的分块' : '这个文档还没有分块' }}</div>
+        <div v-if="loading" class="kdd-empty"><i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m0597') }}</div>
+        <div v-else-if="!chunks.length" class="kdd-empty">{{ keyword || status ? $t('m2310') : $t('m2311') }}</div>
         <div v-for="c in chunks" :key="c.id" class="kdd-chunk" :class="{ off: !c.enabled }">
           <div class="kdd-chunk-meta">
             <span class="kdd-no">#{{ c.index }}</span>
-            <span>{{ c.charCount }} 字</span>
-            <span v-if="c.parentNo">父块 {{ c.parentNo }}（{{ c.parentCharCount }} 字）</span>
+            <span>{{ c.charCount }} {{ $t('m1954') }}</span>
+            <span v-if="c.parentNo">{{ $t('m1956') }} {{ c.parentNo }}（{{ c.parentCharCount }} {{ $t('m1963') }}</span>
             <span v-if="c.contextTitle" class="kdd-ctx" :title="c.contextTitle">{{ c.contextTitle }}</span>
-            <span class="kdd-state" :class="c.enabled ? 'on' : 'off'">{{ c.enabled ? '已索引' : '已停用' }}</span>
-            <label v-if="detail?.canManage" class="kdd-switch" :title="c.enabled ? '停用后不再参与检索' : '启用'">
+            <span class="kdd-state" :class="c.enabled ? 'on' : 'off'">{{ c.enabled ? $t('m2312') : $t('m0185') }}</span>
+            <label v-if="detail?.canManage" class="kdd-switch" :title="c.enabled ? $t('m2313') : $t('m0187')">
               <input type="checkbox" :checked="c.enabled" :disabled="busy === c.id" @change="toggle(c)">
               <span></span>
             </label>
@@ -89,7 +89,7 @@
             <div class="kdd-chunk-text">
               <div class="kdd-chunk-content" :class="{ expanded: expanded.has(c.id) }" :data-chunk-id="c.id">{{ c.content }}</div>
               <button v-if="overflowing.has(c.id) || expanded.has(c.id)" type="button" class="kdd-more" @click="toggleExpand(c.id)">
-                {{ expanded.has(c.id) ? '收起' : '展开全部' }}
+                {{ expanded.has(c.id) ? $t('m0607') : $t('m0608') }}
               </button>
             </div>
             <ChunkFigurePanel
@@ -108,36 +108,36 @@
 
       <div v-if="chunkTotal > size && view === 'chunks'" class="kdd-pager">
         <button type="button" class="btn-page" :disabled="page <= 1" @click="go(page - 1)"><i class="fa-solid fa-chevron-left"></i></button>
-        <span>第 {{ page }} / {{ totalPages }} 页，共 {{ chunkTotal }} 个</span>
+        <span>{{ $t('m0243') }} {{ page }} / {{ totalPages }} {{ $t('m2314') }} {{ chunkTotal }} {{ $t('m0566') }}</span>
         <button type="button" class="btn-page" :disabled="page >= totalPages" @click="go(page + 1)"><i class="fa-solid fa-chevron-right"></i></button>
       </div>
     </div>
 
     <aside class="kdd-side">
-      <h4>元数据</h4>
+      <h4>{{ $t('m2315') }}</h4>
       <dl v-if="detail">
-        <dt>文档 ID</dt><dd class="mono">{{ doc.id }}</dd>
-        <dt>文件名</dt><dd>{{ doc.name }}</dd>
-        <dt>格式</dt><dd>{{ (doc.fileFormat || doc.extension || '').toUpperCase() || '-' }}</dd>
-        <dt>文件大小</dt><dd>{{ formatSize(doc.fileSize) }}</dd>
-        <dt>状态</dt><dd><span class="kdd-state" :class="statusClass">{{ statusLabel }}</span></dd>
-        <dt>解析方式</dt><dd>{{ settings.pdfOcr ? 'PDF 强制 OCR（每页转图片识别）' : parserLabel + (doc.isScanned ? '（扫描件，已走 OCR）' : '') }}</dd>
-        <dt>原文长度</dt><dd>{{ doc.wordCount ? doc.wordCount.toLocaleString() + ' 字' : '-' }}</dd>
-        <dt>处理方式</dt><dd>分块存储</dd>
-        <dt>分块方式</dt><dd>{{ settings.mode === 'FLAT' ? '普通分块' : '父子分块' }}{{ detail.customChunking ? '（自定义）' : '（默认）' }}</dd>
+        <dt>{{ $t('m2316') }}</dt><dd class="mono">{{ doc.id }}</dd>
+        <dt>{{ $t('m2317') }}</dt><dd>{{ doc.name }}</dd>
+        <dt>{{ $t('m1729') }}</dt><dd>{{ (doc.fileFormat || doc.extension || '').toUpperCase() || '-' }}</dd>
+        <dt>{{ $t('m1730') }}</dt><dd>{{ formatSize(doc.fileSize) }}</dd>
+        <dt>{{ $t('m0045') }}</dt><dd><span class="kdd-state" :class="statusClass">{{ statusLabel }}</span></dd>
+        <dt>{{ $t('m2318') }}</dt><dd>{{ settings.pdfOcr ? $t('m2319') : parserLabel + (doc.isScanned ? $t('m2320') : '') }}</dd>
+        <dt>{{ $t('m2321') }}</dt><dd>{{ doc.wordCount ? doc.wordCount.toLocaleString() + $t('m2240') : '-' }}</dd>
+        <dt>{{ $t('m2322') }}</dt><dd>{{ $t('m2323') }}</dd>
+        <dt>{{ $t('m1698') }}</dt><dd>{{ settings.mode === 'FLAT' ? $t('m1700') : $t('m2324') }}{{ detail.customChunking ? $t('m2325') : $t('m2326') }}</dd>
         <template v-if="settings.mode === 'FLAT'">
-          <dt>分块大小 / 重叠</dt><dd>{{ settings.childSize }} / {{ settings.childOverlap }} 字</dd>
+          <dt>{{ $t('m2327') }}</dt><dd>{{ settings.childSize }} / {{ settings.childOverlap }} {{ $t('m1954') }}</dd>
         </template>
         <template v-else>
-          <dt>子块大小 / 重叠</dt><dd>{{ settings.childSize }} / {{ settings.childOverlap }} 字</dd>
-          <dt>父块大小 / 重叠</dt><dd>{{ settings.parentSize }} / {{ settings.parentOverlap }} 字</dd>
+          <dt>{{ $t('m2328') }}</dt><dd>{{ settings.childSize }} / {{ settings.childOverlap }} {{ $t('m1954') }}</dd>
+          <dt>{{ $t('m2329') }}</dt><dd>{{ settings.parentSize }} / {{ settings.parentOverlap }} {{ $t('m1954') }}</dd>
         </template>
-        <dt>分块条件</dt><dd>原文超过 {{ settings.splitThreshold }} 字才分块</dd>
-        <dt>标题加入索引</dt><dd>是（文档名 › 章 › 节）</dd>
-        <dt>分块统计</dt><dd>平均 {{ detail.avgChunkChars }} 字，最长 {{ detail.maxChunkChars }} 字</dd>
-        <dt>入库时间</dt><dd>{{ formatTime(doc.createdAt) }}</dd>
-        <dt>更新时间</dt><dd>{{ formatTime(doc.updatedAt) }}</dd>
-        <dt>原件</dt><dd>{{ detail.originalAvailable ? '已保存，可重新解析' : '未保存' }}</dd>
+        <dt>{{ $t('m2330') }}</dt><dd>{{ $t('m2331') }} {{ settings.splitThreshold }} {{ $t('m2332') }}</dd>
+        <dt>{{ $t('m2333') }}</dt><dd>{{ $t('m2334') }}</dd>
+        <dt>{{ $t('m2335') }}</dt><dd>{{ $t('m1957') }} {{ detail.avgChunkChars }} {{ $t('m1958') }} {{ detail.maxChunkChars }} {{ $t('m1954') }}</dd>
+        <dt>{{ $t('m1734') }}</dt><dd>{{ formatTime(doc.createdAt) }}</dd>
+        <dt>{{ $t('m0234') }}</dt><dd>{{ formatTime(doc.updatedAt) }}</dd>
+        <dt>{{ $t('m2336') }}</dt><dd>{{ detail.originalAvailable ? $t('m2337') : $t('m2338') }}</dd>
       </dl>
       <div v-else class="kdd-empty"><i class="fa-solid fa-spinner fa-spin"></i></div>
     </aside>
@@ -146,45 +146,44 @@
     <div class="modal-backdrop" :class="{ open: qaOpen }" @click.self="qaOpen = false">
       <div class="modal-dialog" style="max-width: 560px;">
         <div class="modal-header">
-          <h3>提取问答对 - {{ doc?.name }}</h3>
+          <h3>{{ $t('m2339') }} {{ doc?.name }}</h3>
           <button class="btn-modal-close" @click="qaOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body">
-          <p class="kdd-hint" style="margin-top:0">用大模型从这个文档的每个父块里整理出顾客可能问的问题和答案，答案只来自原文。结果先进「问答对审核」，确认后才写入 FAQ。在后台运行，可以离开页面。</p>
+          <p class="kdd-hint" style="margin-top:0">{{ $t('m2340') }}</p>
           <div class="kdd-grid">
-            <label><span>模型通道</span>
+            <label><span>{{ $t('m1228') }}</span>
               <select v-model="qaForm.providerId" @change="qaForm.model = ''">
                 <option value="">{{ backgroundDefaultLabel }}</option>
-                <option v-for="c in channels" :key="c.id" :value="c.id" :disabled="!c.selectable">{{ c.name }}{{ c.selectable ? '' : '（' + (c.unavailableReason || '不可用') + '）' }}</option>
+                <option v-for="c in channels" :key="c.id" :value="c.id" :disabled="!c.selectable">{{ c.name }}{{ c.selectable ? '' : '（' + (c.unavailableReason || $t('m2341')) + '）' }}</option>
               </select>
             </label>
-            <label><span>模型</span>
+            <label><span>{{ $t('m0571') }}</span>
               <select v-model="qaForm.model" :disabled="!qaForm.providerId">
-                <option value="">通道默认模型</option>
+                <option value="">{{ $t('m2342') }}</option>
                 <option v-for="m in channelModels" :key="m" :value="m">{{ m }}</option>
               </select>
             </label>
-            <label><span>每段最多提取（条）</span><input v-model.number="qaForm.maxPerUnit" type="number" min="1" max="10"></label>
+            <label><span>{{ $t('m2343') }}</span><input v-model.number="qaForm.maxPerUnit" type="number" min="1" max="10"></label>
           </div>
           <p class="kdd-hint">
-            实际使用：{{ qaEffective.provider || '—' }}{{ qaEffective.model ? ' / ' + qaEffective.model : '' }}
-            <template v-if="qaEffective.local === true">（本地 / 内网，不发往云端）</template>
-            <template v-else-if="qaEffective.local === false">（会把文档内容发往云端）</template>
+            {{ $t('m2344') }}{{ qaEffective.provider || '—' }}{{ qaEffective.model ? ' / ' + qaEffective.model : '' }}
+            <template v-if="qaEffective.local === true">{{ $t('m2345') }}</template>
+            <template v-else-if="qaEffective.local === false">{{ $t('m2346') }}</template>
           </p>
           <p v-if="!qaForm.providerId && backgroundDefault?.statusMessage" class="kdd-hint" style="color: var(--accent-amber)">
             {{ backgroundDefault.statusMessage }}
           </p>
           <p v-if="estimate" class="kdd-hint">
-            共 {{ estimate.units }} 段（{{ estimate.chars.toLocaleString() }} 字），预计调用 {{ estimate.units }} 次，
-            约 {{ (estimate.estimatedPromptTokens + estimate.estimatedCompletionTokens).toLocaleString() }} tokens，按所选通道计费。
-            <template v-if="estimate.units > 100">段数较多，建议选便宜、稳定的在线模型。</template>
+            {{ $t('m0038') }} {{ estimate.units }} {{ $t('m2347') }}{{ estimate.chars.toLocaleString() }} {{ $t('m2348') }} {{ estimate.units }} {{ $t('m2349') }} {{ (estimate.estimatedPromptTokens + estimate.estimatedCompletionTokens).toLocaleString() }} {{ $t('m2350') }}
+            <template v-if="estimate.units > 100">{{ $t('m2351') }}</template>
           </p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="qaOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="qaOpen = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-create-agent" :disabled="qaStarting || !estimate || estimate.running" @click="startQa">
             <i :class="qaStarting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i>
-            <span>{{ estimate?.running ? '正在提取中' : '开始提取' }}</span>
+            <span>{{ estimate?.running ? $t('m2352') : $t('m2353') }}</span>
           </button>
         </div>
       </div>
@@ -203,37 +202,37 @@
     <div class="modal-backdrop" :class="{ open: reparseOpen }" @click.self="reparseOpen = false">
       <div class="modal-dialog" style="max-width: 560px;">
         <div class="modal-header">
-          <h3>修改分块参数 - {{ doc?.name }}</h3>
+          <h3>{{ $t('m2354') }} {{ doc?.name }}</h3>
           <button class="btn-modal-close" @click="reparseOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body">
           <div class="kdd-form">
-            <label class="kdd-radio"><input v-model="form.custom" type="radio" :value="false"> 默认（父子分块 350 / 1200 字）</label>
-            <label class="kdd-radio"><input v-model="form.custom" type="radio" :value="true"> 自定义</label>
+            <label class="kdd-radio"><input v-model="form.custom" type="radio" :value="false"> {{ $t('m2355') }}</label>
+            <label class="kdd-radio"><input v-model="form.custom" type="radio" :value="true"> {{ $t('m1352') }}</label>
           </div>
           <div v-if="form.custom" class="kdd-grid">
-            <label><span>分块方式</span>
-              <select v-model="form.mode"><option value="PARENT_CHILD">父子分块</option><option value="FLAT">普通分块</option></select>
+            <label><span>{{ $t('m1698') }}</span>
+              <select v-model="form.mode"><option value="PARENT_CHILD">{{ $t('m2324') }}</option><option value="FLAT">{{ $t('m1700') }}</option></select>
             </label>
-            <label><span>原文长度大于多少才分块</span><input v-model.number="form.splitThreshold" type="number" min="0" max="5000"></label>
-            <label><span>{{ form.mode === 'FLAT' ? '分块大小' : '子块大小' }}（字）</span><input v-model.number="form.childSize" type="number" min="100" max="2000"></label>
-            <label><span>{{ form.mode === 'FLAT' ? '重叠长度' : '子块重叠' }}（字）</span><input v-model.number="form.childOverlap" type="number" min="0"></label>
+            <label><span>{{ $t('m1701') }}</span><input v-model.number="form.splitThreshold" type="number" min="0" max="5000"></label>
+            <label><span>{{ form.mode === 'FLAT' ? $t('m2356') : $t('m2357') }}{{ $t('m2358') }}</span><input v-model.number="form.childSize" type="number" min="100" max="2000"></label>
+            <label><span>{{ form.mode === 'FLAT' ? $t('m2359') : $t('m2360') }}{{ $t('m2358') }}</span><input v-model.number="form.childOverlap" type="number" min="0"></label>
             <template v-if="form.mode !== 'FLAT'">
-              <label><span>父块大小（字）</span><input v-model.number="form.parentSize" type="number" min="300" max="6000"></label>
-              <label><span>父块重叠（字）</span><input v-model.number="form.parentOverlap" type="number" min="0"></label>
+              <label><span>{{ $t('m1706') }}</span><input v-model.number="form.parentSize" type="number" min="300" max="6000"></label>
+              <label><span>{{ $t('m1707') }}</span><input v-model.number="form.parentOverlap" type="number" min="0"></label>
             </template>
           </div>
           <label v-if="isPdf" class="kdd-radio kdd-ocr">
             <input v-model="form.pdfOcr" type="checkbox">
-            <span>强制 OCR：每页转成图片再识别文字，不读 PDF 自带的文字层。适合扫描件或复制出来是乱码的 PDF；每页调一次 OCR，最多 100 页</span>
+            <span>{{ $t('m2361') }}</span>
           </label>
-          <p class="kdd-hint">用上传时保存的原件重新解析、切片和向量化，替换这个文档现有的全部分块；手动停用过的分块会恢复为启用。只影响这一个文档。</p>
+          <p class="kdd-hint">{{ $t('m2362') }}</p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="reparseOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="reparseOpen = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-create-agent" :disabled="reparsing" @click="submitReparse">
             <i :class="reparsing ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
-            <span>{{ reparsing ? '重新解析中…' : '重新解析' }}</span>
+            <span>{{ reparsing ? $t('m2363') : $t('m2364') }}</span>
           </button>
         </div>
       </div>
@@ -242,6 +241,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -305,15 +305,15 @@ const isSpringAi = computed(() => String(detail.value?.provider || '').toUpperCa
 const totalPages = computed(() => Math.max(1, Math.ceil(chunkTotal.value / size)))
 const statusLabel = computed(() => {
   const s = String(doc.value?.indexingStatus || '').toLowerCase()
-  if (s === 'completed') return '已就绪'
-  if (s === 'indexing') return '正在切片'
-  if (s === 'waiting' || s === 'queuing') return '排队中'
-  return '处理异常'
+  if (s === 'completed') return t('m0063')
+  if (s === 'indexing') return t('m2241')
+  if (s === 'waiting' || s === 'queuing') return t('m0411')
+  return t('m2243')
 })
 const statusClass = computed(() => statusLabel.value === '已就绪' ? 'on' : 'off')
 const parserLabel = computed(() => ({
-  PDF_STREAM: 'PDF 文字提取', DOCX_OOXML: 'Word 解析', CSV_HEADER_ATTACH: '表格（每行带表头）',
-  IMAGE_OCR: '图片 OCR', JSON_PARSER: 'JSON 解析', DIRECT_TEXT: '纯文本', DIFY_REMOTE: 'Dify 处理'
+  PDF_STREAM: t('m2365'), DOCX_OOXML: t('m2366'), CSV_HEADER_ATTACH: t('m2367'),
+  IMAGE_OCR: t('m2368'), JSON_PARSER: t('m2369'), DIRECT_TEXT: t('m2370'), DIFY_REMOTE: t('m2371')
 }[doc.value?.parserType] || doc.value?.parserType || '-'))
 
 watch(() => props.docId, () => {
@@ -340,8 +340,8 @@ const channelModels = computed(() => channels.value.find(c => c.id === qaForm.pr
 const backgroundDefault = ref(null)
 const backgroundDefaultLabel = computed(() => {
   const d = backgroundDefault.value
-  if (!d || !d.effectiveProvider) return '跟随平台默认'
-  return `跟随平台默认：${d.effectiveProvider}${d.effectiveModel ? ' / ' + d.effectiveModel : ''}（${d.effectiveSource}）`
+  if (!d || !d.effectiveProvider) return t('m2372')
+  return t('m2373', { p0: d.effectiveProvider, p1: d.effectiveModel ? ' / ' + d.effectiveModel : '', p2: d.effectiveSource })
 })
 const qaEffective = computed(() => {
   if (!qaForm.providerId) {
@@ -376,7 +376,7 @@ async function openQa() {
     http.get('/api/model-gateway/usage-defaults').catch(() => null)
   ])
   if (est.success) estimate.value = est.data
-  else showToast(est.message || '估算失败', 'error')
+  else showToast(est.message || t('m0451'), 'error')
   if (opts?.success) channels.value = opts.data?.channels || []
   if (usage?.success) backgroundDefault.value = (usage.data || []).find(u => u.usage === 'BACKGROUND') || null
 }
@@ -388,10 +388,10 @@ async function startQa() {
       providerId: qaForm.providerId || null, model: qaForm.model || null, maxPerUnit: qaForm.maxPerUnit
     })
     if (!res.success) {
-      showToast(res.message || '启动失败', 'error', 6000)
+      showToast(res.message || t('m0452'), 'error', 6000)
       return
     }
-    showToast('已开始提取，完成后到「问答对审核」查看', 'success')
+    showToast(t('m2374'), 'success')
     qaOpen.value = false
     loadJobs()
   } finally {
@@ -402,14 +402,14 @@ async function startQa() {
 async function cancelJob() {
   if (!activeJob.value) return
   const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/qa-jobs/${encodeURIComponent(activeJob.value.id)}/cancel`)
-  showToast(res.success ? '已停止提取' : (res.message || '操作失败'), res.success ? 'info' : 'error')
+  showToast(res.success ? t('m2375') : (res.message || t('m0946')), res.success ? 'info' : 'error')
   loadJobs()
 }
 
 async function loadDetail() {
   const res = await http.get(`${base.value}/detail`)
   if (res.success) detail.value = res.data
-  else showToast(res.message || '加载文档失败', 'error')
+  else showToast(res.message || t('m2376'), 'error')
 }
 
 async function loadChunks() {
@@ -424,7 +424,7 @@ async function loadChunks() {
       measureOverflow()
       loadChunkFigures()
     } else {
-      showToast(res.message || '加载分块失败', 'error')
+      showToast(res.message || t('m2377'), 'error')
     }
   } finally {
     loading.value = false
@@ -475,11 +475,11 @@ async function toggle(c) {
   try {
     const res = await http.patch(`${base.value}/chunks/${encodeURIComponent(c.id)}`, { enabled })
     if (!res.success) {
-      showToast(res.message || '操作失败', 'error')
+      showToast(res.message || t('m0946'), 'error')
       return
     }
     c.enabled = enabled
-    showToast(enabled ? '分块已启用' : '分块已停用，不再参与检索', 'success')
+    showToast(enabled ? t('m2378') : t('m2379'), 'success')
     loadDetail()
     emit('changed')
   } finally {
@@ -490,9 +490,9 @@ async function toggle(c) {
 async function exportChunks() {
   exporting.value = true
   try {
-    const name = (doc.value?.name || 'document').replace(/\.[^.]+$/, '') + '-分块.csv'
+    const name = (doc.value?.name || 'document').replace(/\.[^.]+$/, '') + t('m2380')
     const ok = await downloadFile(`${base.value}/chunks/export`, name)
-    if (!ok) showToast('导出失败', 'error')
+    if (!ok) showToast(t('m2197'), 'error')
   } finally {
     exporting.value = false
   }
@@ -513,10 +513,10 @@ async function submitReparse() {
     const chunk = custom ? s : (ocr ? { ...DEFAULTS } : null)
     const res = await http.post(`${base.value}/reparse`, { chunkSettings: chunk ? (ocr ? { ...chunk, pdfOcr: true } : chunk) : null })
     if (!res.success) {
-      showToast(res.message || '重新解析失败', 'error', 6000)
+      showToast(res.message || t('m2381'), 'error', 6000)
       return
     }
-    showToast(`已重新解析，共 ${res.data?.chunkCount ?? 0} 个分块`, 'success')
+    showToast(t('m2382', { p0: res.data?.chunkCount ?? 0 }), 'success')
     reparseOpen.value = false
     page.value = 1
     await Promise.all([loadDetail(), loadChunks()])

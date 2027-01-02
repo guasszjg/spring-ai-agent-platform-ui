@@ -13,7 +13,7 @@
         <button
           type="button"
           class="ad-edge-pill"
-          title="点击打开 AI 助手（可上下拖动位置）"
+          :title="$t('m0579')"
           @pointerdown="startLauncherDrag"
           @click="onLauncherClick"
         >
@@ -23,16 +23,16 @@
           <span class="ad-edge-content">
             <img :src="launcherIcon" width="28" height="28" alt="" draggable="false">
             <span class="ad-edge-text">
-              <strong>AI 助手</strong>
-              <small>点击对话</small>
+              <strong>{{ $t('m0580') }}</strong>
+              <small>{{ $t('m0581') }}</small>
             </span>
           </span>
         </button>
         <button
           type="button"
           class="ad-edge-pin"
-          title="取消隐藏，恢复悬浮图标"
-          aria-label="恢复悬浮图标"
+          :title="$t('m0582')"
+          :aria-label="$t('m0583')"
           @click.stop="setLauncherCollapsed(false)"
         >
           <Pin :size="12" :stroke-width="2" />
@@ -41,12 +41,12 @@
 
       <!-- 悬浮入口，悬停提示「AI 助手」并提供一键贴边隐藏按钮 -->
       <div v-else class="ad-orb-shell">
-        <span class="ad-orb-tooltip" aria-hidden="true">AI 助手</span>
+        <span class="ad-orb-tooltip" aria-hidden="true">{{ $t('m0580') }}</span>
         <button
           type="button"
           class="ad-launcher"
-          aria-label="打开 AI 助手"
-          title="点击打开 AI 助手（按住可上下拖动）"
+          :aria-label="$t('m0584')"
+          :title="$t('m0585')"
           @pointerdown="startLauncherDrag"
           @click="onLauncherClick"
         >
@@ -55,8 +55,8 @@
         <button
           type="button"
           class="ad-orb-hide"
-          title="贴边隐藏（鼠标划到右侧边缘可随时唤出）"
-          aria-label="贴边隐藏 AI 助手"
+          :title="$t('m0586')"
+          :aria-label="$t('m0587')"
           @click.stop="setLauncherCollapsed(true)"
         >
           <ChevronRight :size="12" :stroke-width="2.4" />
@@ -72,7 +72,7 @@
         :class="['mode-' + effectiveMode, { interacting }]"
         :style="panelStyle"
         role="dialog"
-        aria-label="AI 助手"
+        :aria-label="$t('m0580')"
       >
         <!-- 调整大小的拖拽区域：停靠模式拖左边缘；悬浮模式拖右边、下边、右下角 -->
         <div v-if="effectiveMode === 'dock'" class="ad-resize ad-resize-w" @pointerdown="startResize($event, 'w')"></div>
@@ -90,13 +90,13 @@
         >
           <span class="ad-title">
             <AgentMascot :size="20" />
-            AI 助手
+            {{ $t('m0580') }}
           </span>
           <div class="ad-head-actions" @pointerdown.stop @dblclick.stop>
             <button
               type="button"
               :class="{ on: view === 'history' }"
-              title="历史对话"
+              :title="$t('m0588')"
               :disabled="sending"
               @click="toggleHistory"
             >
@@ -105,14 +105,14 @@
             <button
               v-if="conversationId && messages.length >= 6 && view === 'chat'"
               type="button"
-              :title="compacting ? '正在压缩早期对话记忆…' : '立即压缩早期对话为记忆摘要，节省上下文并保留前情'"
+              :title="compacting ? $t('m0589') : $t('m0590')"
               :disabled="sending || compacting"
               @click="compactNow"
             >
               <LoaderCircle v-if="compacting" :size="15" :stroke-width="2" class="ad-spin" />
               <Archive v-else :size="15" :stroke-width="1.8" />
             </button>
-            <button type="button" title="新对话" :disabled="sending || (!messages.length && view === 'chat')" @click="newChat">
+            <button type="button" :title="$t('m0591')" :disabled="sending || (!messages.length && view === 'chat')" @click="newChat">
               <SquarePen :size="16" :stroke-width="1.75" />
             </button>
             <span class="ad-head-sep"></span>
@@ -120,7 +120,7 @@
               v-if="!isNarrow"
               type="button"
               :class="{ on: mode === 'dock' }"
-              title="停靠在右侧"
+              :title="$t('m0592')"
               @click="setMode('dock')"
             >
               <PanelRight :size="16" :stroke-width="1.75" />
@@ -129,7 +129,7 @@
               v-if="!isNarrow"
               type="button"
               :class="{ on: mode === 'float' }"
-              title="悬浮窗口（可拖动、调整大小）"
+              :title="$t('m0593')"
               @click="setMode('float')"
             >
               <PictureInPicture2 :size="16" :stroke-width="1.75" />
@@ -137,12 +137,12 @@
             <button
               v-if="!isNarrow"
               type="button"
-              :title="mode === 'full' ? '退出全屏（Esc）' : '全屏'"
+              :title="mode === 'full' ? $t('m0594') : $t('m0595')"
               @click="toggleFull"
             >
               <component :is="mode === 'full' ? Minimize2 : Maximize2" :size="15" :stroke-width="1.75" />
             </button>
-            <button type="button" title="关闭" @click="open = false">
+            <button type="button" :title="$t('m0381')" @click="open = false">
               <X :size="17" :stroke-width="1.75" />
             </button>
           </div>
@@ -151,9 +151,9 @@
         <div ref="scrollRef" class="ad-body">
           <!-- 历史对话 -->
           <div v-if="view === 'history'" class="ad-history">
-            <div class="ad-section-label">历史对话（保留 90 天）</div>
-            <div v-if="historyLoading" class="ad-history-empty">加载中…</div>
-            <div v-else-if="!historyList.length" class="ad-history-empty">还没有历史对话</div>
+            <div class="ad-section-label">{{ $t('m0596') }}</div>
+            <div v-if="historyLoading" class="ad-history-empty">{{ $t('m0597') }}</div>
+            <div v-else-if="!historyList.length" class="ad-history-empty">{{ $t('m0598') }}</div>
             <template v-else>
               <div
                 v-for="c in historyList"
@@ -167,10 +167,10 @@
               >
                 <MessageSquare :size="15" :stroke-width="1.75" class="ad-history-icon" />
                 <div class="ad-history-text">
-                  <span class="ad-history-title">{{ c.title || '新对话' }}</span>
+                  <span class="ad-history-title">{{ c.title || $t('m0591') }}</span>
                   <span class="ad-history-time">{{ formatTime(c.updatedAt) }}</span>
                 </div>
-                <button type="button" class="ad-history-del" title="删除" @click.stop="deleteConversation(c.id)">
+                <button type="button" class="ad-history-del" :title="$t('m0327')" @click.stop="deleteConversation(c.id)">
                   <Trash2 :size="14" :stroke-width="1.75" />
                 </button>
               </div>
@@ -182,12 +182,12 @@
             <div class="ad-hero">
               <AgentMascot :size="88" animated />
               <div class="ad-hero-text">
-                <strong>您好，欢迎使用</strong>
-                <span>AgentMatrix 助手</span>
+                <strong>{{ $t('m0599') }}</strong>
+                <span>{{ $t('m0600') }}</span>
               </div>
             </div>
 
-            <div class="ad-section-label">我可以帮您</div>
+            <div class="ad-section-label">{{ $t('m0601') }}</div>
             <div class="ad-caps">
               <button
                 v-for="c in capabilities"
@@ -213,7 +213,7 @@
             <div v-if="memorySummary" class="ad-memory-bar" :class="{ open: memorySummaryOpen }">
               <button type="button" class="ad-memory-toggle" @click="memorySummaryOpen = !memorySummaryOpen">
                 <Archive :size="13" :stroke-width="2" />
-                <span>已压缩早期 {{ summaryMsgCount }} 条对话记忆</span>
+                <span>{{ $t('m0602') }} {{ summaryMsgCount }} {{ $t('m0603') }}</span>
                 <ChevronDown :size="13" :stroke-width="2" class="ad-memory-chevron" :class="{ flipped: memorySummaryOpen }" />
               </button>
               <div v-if="memorySummaryOpen" class="ad-memory-content">{{ memorySummary }}</div>
@@ -231,13 +231,13 @@
                     <LoaderCircle v-if="t.status === 'running'" :size="13" :stroke-width="2" class="ad-spin" />
                     <Check v-else-if="t.status === 'done'" :size="13" :stroke-width="2.2" />
                     <CircleAlert v-else :size="13" :stroke-width="2" />
-                    <span>{{ t.status === 'running' ? '正在' + t.label + '…' : t.label }}</span>
+                    <span>{{ t.status === 'running' ? $t('m0604') + t.label + '…' : t.label }}</span>
                     <span v-if="t.detail" class="ad-tool-detail">{{ t.detail }}</span>
                   </span>
                 </div>
                 <div v-if="m.html" class="ad-bubble" :class="{ degraded: m.degraded, 'md-body': m.role === 'assistant' }" @click="onBubbleClick" v-html="m.html"></div>
                 <div v-else-if="m.streaming" class="ad-bubble ad-typing">
-                  <span class="ad-typing-label">{{ m.tools && m.tools.length ? '正在整理结果' : '正在思考分析' }}</span>
+                  <span class="ad-typing-label">{{ m.tools && m.tools.length ? $t('m0605') : $t('m0606') }}</span>
                   <i></i><i></i><i></i>
                 </div>
                 <!-- 操作卡片：写操作不直接执行，用户确认后才执行（支持 A/B/C/D 四级风险管控） -->
@@ -262,7 +262,7 @@
                       <dd v-else>
                         <div class="ad-card-long" :class="{ open: card.expanded && card.expanded[f.label] }">{{ f.value }}</div>
                         <button v-if="f.value && f.value.length > 120" type="button" class="ad-card-toggle" @click="toggleField(card, f.label)">
-                          {{ card.expanded && card.expanded[f.label] ? '收起' : '展开全部' }}
+                          {{ card.expanded && card.expanded[f.label] ? $t('m0607') : $t('m0608') }}
                         </button>
                       </dd>
                     </template>
@@ -270,12 +270,12 @@
 
                   <!-- 多项 B 级修改对比列表 -->
                   <div v-if="card.preview && card.preview.diffs && card.preview.diffs.length > 1" class="ad-card-diffs">
-                    <div class="ad-card-diff-label">变更项对比（共 {{ card.preview.diffs.length }} 项）</div>
+                    <div class="ad-card-diff-label">{{ $t('m0609') }} {{ card.preview.diffs.length }} {{ $t('m0610') }}</div>
                     <div v-for="d in card.preview.diffs" :key="d.label" class="ad-card-diff-row">
                       <span class="diff-key">{{ d.label }}</span>
-                      <span class="diff-before">{{ d.before || '（空）' }}</span>
+                      <span class="diff-before">{{ d.before || $t('m0611') }}</span>
                       <span class="diff-arrow">→</span>
-                      <span class="diff-after">{{ d.after || '（空）' }}</span>
+                      <span class="diff-after">{{ d.after || $t('m0611') }}</span>
                     </div>
                   </div>
                   <!-- 单项修改双栏对比（如提示词 / 知识库绑定） -->
@@ -283,12 +283,12 @@
                     <div class="ad-card-diff-label">{{ card.preview.diff.label }}</div>
                     <div class="ad-card-diff-cols">
                       <div class="before">
-                        <span>修改前</span>
-                        <div class="ad-card-long" :class="{ open: card.expanded && card.expanded.__diff }">{{ card.preview.diff.before || '（空）' }}</div>
+                        <span>{{ $t('m0612') }}</span>
+                        <div class="ad-card-long" :class="{ open: card.expanded && card.expanded.__diff }">{{ card.preview.diff.before || $t('m0611') }}</div>
                       </div>
                       <div class="after">
-                        <span>修改后</span>
-                        <div class="ad-card-long" :class="{ open: card.expanded && card.expanded.__diff }">{{ card.preview.diff.after || '（空）' }}</div>
+                        <span>{{ $t('m0613') }}</span>
+                        <div class="ad-card-long" :class="{ open: card.expanded && card.expanded.__diff }">{{ card.preview.diff.after || $t('m0611') }}</div>
                       </div>
                     </div>
                     <button
@@ -296,12 +296,12 @@
                       type="button"
                       class="ad-card-toggle"
                       @click="toggleField(card, '__diff')"
-                    >{{ card.expanded && card.expanded.__diff ? '收起' : '展开全部' }}</button>
+                    >{{ card.expanded && card.expanded.__diff ? $t('m0607') : $t('m0608') }}</button>
                   </div>
 
                   <!-- D 级高危影响范围 -->
                   <div v-if="card.preview && card.preview.impacts && card.preview.impacts.length" class="ad-card-impacts">
-                    <div class="ad-card-impacts-title"><ShieldAlert :size="13" :stroke-width="2" /> 影响范围</div>
+                    <div class="ad-card-impacts-title"><ShieldAlert :size="13" :stroke-width="2" /> {{ $t('m0614') }}</div>
                     <ul>
                       <li v-for="(imp, idx) in card.preview.impacts" :key="idx">{{ imp }}</li>
                     </ul>
@@ -316,25 +316,25 @@
                       v-model="card.secretInputVal"
                       type="password"
                       autocomplete="new-password"
-                      :placeholder="card.preview.secretInput.placeholder || '请输入密钥或密码'"
+                      :placeholder="card.preview.secretInput.placeholder || $t('m0615')"
                     >
                   </div>
 
                   <!-- D 级高危操作人工输入名称确认 -->
                   <div v-if="cardStatus(card) === 'PENDING' && card.riskLevel === 'D' && card.preview && card.preview.confirmTargetName" class="ad-card-guard-input danger">
-                    <label>请输入完整名称 <code>{{ card.preview.confirmTargetName }}</code> 以确认高危操作</label>
+                    <label>{{ $t('m0616') }} <code>{{ card.preview.confirmTargetName }}</code> {{ $t('m0617') }}</label>
                     <input
                       v-model="card.confirmNameInput"
                       type="text"
                       autocomplete="off"
-                      :placeholder="'手动输入：' + card.preview.confirmTargetName"
+                      :placeholder="$t('m0618') + card.preview.confirmTargetName"
                     >
                   </div>
 
                   <div class="ad-card-foot">
                     <template v-if="cardStatus(card) === 'PENDING'">
                       <span v-if="blockedBy(card)" class="ad-card-hint waiting">
-                        <Link2 :size="12" :stroke-width="2" /> 需先确认「{{ blockedBy(card) }}」
+                        <Link2 :size="12" :stroke-width="2" /> {{ $t('m0619') }}{{ blockedBy(card) }}」
                       </span>
                       <span v-else class="ad-card-hint"><Clock :size="12" :stroke-width="2" /> {{ expiryText(card) }}</span>
                       <div class="ad-card-actions">
@@ -343,10 +343,10 @@
                           type="button"
                           class="btn-draft"
                           :disabled="card.busy"
-                          title="先将新提示词流畅写入左侧草稿框，在右侧试聊验证满意后再确认上线"
+                          :title="$t('m0620')"
                           @click="applyPromptDraft(card)"
-                        >写入草稿试聊</button>
-                        <button type="button" class="btn-cancel" :disabled="card.busy" @click="cancelAction(card)">取消</button>
+                        >{{ $t('m0621') }}</button>
+                        <button type="button" class="btn-cancel" :disabled="card.busy" @click="cancelAction(card)">{{ $t('m0175') }}</button>
                         <button
                           type="button"
                           class="btn-confirm"
@@ -356,12 +356,12 @@
                           @click="card.previewUiEffect ? openCardPreview(card) : confirmAction(card)"
                         >
                           <LoaderCircle v-if="card.busy" :size="13" :stroke-width="2" class="ad-spin" />
-                          {{ card.previewUiEffect ? '在页面预览' : confirmButtonText(card.riskLevel) }}
+                          {{ card.previewUiEffect ? $t('m0622') : confirmButtonText(card.riskLevel) }}
                         </button>
                       </div>
                     </template>
                     <template v-else-if="cardStatus(card) === 'EXECUTED'">
-                      <span class="ad-card-result ok"><Check :size="13" :stroke-width="2.2" /> {{ card.result && card.result.message || '已执行' }}</span>
+                      <span class="ad-card-result ok"><Check :size="13" :stroke-width="2.2" /> {{ card.result && card.result.message || $t('m0623') }}</span>
                       <button
                         v-if="card.result && card.result.link"
                         type="button"
@@ -370,22 +370,22 @@
                       >{{ card.result.link.label }} <ExternalLink :size="12" :stroke-width="2" /></button>
                     </template>
                     <span v-else-if="cardStatus(card) === 'FAILED'" class="ad-card-result fail">
-                      <CircleAlert :size="13" :stroke-width="2" /> 执行失败：{{ card.result && card.result.error || '未知原因' }}
+                      <CircleAlert :size="13" :stroke-width="2" /> {{ $t('m0624') }}{{ card.result && card.result.error || $t('m0625') }}
                     </span>
                     <span v-else class="ad-card-result muted">{{ statusText(cardStatus(card)) }}</span>
                   </div>
                   <p v-if="cardStatus(card) === 'EXECUTED' && card.result && card.result.readback" class="ad-card-readback">
-                    实际生效：{{ card.result.readback }}
+                    {{ $t('m0626') }}{{ card.result.readback }}
                   </p>
                   <!-- 新签发的 API Key：只在确认后的这次响应中返回，不落库、刷新或切换会话后无法再次查看 -->
                   <div v-if="card.secret" class="ad-card-secret">
                     <div class="ad-card-secret-row">
                       <code>{{ card.secret }}</code>
                       <button type="button" class="ad-card-link" @click="copySecret(card)">
-                        <component :is="card.copied ? Check : Copy" :size="12" :stroke-width="2" /> {{ card.copied ? '已复制' : '复制' }}
+                        <component :is="card.copied ? Check : Copy" :size="12" :stroke-width="2" /> {{ card.copied ? $t('m0007') : $t('m0035') }}
                       </button>
                     </div>
-                    <p><CircleAlert :size="12" :stroke-width="2" /> 仅显示一次，请立即复制保存；关闭或刷新后无法再次查看。</p>
+                    <p><CircleAlert :size="12" :stroke-width="2" /> {{ $t('m0627') }}</p>
                   </div>
                   <p v-if="card.error" class="ad-card-error">{{ card.error }}</p>
                 </div>
@@ -397,19 +397,19 @@
                     <button
                       type="button"
                       :class="{ on: m.copied }"
-                      :title="m.copied ? '已复制' : '复制回答'"
+                      :title="m.copied ? $t('m0007') : $t('m0628')"
                       @click="copyReply(m)"
                     ><component :is="m.copied ? Check : Copy" :size="13" :stroke-width="1.9" /></button>
                     <button
                       type="button"
                       :class="{ on: m.feedback === 'UP' }"
-                      title="有用"
+                      :title="$t('m0629')"
                       @click="sendFeedback(m, 'UP')"
                     ><ThumbsUp :size="13" :stroke-width="1.9" /></button>
                     <button
                       type="button"
                       :class="{ on: m.feedback === 'DOWN' }"
-                      title="没用"
+                      :title="$t('m0630')"
                       @click="sendFeedback(m, 'DOWN')"
                     ><ThumbsDown :size="13" :stroke-width="1.9" /></button>
                   </span>
@@ -426,12 +426,12 @@
           </div>
           <div v-if="contextLabel" class="ad-context" :class="{ off: !includeContext }">
             <Crosshair :size="12" :stroke-width="2" />
-            <span class="ad-context-text">{{ includeContext ? '关于' : '不关联' }} {{ contextLabel }}</span>
+            <span class="ad-context-text">{{ includeContext ? $t('m0631') : $t('m0632') }} {{ contextLabel }}</span>
             <button
               type="button"
-              :title="includeContext ? '这次提问不关联当前页面的资源' : '关联当前页面的资源'"
+              :title="includeContext ? $t('m0633') : $t('m0634')"
               @click="includeContext = !includeContext"
-            >{{ includeContext ? '不关联' : '关联' }}</button>
+            >{{ includeContext ? $t('m0632') : $t('m0635') }}</button>
           </div>
           <div class="ad-input" :class="{ focused }">
             <textarea
@@ -439,8 +439,8 @@
               v-model="draft"
               rows="1"
               :placeholder="chatMode === 'CHAT'
-                ? '问答模式：只回答使用问题，不查询平台数据'
-                : '输入你的问题，Enter 发送，Shift+Enter 换行'"
+                ? $t('m0636')
+                : $t('m0637')"
               @focus="focused = true"
               @blur="focused = false"
               @input="autosize"
@@ -450,7 +450,7 @@
               v-if="sending"
               type="button"
               class="ad-send"
-              title="停止生成"
+              :title="$t('m0638')"
               @click="stop"
             >
               <Square :size="12" :stroke-width="0" fill="currentColor" />
@@ -460,14 +460,14 @@
               type="button"
               class="ad-send"
               :disabled="!draft.trim()"
-              title="发送"
+              :title="$t('m0639')"
               @click="send()"
             >
               <ArrowUp :size="16" :stroke-width="2.2" />
             </button>
           </div>
           <div class="ad-foot-bar">
-            <div class="ad-mode" role="radiogroup" aria-label="对话模式">
+            <div class="ad-mode" role="radiogroup" :aria-label="$t('m0640')">
               <button
                 v-for="opt in modeOptions"
                 :key="opt.value"
@@ -483,7 +483,7 @@
                 {{ opt.label }}
               </button>
             </div>
-            <span class="ad-disclaimer">内容由 AI 生成，仅供参考</span>
+            <span class="ad-disclaimer">{{ $t('m0641') }}</span>
           </div>
         </footer>
       </aside>
@@ -508,6 +508,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   Workflow, BookOpen, Network, Wrench, KeyRound, Stethoscope, ArrowUp, SquarePen, X,
@@ -659,8 +660,8 @@ async function restoreActiveConversationIfNeeded() {
 // ==================== 对话模式：执行（可查询平台数据）/ 问答 ====================
 const MODE_KEY = 'agentmatrix.assistant.mode'
 const modeOptions = [
-  { value: 'AGENT', label: '执行', icon: Zap, hint: '可以查询你有权限的智能体、知识库、模型通道与用量，并诊断问题' },
-  { value: 'CHAT', label: '问答', icon: MessageSquare, hint: '只回答使用问题，不查询平台数据，回复更快' }
+  { value: 'AGENT', get label() { return t('m0642') }, icon: Zap, get hint() { return t('m0643') } },
+  { value: 'CHAT', get label() { return t('m0644') }, icon: MessageSquare, get hint() { return t('m0645') } }
 ]
 const chatMode = ref('AGENT')
 const agentModeEnabled = ref(true)
@@ -672,7 +673,7 @@ async function loadAssistantCapabilities() {
     if (res && res.success && res.data) {
       const enabled = res.data.agentModeEnabled !== false
       agentModeEnabled.value = enabled
-      agentModeDisabledReason.value = enabled ? '' : (res.data.reason || '当前模型不支持执行模式，请在模型网关为助手选择 7B 以上、支持工具调用的模型')
+      agentModeDisabledReason.value = enabled ? '' : (res.data.reason || t('m0646'))
       if (!enabled) {
         chatMode.value = 'CHAT'
       } else {
@@ -851,19 +852,19 @@ onBeforeUnmount(() => {
 })
 
 const capabilities = [
-  { label: '搭建智能体', icon: Workflow, prompt: '我想新建一个智能体，需要哪些步骤？' },
-  { label: '知识库问答', icon: BookOpen, prompt: '怎么创建知识库并让智能体基于它回答问题？' },
-  { label: '模型配置', icon: Network, prompt: '模型网关里的默认通道、降级备用和故障转移分别是什么意思？' },
-  { label: '工具接入', icon: Wrench, prompt: '如何给智能体添加一个自定义 HTTP 工具？' },
-  { label: '开放 API', icon: KeyRound, prompt: '如何通过开放 API 在我的系统里调用智能体？' },
-  { label: '问题排查', icon: Stethoscope, prompt: '智能体调试时没有回复，应该怎么排查？' }
+  { get label() { return t('m0647') }, icon: Workflow, get prompt() { return t('m0648') } },
+  { get label() { return t('m0649') }, icon: BookOpen, get prompt() { return t('m0650') } },
+  { get label() { return t('m0651') }, icon: Network, get prompt() { return t('m0652') } },
+  { get label() { return t('m0653') }, icon: Wrench, get prompt() { return t('m0654') } },
+  { get label() { return t('m0655') }, icon: KeyRound, get prompt() { return t('m0656') } },
+  { get label() { return t('m0657') }, icon: Stethoscope, get prompt() { return t('m0658') } }
 ]
 
 const generalExamples = [
-  '我有哪些运行中的智能体？哪个调用最多？',
-  '这周 token 用了多少，成本多少？',
-  '模型通道现在都正常吗？',
-  '平台内置引擎和 Dify 外部引擎有什么区别？'
+  t('m0659'),
+  t('m0660'),
+  t('m0661'),
+  t('m0662')
 ]
 
 // ==================== 页面上下文：用户正在看的智能体 / 知识库 ====================
@@ -874,7 +875,7 @@ watch(() => pageContext.resourceId, () => { includeContext.value = true })
 
 const contextLabel = computed(() => {
   if (!pageContext.resourceId || !pageContext.resourceName) return ''
-  return (pageContext.resourceType === 'AGENT' ? '智能体' : '知识库') + '「' + pageContext.resourceName + '」'
+  return (pageContext.resourceType === 'AGENT' ? t('m0251') : t('m0385')) + '「' + pageContext.resourceName + '」'
 })
 
 function requestContext() {
@@ -889,10 +890,10 @@ function requestContext() {
 
 const examples = computed(() => {
   if (includeContext.value && pageContext.resourceType === 'AGENT' && pageContext.resourceId) {
-    return ['这个智能体为什么没有回复？', '帮这个智能体优化一下系统提示词', '给这个智能体创建一个开放 API 凭证']
+    return [t('m0663'), t('m0664'), t('m0665')]
   }
   if (includeContext.value && pageContext.resourceType === 'KNOWLEDGE_BASE' && pageContext.resourceId) {
-    return ['这个知识库有多少文档和 FAQ？', '给这个知识库添加一条 FAQ', '这个知识库绑定给了哪些智能体？']
+    return [t('m0666'), t('m0667'), t('m0668')]
   }
   return generalExamples
 })
@@ -1020,7 +1021,7 @@ function formatTime(value) {
   const today = new Date()
   const sameDay = d.toDateString() === today.toDateString()
   return sameDay
-    ? `今天 ${pad(d.getHours())}:${pad(d.getMinutes())}`
+    ? t('m0669', { p0: pad(d.getHours()), p1: pad(d.getMinutes()) })
     : `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
@@ -1114,7 +1115,7 @@ async function send(text) {
           reply.content += data.delta || ''
           scheduleRender(reply)
         } else if (event === 'guardrail') {
-          reply.notice = data.message || '输出命中内容安全策略，已中断'
+          reply.notice = data.message || t('m0670')
         } else if (event === 'done') {
           reply.content = data.content || reply.content
           reply.html = renderMarkdown(reply.content)
@@ -1131,7 +1132,7 @@ async function send(text) {
             saveActiveConvId(data.conversationId)
           }
         } else if (event === 'error') {
-          reply.content = data.message || '请求失败，请稍后重试'
+          reply.content = data.message || t('m0671')
           reply.html = escapeHtml(reply.content)
           reply.degraded = true
         }
@@ -1139,14 +1140,14 @@ async function send(text) {
     })
 
   if (result.aborted) {
-    reply.notice = '已停止生成'
+    reply.notice = t('m0672')
     if (!reply.content) {
-      reply.content = '（已停止）'
+      reply.content = t('m0673')
       reply.degraded = true
     }
     reply.html = renderMarkdown(reply.content)
   } else if (!result.success) {
-    reply.content = result.message || '请求失败，请稍后重试'
+    reply.content = result.message || t('m0671')
     reply.html = escapeHtml(reply.content)
     reply.degraded = true
   }
@@ -1196,13 +1197,13 @@ function cardStatus(card) {
 
 function expiryText(card) {
   const deadline = cardDeadlineMs(card)
-  if (deadline == null) return '10 分钟内有效'
+  if (deadline == null) return t('m0674')
   const left = Math.max(0, Math.ceil((deadline - now.value) / 60000))
-  return left > 0 ? `${left} 分钟内有效` : '即将过期'
+  return left > 0 ? t('m0675', { p0: left }) : t('m0676')
 }
 
 function statusText(status) {
-  return { CANCELLED: '已取消', EXPIRED: '已过期，如需执行请让助手重新生成', EXECUTING: '执行中…' }[status] || status
+  return { CANCELLED: t('m0677'), EXPIRED: t('m0678'), EXECUTING: t('m0679') }[status] || status
 }
 
 function toggleField(card, key) {
@@ -1217,17 +1218,17 @@ function cardIcon(risk) {
 }
 
 function riskLabel(risk) {
-  if (risk === 'D') return '高危'
-  if (risk === 'C') return '运行'
-  if (risk === 'B' || risk === 'W2') return '修改'
-  return '新建'
+  if (risk === 'D') return t('m0680')
+  if (risk === 'C') return t('m0681')
+  if (risk === 'B' || risk === 'W2') return t('m0682')
+  return t('m0683')
 }
 
 function confirmButtonText(risk) {
-  if (risk === 'D') return '确认执行（高危）'
-  if (risk === 'C') return '确认运行'
-  if (risk === 'B' || risk === 'W2') return '确认修改'
-  return '确认创建'
+  if (risk === 'D') return t('m0684')
+  if (risk === 'C') return t('m0685')
+  if (risk === 'B' || risk === 'W2') return t('m0686')
+  return t('m0687')
 }
 
 function canConfirmCard(card) {
@@ -1244,14 +1245,14 @@ function canConfirmCard(card) {
 }
 
 function confirmDisableReason(card) {
-  if (blockedBy(card)) return '请先确认上一张卡片'
+  if (blockedBy(card)) return t('m0688')
   if (card.riskLevel === 'D' && card.preview && card.preview.confirmTargetName
     && (card.confirmNameInput || '').trim() !== card.preview.confirmTargetName) {
-    return `请先输入完整名称「${card.preview.confirmTargetName}」`
+    return t('m0689', { p0: card.preview.confirmTargetName })
   }
   const sec = card.preview && card.preview.secretInput
   if (sec && sec.required && !(card.secretInputVal || '').trim()) {
-    return `请先填写${sec.label}`
+    return t('m0690', { p0: sec.label })
   }
   return ''
 }
@@ -1265,7 +1266,7 @@ onMounted(() => {
   removeCardActionHandler = setAssistantCardActionHandler((id, formData) => {
     const card = findActionCard(id)
     if (!card || cardStatus(card) !== 'PENDING') {
-      return Promise.resolve({ ok: false, message: '操作卡片已失效，请重新生成' })
+      return Promise.resolve({ ok: false, message: t('m0691') })
     }
     return actOnCard(card, 'confirm', formData ? { formData } : undefined)
   })
@@ -1273,24 +1274,24 @@ onMounted(() => {
 onBeforeUnmount(() => removeCardActionHandler?.())
 
 async function actOnCard(card, verb, body) {
-  if (card.busy) return { ok: false, message: '正在处理，请稍候' }
+  if (card.busy) return { ok: false, message: t('m0692') }
   card.busy = true
   card.error = ''
   try {
     const res = await http.post('/api/assistant/actions/' + encodeURIComponent(card.id) + '/' + verb, body)
     if (!res?.success || !res.data) {
-      return { ok: false, message: (card.error = res?.message || '操作失败，请稍后重试') }
+      return { ok: false, message: (card.error = res?.message || t('m0693')) }
     }
     const { expanded } = card
     Object.assign(card, stampCardDeadline(res.data), { expanded, confirmNameInput: '', secretInputVal: '' })
     if (verb === 'cancel') return { ok: true }
     if (res.data.status !== 'EXECUTED') {
-      return { ok: false, message: res.data.result?.error || '操作尚未执行，请检查卡片状态' }
+      return { ok: false, message: res.data.result?.error || t('m0694') }
     }
     if (res.data.uiEffect) handleIncomingUiEffect(res.data.uiEffect, { allowCrossPage: true })
     return { ok: true }
   } catch {
-    return { ok: false, message: (card.error = '请求结果未确认，请检查卡片状态后再试') }
+    return { ok: false, message: (card.error = t('m0695')) }
   } finally {
     card.busy = false
   }
@@ -1299,7 +1300,7 @@ async function actOnCard(card, verb, body) {
 async function openCardPreview(card) {
   if (card.busy || blockedBy(card) || cardStatus(card) !== 'PENDING') return
   if (assistantPreview.actionId) {
-    card.error = '请先完成或关闭当前的操作预览'
+    card.error = t('m0696')
     return
   }
   const effect = { ...card.previewUiEffect }
@@ -1310,11 +1311,11 @@ async function openCardPreview(card) {
     effect.agentId = findActionCard(effect.agentFrom)?.resourceId
   }
   if ((effect.kind === 'faq_preview' || effect.kind === 'agent_kb_preview') && !effect.kbId) {
-    card.error = '请先确认创建目标知识库的操作'
+    card.error = t('m0697')
     return
   }
   if (effect.target === 'agent_debug' && !effect.agentId) {
-    card.error = '请先确认创建目标智能体的操作'
+    card.error = t('m0698')
     return
   }
   card.error = ''
@@ -1323,7 +1324,7 @@ async function openCardPreview(card) {
   const handled = await handleIncomingUiEffect(effect, { allowCrossPage: true })
   if (!handled) {
     if (assistantPreview.actionId === card.id) assistantPreview.actionId = null
-    card.error = '无法打开操作预览，请检查资源是否仍可访问'
+    card.error = t('m0699')
   }
 }
 
@@ -1350,11 +1351,11 @@ function handleIncomingUiEffect(effect, { allowCrossPage = false } = {}) {
     }
     if (!targetUrl) {
       const handled = await dispatchAssistantUiEffect(effect)
-      if (!handled && effect.kind === 'console_form') showCopilotHud('未能打开操作表单', 'error', 3800)
+      if (!handled && effect.kind === 'console_form') showCopilotHud(t('m0700'), 'error', 3800)
       return handled
     }
     const pending = queuePendingUiEffect(effect)
-    showCopilotHud(effect.label || 'AI 助手正在打开目标页面…', 'running', 8000)
+    showCopilotHud(effect.label || t('m0701'), 'running', 8000)
     try {
       const failure = await router.push(targetUrl)
       if (failure) pending.cancel()
@@ -1362,7 +1363,7 @@ function handleIncomingUiEffect(effect, { allowCrossPage = false } = {}) {
       pending.cancel()
     }
     const ready = await pending.done
-    if (!ready) showCopilotHud('未能同步到目标页面', 'error', 4000)
+    if (!ready) showCopilotHud(t('m0702'), 'error', 4000)
     return ready
   })
 }
@@ -1383,7 +1384,7 @@ function applyPromptDraft(card) {
     target: 'agent_debug',
     agentId: card.resourceId || pageContext.resourceId,
     systemPrompt: after,
-    label: 'AI 助手正在将新提示词写入左侧草稿…'
+    label: t('m0703')
   })
 }
 
@@ -1415,7 +1416,7 @@ async function copySecret(card) {
     card.copied = true
     setTimeout(() => { card.copied = false }, 2000)
   } catch {
-    card.error = '复制失败，请手动选中复制'
+    card.error = t('m0704')
   }
 }
 

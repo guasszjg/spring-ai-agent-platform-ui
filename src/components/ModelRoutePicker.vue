@@ -9,53 +9,53 @@
     >
       <i class="fa-solid fa-microchip" style="color: var(--accent-purple);"></i>
       <span class="model-current-name">{{ triggerLabel }}</span>
-      <span v-if="route.primaryUnavailable" class="mrp-trigger-flag mrp-flag-warn" title="所选通道当前不可用，对话会改用平台默认">
+      <span v-if="route.primaryUnavailable" class="mrp-trigger-flag mrp-flag-warn" :title="$t('m3083')">
         <i class="fa-solid fa-triangle-exclamation"></i>
       </span>
-      <span v-else-if="dirty" class="mrp-trigger-flag mrp-flag-draft">草稿</span>
-      <span v-else-if="route.followPlatform" class="mrp-trigger-flag mrp-flag-default">默认</span>
+      <span v-else-if="dirty" class="mrp-trigger-flag mrp-flag-draft">{{ $t('m0193') }}</span>
+      <span v-else-if="route.followPlatform" class="mrp-trigger-flag mrp-flag-default">{{ $t('m1075') }}</span>
       <span class="model-type-badge">CHAT</span>
       <i class="fa-solid fa-chevron-down mrp-caret"></i>
     </button>
 
-    <div v-if="open" class="mrp-panel" role="dialog" aria-label="选择模型通道">
+    <div v-if="open" class="mrp-panel" role="dialog" :aria-label="$t('m3084')">
       <div class="mrp-head">
         <div>
-          <div class="mrp-title">模型通道</div>
-          <div class="mrp-subtitle">修改只在当前窗口生效，点「发布上线」后保存到智能体</div>
+          <div class="mrp-title">{{ $t('m1228') }}</div>
+          <div class="mrp-subtitle">{{ $t('m3085') }}</div>
         </div>
-        <button type="button" class="mrp-icon-btn" :disabled="loading" title="刷新通道状态" @click="$emit('refresh')">
+        <button type="button" class="mrp-icon-btn" :disabled="loading" :title="$t('m3086')" @click="$emit('refresh')">
           <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
       </div>
 
       <div class="mrp-summary">
         <div class="mrp-summary-row">
-          <span class="mrp-summary-key">主通道</span>
-          <span class="mrp-summary-val">{{ route.primary ? route.primary.name : '无可用通道' }}<template v-if="route.model"> · {{ route.model }}</template></span>
+          <span class="mrp-summary-key">{{ $t('m3087') }}</span>
+          <span class="mrp-summary-val">{{ route.primary ? route.primary.name : $t('m3088') }}<template v-if="route.model"> · {{ route.model }}</template></span>
         </div>
         <div class="mrp-summary-row">
-          <span class="mrp-summary-key">备用</span>
+          <span class="mrp-summary-key">{{ $t('m1076') }}</span>
           <span class="mrp-summary-val" :class="{ 'mrp-muted': !route.fallback }">
-            {{ route.fallback ? route.fallback.name + (route.fallbackModel ? ' · ' + route.fallbackModel : '') : '不切换，主通道失败即报错' }}
+            {{ route.fallback ? route.fallback.name + (route.fallbackModel ? ' · ' + route.fallbackModel : '') : $t('m3089') }}
           </span>
         </div>
         <div v-if="route.primaryUnavailable || route.fallbackUnavailable" class="mrp-alert">
           <i class="fa-solid fa-triangle-exclamation"></i>
           <span>
-            <template v-if="route.primaryUnavailable">已选主通道{{ route.primaryUnavailable }}，对话将使用平台默认通道。</template>
-            <template v-if="route.fallbackUnavailable">已选备用通道{{ route.fallbackUnavailable }}，将按平台降级设置。</template>
+            <template v-if="route.primaryUnavailable">{{ $t('m3090') }}{{ route.primaryUnavailable }}{{ $t('m3091') }}</template>
+            <template v-if="route.fallbackUnavailable">{{ $t('m3092') }}{{ route.fallbackUnavailable }}{{ $t('m3093') }}</template>
           </span>
         </div>
       </div>
 
       <div class="mrp-tabs" role="tablist">
         <button type="button" role="tab" class="mrp-tab" :class="{ active: tab === 'primary' }" @click="tab = 'primary'">
-          主通道
+          {{ $t('m3087') }}
           <span v-if="draft.primaryProviderId" class="mrp-tab-dot"></span>
         </button>
         <button type="button" role="tab" class="mrp-tab" :class="{ active: tab === 'fallback' }" @click="tab = 'fallback'">
-          备用通道
+          {{ $t('m3094') }}
           <span v-if="draft.fallbackProviderId" class="mrp-tab-dot"></span>
         </button>
       </div>
@@ -73,20 +73,20 @@
         >
           <span class="mrp-radio"></span>
           <div class="mrp-item-main">
-            <div class="mrp-item-name">跟随平台默认</div>
+            <div class="mrp-item-name">{{ $t('m2372') }}</div>
             <div class="mrp-item-desc">
               <template v-if="tab === 'primary'">
-                {{ platform ? '当前：' + platform.channelName + (platform.model ? ' · ' + platform.model : '') : '平台还没有可用的默认通道' }}
+                {{ platform ? $t('m3095') + platform.channelName + (platform.model ? ' · ' + platform.model : '') : $t('m3096') }}
               </template>
               <template v-else>
-                {{ platform && platform.fallbackChannelName ? '当前：' + platform.fallbackChannelName : '平台未开启自动降级，主通道失败时不切换' }}
+                {{ platform && platform.fallbackChannelName ? $t('m3095') + platform.fallbackChannelName : $t('m3097') }}
               </template>
             </div>
           </div>
         </div>
 
         <div v-if="!selectableChannels.length && !loading" class="mrp-empty">
-          没有可选的通道。通道需要在「模型网关 → 大语言模型」中启用，并且连通测试通过。
+          {{ $t('m3098') }}
         </div>
 
         <div
@@ -105,36 +105,36 @@
           <div class="mrp-item-main">
             <div class="mrp-item-name">
               <span class="mrp-name-text">{{ c.name }}</span>
-              <span v-if="platform && platform.channelId === c.id" class="mrp-chip mrp-chip-plain">平台默认</span>
-              <span v-if="platform && platform.fallbackChannelId === c.id" class="mrp-chip mrp-chip-plain">平台备用</span>
+              <span v-if="platform && platform.channelId === c.id" class="mrp-chip mrp-chip-plain">{{ $t('m3099') }}</span>
+              <span v-if="platform && platform.fallbackChannelId === c.id" class="mrp-chip mrp-chip-plain">{{ $t('m3100') }}</span>
             </div>
             <div class="mrp-item-chips">
-              <span class="mrp-chip" :class="c.supportsTools ? 'mrp-chip-ok' : 'mrp-chip-off'" :title="c.supportsTools ? '会发送工具定义' : '不发送工具定义，智能体的工具、技能和模型自主检索不生效'">
+              <span class="mrp-chip" :class="c.supportsTools ? 'mrp-chip-ok' : 'mrp-chip-off'" :title="c.supportsTools ? $t('m3101') : $t('m3102')">
                 <i :class="c.supportsTools ? 'fa-solid fa-screwdriver-wrench' : 'fa-solid fa-ban'"></i>
-                {{ c.supportsTools ? '工具调用' : '不支持工具' }}
+                {{ c.supportsTools ? $t('m3103') : $t('m3104') }}
               </span>
-              <span v-if="c.contextWindow" class="mrp-chip mrp-chip-plain" title="上下文窗口：输入加输出的最大长度">上下文 {{ formatContextWindow(c.contextWindow) }}</span>
-              <span class="mrp-chip mrp-chip-plain" :title="'模型网关最近一次连通测试：' + formatTime(c.lastProbeAt)">网关测试 {{ formatAgo(c.lastProbeAt) }}</span>
+              <span v-if="c.contextWindow" class="mrp-chip mrp-chip-plain" :title="$t('m3105')">{{ $t('m1258') }} {{ formatContextWindow(c.contextWindow) }}</span>
+              <span class="mrp-chip mrp-chip-plain" :title="$t('m3106') + formatTime(c.lastProbeAt)">{{ $t('m3107') }} {{ formatAgo(c.lastProbeAt) }}</span>
             </div>
-            <div v-if="isTakenByPrimary(c)" class="mrp-item-desc">已作为主通道使用</div>
+            <div v-if="isTakenByPrimary(c)" class="mrp-item-desc">{{ $t('m3108') }}</div>
 
             <div v-if="tab === 'primary' && currentId === c.id" class="mrp-model-row" @click.stop>
-              <label class="mrp-model-label" :for="'mrp-model-' + c.id">模型</label>
+              <label class="mrp-model-label" :for="'mrp-model-' + c.id">{{ $t('m0571') }}</label>
               <select :id="'mrp-model-' + c.id" class="mrp-model-select" :value="modelOn(c, draft.modelName)" @change="chooseModel($event.target.value)">
-                <option v-for="m in c.models" :key="m" :value="m">{{ m }}{{ m === c.defaultModel ? '（默认）' : '' }}</option>
+                <option v-for="m in c.models" :key="m" :value="m">{{ m }}{{ m === c.defaultModel ? $t('m2326') : '' }}</option>
               </select>
             </div>
-            <div v-if="tab === 'fallback' && currentId === c.id" class="mrp-item-desc">使用该通道的默认模型 {{ c.defaultModel }}</div>
+            <div v-if="tab === 'fallback' && currentId === c.id" class="mrp-item-desc">{{ $t('m3109') }} {{ c.defaultModel }}</div>
 
             <div v-if="testOf(c)" class="mrp-test-result" :class="'mrp-test-' + testOf(c).state" @click.stop>
-              <template v-if="testOf(c).state === 'testing'"><i class="fa-solid fa-circle-notch fa-spin"></i> 正在调用 {{ testOf(c).model }}…</template>
+              <template v-if="testOf(c).state === 'testing'"><i class="fa-solid fa-circle-notch fa-spin"></i> {{ $t('m3110') }} {{ testOf(c).model }}…</template>
               <template v-else-if="testOf(c).state === 'ok'">
                 <i class="fa-solid fa-circle-check"></i>
-                {{ testOf(c).model }} 可以使用 · {{ testOf(c).latencyMs }} ms<span v-if="testOf(c).warn">（{{ testOf(c).warn }}）</span>
+                {{ testOf(c).model }} {{ $t('m3111') }} {{ testOf(c).latencyMs }} ms<span v-if="testOf(c).warn">（{{ testOf(c).warn }}）</span>
               </template>
               <template v-else>
                 <i class="fa-solid fa-circle-xmark"></i>
-                <span class="mrp-test-msg" :title="testOf(c).message">{{ testOf(c).model }} 不可用：{{ testOf(c).message }}</span>
+                <span class="mrp-test-msg" :title="testOf(c).message">{{ testOf(c).model }} {{ $t('m3112') }}{{ testOf(c).message }}</span>
               </template>
             </div>
           </div>
@@ -142,21 +142,21 @@
             type="button"
             class="mrp-test-btn"
             :disabled="testOf(c)?.state === 'testing'"
-            :title="'用 ' + testModelFor(c) + ' 真实调用一次，看现在能不能用'"
+            :title="$t('m3113') + testModelFor(c) + $t('m3114')"
             @click.stop="runTest(c)"
           >
             <i class="fa-solid fa-flask"></i>
-            <span>测试</span>
+            <span>{{ $t('m3115') }}</span>
           </button>
         </div>
 
         <details v-if="unavailableChannels.length" class="mrp-unavailable">
-          <summary>不可选的通道（{{ unavailableChannels.length }}）</summary>
+          <summary>{{ $t('m3116') }}{{ unavailableChannels.length }}）</summary>
           <div v-for="c in unavailableChannels" :key="c.id" class="mrp-item mrp-item-off">
             <span class="mrp-radio"></span>
             <div class="mrp-item-main">
               <div class="mrp-item-name">{{ c.name }}</div>
-              <div class="mrp-item-desc">{{ c.unavailableReason }}<template v-if="canManageGateway">，可到模型网关处理</template></div>
+              <div class="mrp-item-desc">{{ c.unavailableReason }}<template v-if="canManageGateway">{{ $t('m3117') }}</template></div>
             </div>
           </div>
         </details>
@@ -165,11 +165,11 @@
       <div class="mrp-foot">
         <span class="mrp-foot-state" :class="{ dirty }">
           <i :class="dirty ? 'fa-solid fa-pen' : 'fa-solid fa-check'"></i>
-          {{ dirty ? '有未发布的修改' : '与已发布的设置一致' }}
+          {{ dirty ? $t('m3118') : $t('m3119') }}
         </span>
         <div class="mrp-foot-actions">
-          <router-link v-if="canManageGateway" to="/dashboard?tab=gateway-llm" class="mrp-link">模型网关</router-link>
-          <button v-if="dirty" type="button" class="mrp-link-btn" @click="$emit('reset')">还原</button>
+          <router-link v-if="canManageGateway" to="/dashboard?tab=gateway-llm" class="mrp-link">{{ $t('m1547') }}</router-link>
+          <button v-if="dirty" type="button" class="mrp-link-btn" @click="$emit('reset')">{{ $t('m3120') }}</button>
         </div>
       </div>
     </div>
@@ -177,6 +177,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { http } from '../api/http'
 import { describeRoute, formatContextWindow, modelOn, sameRouteChoice } from '../utils/chatRoute'
@@ -206,15 +207,15 @@ const currentId = computed(() => (tab.value === 'primary' ? props.draft.primaryP
 
 const triggerLabel = computed(() => {
   const r = route.value
-  if (!r.primary) return '未配置模型通道'
+  if (!r.primary) return t('m3121')
   return r.model ? `${r.primary.name} · ${r.model}` : r.primary.name
 })
 const triggerTitle = computed(() => {
   const r = route.value
-  const lines = [`主通道：${r.primary ? r.primary.name : '无'}${r.model ? ' · ' + r.model : ''}${r.followPlatform ? '（跟随平台默认）' : ''}`]
-  lines.push(`备用通道：${r.fallback ? r.fallback.name : '无'}${r.fallbackFollow ? '（跟随平台）' : ''}`)
-  if (dirty.value) lines.push('有未发布的修改，只在当前窗口生效')
-  lines.push('点击选择通道')
+  const lines = [t('m3122', { p0: r.primary ? r.primary.name : t('m0740'), p1: r.model ? ' · ' + r.model : '', p2: r.followPlatform ? t('m3123') : '' })]
+  lines.push(t('m3124', { p0: r.fallback ? r.fallback.name : t('m0740'), p1: r.fallbackFollow ? t('m3125') : '' }))
+  if (dirty.value) lines.push(t('m3126'))
+  lines.push(t('m3127'))
   return lines.join('\n')
 })
 
@@ -262,10 +263,10 @@ async function runTest(c) {
   if (res.success && res.data) {
     const d = res.data
     tests[key] = d.success
-      ? { state: 'ok', model: d.model || model, latencyMs: d.latencyMs, warn: d.reply ? '' : '没有返回正文' }
-      : { state: 'fail', model: d.model || model, message: d.message || '调用失败' }
+      ? { state: 'ok', model: d.model || model, latencyMs: d.latencyMs, warn: d.reply ? '' : t('m3128') }
+      : { state: 'fail', model: d.model || model, message: d.message || t('m0215') }
   } else {
-    tests[key] = { state: 'fail', model, message: res.message || '测试失败' }
+    tests[key] = { state: 'fail', model, message: res.message || t('m1118') }
   }
 }
 
@@ -293,20 +294,20 @@ onUnmounted(() => {
 })
 
 function formatTime(value) {
-  if (!value) return '没有记录'
+  if (!value) return t('m1555')
   const d = new Date(value)
   return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString()
 }
 function formatAgo(value) {
-  if (!value) return '无记录'
+  if (!value) return t('m3129')
   const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '无记录'
+  if (Number.isNaN(d.getTime())) return t('m3129')
   const min = Math.floor((Date.now() - d.getTime()) / 60000)
-  if (min < 1) return '刚刚'
-  if (min < 60) return `${min} 分钟前`
+  if (min < 1) return t('m3130')
+  if (min < 60) return t('m3131', { p0: min })
   const h = Math.floor(min / 60)
-  if (h < 24) return `${h} 小时前`
-  return `${Math.floor(h / 24)} 天前`
+  if (h < 24) return t('m3132', { p0: h })
+  return t('m3133', { p0: Math.floor(h / 24) })
 }
 </script>
 

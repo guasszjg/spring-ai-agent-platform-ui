@@ -2,55 +2,55 @@
   <section class="wa">
     <header class="wa-head">
       <div>
-        <h3>开放服务 API</h3>
-        <p>让你的系统用接口调用这个工作流。</p>
+        <h3>{{ $t('m4857') }}</h3>
+        <p>{{ $t('m4858') }}</p>
       </div>
       <div class="wa-actions">
-        <RouterLink class="wa-btn" to="/dashboard?tab=security&sec=docs"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> 接入文档</RouterLink>
-        <RouterLink class="wa-btn primary" to="/dashboard?tab=security&sec=keys"><i class="fa-solid fa-key" aria-hidden="true"></i> 签发凭证</RouterLink>
+        <RouterLink class="wa-btn" to="/dashboard?tab=security&sec=docs"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> {{ $t('m4243') }}</RouterLink>
+        <RouterLink class="wa-btn primary" to="/dashboard?tab=security&sec=keys"><i class="fa-solid fa-key" aria-hidden="true"></i> {{ $t('m3915') }}</RouterLink>
       </div>
     </header>
 
-    <p v-if="!online" class="wa-warn" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> 工作流还没上线，调用会返回 409。</p>
+    <p v-if="!online" class="wa-warn" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ $t('m4859') }}</p>
 
     <dl class="wa-facts">
       <div>
-        <dt>接口地址</dt>
-        <dd><code>{{ base }}</code><button type="button" aria-label="复制接口地址" title="复制" @click="copy(base)"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></dd>
+        <dt>{{ $t('m1387') }}</dt>
+        <dd><code>{{ base }}</code><button type="button" :aria-label="$t('m4860')" :title="$t('m0035')" @click="copy(base)"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></dd>
       </div>
       <div>
-        <dt>工作流编号</dt>
-        <dd><code>{{ workflowId }}</code><button type="button" aria-label="复制工作流编号" title="复制" @click="copy(workflowId)"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></dd>
+        <dt>{{ $t('m3219') }}</dt>
+        <dd><code>{{ workflowId }}</code><button type="button" :aria-label="$t('m4861')" :title="$t('m0035')" @click="copy(workflowId)"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></dd>
       </div>
     </dl>
 
     <ol class="wa-steps">
-      <li>签发凭证时勾「调用工作流」，工作流范围选这一个。查历史会话另勾「读会话」。</li>
-      <li>请求头带 <code>Authorization: Bearer sk-live-…</code>；开启终端管控时还要带 <code>X-Client-Id</code>。</li>
+      <li>{{ $t('m4862') }}</li>
+      <li>{{ $t('m4863') }} <code>Authorization: Bearer sk-live-…</code>{{ $t('m4864') }} <code>X-Client-Id</code>。</li>
     </ol>
 
     <div class="wa-card">
       <div class="wa-card-head">
-        <div class="wa-tabs" role="group" aria-label="示例类型">
+        <div class="wa-tabs" role="group" :aria-label="$t('m4865')">
           <button v-for="(label, k) in MODES" :key="k" type="button" :class="{ on: mode === k }" :aria-pressed="mode === k" @click="mode = k">{{ label }}</button>
         </div>
-        <button type="button" class="wa-copy" @click="copy(example)"><i class="fa-regular fa-copy" aria-hidden="true"></i> 复制</button>
+        <button type="button" class="wa-copy" @click="copy(example)"><i class="fa-regular fa-copy" aria-hidden="true"></i> {{ $t('m0035') }}</button>
       </div>
       <pre><code>{{ example }}</code></pre>
     </div>
 
     <div class="wa-card">
       <div class="wa-card-head">
-        <strong>接成 MCP 服务</strong>
-        <button type="button" class="wa-copy" @click="copy(mcpConfig)"><i class="fa-regular fa-copy" aria-hidden="true"></i> 复制</button>
+        <strong>{{ $t('m4866') }}</strong>
+        <button type="button" class="wa-copy" @click="copy(mcpConfig)"><i class="fa-regular fa-copy" aria-hidden="true"></i> {{ $t('m0035') }}</button>
       </div>
       <pre><code>{{ mcpConfig }}</code></pre>
-      <p class="wa-note">支持 Streamable HTTP 的客户端填上面的地址和凭证。凭证范围内已上线的工作流会列成工具。</p>
+      <p class="wa-note">{{ $t('m4867') }}</p>
     </div>
 
     <div class="wa-card">
       <table>
-        <thead><tr><th scope="col">方法</th><th scope="col">路径</th><th scope="col">权限</th><th scope="col">说明</th></tr></thead>
+        <thead><tr><th scope="col">{{ $t('m4868') }}</th><th scope="col">{{ $t('m4869') }}</th><th scope="col">{{ $t('m3540') }}</th><th scope="col">{{ $t('m0085') }}</th></tr></thead>
         <tbody>
           <tr v-for="e in ENDPOINTS" :key="e.method + e.path">
             <td><span class="wa-method" :data-method="e.method">{{ e.method }}</span></td>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref } from 'vue'
 import { copyToClipboard } from '../utils/clipboard'
 import { useToast } from '../composables/useToast'
@@ -78,17 +79,17 @@ const props = defineProps({
 
 const { showToast } = useToast()
 const base = `${window.location.origin}/open/v1/workflows/${props.workflowId}`
-const MODES = { blocking: '一次返回', streaming: '流式返回' }
+const MODES = { get blocking() { return t('m4870') }, get streaming() { return t('m4871') } }
 const mode = ref('blocking')
 // 接口清单和「接入文档」用同一份目录
 const ENDPOINTS = OPEN_API_GROUPS.find(g => g.id === 'workflows').endpoints
 
 const example = computed(() => {
   const inputs = Object.fromEntries(props.inputs.map(v => [v.key, '']))
-  const body = JSON.stringify({ message: '停车场怎么收费？', inputs, response_mode: mode.value, user: 'device-SN001' })
+  const body = JSON.stringify({ message: t('m3205'), inputs, response_mode: mode.value, user: 'device-SN001' })
   return [
     `curl ${mode.value === 'streaming' ? '-N ' : ''}-X POST '${base}/messages' \\`,
-    `  -H 'Authorization: Bearer sk-live-你的密钥' \\`,
+    t('m4872'),
     `  -H 'Content-Type: application/json' \\`,
     `  -d '${body}'`
   ].join('\n')
@@ -96,13 +97,13 @@ const example = computed(() => {
 
 const mcpConfig = JSON.stringify({
   mcpServers: {
-    agentmatrix: { url: `${window.location.origin}/open/v1/mcp`, headers: { Authorization: 'Bearer sk-live-你的密钥' } }
+    agentmatrix: { url: `${window.location.origin}/open/v1/mcp`, headers: { get Authorization() { return t('m4873') } } }
   }
 }, null, 2)
 
 async function copy(text) {
   const done = await copyToClipboard(text)
-  showToast(done ? '已复制' : '复制失败，请手动复制', done ? 'success' : 'error')
+  showToast(done ? t('m0007') : t('m4494'), done ? 'success' : 'error')
 }
 </script>
 

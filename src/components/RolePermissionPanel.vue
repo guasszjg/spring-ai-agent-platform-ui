@@ -4,10 +4,10 @@
     <div class="roles-header-row">
       <div class="roles-title-group">
         <div class="roles-title-badge-row">
-          <h2>角色与权限</h2>
+          <h2>{{ $t('m3830') }}</h2>
           <span class="roles-title-pill">RBAC MATRIX</span>
         </div>
-        <p class="roles-subtitle">固定角色职责边界与功能特权矩阵 · 采用最小特权原则保障企业资产安全</p>
+        <p class="roles-subtitle">{{ $t('m3831') }}</p>
       </div>
     </div>
 
@@ -21,7 +21,7 @@
             <i v-else class="fa-solid fa-eye"></i>
           </div>
           <div class="role-tag-pill" :class="'tag-' + role.code.toLowerCase()">
-            <span>系统预置</span>
+            <span>{{ $t('m3832') }}</span>
           </div>
         </div>
 
@@ -34,9 +34,9 @@
         <div class="role-card-footer">
           <div class="role-member-count">
             <i class="fa-solid fa-users"></i>
-            <span>{{ role.userCount || 0 }} 名成员</span>
+            <span>{{ role.userCount || 0 }} {{ $t('m3833') }}</span>
           </div>
-          <span class="role-rule-note">不可删除</span>
+          <span class="role-rule-note">{{ $t('m3834') }}</span>
         </div>
       </div>
     </div>
@@ -46,19 +46,19 @@
       <div class="matrix-card-header">
         <div class="matrix-header-title">
           <i class="fa-solid fa-table-list"></i>
-          <span>角色功能特权对照矩阵</span>
+          <span>{{ $t('m3835') }}</span>
         </div>
-        <span class="matrix-header-tip">权限为后端强制拦截，操作边界与数据归属权严格挂钩</span>
+        <span class="matrix-header-tip">{{ $t('m3836') }}</span>
       </div>
 
       <table class="agent-table matrix-table">
         <thead>
           <tr>
-            <th style="width: 28%;">功能模块与操作项</th>
-            <th style="width: 36%;">权限定义与数据安全范围</th>
-            <th style="text-align: center; width: 12%;">超级管理员</th>
-            <th style="text-align: center; width: 12%;">开发者</th>
-            <th style="text-align: center; width: 12%;">只读观察员</th>
+            <th style="width: 28%;">{{ $t('m3837') }}</th>
+            <th style="width: 36%;">{{ $t('m3838') }}</th>
+            <th style="text-align: center; width: 12%;">{{ $t('m2772') }}</th>
+            <th style="text-align: center; width: 12%;">{{ $t('m0754') }}</th>
+            <th style="text-align: center; width: 12%;">{{ $t('m3839') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -102,89 +102,90 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { ref, onMounted } from 'vue'
 import { http } from '../api/http'
 
 const rolesList = ref([
   {
     code: 'SUPER_ADMIN',
-    name: '超级管理员',
-    description: '拥有全平台系统治理、模型网关、用户管理与资源调度最高权限。',
+    name: t('m2772'),
+    description: t('m3840'),
     userCount: 1
   },
   {
     code: 'DEVELOPER',
-    name: '开发者',
-    description: '可创建、调试并管理属于自己的智能体、知识库与场景模板。',
+    name: t('m0754'),
+    description: t('m3841'),
     userCount: 1
   },
   {
     code: 'VIEWER',
-    name: '只读观察员',
-    description: '仅可查看被授权智能体与知识库的元数据与监控指标，无编辑与调试权限。',
+    name: t('m3839'),
+    description: t('m3842'),
     userCount: 0
   }
 ])
 
 const permissionGroups = [
   {
-    title: '平台治理与大模型网关',
+    get title() { return t('m3843') },
     icon: 'fa-solid fa-network-wired',
     items: [
-      { name: '管理模型通道与供应商', desc: '添加/编辑模型渠道、测试连通性、加密保管商业 Key', admin: true, dev: false, viewer: false },
-      { name: '模型网关路由策略调度', desc: '配置主备模型切换、故障自愈与超时重试策略', admin: true, dev: false, viewer: false },
-      { name: '选用已开放的商业模型', desc: '在创建或调试智能体时选择平台提供的模型进行推理', admin: true, dev: true, viewer: false }
+      { get name() { return t('m3844') }, get desc() { return t('m3845') }, admin: true, dev: false, viewer: false },
+      { get name() { return t('m3846') }, get desc() { return t('m3847') }, admin: true, dev: false, viewer: false },
+      { get name() { return t('m3848') }, get desc() { return t('m3849') }, admin: true, dev: true, viewer: false }
     ]
   },
   {
-    title: '用户管理与账号安全',
+    get title() { return t('m3850') },
     icon: 'fa-solid fa-user-shield',
     items: [
-      { name: '用户账号全生命周期管理', desc: '创建账号、重置临时密码、账号禁用与恢复', admin: true, dev: false, viewer: false },
-      { name: '分配与变更系统角色', desc: '调整成员角色（含最后超管保护与并发锁）', admin: true, dev: false, viewer: false },
-      { name: '修改本人昵称与个人密码', desc: '常规修改自身密码与首次登录强制改密', admin: true, dev: true, viewer: true }
+      { get name() { return t('m3851') }, get desc() { return t('m3852') }, admin: true, dev: false, viewer: false },
+      { get name() { return t('m3853') }, get desc() { return t('m3854') }, admin: true, dev: false, viewer: false },
+      { get name() { return t('m3855') }, get desc() { return t('m3856') }, admin: true, dev: true, viewer: true }
     ]
   },
   {
-    title: '智能体 (Agents) 编排与调试',
+    get title() { return t('m3857') },
     icon: 'fa-solid fa-robot',
     items: [
-      { name: '创建新智能体', desc: '设计系统提示词、温度系数与模型绑定', admin: true, dev: true, viewer: false },
-      { name: '编辑/复制/删除智能体', desc: '超管全权，开发者仅限管理本人拥有的 Agent', admin: true, dev: true, viewer: false },
-      { name: '调试运行智能体', desc: '超管与所有者，或被明确授予 RUN 权限的成员', admin: true, dev: true, viewer: false },
-      { name: '查看提示词与核心人设', desc: '超管全权，开发者仅限本人；观察员与RUN受限用户隐藏', admin: true, dev: true, viewer: false },
-      { name: '管理专属工具密钥', desc: '配置 Bocha 搜索等工具专属密钥（加密隔离存储）', admin: true, dev: true, viewer: false },
-      { name: '配置平台共享工具', desc: '在工具管理页维护默认参数与联网检索密钥，供全部智能体选用', admin: true, dev: true, viewer: false },
-      { name: '签发与注销 API Key', desc: '生成对外集成 Key 并支持随时撤销', admin: true, dev: true, viewer: false }
+      { get name() { return t('m3260') }, get desc() { return t('m3858') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3859') }, get desc() { return t('m3860') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3861') }, get desc() { return t('m3862') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3863') }, get desc() { return t('m3864') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3865') }, get desc() { return t('m3866') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3867') }, get desc() { return t('m3868') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3869') }, get desc() { return t('m3870') }, admin: true, dev: true, viewer: false }
     ]
   },
   {
-    title: '企业知识库 (RAG)',
+    get title() { return t('m3871') },
     icon: 'fa-solid fa-book-bookmark',
     items: [
-      { name: '创建与管理知识库', desc: '新建知识库、配置向量检索与 Rerank 重排', admin: true, dev: true, viewer: false },
-      { name: '上传切片文档与维护 FAQ', desc: '超管全权，开发者仅限操作本人知识库', admin: true, dev: true, viewer: false },
-      { name: '挂载知识库至智能体', desc: '可挂载本人或被显式授予 USE 权限的知识库', admin: true, dev: true, viewer: false },
-      { name: '查阅原始文档及附件下载', desc: '仅限知识库所有者与超管，防止内容随意泄漏', admin: true, dev: true, viewer: false },
-      { name: '全量同步 Dify 外部数据集', desc: '发起平台级数据集全量拉取与同步', admin: true, dev: false, viewer: false }
+      { get name() { return t('m3872') }, get desc() { return t('m3873') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3874') }, get desc() { return t('m3875') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3876') }, get desc() { return t('m3877') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3878') }, get desc() { return t('m3879') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3880') }, get desc() { return t('m3881') }, admin: true, dev: false, viewer: false }
     ]
   },
   {
-    title: '场景行业模板',
+    get title() { return t('m3882') },
     icon: 'fa-solid fa-shapes',
     items: [
-      { name: '使用模板一键派生 Agent', desc: '选用内置或公共模板快速创建智能体', admin: true, dev: true, viewer: false },
-      { name: '创建与编辑个人模板', desc: '将优秀配置封装为私有模板复用', admin: true, dev: true, viewer: false },
-      { name: '发布平台公共内置模板', desc: '审核并发布面向所有开发者的预置场景', admin: true, dev: false, viewer: false }
+      { get name() { return t('m3883') }, get desc() { return t('m3884') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3885') }, get desc() { return t('m3886') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3887') }, get desc() { return t('m3888') }, admin: true, dev: false, viewer: false }
     ]
   },
   {
-    title: '数据大屏与操作审计',
+    get title() { return t('m3889') },
     icon: 'fa-solid fa-chart-pie',
     items: [
-      { name: '查看平台运行概览看板', desc: '调用量、延迟趋势、活跃 Agent 聚合分析', admin: true, dev: true, viewer: true },
-      { name: '查阅本人调试会话历史', desc: '查看本人在工作台发起的调试与消息记录', admin: true, dev: true, viewer: false },
-      { name: '查阅生产全量调用会话', desc: '安全回溯与审计（仅限超管与 Agent 所有者）', admin: true, dev: true, viewer: false }
+      { get name() { return t('m3890') }, get desc() { return t('m3891') }, admin: true, dev: true, viewer: true },
+      { get name() { return t('m3892') }, get desc() { return t('m3893') }, admin: true, dev: true, viewer: false },
+      { get name() { return t('m3894') }, get desc() { return t('m3895') }, admin: true, dev: true, viewer: false }
     ]
   }
 ]

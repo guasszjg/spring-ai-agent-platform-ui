@@ -2,41 +2,41 @@
   <div class="gateway-section-content">
     <GatewayActiveCard
       icon="fa-solid fa-file-image"
-      primary-label="生效中"
-      :primary="activeOcr ? { name: activeOcr.name, model: activeOcr.modelName || '', meta: [ocrProviderLabel(activeOcr.provider), activeOcr.endpoint, '超时 ' + (activeOcr.timeoutSeconds || 30) + ' 秒'] } : null"
+      :primary-label="$t('e001')"
+      :primary="activeOcr ? { name: activeOcr.name, model: activeOcr.modelName || '', meta: [ocrProviderLabel(activeOcr.provider), activeOcr.endpoint, $t('m1381') + (activeOcr.timeoutSeconds || 30) + $t('m1382')] } : null"
       :fallback="fallbackOcr ? { name: fallbackOcr.name, model: fallbackOcr.modelName || ocrProviderLabel(fallbackOcr.provider) } : null"
-      empty-text="未设置（扫描件标为待识别，不影响其他文档）"
+      :empty-text="$t('m1383')"
       :busy="fallbackBusy"
       @clear-fallback="clearFallback"
     >
-      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+      <button type="button" class="btn-refresh" :disabled="loading" :title="$t('m0006')" @click="refresh">
         <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
       </button>
       <button class="btn-create-agent" @click="openCreateOcr">
-        <i class="fa-solid fa-plus"></i><span>添加 OCR 引擎</span>
+        <i class="fa-solid fa-plus"></i><span>{{ $t('m1384') }}</span>
       </button>
     </GatewayActiveCard>
 
     <div class="gw-list-toolbar">
-      <div class="gw-list-title">OCR 引擎列表 <span class="gw-list-badge">{{ ocrs.length }}</span></div>
+      <div class="gw-list-title">{{ $t('m1385') }} <span class="gw-list-badge">{{ ocrs.length }}</span></div>
     </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>
           <tr>
-            <th style="min-width: 200px;">配置名称 / 模式</th>
-            <th style="min-width: 220px;">接口地址</th>
-            <th style="min-width: 120px;">模型</th>
-            <th style="min-width: 100px;">连通状态</th>
-            <th style="min-width: 120px;">当前生效状态</th>
-            <th style="min-width: 180px; text-align:right;">操作管理</th>
+            <th style="min-width: 200px;">{{ $t('m1386') }}</th>
+            <th style="min-width: 220px;">{{ $t('m1387') }}</th>
+            <th style="min-width: 120px;">{{ $t('m0571') }}</th>
+            <th style="min-width: 100px;">{{ $t('m1084') }}</th>
+            <th style="min-width: 120px;">{{ $t('m1085') }}</th>
+            <th style="min-width: 180px; text-align:right;">{{ $t('m0495') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="!ocrs.length">
             <td colspan="6" style="text-align:center; padding: 40px; color: var(--text-muted);">
               <i class="fa-solid fa-eye" style="font-size: 28px; margin-bottom: 8px; display:block; opacity:0.4;"></i>
-              暂无 OCR 配置，点击上方“添加 OCR 引擎”录入本地 PaddleOCR 或在线 Vision API
+              {{ $t('m1388') }}
             </td>
           </tr>
           <tr v-for="item in pagedOcrs" :key="item.id">
@@ -61,16 +61,16 @@
             <td>
               <div class="badge-status" :class="item.lastProbeStatus === 'SUCCESS' ? 'badge-success' : (item.lastProbeStatus === 'FAILED' ? 'badge-danger' : 'badge-warning')">
                 <span class="status-dot"></span>
-                <span>{{ item.lastProbeStatus === 'SUCCESS' ? '就绪' : (item.lastProbeStatus === 'FAILED' ? '异常' : '未测试') }}</span>
+                <span>{{ item.lastProbeStatus === 'SUCCESS' ? $t('m1088') : (item.lastProbeStatus === 'FAILED' ? $t('m0323') : $t('m1089')) }}</span>
               </div>
             </td>
             <td>
-              <span v-if="item.isActive" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 当前生效中</span>
-              <span v-else-if="item.isFallback" class="active-badge-tag gw-fallback-tag"><i class="fa-solid fa-life-ring"></i> 备用</span>
+              <span v-if="item.isActive" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> {{ $t('m1090') }}</span>
+              <span v-else-if="item.isFallback" class="active-badge-tag gw-fallback-tag"><i class="fa-solid fa-life-ring"></i> {{ $t('m1076') }}</span>
               <button v-if="!item.isActive && !item.isFallback && item.lastProbeStatus === 'SUCCESS' && activeOcr" class="gw-fallback-link"
-                      :disabled="fallbackBusy" title="生效的 OCR 识别失败时改用它" @click="setFallback(item)">设为备用</button>
-              <button v-if="!item.isActive" class="btn-activate-action" title="设为当前生效的 OCR" @click="activateOcr(item)">
-                <i class="fa-solid fa-bolt"></i> 设为生效
+                      :disabled="fallbackBusy" :title="$t('m1389')" @click="setFallback(item)">{{ $t('m1390') }}</button>
+              <button v-if="!item.isActive" class="btn-activate-action" :title="$t('m1391')" @click="activateOcr(item)">
+                <i class="fa-solid fa-bolt"></i> {{ $t('m1092') }}
               </button>
             </td>
             <td style="text-align:right;">
@@ -81,16 +81,16 @@
                     'probe-btn-success': item.lastProbeStatus === 'SUCCESS',
                     'probe-btn-fail': item.lastProbeStatus === 'FAILED'
                   }"
-                  :title="item.lastProbeMessage || '测试接口连通性'"
+                  :title="item.lastProbeMessage || $t('m1159')"
                   :disabled="probingOcr === item.id"
                   @click="probeOcr(item)"
                 >
                   <i :class="probingOcr === item.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-plug-circle-check'"></i>
                 </button>
-                <button class="btn-card-action btn-action-icon" title="编辑配置" @click="openEditOcr(item)">
+                <button class="btn-card-action btn-action-icon" :title="$t('m1094')" @click="openEditOcr(item)">
                   <i class="fa-regular fa-pen-to-square"></i>
                 </button>
-                <button class="btn-card-action btn-action-icon btn-action-danger" title="删除配置" @click="removeOcr(item)">
+                <button class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m1160')" @click="removeOcr(item)">
                   <i class="fa-regular fa-trash-can"></i>
                 </button>
               </div>
@@ -106,83 +106,83 @@
       :total="ocrTotal"
       :total-pages="ocrTotalPages"
       :size-options="ocrSizeOptions"
-      unit="个 OCR 引擎"
+      :unit="$t('m1392')"
     />
 
     <!-- MODAL: OCR 引擎配置 -->
     <div class="modal-backdrop" :class="{ open: ocrModalOpen }">
       <div class="modal-dialog gw-modal gw-modal-md">
         <div class="modal-header">
-          <h3>{{ ocrForm.id ? '编辑 OCR 识图引擎' : '添加 OCR 识图引擎' }}</h3>
+          <h3>{{ ocrForm.id ? $t('m1393') : $t('m1394') }}</h3>
           <button class="btn-modal-close" @click="ocrModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveOcr">
           <div class="modal-body gw-modal-body">
             <div class="gw-cols">
             <section class="gw-col">
-            <div class="gw-col-title">基本信息</div>
+            <div class="gw-col-title">{{ $t('m1099') }}</div>
             <div class="form-group">
-              <label class="form-label">常用预设</label>
+              <label class="form-label">{{ $t('m1395') }}</label>
               <div class="preset-pill-group">
-                <button type="button" class="preset-pill" @click="applyOcrPreset('paddle')">本地 PaddleOCR</button>
-                <button type="button" class="preset-pill" @click="applyOcrPreset('qwen')">通义千问 VL</button>
+                <button type="button" class="preset-pill" @click="applyOcrPreset('paddle')">{{ $t('m1396') }}</button>
+                <button type="button" class="preset-pill" @click="applyOcrPreset('qwen')">{{ $t('m1397') }}</button>
                 <button type="button" class="preset-pill" @click="applyOcrPreset('openai')">OpenAI GPT-4o</button>
               </div>
             </div>
 
             <div class="form-group">
-              <label class="form-label">配置名称 *</label>
-              <input v-model="ocrForm.name" class="form-control-styled" placeholder="如 内网 PaddleOCR" required>
+              <label class="form-label">{{ $t('m1171') }}</label>
+              <input v-model="ocrForm.name" class="form-control-styled" :placeholder="$t('m1398')" required>
             </div>
 
             <div class="form-row-2">
               <div class="form-group">
-                <label class="form-label">运行模式</label>
+                <label class="form-label">{{ $t('m1399') }}</label>
                 <select v-model="ocrForm.provider" class="form-control-styled">
-                  <option value="LOCAL_PADDLE_OCR">本地 PaddleOCR（数据不出网）</option>
-                  <option value="ONLINE_API">在线 Vision / 云 OCR API</option>
+                  <option value="LOCAL_PADDLE_OCR">{{ $t('m1400') }}</option>
+                  <option value="ONLINE_API">{{ $t('m1401') }}</option>
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label">超时秒数</label>
+                <label class="form-label">{{ $t('m1402') }}</label>
                 <input v-model.number="ocrForm.timeoutSeconds" type="number" min="5" class="form-control-styled">
               </div>
             </div>
 
             <label class="gateway-enable-row">
               <input v-model="ocrForm.isActive" type="checkbox">
-              <span>保存后直接设为系统全局生效的 OCR</span>
+              <span>{{ $t('m1403') }}</span>
             </label>
             </section>
 
             <section class="gw-col">
-            <div class="gw-col-title">连接与鉴权</div>
+            <div class="gw-col-title">{{ $t('m1105') }}</div>
             <div class="form-group">
-              <label class="form-label">接口地址 *</label>
-              <input v-model="ocrForm.endpoint" class="form-control-styled" placeholder="本地如 http://192.x:8866/predict/ocr_system" required>
-              <p class="gateway-field-hint">本地填 PaddleOCR HTTP 地址；在线填 OpenAI 兼容的 <code>/chat/completions</code>。</p>
+              <label class="form-label">{{ $t('m1404') }}</label>
+              <input v-model="ocrForm.endpoint" class="form-control-styled" :placeholder="$t('m1405')" required>
+              <p class="gateway-field-hint">{{ $t('m1406') }} <code>/chat/completions</code>。</p>
             </div>
 
             <div v-if="ocrForm.provider === 'ONLINE_API'" class="form-group">
               <label class="form-label">API Key</label>
               <div v-if="ocrForm.apiKeyMasked" class="gateway-saved-key">
-                <span>已保存密钥</span>
+                <span>{{ $t('m1110') }}</span>
                 <code>{{ ocrForm.apiKeyMasked }}</code>
-                <em>已加密，留空则保持不变</em>
+                <em>{{ $t('m1197') }}</em>
               </div>
               <input
                 v-model="ocrForm.apiKey"
                 type="password"
                 class="form-control-styled"
                 autocomplete="new-password"
-                :placeholder="ocrForm.apiKeyMasked ? '若无需修改密钥，此处留空' : 'sk-...'"
+                :placeholder="ocrForm.apiKeyMasked ? $t('m1198') : 'sk-...'"
                 :required="!ocrForm.id"
               >
             </div>
 
             <div v-if="ocrForm.provider === 'ONLINE_API'" class="form-group">
-              <label class="form-label">视觉模型名称</label>
-              <input v-model="ocrForm.modelName" class="form-control-styled" placeholder="如 qwen-vl-plus 或 gpt-4o-mini">
+              <label class="form-label">{{ $t('m1407') }}</label>
+              <input v-model="ocrForm.modelName" class="form-control-styled" :placeholder="$t('m1408')">
             </div>
             </section>
             </div>
@@ -192,8 +192,8 @@
               <i :class="ocrTestResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
               <span>{{ ocrTestResult.message }}</span>
             </div>
-            <span v-else class="gw-test-status gw-test-idle">保存前建议先测试连通性</span>
-            <button type="button" class="btn-secondary" @click="ocrModalOpen = false">取消</button>
+            <span v-else class="gw-test-status gw-test-idle">{{ $t('m1115') }}</span>
+            <button type="button" class="btn-secondary" @click="ocrModalOpen = false">{{ $t('m0175') }}</button>
             <button
               type="button"
               class="btn-secondary gateway-test-btn"
@@ -205,10 +205,10 @@
               @click="testOcrInModal"
             >
               <i :class="testingOcr ? 'fa-solid fa-spinner fa-spin' : (ocrTestResult ? (ocrTestResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark') : 'fa-solid fa-plug-circle-check')"></i>
-              <span>{{ testingOcr ? '测试中...' : (ocrTestResult ? (ocrTestResult.success ? '测试通过' : '测试失败') : '测试连通性') }}</span>
+              <span>{{ testingOcr ? $t('m1116') : (ocrTestResult ? (ocrTestResult.success ? $t('m1117') : $t('m1118')) : $t('m1119')) }}</span>
             </button>
             <button type="submit" class="btn-create-agent" :disabled="savingOcr">
-              {{ savingOcr ? '保存中...' : '保存配置' }}
+              {{ savingOcr ? $t('m0524') : $t('m1209') }}
             </button>
           </div>
         </form>
@@ -218,6 +218,7 @@
 </template>
 
 <script setup>
+import { t } from '../../i18n'
 import { confirmDialog } from '../../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../../composables/useAssistantUiBridge'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -265,7 +266,7 @@ async function setFallback(item) {
   fallbackBusy.value = true
   const res = await http.post(`/api/model-gateway/ocr/${item.id}/fallback`)
   fallbackBusy.value = false
-  showToast(res.success ? `已把【${item.name}】设为备用` : (res.message || '设置失败'), res.success ? 'success' : 'error')
+  showToast(res.success ? t('m1409', { p0: item.name }) : (res.message || t('m1221')), res.success ? 'success' : 'error')
   if (res.success) await loadOcrs()
 }
 
@@ -273,26 +274,26 @@ async function clearFallback() {
   fallbackBusy.value = true
   const res = await http.delete('/api/model-gateway/ocr/fallback')
   fallbackBusy.value = false
-  showToast(res.success ? '已取消备用' : (res.message || '操作失败'), res.success ? 'success' : 'error')
+  showToast(res.success ? t('m1410') : (res.message || t('m0946')), res.success ? 'success' : 'error')
   if (res.success) await loadOcrs()
 }
 
 function ocrProviderLabel(provider) {
   const p = (provider || '').toUpperCase()
-  if (p.includes('ONLINE') || p.includes('CLOUD')) return '在线 Vision API'
-  return '本地 PaddleOCR'
+  if (p.includes('ONLINE') || p.includes('CLOUD')) return t('m1411')
+  return t('m1396')
 }
 
 function applyOcrPreset(kind) {
   if (kind === 'paddle') {
     ocrForm.provider = 'LOCAL_PADDLE_OCR'
-    ocrForm.name = '本地 PaddleOCR'
+    ocrForm.name = t('m1396')
     ocrForm.endpoint = 'http://localhost:8866/predict/ocr_system'
     ocrForm.modelName = ''
     ocrForm.timeoutSeconds = 30
   } else if (kind === 'qwen') {
     ocrForm.provider = 'ONLINE_API'
-    ocrForm.name = '通义千问 VL OCR'
+    ocrForm.name = t('m1412')
     ocrForm.endpoint = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
     ocrForm.modelName = 'qwen-vl-plus'
     ocrForm.timeoutSeconds = 60
@@ -342,11 +343,11 @@ function openEditOcr(item) {
 
 async function testOcrInModal() {
   if (!ocrForm.endpoint.trim()) {
-    showToast('请先填写接口地址再测试连通性', 'error')
+    showToast(t('m1413'), 'error')
     return
   }
   if (ocrForm.provider === 'ONLINE_API' && !ocrForm.id && !ocrForm.apiKey.trim()) {
-    showToast('在线 OCR 请先填写 API Key 再测试', 'error')
+    showToast(t('m1414'), 'error')
     return
   }
   testingOcr.value = true
@@ -362,12 +363,12 @@ async function testOcrInModal() {
   testingOcr.value = false
   ocrTestResult.value = {
     success: !!res.success,
-    message: res.message || (res.success ? '连通正常' : '连通失败')
+    message: res.message || (res.success ? t('m1124') : t('m1125'))
   }
   if (res.success) {
-    showToast(res.message || 'OCR 连通正常', 'success')
+    showToast(res.message || t('m1415'), 'success')
   } else {
-    showToast(res.message || '连通失败', 'error')
+    showToast(res.message || t('m1125'), 'error')
   }
 }
 
@@ -381,11 +382,11 @@ async function loadOcrs() {
 async function saveOcr() {
   if (savingOcr.value) return
   if (!ocrForm.name.trim() || !ocrForm.endpoint.trim()) {
-    showToast('请填写名称与接口地址', 'error')
+    showToast(t('m1416'), 'error')
     return
   }
   if (ocrForm.provider === 'ONLINE_API' && !ocrForm.id && !ocrForm.apiKey.trim()) {
-    showToast('在线 OCR 请填写 API Key', 'error')
+    showToast(t('m1417'), 'error')
     return
   }
   savingOcr.value = true
@@ -404,32 +405,32 @@ async function saveOcr() {
     : await http.post('/api/model-gateway/ocr', payload)
   savingOcr.value = false
   if (res.success) {
-    showToast(res.message || 'OCR 配置已保存', 'success')
+    showToast(res.message || t('m1418'), 'success')
     ocrModalOpen.value = false
     await loadOcrs()
   } else {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
   }
 }
 
 async function activateOcr(item) {
   const res = await http.post(`/api/model-gateway/ocr/${item.id}/activate`)
   if (res.success) {
-    showToast(`已激活【${item.name}】作为当前 OCR`, 'success')
+    showToast(t('m1419', { p0: item.name }), 'success')
     await loadOcrs()
   } else {
-    showToast(res.message || '激活失败', 'error')
+    showToast(res.message || t('m1131'), 'error')
   }
 }
 
 async function removeOcr(item) {
-  if (!await confirmDialog(`确定删除 OCR 配置【${item.name}】吗？`)) return
+  if (!await confirmDialog(t('m1420', { p0: item.name }))) return
   const res = await http.delete(`/api/model-gateway/ocr/${item.id}`)
   if (res.success) {
-    showToast('OCR 配置已删除', 'success')
+    showToast(t('m1421'), 'success')
     await loadOcrs()
   } else {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
   }
 }
 
@@ -438,9 +439,9 @@ async function probeOcr(item) {
   const res = await http.post(`/api/model-gateway/ocr/${item.id}/probe`)
   probingOcr.value = ''
   if (res.success) {
-    showToast(res.message || 'OCR 服务可达', 'success')
+    showToast(res.message || t('m1422'), 'success')
   } else {
-    showToast(res.message || '连通失败', 'error')
+    showToast(res.message || t('m1125'), 'error')
   }
   await loadOcrs()
 }
@@ -463,9 +464,9 @@ async function refresh() {
 
 const status = computed(() => {
   const a = activeOcr.value
-  if (!a) return { state: 'off', text: '未启用（扫描件不会识别文字）' }
-  if (a.lastProbeStatus === 'FAILED') return { state: 'warn', text: a.name + ' 连通异常' }
-  return { state: 'ok', text: '生效中：' + a.name }
+  if (!a) return { state: 'off', text: t('m1423') }
+  if (a.lastProbeStatus === 'FAILED') return { state: 'warn', text: a.name + t('m1135') }
+  return { state: 'ok', text: t('m1227') + a.name }
 })
 
 watch(status, (value) => emit('status', value), { immediate: true })

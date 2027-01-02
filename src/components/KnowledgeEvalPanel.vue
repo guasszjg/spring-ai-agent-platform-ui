@@ -2,26 +2,26 @@
   <!-- 知识库检索评测：用同一批题目比较不同检索配置能否找到正确内容 -->
   <div class="re-page">
     <p class="re-intro">
-      用同一批真实问题给检索打分，每次改配置都跑一遍，就能看出改动有没有用。这里只衡量<strong>能否找到正确内容</strong>，不评判模型最终的回答。
+      {{ $t('m2445') }}<strong>{{ $t('m2446') }}</strong>{{ $t('m2447') }}
     </p>
 
     <!-- 题目 -->
     <section class="re-card">
       <div class="re-card-head">
         <div>
-          <h4>评测题目 <span class="re-count">{{ cases.length }}</span></h4>
-          <p>建议 30～50 题，尽量用用户的真实问法。答案原文只摘关键的一句话，太长容易跨切片而匹配不上。</p>
+          <h4>{{ $t('m2448') }} <span class="re-count">{{ cases.length }}</span></h4>
+          <p>{{ $t('m2449') }}</p>
         </div>
         <div v-if="canManage" class="re-actions">
-          <button type="button" class="btn-secondary" @click="openImport"><i class="fa-solid fa-file-import"></i> 批量导入</button>
-          <button type="button" class="btn-create-agent" @click="openCase()"><i class="fa-solid fa-plus"></i> 添加题目</button>
+          <button type="button" class="btn-secondary" @click="openImport"><i class="fa-solid fa-file-import"></i> {{ $t('m1753') }}</button>
+          <button type="button" class="btn-create-agent" @click="openCase()"><i class="fa-solid fa-plus"></i> {{ $t('m2450') }}</button>
         </div>
       </div>
-      <div v-if="!cases.length" class="re-empty">还没有题目。{{ canManage ? '添加几道题后就可以运行评测。' : '需要有管理权限的用户添加。' }}</div>
+      <div v-if="!cases.length" class="re-empty">{{ $t('m2451') }}{{ canManage ? $t('m2452') : $t('m2453') }}</div>
       <div v-else class="re-table-wrap">
         <table class="re-table">
           <thead>
-            <tr><th>问题</th><th>答案原文</th><th v-if="canManage" class="re-col-actions"></th></tr>
+            <tr><th>{{ $t('m0293') }}</th><th>{{ $t('m2454') }}</th><th v-if="canManage" class="re-col-actions"></th></tr>
           </thead>
           <tbody>
             <tr v-for="c in cases" :key="c.id">
@@ -30,8 +30,8 @@
                 <div v-for="(t, i) in caseTargets(c)" :key="i" class="re-target">{{ t }}</div>
               </td>
               <td v-if="canManage" class="re-col-actions">
-                <button type="button" class="btn-card-action btn-action-icon" title="编辑" @click="openCase(c)"><i class="fa-regular fa-pen-to-square"></i></button>
-                <button type="button" class="btn-card-action btn-action-icon btn-action-danger" title="删除" @click="removeCase(c)"><i class="fa-regular fa-trash-can"></i></button>
+                <button type="button" class="btn-card-action btn-action-icon" :title="$t('m1484')" @click="openCase(c)"><i class="fa-regular fa-pen-to-square"></i></button>
+                <button type="button" class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m0327')" @click="removeCase(c)"><i class="fa-regular fa-trash-can"></i></button>
               </td>
             </tr>
           </tbody>
@@ -43,45 +43,45 @@
     <section v-if="canManage" class="re-card">
       <div class="re-card-head">
         <div>
-          <h4>运行评测</h4>
-          <p>默认是知识库当前的配置。这里只影响这次评测，不会改知识库设置。</p>
+          <h4>{{ $t('m0710') }}</h4>
+          <p>{{ $t('m2455') }}</p>
         </div>
       </div>
       <div class="re-config">
         <label class="re-field">
-          <span>检索方式</span>
+          <span>{{ $t('m0843') }}</span>
           <select v-model="config.searchMethod" class="form-control-styled">
-            <option value="hybrid_search">混合检索</option>
-            <option value="semantic_search">向量检索</option>
-            <option value="full_text_search">全文检索</option>
+            <option value="hybrid_search">{{ $t('m1820') }}</option>
+            <option value="semantic_search">{{ $t('m1821') }}</option>
+            <option value="full_text_search">{{ $t('m1822') }}</option>
           </select>
         </label>
         <label class="re-field">
-          <span>排序方式</span>
+          <span>{{ $t('m2456') }}</span>
           <select v-model="config.rerankMode" class="form-control-styled">
-            <option value="weighted_score">{{ config.searchMethod === 'hybrid_search' ? '权重设置' : '不重排' }}</option>
+            <option value="weighted_score">{{ config.searchMethod === 'hybrid_search' ? $t('m2457') : $t('m2458') }}</option>
             <option value="reranking_model" :disabled="!activeRerank.configured">
-              Rerank 模型{{ activeRerank.configured ? `（${activeRerank.modelName}）` : '（未配置）' }}
+              {{ $t('m1831') }}{{ activeRerank.configured ? `（${activeRerank.modelName}）` : $t('m2459') }}
             </option>
           </select>
         </label>
         <label v-if="config.searchMethod === 'hybrid_search'" class="re-field">
-          <span>语义 {{ Math.round(config.vectorWeight * 100) }}% : 关键词 {{ Math.round((1 - config.vectorWeight) * 100) }}%</span>
+          <span>{{ $t('m1835') }} {{ Math.round(config.vectorWeight * 100) }}{{ $t('m1836') }} {{ Math.round((1 - config.vectorWeight) * 100) }}%</span>
           <input v-model.number="config.vectorWeight" type="range" min="0" max="1" step="0.05" class="re-range">
         </label>
         <label class="re-field">
-          <span>备注（可选）</span>
-          <input v-model="config.label" class="form-control-styled" maxlength="100" placeholder="如 按标题切分后">
+          <span>{{ $t('m2460') }}</span>
+          <input v-model="config.label" class="form-control-styled" maxlength="100" :placeholder="$t('m2461')">
         </label>
         <button type="button" class="btn-create-agent re-run" :disabled="running || starting || !cases.length" @click="startRun">
           <i :class="running || starting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i>
-          {{ running ? '评测进行中…' : '运行评测' }}
+          {{ running ? $t('m0709') : $t('m0710') }}
         </button>
       </div>
-      <p v-if="config.rerankMode === 'reranking_model'" class="re-hint">每道题会调用一次 Rerank 模型，按用量计费，这次约 {{ cases.length }} 次调用。</p>
+      <p v-if="config.rerankMode === 'reranking_model'" class="re-hint">{{ $t('m2462') }} {{ cases.length }} {{ $t('m2463') }}</p>
       <p v-if="!activeRerank.configured" class="re-hint">
-        没有生效的 Rerank 模型，暂时测不了 Rerank。
-        <router-link v-if="isSuperAdmin" to="/dashboard?tab=gateway-rerank" class="kb-gateway-link">去配置 →</router-link>
+        {{ $t('m2464') }}
+        <router-link v-if="isSuperAdmin" to="/dashboard?tab=gateway-rerank" class="kb-gateway-link">{{ $t('m2465') }}</router-link>
       </p>
     </section>
 
@@ -89,45 +89,45 @@
     <section class="re-card">
       <div class="re-card-head">
         <div>
-          <h4>评测记录</h4>
-          <p>点一条记录看每道题的结果，设为基准后其他记录会显示与它的差距。</p>
+          <h4>{{ $t('m2466') }}</h4>
+          <p>{{ $t('m2467') }}</p>
         </div>
       </div>
       <p v-if="baselineMismatch" class="re-warn">
         <i class="fa-solid fa-triangle-exclamation"></i>
-        部分记录和基准用的题目不一样，这些差距仅供参考。
+        {{ $t('m2468') }}
       </p>
-      <div v-if="!runs.length" class="re-empty">还没有评测记录。</div>
+      <div v-if="!runs.length" class="re-empty">{{ $t('m2469') }}</div>
       <div v-else class="re-table-wrap">
         <table class="re-table re-runs">
           <thead>
             <tr>
-              <th>配置</th>
-              <th>时间</th>
-              <th>题数</th>
-              <th title="正确内容真正交给模型的题目占比：进入前 N 名（N 是知识库的 Top K），且没有被 Token 预算裁掉。最接近线上效果">前 N 命中率</th>
-              <th title="正确内容进入前 5 名的题目占比，越高越好">前 5 命中率</th>
-              <th title="每题的答案有多少进入了前 10 名，越高越好">前 10 召回率</th>
-              <th title="NDCG@10：答案排得越靠前分数越高，最高 100%">排序质量</th>
-              <th>平均耗时</th>
+              <th>{{ $t('m1272') }}</th>
+              <th>{{ $t('m2470') }}</th>
+              <th>{{ $t('m2471') }}</th>
+              <th :title="$t('m2472')">{{ $t('m2473') }}</th>
+              <th :title="$t('m2474')">{{ $t('m2475') }}</th>
+              <th :title="$t('m2476')">{{ $t('m2477') }}</th>
+              <th :title="$t('m2478')">{{ $t('m2479') }}</th>
+              <th>{{ $t('m2480') }}</th>
               <th class="re-col-actions"></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in runs" :key="r.id" :class="{ 'is-selected': selected && selected.id === r.id }" @click="selectRun(r)">
               <td>
-                <div class="re-run-label">{{ r.label || '未命名配置' }}</div>
-                <span v-if="r.id === baselineId" class="re-tag">基准</span>
-                <span v-if="r.status === 'RUNNING'" class="re-tag re-tag-run">运行中 {{ r.completedCount }}/{{ r.caseCount }}</span>
-                <span v-if="r.status === 'FAILED'" class="re-tag re-tag-bad" :title="r.errorMessage">失败</span>
-                <span v-if="r.rerankFallbackCount" class="re-tag re-tag-warn" title="这些题调用 Rerank 失败，用的是融合排序，这次结果不能代表 Rerank 的效果">{{ r.rerankFallbackCount }} 题 Rerank 未生效</span>
-                <span v-if="r.errorCount" class="re-tag re-tag-bad" title="这些题检索出错，按 0 分计入">{{ r.errorCount }} 题出错</span>
+                <div class="re-run-label">{{ r.label || $t('m2481') }}</div>
+                <span v-if="r.id === baselineId" class="re-tag">{{ $t('m2482') }}</span>
+                <span v-if="r.status === 'RUNNING'" class="re-tag re-tag-run">{{ $t('m0192') }} {{ r.completedCount }}/{{ r.caseCount }}</span>
+                <span v-if="r.status === 'FAILED'" class="re-tag re-tag-bad" :title="r.errorMessage">{{ $t('m0412') }}</span>
+                <span v-if="r.rerankFallbackCount" class="re-tag re-tag-warn" :title="$t('m2483')">{{ r.rerankFallbackCount }} {{ $t('m2484') }}</span>
+                <span v-if="r.errorCount" class="re-tag re-tag-bad" :title="$t('m2485')">{{ r.errorCount }} {{ $t('m2486') }}</span>
               </td>
               <td class="re-nowrap">{{ formatTime(r.createdAt) }}</td>
               <td>{{ r.caseCount }}</td>
               <td class="re-nowrap">
                 {{ percent(r.hitAtTopK) }}
-                <span v-if="r.topK" class="re-topk">前 {{ r.topK }}</span>
+                <span v-if="r.topK" class="re-topk">{{ $t('m2487') }} {{ r.topK }}</span>
                 <span v-if="delta(r, 'hitAtTopK')" class="re-delta" :class="delta(r, 'hitAtTopK').cls">{{ delta(r, 'hitAtTopK').text }}</span>
               </td>
               <td v-for="m in METRICS" :key="m" class="re-nowrap">
@@ -136,8 +136,8 @@
               </td>
               <td class="re-nowrap">{{ r.avgLatencyMs != null ? Math.round(r.avgLatencyMs) + ' ms' : '-' }}</td>
               <td class="re-col-actions" @click.stop>
-                <button v-if="r.status === 'DONE' && r.id !== baselineId" type="button" class="re-link" @click="baselineId = r.id">设为基准</button>
-                <button v-if="canManage && r.status !== 'RUNNING'" type="button" class="btn-card-action btn-action-icon btn-action-danger" title="删除" @click="removeRun(r)"><i class="fa-regular fa-trash-can"></i></button>
+                <button v-if="r.status === 'DONE' && r.id !== baselineId" type="button" class="re-link" @click="baselineId = r.id">{{ $t('m2488') }}</button>
+                <button v-if="canManage && r.status !== 'RUNNING'" type="button" class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m0327')" @click="removeRun(r)"><i class="fa-regular fa-trash-can"></i></button>
               </td>
             </tr>
           </tbody>
@@ -149,38 +149,38 @@
     <section v-if="selected" class="re-card">
       <div class="re-card-head">
         <div>
-          <h4>每道题的结果 · {{ selected.label }}</h4>
-          <p v-if="selected.status === 'RUNNING'">评测进行中，结束后显示结果。</p>
-          <p v-else-if="selected.status === 'FAILED'" class="re-bad">{{ selected.errorMessage || '评测失败' }}</p>
-          <p v-else>共 {{ detailRows.length }} 题，{{ missCount }} 题的正确内容没有进入前 {{ selected.topK }} 名，模型拿不到。</p>
+          <h4>{{ $t('m2489') }} {{ selected.label }}</h4>
+          <p v-if="selected.status === 'RUNNING'">{{ $t('m2490') }}</p>
+          <p v-else-if="selected.status === 'FAILED'" class="re-bad">{{ selected.errorMessage || $t('m2491') }}</p>
+          <p v-else>{{ $t('m0038') }} {{ detailRows.length }} {{ $t('m2492') }}{{ missCount }} {{ $t('m2493') }} {{ selected.topK }} {{ $t('m2494') }}</p>
         </div>
         <label v-if="detailRows.length" class="re-only-miss">
-          <input v-model="onlyMissed" type="checkbox"> 只看模型拿不到的
+          <input v-model="onlyMissed" type="checkbox"> {{ $t('m2495') }}
         </label>
       </div>
       <div v-for="row in visibleRows" :key="row.caseId" class="re-case">
         <button type="button" class="re-case-head" @click="toggleCase(row.caseId)">
           <i class="fa-solid" :class="expanded[row.caseId] ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
-          <span class="re-rank" :class="rankClass(row)">{{ row.firstHitRank ? `第 ${row.firstHitRank} 名` : (row.error ? '出错' : '未找到') }}</span>
+          <span class="re-rank" :class="rankClass(row)">{{ row.firstHitRank ? $t('m2496', { p0: row.firstHitRank }) : (row.error ? $t('m2497') : $t('m2498')) }}</span>
           <span class="re-case-query">{{ row.query }}</span>
-          <span v-if="isDroppedByBudget(row)" class="re-tag re-tag-warn" title="排名够靠前，但前面的资料已经用完 Token 预算，这段没有交给模型">被预算挤掉</span>
+          <span v-if="isDroppedByBudget(row)" class="re-tag re-tag-warn" :title="$t('m2499')">{{ $t('m2500') }}</span>
           <span v-if="baselineRank(row)" class="re-delta" :class="baselineRank(row).cls">{{ baselineRank(row).text }}</span>
         </button>
         <div v-if="expanded[row.caseId]" class="re-case-body">
           <p v-if="row.error" class="re-bad">{{ row.error }}</p>
-          <p v-if="row.rerankFallback" class="re-warn"><i class="fa-solid fa-triangle-exclamation"></i> 这道题调用 Rerank 失败，用的是融合排序。</p>
+          <p v-if="row.rerankFallback" class="re-warn"><i class="fa-solid fa-triangle-exclamation"></i> {{ $t('m2501') }}</p>
           <div v-if="row.missed && row.missed.length" class="re-missed">
-            <span>前 10 名里没找到：</span>
+            <span>{{ $t('m2502') }}</span>
             <div v-for="(m, i) in row.missed" :key="i" class="re-target">{{ m }}</div>
           </div>
           <div v-for="item in row.top" :key="item.rank" class="re-hit" :class="{ 'is-hit': item.hit }">
             <span class="re-hit-rank">{{ item.rank }}</span>
             <div>
-              <div class="re-hit-source">{{ item.source || '未知来源' }}<span v-if="item.hit"> · 命中</span></div>
+              <div class="re-hit-source">{{ item.source || $t('m2503') }}<span v-if="item.hit"> {{ $t('m2504') }}</span></div>
               <div class="re-hit-text">{{ item.snippet }}</div>
             </div>
           </div>
-          <p v-if="!row.top || !row.top.length" class="re-empty-inline">这道题没有检索到任何内容。</p>
+          <p v-if="!row.top || !row.top.length" class="re-empty-inline">{{ $t('m2505') }}</p>
         </div>
       </div>
     </section>
@@ -189,24 +189,24 @@
     <div class="modal-backdrop" :class="{ open: caseModalOpen }">
       <div class="modal-dialog" style="max-width: 560px;">
         <div class="modal-header">
-          <h3>{{ caseForm.id ? '编辑题目' : '添加题目' }}</h3>
+          <h3>{{ caseForm.id ? $t('m0360') : $t('m2450') }}</h3>
           <button type="button" class="btn-modal-close" @click="caseModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveCase">
           <div class="modal-body">
             <div class="form-group">
-              <label class="form-label">问题 *</label>
-              <input v-model="caseForm.query" class="form-control-styled" placeholder="如 退款多久到账？" required>
+              <label class="form-label">{{ $t('m2506') }}</label>
+              <input v-model="caseForm.query" class="form-control-styled" :placeholder="$t('m2507')" required>
             </div>
             <div class="form-group">
-              <label class="form-label">答案原文 *</label>
-              <textarea v-model="caseForm.texts" class="form-control-styled" rows="4" placeholder="从文档里复制能回答这个问题的关键句，如：退款申请提交后 3 个工作日内到账" required></textarea>
-              <p class="re-field-hint">检索结果里包含这段文字就算找到（忽略大小写和空格）。需要多段内容才能回答时，每段写一行。</p>
+              <label class="form-label">{{ $t('m2508') }}</label>
+              <textarea v-model="caseForm.texts" class="form-control-styled" rows="4" :placeholder="$t('m2509')" required></textarea>
+              <p class="re-field-hint">{{ $t('m2510') }}</p>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="caseModalOpen = false">取消</button>
-            <button type="submit" class="btn-create-agent" :disabled="savingCase">{{ savingCase ? '保存中...' : '保存' }}</button>
+            <button type="button" class="btn-secondary" @click="caseModalOpen = false">{{ $t('m0175') }}</button>
+            <button type="submit" class="btn-create-agent" :disabled="savingCase">{{ savingCase ? $t('m0524') : $t('m0382') }}</button>
           </div>
         </form>
       </div>
@@ -216,23 +216,23 @@
     <div class="modal-backdrop" :class="{ open: importOpen }">
       <div class="modal-dialog" style="max-width: 640px;">
         <div class="modal-header">
-          <h3>批量导入题目</h3>
+          <h3>{{ $t('m2511') }}</h3>
           <button type="button" class="btn-modal-close" @click="importOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body">
           <div class="form-group">
-            <label class="form-label">从 Excel 复制两列粘贴到这里：问题、答案原文</label>
-            <textarea v-model="importText" class="form-control-styled re-import" rows="10" placeholder="退款多久到账？&#9;退款申请提交后 3 个工作日内到账&#10;发票抬头开错了怎么办？&#9;可在订单页申请重开发票"></textarea>
-            <p class="re-field-hint">每行一题，问题和答案之间用制表符隔开（从 Excel 复制时会自动带上）。一题有多段答案时，用 <code>||</code> 隔开。单元格里不要有换行。</p>
+            <label class="form-label">{{ $t('m2512') }}</label>
+            <textarea v-model="importText" class="form-control-styled re-import" rows="10" :placeholder="$t('m2513')"></textarea>
+            <p class="re-field-hint">{{ $t('m2514') }} <code>||</code> {{ $t('m2515') }}</p>
           </div>
           <p class="re-import-summary">
-            识别到 <strong>{{ importParsed.cases.length }}</strong> 题<span v-if="importParsed.errors.length">，<span class="re-bad">{{ importParsed.errors.length }} 行有问题：第 {{ importParsed.errors.slice(0, 8).join('、') }} 行{{ importParsed.errors.length > 8 ? ' 等' : '' }}缺少问题或答案</span></span>
+            {{ $t('m2516') }} <strong>{{ importParsed.cases.length }}</strong> {{ $t('m0320') }}<span v-if="importParsed.errors.length">，<span class="re-bad">{{ importParsed.errors.length }} {{ $t('m2517') }} {{ importParsed.errors.slice(0, 8).join('、') }} {{ $t('m0989') }}{{ importParsed.errors.length > 8 ? $t('m2144') : '' }}{{ $t('m2518') }}</span></span>
           </p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="importOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="importOpen = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-create-agent" :disabled="importing || !importParsed.cases.length || importParsed.errors.length > 0" @click="submitImport">
-            {{ importing ? '导入中...' : `导入 ${importParsed.cases.length} 题` }}
+            {{ importing ? $t('m2519') : $t('m2520', { p0: importParsed.cases.length }) }}
           </button>
         </div>
       </div>
@@ -241,6 +241,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
@@ -287,8 +288,8 @@ const visibleRows = computed(() => (onlyMissed.value ? detailRows.value.filter(i
 function caseTargets(c) {
   if (c.expectedTexts) return c.expectedTexts.split('\n')
   const ids = []
-  if (c.expectedDocumentIds) ids.push('文档：' + c.expectedDocumentIds)
-  if (c.expectedChunkIds) ids.push('切片：' + c.expectedChunkIds)
+  if (c.expectedDocumentIds) ids.push(t('m2521') + c.expectedDocumentIds)
+  if (c.expectedChunkIds) ids.push(t('m2522') + c.expectedChunkIds)
   return ids
 }
 
@@ -305,7 +306,7 @@ function delta(run, metric) {
   if (!b || b.id === run.id || run.status !== 'DONE' || run[metric] == null || b[metric] == null) return null
   if (metric === 'hitAtTopK' && run.topK !== b.topK) return null
   const diff = (run[metric] - b[metric]) * 100
-  if (Math.abs(diff) < 0.05) return { text: '持平', cls: 'is-flat' }
+  if (Math.abs(diff) < 0.05) return { text: t('m2523'), cls: 'is-flat' }
   return { text: (diff > 0 ? '+' : '') + diff.toFixed(1), cls: diff > 0 ? 'is-up' : 'is-down' }
 }
 
@@ -322,7 +323,7 @@ function baselineRank(row) {
   const was = old.firstHitRank || null
   const now = row.firstHitRank || null
   if (was === now) return null
-  const label = was ? `基准第 ${was} 名` : '基准未找到'
+  const label = was ? t('m2524', { p0: was }) : t('m2525')
   const better = now && (!was || now < was)
   return { text: label, cls: better ? 'is-up' : 'is-down' }
 }
@@ -397,8 +398,8 @@ function schedulePoll() {
     await loadRuns()
     const finished = runs.value.find((r) => wasRunning.includes(r.id) && r.status !== 'RUNNING')
     if (finished) {
-      if (finished.status === 'DONE') showToast('评测完成', 'success')
-      else showToast(finished.errorMessage || '评测失败', 'error')
+      if (finished.status === 'DONE') showToast(t('m2526'), 'success')
+      else showToast(finished.errorMessage || t('m2491'), 'error')
       await selectRun(finished)
     }
   }, POLL_MS)
@@ -427,18 +428,18 @@ async function saveCase() {
   savingCase.value = false
   if (res.success) {
     caseModalOpen.value = false
-    showToast(res.message || '已保存', 'success')
+    showToast(res.message || t('m1528'), 'success')
     await loadCases()
   } else {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
   }
 }
 
 async function removeCase(item) {
-  if (!await confirmDialog(`确定删除题目「${item.query}」吗？`)) return
+  if (!await confirmDialog(t('m2527', { p0: item.query }))) return
   const res = await http.delete(`${base.value}/eval-cases/${item.id}`)
   if (res.success) await loadCases()
-  else showToast(res.message || '删除失败', 'error')
+  else showToast(res.message || t('m0433'), 'error')
 }
 
 // ---------- 批量导入 ----------
@@ -473,10 +474,10 @@ async function submitImport() {
   importing.value = false
   if (res.success) {
     importOpen.value = false
-    showToast(`已导入 ${res.data?.length || 0} 题`, 'success')
+    showToast(t('m2528', { p0: res.data?.length || 0 }), 'success')
     await loadCases()
   } else {
-    showToast(res.message || '导入失败', 'error')
+    showToast(res.message || t('m0440'), 'error')
   }
 }
 
@@ -493,22 +494,22 @@ async function startRun() {
   })
   starting.value = false
   if (res.success) {
-    showToast('评测已开始', 'success')
+    showToast(t('m2529'), 'success')
     config.label = ''
     await loadRuns()
   } else {
-    showToast(res.message || '启动失败', 'error')
+    showToast(res.message || t('m0452'), 'error')
   }
 }
 
 async function removeRun(run) {
-  if (!await confirmDialog(`确定删除评测记录「${run.label || '未命名配置'}」吗？`)) return
+  if (!await confirmDialog(t('m2530', { p0: run.label || t('m2481') }))) return
   const res = await http.delete(`${base.value}/eval-runs/${run.id}`)
   if (res.success) {
     if (selected.value && selected.value.id === run.id) selected.value = null
     await loadRuns()
   } else {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
   }
 }
 

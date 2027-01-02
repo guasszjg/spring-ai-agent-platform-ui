@@ -3,50 +3,48 @@
     <div class="kep-intro">
       <i class="fa-solid fa-table-list" aria-hidden="true"></i>
       <p>
-        文档里「【名称】分类：…；位置：…」这种固定格式的记录，入库后自动整理成结构化条目。
-        问「有哪些火锅店」「C区3楼有几家餐厅」时，平台按条目整理名单：名称或分类里写明的算「可以确认」，
-        只有合并分类（如「火锅/烤肉店」）或多家相同描述的只算「可能相关」，不计入确定数量。可以人工确认或排除，重新提取后保留。
+        {{ $t('m2383') }}
       </p>
     </div>
 
     <div class="kep-bar">
       <label class="kep-switch">
         <input type="checkbox" role="switch" :checked="entityAnswer" :disabled="!canManage || saving" @change="toggleAnswer($event.target.checked)">
-        <span><b>回答「有哪些」「多少家」时用结构化条目</b><small>关掉后照常按检索结果回答</small></span>
+        <span><b>{{ $t('m2384') }}</b><small>{{ $t('m2385') }}</small></span>
       </label>
       <div class="kep-stats">
-        <span>共 <b>{{ allCount }}</b> 条</span>
-        <span>参与回答 <b>{{ activeCount }}</b></span>
-        <span v-if="templatedCount">有相同描述 <b>{{ templatedCount }}</b></span>
-        <span v-if="decidedCount">人工处理 <b>{{ decidedCount }}</b></span>
-        <span v-if="pendingDocuments">待提取文档 <b>{{ pendingDocuments }}</b></span>
+        <span>{{ $t('m0038') }} <b>{{ allCount }}</b> {{ $t('m0562') }}</span>
+        <span>{{ $t('m2386') }} <b>{{ activeCount }}</b></span>
+        <span v-if="templatedCount">{{ $t('m2387') }} <b>{{ templatedCount }}</b></span>
+        <span v-if="decidedCount">{{ $t('m2388') }} <b>{{ decidedCount }}</b></span>
+        <span v-if="pendingDocuments">{{ $t('m2389') }} <b>{{ pendingDocuments }}</b></span>
       </div>
     </div>
 
     <form class="kep-alias" @submit.prevent="saveAliases(aliasDraft, null)">
-      <label for="kep-alias-keys"><b>别名字段</b><small>字段名带这些词的，值算别名。用别名问也能查到</small></label>
+      <label for="kep-alias-keys"><b>{{ $t('m2390') }}</b><small>{{ $t('m2391') }}</small></label>
       <div class="kep-alias-row">
         <input id="kep-alias-keys" v-model.trim="aliasDraft" type="text" maxlength="300" :disabled="!canManage || saving" autocomplete="off">
-        <button v-if="canManage" type="submit" class="btn-secondary" :disabled="saving || aliasDraft === aliasKeys">保存</button>
+        <button v-if="canManage" type="submit" class="btn-secondary" :disabled="saving || aliasDraft === aliasKeys">{{ $t('m0382') }}</button>
       </div>
       <label class="kep-check">
         <input type="checkbox" :checked="typoSuggest" :disabled="!canManage || saving" @change="saveAliases(null, $event.target.checked)">
-        名称只差一个字时，先反问「您是问××吗」
+        {{ $t('m2392') }}
       </label>
     </form>
 
     <!-- 试一试：一个问题会整理出什么名单 -->
     <form class="kep-try" @submit.prevent="tryQuery">
-      <label class="kep-sr" for="kep-try-input">试一试</label>
-      <input id="kep-try-input" v-model.trim="tryText" type="search" maxlength="100" placeholder="试一个问题，如：商场有哪些火锅店？" autocomplete="off">
+      <label class="kep-sr" for="kep-try-input">{{ $t('m2393') }}</label>
+      <input id="kep-try-input" v-model.trim="tryText" type="search" maxlength="100" :placeholder="$t('m2394')" autocomplete="off">
       <button type="submit" class="btn-secondary" :disabled="!tryText || trying">
-        <i :class="trying ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-flask'" aria-hidden="true"></i> 试一试
+        <i :class="trying ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-flask'" aria-hidden="true"></i> {{ $t('m2393') }}
       </button>
     </form>
     <div v-if="tryResult" class="kep-try-result" :class="{ miss: !tryResult.matched }" role="status" aria-live="polite">
       <template v-if="tryResult.matched">
-        <b>{{ tryResult.intent === 'COUNT' ? '问数量' : '问名单' }}：</b>按「{{ (tryResult.usedTerms || []).join('、') }}」筛选
-        <span v-if="tryResult.secondary" class="kep-tag">只在介绍里找到</span>
+        <b>{{ tryResult.intent === 'COUNT' ? $t('m2395') : $t('m2396') }}：</b>{{ $t('m2397') }}{{ (tryResult.usedTerms || []).join('、') }}{{ $t('m2398') }}
+        <span v-if="tryResult.secondary" class="kep-tag">{{ $t('m2399') }}</span>
         <div v-for="g in tryGroups" :key="g.key" class="kep-group" :class="g.key">
           <div class="kep-group-head">{{ g.title }} <b>{{ g.items.length }}</b></div>
           <ul class="kep-names">
@@ -55,13 +53,13 @@
             </li>
           </ul>
         </div>
-        <p v-if="tryResult.brandCount && tryResult.brandCount < tryResult.count" class="kep-note">{{ tryResult.count }} 个店铺，{{ tryResult.brandCount }} 个品牌</p>
+        <p v-if="tryResult.brandCount && tryResult.brandCount < tryResult.count" class="kep-note">{{ tryResult.count }} {{ $t('m2400') }}{{ tryResult.brandCount }} {{ $t('m2401') }}</p>
         <details class="kep-block" open>
-          <summary>平台直接回答</summary>
+          <summary>{{ $t('m2402') }}</summary>
           <p>{{ tryResult.direct }}</p>
         </details>
         <details class="kep-block">
-          <summary>交给模型的名单原文</summary>
+          <summary>{{ $t('m2403') }}</summary>
           <p>{{ tryResult.block }}</p>
         </details>
       </template>
@@ -70,39 +68,39 @@
 
     <div class="kep-toolbar">
       <div class="kep-filters">
-        <input v-model.trim="keyword" type="search" placeholder="搜索名称、分类、字段" aria-label="搜索条目" @keyup.enter="reload">
-        <select v-model="status" aria-label="按状态筛选" @change="reload">
-          <option value="">全部状态</option>
-          <option value="ACTIVE">参与回答</option>
-          <option value="DISABLED">已停用</option>
+        <input v-model.trim="keyword" type="search" :placeholder="$t('m2404')" :aria-label="$t('m2405')" @keyup.enter="reload">
+        <select v-model="status" :aria-label="$t('m2406')" @change="reload">
+          <option value="">{{ $t('m1717') }}</option>
+          <option value="ACTIVE">{{ $t('m2386') }}</option>
+          <option value="DISABLED">{{ $t('m0185') }}</option>
         </select>
-        <select v-model="quality" aria-label="按质量筛选" @change="reload">
-          <option value="">全部条目</option>
-          <option value="TEMPLATE">有多家相同描述的</option>
-          <option value="DECIDED">人工处理过的</option>
+        <select v-model="quality" :aria-label="$t('m2407')" @change="reload">
+          <option value="">{{ $t('m2408') }}</option>
+          <option value="TEMPLATE">{{ $t('m2409') }}</option>
+          <option value="DECIDED">{{ $t('m2410') }}</option>
         </select>
       </div>
       <div class="kep-actions">
         <template v-if="canManage && selected.size">
-          <span class="kep-sel">已选 {{ selected.size }} 条</span>
-          <button type="button" class="btn-secondary" :disabled="saving" @click="setStatus(true)">启用</button>
-          <button type="button" class="btn-secondary" :disabled="saving" @click="setStatus(false)">停用</button>
+          <span class="kep-sel">{{ $t('m0561') }} {{ selected.size }} {{ $t('m0562') }}</span>
+          <button type="button" class="btn-secondary" :disabled="saving" @click="setStatus(true)">{{ $t('m0187') }}</button>
+          <button type="button" class="btn-secondary" :disabled="saving" @click="setStatus(false)">{{ $t('m1373') }}</button>
           <span class="kep-decide">
-            <label class="kep-sr" for="kep-tag">标签</label>
-            <input id="kep-tag" v-model.trim="tagText" type="text" maxlength="30" placeholder="标签，如 火锅" autocomplete="off">
-            <button type="button" class="btn-secondary" :disabled="saving || !tagText" title="确认这些条目属于这个标签" @click="decide('CONFIRM')">确认是</button>
-            <button type="button" class="btn-secondary" :disabled="saving || !tagText" title="确认这些条目不属于这个标签" @click="decide('EXCLUDE')">确认不是</button>
-            <button type="button" class="btn-secondary" :disabled="saving || !tagText" title="撤销这个标签的人工决定" @click="decide('CLEAR')">撤销</button>
+            <label class="kep-sr" for="kep-tag">{{ $t('m2411') }}</label>
+            <input id="kep-tag" v-model.trim="tagText" type="text" maxlength="30" :placeholder="$t('m2412')" autocomplete="off">
+            <button type="button" class="btn-secondary" :disabled="saving || !tagText" :title="$t('m2413')" @click="decide('CONFIRM')">{{ $t('m2414') }}</button>
+            <button type="button" class="btn-secondary" :disabled="saving || !tagText" :title="$t('m2415')" @click="decide('EXCLUDE')">{{ $t('m2416') }}</button>
+            <button type="button" class="btn-secondary" :disabled="saving || !tagText" :title="$t('m2417')" @click="decide('CLEAR')">{{ $t('m1241') }}</button>
           </span>
         </template>
-        <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button>
+        <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ $t('m0006') }}</button>
         <button v-if="canManage" type="button" class="btn-primary" :disabled="saving" @click="reextract">
-          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 重新提取
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{ $t('m2418') }}
         </button>
       </div>
     </div>
 
-    <div v-if="categoryList.length" class="kep-cats" role="group" aria-label="按分类筛选">
+    <div v-if="categoryList.length" class="kep-cats" role="group" :aria-label="$t('m2419')">
       <button
         v-for="c in categoryList"
         :key="c.name"
@@ -115,46 +113,46 @@
 
     <div v-if="!items.length && !loading" class="kep-empty">
       <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-      <p v-if="allCount">没有符合筛选条件的条目。</p>
-      <p v-else>还没有结构化条目。文档里有「【名称】字段：值；字段：值」格式的记录时，入库后会自动整理；已有文档可以点「重新提取」。</p>
+      <p v-if="allCount">{{ $t('m2420') }}</p>
+      <p v-else>{{ $t('m2421') }}</p>
     </div>
 
     <div v-else class="kep-table-wrap" tabindex="0" role="region" aria-labelledby="kep-caption">
       <table class="kep-table">
-        <caption id="kep-caption" class="kep-sr">结构化条目列表</caption>
+        <caption id="kep-caption" class="kep-sr">{{ $t('m2422') }}</caption>
         <thead>
           <tr>
             <th v-if="canManage" scope="col" class="kep-col-check">
-              <input type="checkbox" :checked="allOnPage" :indeterminate.prop="someOnPage" aria-label="选中本页全部" @change="toggleAll">
+              <input type="checkbox" :checked="allOnPage" :indeterminate.prop="someOnPage" :aria-label="$t('m2423')" @change="toggleAll">
             </th>
-            <th scope="col">名称</th>
-            <th scope="col">分类</th>
-            <th scope="col">位置</th>
-            <th scope="col">人工标签</th>
-            <th scope="col">其他字段</th>
-            <th scope="col">来源文档</th>
-            <th scope="col">状态</th>
+            <th scope="col">{{ $t('m0042') }}</th>
+            <th scope="col">{{ $t('m0991') }}</th>
+            <th scope="col">{{ $t('m2424') }}</th>
+            <th scope="col">{{ $t('m2425') }}</th>
+            <th scope="col">{{ $t('m2426') }}</th>
+            <th scope="col">{{ $t('m2427') }}</th>
+            <th scope="col">{{ $t('m0045') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="e in items" :key="e.id" :class="{ off: e.status !== 'ACTIVE' }">
             <td v-if="canManage" class="kep-col-check">
-              <input type="checkbox" :checked="selected.has(e.id)" :aria-label="`选中 ${e.name}`" @change="toggleOne(e.id)">
+              <input type="checkbox" :checked="selected.has(e.id)" :aria-label="$t('m2428', { p0: e.name })" @change="toggleOne(e.id)">
             </td>
             <th scope="row" class="kep-name">{{ e.name }}<small v-if="e.aliases?.length" class="kep-aliases">{{ e.aliases.join('、') }}</small></th>
             <td class="kep-c-cat">{{ e.category || '—' }}</td>
             <td class="kep-c-loc">{{ e.location || '—' }}</td>
             <td class="kep-tags">
-              <span v-for="t in e.tags" :key="'t' + t" class="kep-chip on" :title="decidedTitle(e)">是 {{ t }}</span>
-              <span v-for="t in e.excludedTags" :key="'x' + t" class="kep-chip no" :title="decidedTitle(e)">不是 {{ t }}</span>
+              <span v-for="t in e.tags" :key="'t' + t" class="kep-chip on" :title="decidedTitle(e)">{{ $t('m0903') }} {{ t }}</span>
+              <span v-for="t in e.excludedTags" :key="'x' + t" class="kep-chip no" :title="decidedTitle(e)">{{ $t('m2429') }} {{ t }}</span>
               <template v-if="!e.tags.length && !e.excludedTags.length">—</template>
             </td>
             <td class="kep-attrs" :title="otherFields(e)">
-              <span v-if="Object.keys(e.templateFields || {}).length" class="kep-chip warn" :title="templateTitle(e)">相同描述</span>
+              <span v-if="Object.keys(e.templateFields || {}).length" class="kep-chip warn" :title="templateTitle(e)">{{ $t('m2430') }}</span>
               {{ otherFields(e) || '—' }}
             </td>
             <td class="kep-doc" :title="e.documentName">{{ e.documentName || '—' }}</td>
-            <td><span class="kep-chip" :class="e.status === 'ACTIVE' ? 'on' : 'off'">{{ e.status === 'ACTIVE' ? '参与回答' : '已停用' }}</span></td>
+            <td><span class="kep-chip" :class="e.status === 'ACTIVE' ? 'on' : 'off'">{{ e.status === 'ACTIVE' ? $t('m2386') : $t('m0185') }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -167,12 +165,13 @@
       :total="total"
       :total-pages="totalPages"
       :size-options="[10, 20, 50]"
-      unit="条"
+      :unit="$t('m0562')"
     />
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -219,21 +218,21 @@ const tryGroups = computed(() => {
   const r = tryResult.value
   if (!r?.matched) return []
   return [
-    { key: 'confirmed', title: '可以确认', items: r.confirmed || [] },
-    { key: 'possible', title: '可能相关，不计入确定数量', items: r.possible || [] },
-    { key: 'excluded', title: '人工排除', items: r.excluded || [] }
+    { key: 'confirmed', title: t('m0806'), items: r.confirmed || [] },
+    { key: 'possible', title: t('m2431'), items: r.possible || [] },
+    { key: 'excluded', title: t('m0808'), items: r.excluded || [] }
   ].filter(g => g.items.length)
 })
 
 function decidedTitle(e) {
-  return e.decidedBy ? `${e.decidedBy} · ${(e.decidedAt || '').replace('T', ' ').slice(0, 16)}` : '人工决定'
+  return e.decidedBy ? `${e.decidedBy} · ${(e.decidedAt || '').replace('T', ' ').slice(0, 16)}` : t('m2432')
 }
 
 function templateTitle(e) {
-  return Object.entries(e.templateFields || {}).map(([k, n]) => `「${k}」和另外 ${n - 1} 个条目一字不差，只算弱证据`).join('；')
+  return Object.entries(e.templateFields || {}).map(([k, n]) => t('m2433', { p0: k, p1: n - 1 })).join('；')
 }
 
-const LOCATION_KEYS = ['位置', '楼层', '区域', '铺位号', '分类', '类别', '类型']
+const LOCATION_KEYS = [t('m2424'), t('m2434'), t('m2435'), t('m2436'), t('m0991'), t('m0309'), t('m0082')]
 function otherFields(e) {
   return Object.entries(e.attributes || {})
     .filter(([k]) => !LOCATION_KEYS.includes(k))
@@ -250,7 +249,7 @@ async function load() {
     if (quality.value) params.set('quality', quality.value)
     const res = await http.get(`${base.value}?${params}`)
     if (!res.success) {
-      showToast(res.message || '加载结构化条目失败', 'error')
+      showToast(res.message || t('m2437'), 'error')
       return
     }
     const d = res.data || {}
@@ -303,13 +302,13 @@ async function decide(action) {
   try {
     const res = await http.post(`${base.value}/decide`, { ids: [...selected.value], tag: tagText.value, action })
     if (res.success) {
-      const verb = { CONFIRM: '确认是', EXCLUDE: '确认不是', CLEAR: '撤销' }[action]
-      showToast(`已把 ${res.data?.updated ?? 0} 条${verb}「${tagText.value}」，重新提取后也会保留`, 'success', 2600)
+      const verb = { CONFIRM: t('m2414'), EXCLUDE: t('m2416'), CLEAR: t('m1241') }[action]
+      showToast(t('m2438', { p0: res.data?.updated ?? 0, p1: verb, p2: tagText.value }), 'success', 2600)
       selected.value = new Set()
       await load()
       if (tryResult.value && tryText.value) await tryQuery()
     } else {
-      showToast(res.message || '操作失败', 'error')
+      showToast(res.message || t('m0946'), 'error')
     }
   } finally {
     saving.value = false
@@ -321,11 +320,11 @@ async function setStatus(enabled) {
   try {
     const res = await http.post(`${base.value}/status`, { ids: [...selected.value], enabled })
     if (res.success) {
-      showToast(`已${enabled ? '启用' : '停用'} ${res.data?.updated ?? 0} 条`, 'success')
+      showToast(t('m2439', { p0: enabled ? t('m0187') : t('m1373'), p1: res.data?.updated ?? 0 }), 'success')
       selected.value = new Set()
       await load()
     } else {
-      showToast(res.message || '操作失败', 'error')
+      showToast(res.message || t('m0946'), 'error')
     }
   } finally {
     saving.value = false
@@ -338,9 +337,9 @@ async function toggleAnswer(enabled) {
     const res = await http.put(`${base.value}/answer`, { enabled })
     if (res.success) {
       entityAnswer.value = enabled
-      showToast(enabled ? '回答「有哪些」「多少家」时会用结构化条目' : '已关闭，照常按检索结果回答', 'success')
+      showToast(enabled ? t('m2440') : t('m2441'), 'success')
     } else {
-      showToast(res.message || '保存失败', 'error')
+      showToast(res.message || t('m0181'), 'error')
     }
   } finally {
     saving.value = false
@@ -352,12 +351,12 @@ async function saveAliases(keys, typo) {
   try {
     const res = await http.put(`${base.value}/aliases`, { aliasKeys: keys, typoSuggest: typo })
     if (!res.success) {
-      showToast(res.message || '保存失败', 'error')
+      showToast(res.message || t('m0181'), 'error')
       return
     }
     if (keys !== null) aliasDraft.value = aliasKeys.value = res.data.aliasKeys
     typoSuggest.value = res.data.typoSuggest
-    showToast('已保存', 'success')
+    showToast(t('m1528'), 'success')
     if (keys !== null) await load()
   } finally {
     saving.value = false
@@ -369,10 +368,10 @@ async function reextract() {
   try {
     const res = await http.post(`${base.value}/reextract`)
     if (res.success) {
-      showToast(`已开始重新提取 ${res.data?.documents ?? 0} 个文档，稍后点刷新查看`, 'success', 3000)
+      showToast(t('m2442', { p0: res.data?.documents ?? 0 }), 'success', 3000)
       setTimeout(load, 3000)
     } else {
-      showToast(res.message || '重新提取失败', 'error')
+      showToast(res.message || t('m2443'), 'error')
     }
   } finally {
     saving.value = false
@@ -384,7 +383,7 @@ async function tryQuery() {
   trying.value = true
   try {
     const res = await http.post(`${base.value}/preview`, { query: tryText.value })
-    tryResult.value = res.success ? res.data : { matched: false, reason: res.message || '试一试失败' }
+    tryResult.value = res.success ? res.data : { matched: false, reason: res.message || t('m2444') }
   } finally {
     trying.value = false
   }

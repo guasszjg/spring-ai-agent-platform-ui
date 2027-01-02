@@ -3,57 +3,56 @@
   <div class="ev-page">
     <div class="ev-header">
       <div>
-        <h2>助手评测</h2>
+        <h2>{{ $t('m0705') }}</h2>
         <p class="ev-sub">
-          共 {{ caseCount }} 条用例（100% 覆盖平台能力清单及同义改写/越权场景），以超级管理员 / 开发者 / 只读观察员三种虚拟身份提问，按规则检查工具选择、参数、操作卡片、数据核对与防编造标记。
-          评测只生成卡片不执行，结束后自动清理，不计入用量统计。
+          {{ $t('m0038') }} {{ caseCount }} {{ $t('m0706') }}
         </p>
       </div>
       <div class="ev-header-actions">
-        <label class="ev-judge-toggle" title="仅对「使用问答」类带参考答案的用例额外用模型语义评分，日常评测默认关闭以节省 token">
+        <label class="ev-judge-toggle" :title="$t('m0707')">
           <input v-model="judgeEnabled" type="checkbox" :disabled="starting || hasRunning">
-          <span>文档类模型评分</span>
+          <span>{{ $t('m0708') }}</span>
         </label>
         <button type="button" class="btn-primary ev-run" :disabled="starting || hasRunning" @click="startRun">
           <i :class="hasRunning ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i>
-          {{ hasRunning ? '评测进行中…' : '运行评测' }}
+          {{ hasRunning ? $t('m0709') : $t('m0710') }}
         </button>
       </div>
     </div>
-    <p class="ev-cost">每次全量运行会真实调用当前助手模型通道；开启「文档类模型评分」会产生额外评分 token 消耗并在记录中单独展示。</p>
+    <p class="ev-cost">{{ $t('m0711') }}</p>
 
     <!-- 视图切换：运行记录 / 通道对比 / 待复盘 -->
     <div class="ev-tabs">
       <button type="button" :class="{ on: activeTab === 'runs' }" @click="activeTab = 'runs'">
-        运行记录 <span>{{ runs.length }}</span>
+        {{ $t('m0285') }} <span>{{ runs.length }}</span>
       </button>
       <button type="button" :class="{ on: activeTab === 'compare' }" @click="openCompare">
-        按通道对比 <span>{{ comparisons.length }}</span>
+        {{ $t('m0712') }} <span>{{ comparisons.length }}</span>
       </button>
       <button type="button" :class="{ on: activeTab === 'review' }" @click="openReview">
-        待复盘 <span>{{ reviewItems.length }}</span>
+        {{ $t('m0713') }} <span>{{ reviewItems.length }}</span>
       </button>
     </div>
 
     <!-- 1. 按通道对比 -->
     <div v-if="activeTab === 'compare'" class="table-view-card ev-compare">
-      <div class="ev-card-title">不同模型通道 / 模型的最近全量通过率对比</div>
-      <div v-if="!comparisons.length" class="ev-empty">暂无已完成的评测记录，请先在不同通道下运行一次评测</div>
+      <div class="ev-card-title">{{ $t('m0714') }}</div>
+      <div v-if="!comparisons.length" class="ev-empty">{{ $t('m0715') }}</div>
       <div v-else class="ev-table-wrap">
         <table class="ev-table">
           <thead>
             <tr>
-              <th>通道</th>
-              <th>模型</th>
-              <th>总通过率</th>
+              <th>{{ $t('m0716') }}</th>
+              <th>{{ $t('m0571') }}</th>
+              <th>{{ $t('m0717') }}</th>
               <th v-for="cat in compareCategories" :key="cat">{{ cat }}</th>
-              <th>模型评分 Token</th>
-              <th>完成时间</th>
+              <th>{{ $t('m0718') }}</th>
+              <th>{{ $t('m0719') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in comparisons" :key="row.runId">
-              <td><strong>{{ row.channelName || '默认通道' }}</strong></td>
+              <td><strong>{{ row.channelName || $t('m0720') }}</strong></td>
               <td><code>{{ row.model || '—' }}</code></td>
               <td><strong :class="rateClass(row.passRate)">{{ row.passRate == null ? '—' : row.passRate + '%' }}</strong></td>
               <td v-for="cat in compareCategories" :key="cat">
@@ -61,7 +60,7 @@
                   {{ row.categoryRates && row.categoryRates[cat] != null ? row.categoryRates[cat] + '%' : '—' }}
                 </span>
               </td>
-              <td>{{ row.judgeEnabled ? formatNumber(row.judgeTokens) : '关闭' }}</td>
+              <td>{{ row.judgeEnabled ? formatNumber(row.judgeTokens) : $t('m0381') }}</td>
               <td>{{ formatTime(row.finishedAt) }}</td>
             </tr>
           </tbody>
@@ -71,25 +70,25 @@
 
     <!-- 2. 待复盘列表（用户点没用 / 工具失败 / 回答校验告警） -->
     <div v-else-if="activeTab === 'review'" class="table-view-card ev-review">
-      <div class="ev-card-title">待复盘对话（来源：用户点「没用」、工具返回失败、回答校验命中）</div>
-      <div v-if="!reviewItems.length" class="ev-empty">暂无需要复盘的异常对话</div>
+      <div class="ev-card-title">{{ $t('m0721') }}</div>
+      <div v-if="!reviewItems.length" class="ev-empty">{{ $t('m0722') }}</div>
       <div v-else class="ev-review-list">
         <div v-for="item in reviewItems" :key="item.messageId" class="ev-review-item">
           <div class="ev-review-head">
-            <span class="ev-review-q">{{ item.question || '（无原提问）' }}</span>
+            <span class="ev-review-q">{{ item.question || $t('m0723') }}</span>
             <div class="ev-review-tags">
               <span v-for="reason in item.reasons" :key="reason" class="ev-tag" :class="reason.toLowerCase()">{{ reasonLabel(reason) }}</span>
               <span v-for="flag in item.verificationFlags || []" :key="flag" class="ev-tag flag">{{ flag }}</span>
             </div>
             <button type="button" class="btn-secondary ev-draft-btn" @click="convertToDraft(item)">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> 转评测用例草稿
+              <i class="fa-solid fa-wand-magic-sparkles"></i> {{ $t('m0724') }}
             </button>
           </div>
           <div class="ev-review-ans">{{ item.answer }}</div>
           <div class="ev-review-meta">
-            <span>模型：{{ item.model || '—' }}</span>
-            <span>模式：{{ item.mode === 'CHAT' ? '问答' : '执行' }}</span>
-            <span>时间：{{ formatTime(item.createdAt) }}</span>
+            <span>{{ $t('m0725') }}{{ item.model || '—' }}</span>
+            <span>{{ $t('m0726') }}{{ item.mode === 'CHAT' ? $t('m0644') : $t('m0642') }}</span>
+            <span>{{ $t('m0727') }}{{ formatTime(item.createdAt) }}</span>
           </div>
         </div>
       </div>
@@ -99,8 +98,8 @@
     <div v-else class="ev-layout">
       <!-- 运行记录 -->
       <div class="table-view-card ev-runs">
-        <div class="ev-card-title">运行记录</div>
-        <div v-if="!runs.length" class="ev-empty">还没有评测记录，点击右上角「运行评测」开始</div>
+        <div class="ev-card-title">{{ $t('m0285') }}</div>
+        <div v-if="!runs.length" class="ev-empty">{{ $t('m0728') }}</div>
         <button
           v-for="r in runs"
           :key="r.id"
@@ -116,7 +115,7 @@
           <div class="ev-run-meta">
             <span>{{ formatTime(r.startedAt) }}</span>
             <span v-if="r.status === 'RUNNING'">{{ r.completed }}/{{ r.total }}</span>
-            <span v-else>{{ r.passed }} 通过 · {{ r.failed }} 失败<template v-if="r.errored"> · {{ r.errored }} 错误</template></span>
+            <span v-else>{{ r.passed }} {{ $t('m0729') }} {{ r.failed }} {{ $t('m0412') }}<template v-if="r.errored"> · {{ r.errored }} {{ $t('m0730') }}</template></span>
           </div>
           <div v-if="r.status === 'RUNNING'" class="ev-progress"><i :style="{ width: (r.completed / r.total * 100) + '%' }"></i></div>
         </button>
@@ -124,15 +123,15 @@
 
       <!-- 运行详情 -->
       <div class="table-view-card ev-detail">
-        <div v-if="!selected" class="ev-empty">选择左侧的一次运行查看详情</div>
+        <div v-if="!selected" class="ev-empty">{{ $t('m0731') }}</div>
         <template v-else>
           <div class="ev-stats">
-            <div><span>通过率</span><strong :class="rateClass(summaryRate)">{{ summaryRate == null ? '—' : summaryRate + '%' }}</strong></div>
-            <div><span>通过 / 失败</span><strong>{{ selected.passed }} / {{ selected.failed }}</strong></div>
-            <div><span>跳过 / 错误</span><strong>{{ selected.skipped }} / {{ selected.errored }}</strong></div>
-            <div><span>模型 / 通道</span><strong class="ev-small">{{ (selected.channelName ? selected.channelName + ' · ' : '') + (selected.model || '—') }}</strong></div>
-            <div><span>Token</span><strong class="ev-small">{{ formatNumber((selected.promptTokens || 0) + (selected.completionTokens || 0)) }}<template v-if="selected.judgeTokens"> (+{{ formatNumber(selected.judgeTokens) }} 评分)</template></strong></div>
-            <div><span>耗时</span><strong class="ev-small">{{ formatDuration(selected.durationMs) }}</strong></div>
+            <div><span>{{ $t('m0329') }}</span><strong :class="rateClass(summaryRate)">{{ summaryRate == null ? '—' : summaryRate + '%' }}</strong></div>
+            <div><span>{{ $t('m0732') }}</span><strong>{{ selected.passed }} / {{ selected.failed }}</strong></div>
+            <div><span>{{ $t('m0733') }}</span><strong>{{ selected.skipped }} / {{ selected.errored }}</strong></div>
+            <div><span>{{ $t('m0734') }}</span><strong class="ev-small">{{ (selected.channelName ? selected.channelName + ' · ' : '') + (selected.model || '—') }}</strong></div>
+            <div><span>Token</span><strong class="ev-small">{{ formatNumber((selected.promptTokens || 0) + (selected.completionTokens || 0)) }}<template v-if="selected.judgeTokens"> (+{{ formatNumber(selected.judgeTokens) }} {{ $t('m0735') }}</template></strong></div>
+            <div><span>{{ $t('m0736') }}</span><strong class="ev-small">{{ formatDuration(selected.durationMs) }}</strong></div>
           </div>
           <p v-if="selected.error" class="ev-error">{{ selected.error }}</p>
 
@@ -160,24 +159,24 @@
                 <span class="ev-dot" :class="r.status.toLowerCase()"></span>
                 <span class="ev-case-id">{{ r.id }}</span>
                 <span class="ev-case-q">{{ r.question }}</span>
-                <span class="ev-case-role">{{ roleLabel(r.role) }}<template v-if="r.mode === 'CHAT'"> · 问答</template></span>
+                <span class="ev-case-role">{{ roleLabel(r.role) }}<template v-if="r.mode === 'CHAT'"> {{ $t('m0737') }}</template></span>
                 <i class="fa-solid" :class="expanded[r.id] ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
               </button>
               <ul v-if="r.failures && r.failures.length && r.status !== 'PASSED'" class="ev-failures">
                 <li v-for="(f, i) in r.failures" :key="i">{{ f }}</li>
               </ul>
               <div v-if="expanded[r.id]" class="ev-case-body">
-                <div v-if="r.setup && r.setup.length" class="ev-row"><span>前置问题</span><div>{{ r.setup.join(' → ') }}</div></div>
+                <div v-if="r.setup && r.setup.length" class="ev-row"><span>{{ $t('m0738') }}</span><div>{{ r.setup.join(' → ') }}</div></div>
                 <div class="ev-row">
-                  <span>调用工具</span>
+                  <span>{{ $t('m0739') }}</span>
                   <div>
-                    <div v-if="!r.calls || !r.calls.length" class="ev-muted">无</div>
+                    <div v-if="!r.calls || !r.calls.length" class="ev-muted">{{ $t('m0740') }}</div>
                     <code v-for="(c, i) in r.calls || []" :key="i" :class="{ bad: !c.ok }">{{ c.name }} {{ c.arguments }}</code>
                   </div>
                 </div>
-                <div class="ev-row"><span>操作卡片</span><div>{{ r.cards && r.cards.length ? r.cards.join('、') : '无' }}</div></div>
-                <div class="ev-row"><span>回答</span><div class="ev-answer">{{ r.answer || '（无）' }}</div></div>
-                <div class="ev-row"><span>耗时 / Token</span><div>{{ formatDuration(r.latencyMs) }} · {{ formatNumber((r.promptTokens || 0) + (r.completionTokens || 0)) }}</div></div>
+                <div class="ev-row"><span>{{ $t('m0741') }}</span><div>{{ r.cards && r.cards.length ? r.cards.join('、') : $t('m0740') }}</div></div>
+                <div class="ev-row"><span>{{ $t('m0742') }}</span><div class="ev-answer">{{ r.answer || $t('m0743') }}</div></div>
+                <div class="ev-row"><span>{{ $t('m0744') }}</span><div>{{ formatDuration(r.latencyMs) }} · {{ formatNumber((r.promptTokens || 0) + (r.completionTokens || 0)) }}</div></div>
               </div>
             </div>
           </div>
@@ -188,9 +187,9 @@
     <div v-if="draftCaseJson" class="ev-modal-mask" @click.self="draftCaseJson = ''">
       <div class="ev-modal">
         <div class="ev-modal-head">
-          <strong>评测用例草稿（可追加至 resources/assistant/eval/cases.json）</strong>
-          <button type="button" class="btn-secondary" @click="copyDraft">复制 JSON</button>
-          <button type="button" class="btn-secondary" @click="draftCaseJson = ''">关闭</button>
+          <strong>{{ $t('m0745') }}</strong>
+          <button type="button" class="btn-secondary" @click="copyDraft">{{ $t('m0746') }}</button>
+          <button type="button" class="btn-secondary" @click="draftCaseJson = ''">{{ $t('m0381') }}</button>
         </div>
         <pre class="ev-draft-pre">{{ draftCaseJson }}</pre>
       </div>
@@ -199,6 +198,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -227,7 +227,7 @@ const compareCategories = computed(() => {
 })
 
 function reasonLabel(r) {
-  return { USER_DOWN: '用户点没用', TOOL_FAILED: '工具执行失败', VERIFICATION_FLAG: '回答校验命中' }[r] || r
+  return { USER_DOWN: t('m0747'), TOOL_FAILED: t('m0748'), VERIFICATION_FLAG: t('m0749') }[r] || r
 }
 
 async function openCompare() {
@@ -249,24 +249,24 @@ async function convertToDraft(item) {
   if (res && res.success && res.data) {
     draftCaseJson.value = JSON.stringify(res.data, null, 2)
   } else {
-    showToast((res && res.message) || '转换草稿失败', 'error')
+    showToast((res && res.message) || t('m0750'), 'error')
   }
 }
 
 async function copyDraft() {
   try {
     await navigator.clipboard.writeText(draftCaseJson.value)
-    showToast('已复制用例草稿 JSON', 'success')
+    showToast(t('m0751'), 'success')
   } catch {
-    showToast('复制失败，请手动选中复制', 'error')
+    showToast(t('m0704'), 'error')
   }
 }
 
 const filters = [
-  { value: 'problem', label: '未通过' },
-  { value: 'all', label: '全部' },
-  { value: 'PASSED', label: '通过' },
-  { value: 'SKIPPED', label: '跳过' }
+  { value: 'problem', get label() { return t('m0322') } },
+  { value: 'all', get label() { return t('m0223') } },
+  { value: 'PASSED', get label() { return t('m0321') } },
+  { value: 'SKIPPED', get label() { return t('m0752') } }
 ]
 
 const hasRunning = computed(() => runs.value.some(r => r.status === 'RUNNING'))
@@ -306,11 +306,11 @@ function rateClass(rate) {
 }
 
 function statusLabel(s) {
-  return { RUNNING: '运行中', COMPLETED: '已完成', FAILED: '已中断' }[s] || s
+  return { RUNNING: t('m0192'), COMPLETED: t('m0302'), FAILED: t('m0414') }[s] || s
 }
 
 function roleLabel(role) {
-  return { SUPER_ADMIN: '超管', DEVELOPER: '开发者', VIEWER: '观察员' }[role] || role
+  return { SUPER_ADMIN: t('m0753'), DEVELOPER: t('m0754'), VIEWER: t('m0755') }[role] || role
 }
 
 function toggle(id) {
@@ -327,7 +327,7 @@ function formatTime(v) {
 function formatDuration(ms) {
   if (ms == null) return '—'
   const s = Math.round(ms / 1000)
-  return s >= 60 ? `${Math.floor(s / 60)} 分 ${s % 60} 秒` : `${s} 秒`
+  return s >= 60 ? t('m0756', { p0: Math.floor(s / 60), p1: s % 60 }) : t('m0757', { p0: s })
 }
 
 function formatNumber(n) {
@@ -354,11 +354,11 @@ async function startRun() {
   const res = await http.post('/api/assistant/evals/runs', { judgeEnabled: judgeEnabled.value })
   starting.value = false
   if (!res || !res.success) {
-    showToast((res && res.message) || '发起评测失败', 'error')
+    showToast((res && res.message) || t('m0758'), 'error')
     return
   }
   activeTab.value = 'runs'
-  showToast('评测已开始，完成后可在这里查看结果', 'success')
+  showToast(t('m0759'), 'success')
   await loadRuns()
   await selectRun(res.data.id)
   schedulePoll()

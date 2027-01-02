@@ -2,16 +2,16 @@
   <div class="tools-mgmt-page">
     <div class="tools-mgmt-header">
       <div class="tools-mgmt-heading">
-        <h2>工具管理</h2>
+        <h2>{{ $t('m4594') }}</h2>
         <span class="tools-count">{{ allTools.length || pageResult.total || 0 }}</span>
       </div>
       <div class="tools-mgmt-header-right">
         <div class="tools-meta-line">
-          <span>已启用 {{ enabledCount }}</span>
+          <span>{{ $t('m1827') }} {{ enabledCount }}</span>
           <span class="tools-meta-sep"></span>
-          <span>自定义 {{ customCount }}</span>
+          <span>{{ $t('m1352') }} {{ customCount }}</span>
           <span class="tools-meta-sep"></span>
-          <span :class="bochaReady ? 'ok' : ''">博查 {{ bochaReady ? '已配' : '待配' }}</span>
+          <span :class="bochaReady ? 'ok' : ''">{{ $t('m4595') }} {{ bochaReady ? $t('m4596') : $t('m4597') }}</span>
         </div>
         <button
           v-if="canManage && tab === 'tools'"
@@ -20,18 +20,18 @@
           @click="openCreate"
         >
           <i class="fa-solid fa-plus"></i>
-          <span>添加工具</span>
+          <span>{{ $t('m4598') }}</span>
         </button>
       </div>
     </div>
 
     <div v-if="isSuperAdmin" class="tools-tabs">
       <button type="button" class="tools-tab" :class="{ active: tab === 'tools' }" @click="tab = 'tools'">
-        <i class="fa-solid fa-toolbox"></i> 平台工具
+        <i class="fa-solid fa-toolbox"></i> {{ $t('m4599') }}
       </button>
       <button type="button" class="tools-tab" :class="{ active: tab === 'mcp' }" @click="tab = 'mcp'">
-        <i class="fa-solid fa-plug"></i> MCP 服务
-        <span v-if="mcpPending" class="tools-tab-badge" title="待审核的 MCP 工具">{{ mcpPending }}</span>
+        <i class="fa-solid fa-plug"></i> {{ $t('m2996') }}
+        <span v-if="mcpPending" class="tools-tab-badge" :title="$t('m4600')">{{ mcpPending }}</span>
       </button>
     </div>
 
@@ -40,44 +40,44 @@
     <div v-show="tab === 'tools'">
     <div class="tools-settings-bar">
       <div class="tools-setting-item">
-        <label class="tools-setting-label" for="max-tool-rounds">单次回答最多调用工具轮数</label>
+        <label class="tools-setting-label" for="max-tool-rounds">{{ $t('m4601') }}</label>
         <select
           id="max-tool-rounds"
           v-model.number="maxToolRounds"
           class="tools-setting-select"
           :disabled="!isSuperAdmin || savingRounds"
-          :title="isSuperAdmin ? '' : '仅超级管理员可修改'"
+          :title="isSuperAdmin ? '' : $t('m4602')"
           @change="saveMaxToolRounds"
         >
-          <option v-for="n in roundOptions" :key="n" :value="n">{{ n }} 轮{{ n === defaultRounds ? '（默认）' : '' }}</option>
+          <option v-for="n in roundOptions" :key="n" :value="n">{{ n }} {{ $t('m2851') }}{{ n === defaultRounds ? $t('m2326') : '' }}</option>
         </select>
         <span class="tools-setting-hint">
-          只限制模型回答<b>一个问题</b>时反复调用工具，不限制提问次数；到上限后模型会根据已查到的资料直接作答。
+          {{ $t('m4603') }}<b>{{ $t('m4604') }}</b>{{ $t('m4605') }}
         </span>
       </div>
       <div v-if="isSuperAdmin" class="tools-setting-item">
-        <label class="tools-setting-label" for="share-public-enabled">允许「公开」分享链接</label>
+        <label class="tools-setting-label" for="share-public-enabled">{{ $t('m4606') }}</label>
         <label class="switch">
           <input id="share-public-enabled" v-model="sharePublicEnabled" type="checkbox" :disabled="savingShare" @change="saveSharePublic">
           <span class="slider-toggle"></span>
         </label>
         <span class="tools-setting-hint">
-          打开后，智能体的分享链接可以选「公开」：拿到链接的人不用访问码就能对话。关闭后已有的公开链接立即失效。
+          {{ $t('m4607') }}
         </span>
       </div>
       <div v-if="isSuperAdmin" class="tools-setting-item">
-        <label class="tools-setting-label" for="open-api-trace-enabled">记录开放接口调用链路</label>
+        <label class="tools-setting-label" for="open-api-trace-enabled">{{ $t('m4608') }}</label>
         <label class="switch">
           <input id="open-api-trace-enabled" v-model="openApiTraceEnabled" type="checkbox" :disabled="savingOpenApiTrace" @change="saveOpenApiTrace">
           <span class="slider-toggle"></span>
         </label>
         <span class="tools-setting-hint">
-          默认关闭，客户端 API 与分享页调用零额外开销。排查线上慢请求时临时打开，可在智能体「日志」中查看该次调用的完整链路与各阶段耗时。
+          {{ $t('m4609') }}
         </span>
       </div>
-      <div class="tools-usage-total" title="本月全部工具的成功调用次数与预估费用（按各工具单价计算）">
+      <div class="tools-usage-total" :title="$t('m4610')">
         <i class="fa-solid fa-chart-column"></i>
-        本月调用 <b>{{ monthTotalCalls }}</b> 次 · 预估 <b>¥{{ monthTotalCost }}</b>
+        {{ $t('m4611') }} <b>{{ monthTotalCalls }}</b> {{ $t('m4612') }} <b>¥{{ monthTotalCost }}</b>
       </div>
     </div>
 
@@ -88,7 +88,7 @@
           v-model="keyword"
           type="search"
           autocomplete="off"
-          placeholder="搜索名称或描述"
+          :placeholder="$t('m4516')"
         >
       </div>
       <div class="tools-filter-pills">
@@ -102,7 +102,7 @@
         >{{ chip.label }}</button>
       </div>
       <div class="tools-toolbar-end">
-        <div class="view-mode-group" title="切换列表/卡片显示">
+        <div class="view-mode-group" :title="$t('m4613')">
           <button type="button" class="btn-view-mode" :class="{ active: viewMode === 'card' }" @click="setViewMode('card')">
             <i class="fa-solid fa-table-cells-large"></i>
           </button>
@@ -110,7 +110,7 @@
             <i class="fa-solid fa-list-ul"></i>
           </button>
         </div>
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="reloadAll">
+        <button type="button" class="btn-refresh" :disabled="loading" :title="$t('m0006')" @click="reloadAll">
           <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
       </div>
@@ -118,11 +118,11 @@
 
     <div v-if="loading && !tools.length" class="tools-mgmt-empty">
       <i class="fa-solid fa-circle-notch fa-spin"></i>
-      <span>正在加载平台工具…</span>
+      <span>{{ $t('m4614') }}</span>
     </div>
     <div v-else-if="!tools.length" class="tools-mgmt-empty">
       <i class="fa-solid fa-toolbox"></i>
-      <span>没有匹配的工具</span>
+      <span>{{ $t('m4615') }}</span>
     </div>
     <div v-else-if="viewMode === 'card'" class="tools-mgmt-grid">
       <article
@@ -143,27 +143,27 @@
           </div>
         </div>
         <div class="tools-mgmt-preview">{{ configPreview(tool) }}</div>
-        <button type="button" class="tools-usage-line" title="查看调用统计" @click.stop="openUsage(tool)">
+        <button type="button" class="tools-usage-line" :title="$t('m4616')" @click.stop="openUsage(tool)">
           <i class="fa-solid fa-chart-simple"></i>
-          <span>本月 <b>{{ usageOf(tool).month }}</b> 次</span>
+          <span>{{ $t('m3016') }} <b>{{ usageOf(tool).month }}</b> {{ $t('m0273') }}</span>
           <span class="tools-usage-sep"></span>
-          <span>今日 {{ usageOf(tool).today }}</span>
+          <span>{{ $t('m3735') }} {{ usageOf(tool).today }}</span>
           <template v-if="Number(tool.unitPrice) > 0">
             <span class="tools-usage-sep"></span>
-            <span>预估 ¥{{ formatMoney(usageOf(tool).monthCost) }}</span>
+            <span>{{ $t('m4617') }}{{ formatMoney(usageOf(tool).monthCost) }}</span>
           </template>
           <i class="fa-solid fa-chevron-right tools-usage-more"></i>
         </button>
         <div class="tools-mgmt-card-foot">
           <div class="tools-mgmt-tags">
             <span class="tools-cat-tag">{{ categoryLabel(tool.category) }}</span>
-            <span v-if="tool.builtin" class="tools-cat-tag muted">内置</span>
+            <span v-if="tool.builtin" class="tools-cat-tag muted">{{ $t('m4618') }}</span>
             <span v-if="isBocha(tool)" class="tools-cat-tag" :class="(tool.hasApiKey || tool.hasFallbackKey) ? 'ok' : 'warn'">
-              {{ (tool.hasApiKey || tool.hasFallbackKey) ? '已配 Key' : '待配 Key' }}
+              {{ (tool.hasApiKey || tool.hasFallbackKey) ? $t('m4619') : $t('m4620') }}
             </span>
           </div>
           <div class="tools-mgmt-actions" @click.stop>
-            <label class="switch" :title="canManage ? (tool.enabled ? '停用后调试页将不可选' : '启用后所有智能体可选') : '只读'">
+            <label class="switch" :title="canManage ? (tool.enabled ? $t('m4621') : $t('m4622')) : $t('m4623')">
               <input
                 type="checkbox"
                 :checked="tool.enabled"
@@ -177,7 +177,7 @@
               type="button"
               class="btn-tool-icon-danger"
               :disabled="!canManage || deleting === tool.id"
-              title="删除自定义工具"
+              :title="$t('m4624')"
               @click="removeTool(tool)"
             >
               <i class="fa-regular fa-trash-can"></i>
@@ -189,7 +189,7 @@
               @click="openEditor(tool)"
             >
               <i class="fa-solid fa-sliders"></i>
-              <span>配置</span>
+              <span>{{ $t('m1272') }}</span>
             </button>
           </div>
         </div>
@@ -199,12 +199,12 @@
       <table class="agent-table">
         <thead>
           <tr>
-            <th style="min-width: 220px;">工具</th>
-            <th style="min-width: 100px;">分类</th>
-            <th style="min-width: 220px;">当前配置</th>
-            <th style="min-width: 130px;">本月调用</th>
-            <th style="min-width: 90px;">状态</th>
-            <th style="min-width: 200px; text-align:right;">操作</th>
+            <th style="min-width: 220px;">{{ $t('m0796') }}</th>
+            <th style="min-width: 100px;">{{ $t('m0991') }}</th>
+            <th style="min-width: 220px;">{{ $t('m4625') }}</th>
+            <th style="min-width: 130px;">{{ $t('m4611') }}</th>
+            <th style="min-width: 90px;">{{ $t('m0045') }}</th>
+            <th style="min-width: 200px; text-align:right;">{{ $t('m1475') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -225,19 +225,19 @@
               <span class="tools-mgmt-preview">{{ configPreview(tool) }}</span>
             </td>
             <td>
-              <button type="button" class="tools-usage-link" title="查看调用统计" @click="openUsage(tool)">
-                {{ usageOf(tool).month }} 次<template v-if="Number(tool.unitPrice) > 0"> · ¥{{ formatMoney(usageOf(tool).monthCost) }}</template>
+              <button type="button" class="tools-usage-link" :title="$t('m4616')" @click="openUsage(tool)">
+                {{ usageOf(tool).month }} {{ $t('m0273') }}<template v-if="Number(tool.unitPrice) > 0"> · ¥{{ formatMoney(usageOf(tool).monthCost) }}</template>
               </button>
             </td>
             <td>
               <div class="badge-status" :class="tool.enabled ? 'badge-success' : 'badge-warning'">
                 <span class="status-dot"></span>
-                <span>{{ tool.enabled ? '已启用' : '已停用' }}</span>
+                <span>{{ tool.enabled ? $t('m1827') : $t('m0185') }}</span>
               </div>
             </td>
             <td style="text-align:right;">
               <div class="agent-actions" style="justify-content:flex-end;">
-                <label class="switch" :title="canManage ? (tool.enabled ? '停用' : '启用') : '只读'">
+                <label class="switch" :title="canManage ? (tool.enabled ? $t('m1373') : $t('m0187')) : $t('m4623')">
                   <input
                     type="checkbox"
                     :checked="tool.enabled"
@@ -251,7 +251,7 @@
                   type="button"
                   class="btn-tool-icon-danger"
                   :disabled="!canManage || deleting === tool.id"
-                  title="删除"
+                  :title="$t('m0327')"
                   @click="removeTool(tool)"
                 >
                   <i class="fa-regular fa-trash-can"></i>
@@ -263,7 +263,7 @@
                   @click="openEditor(tool)"
                 >
                   <i class="fa-solid fa-sliders"></i>
-                  <span>配置</span>
+                  <span>{{ $t('m1272') }}</span>
                 </button>
               </div>
             </td>
@@ -278,7 +278,7 @@
       :total="pageResult.total || 0"
       :total-pages="totalPages"
       :size-options="TOOL_PAGE_SIZES"
-      unit="个工具"
+      :unit="$t('m3004')"
       @update:page="goPage"
       @update:page-size="setPageSize"
     />
@@ -289,31 +289,31 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <ToolGlyph :code="usageTool?.code" :icon="usageTool?.icon" :icon-class="usageTool?.iconClass" :custom-icon="usageTool?.customIcon" />
-            <span>调用统计 · {{ usageTool?.title }}</span>
+            <span>{{ $t('m4626') }} {{ usageTool?.title }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="usageOpen = false">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
         <div class="tool-modal-body">
-          <div v-if="usageLoading" class="tools-mgmt-empty"><i class="fa-solid fa-circle-notch fa-spin"></i><span>加载中…</span></div>
+          <div v-if="usageLoading" class="tools-mgmt-empty"><i class="fa-solid fa-circle-notch fa-spin"></i><span>{{ $t('m0597') }}</span></div>
           <template v-else-if="usageDetail">
             <div class="usage-stat-grid">
-              <div class="usage-stat"><span>今日</span><b>{{ usageDetail.today }}</b></div>
-              <div class="usage-stat"><span>本月</span><b>{{ usageDetail.month }}</b></div>
-              <div class="usage-stat"><span>累计</span><b>{{ usageDetail.total }}</b></div>
-              <div class="usage-stat"><span>本月成功率</span><b>{{ formatRate(usageDetail.monthSuccessRate) }}</b></div>
-              <div class="usage-stat"><span>平均耗时</span><b>{{ usageDetail.monthAvgLatencyMs == null ? '—' : usageDetail.monthAvgLatencyMs + ' ms' }}</b></div>
+              <div class="usage-stat"><span>{{ $t('m3735') }}</span><b>{{ usageDetail.today }}</b></div>
+              <div class="usage-stat"><span>{{ $t('m3016') }}</span><b>{{ usageDetail.month }}</b></div>
+              <div class="usage-stat"><span>{{ $t('m4627') }}</span><b>{{ usageDetail.total }}</b></div>
+              <div class="usage-stat"><span>{{ $t('m4628') }}</span><b>{{ formatRate(usageDetail.monthSuccessRate) }}</b></div>
+              <div class="usage-stat"><span>{{ $t('m2480') }}</span><b>{{ usageDetail.monthAvgLatencyMs == null ? '—' : usageDetail.monthAvgLatencyMs + ' ms' }}</b></div>
               <div class="usage-stat">
-                <span>本月预估费用</span>
+                <span>{{ $t('m4629') }}</span>
                 <b>¥{{ formatMoney(usageDetail.monthCost) }}</b>
-                <small>单价 {{ Number(usageDetail.unitPrice) > 0 ? '¥' + Number(usageDetail.unitPrice) + '/次' : '未设置' }}</small>
+                <small>{{ $t('m4630') }} {{ Number(usageDetail.unitPrice) > 0 ? '¥' + Number(usageDetail.unitPrice) + $t('m4631') : $t('m1072') }}</small>
               </div>
             </div>
 
-            <div class="usage-section-title">近 14 天每日调用</div>
+            <div class="usage-section-title">{{ $t('m4632') }}</div>
             <div class="usage-bars">
-              <div v-for="d in usageDetail.daily" :key="d.date" class="usage-bar-col" :title="`${d.date}：${d.calls} 次`">
+              <div v-for="d in usageDetail.daily" :key="d.date" class="usage-bar-col" :title="$t('m4633', { p0: d.date, p1: d.calls })">
                 <div class="usage-bar-track">
                   <div class="usage-bar-fill" :style="{ height: barHeight(d.calls) }"></div>
                 </div>
@@ -321,10 +321,10 @@
               </div>
             </div>
 
-            <div class="usage-section-title">本月按智能体</div>
-            <div v-if="!usageDetail.byAgent.length" class="usage-empty">本月还没有调用</div>
+            <div class="usage-section-title">{{ $t('m4634') }}</div>
+            <div v-if="!usageDetail.byAgent.length" class="usage-empty">{{ $t('m4635') }}</div>
             <table v-else class="usage-agent-table">
-              <thead><tr><th>智能体</th><th>调用</th><th>失败</th><th>预估费用</th></tr></thead>
+              <thead><tr><th>{{ $t('m0251') }}</th><th>{{ $t('m0272') }}</th><th>{{ $t('m0412') }}</th><th>{{ $t('m4636') }}</th></tr></thead>
               <tbody>
                 <tr v-for="row in usageDetail.byAgent" :key="row.agentId">
                   <td>{{ row.agentName }}</td>
@@ -334,7 +334,7 @@
                 </tr>
               </tbody>
             </table>
-            <p class="usage-note">失败的调用（如 Key 无效、余额不足、网络异常）一般不计费，预估费用只按成功次数计算。</p>
+            <p class="usage-note">{{ $t('m4637') }}</p>
           </template>
         </div>
       </div>
@@ -345,7 +345,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <ToolGlyph :code="editing?.code" :icon="editing?.icon || 'fa-solid fa-plug'" :icon-class="editing?.iconClass || 'icon-orange'" :custom-icon="editing?.customIcon" />
-            <span>{{ creating ? '添加自定义 HTTP 工具' : `配置工具 · ${editing?.prefix} ${editing?.title}` }}</span>
+            <span>{{ creating ? $t('m4638') : $t('m4639', { p0: editing?.prefix, p1: editing?.title }) }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="editorOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -355,24 +355,24 @@
           <p class="tools-mgmt-editor-tip">{{ editorTip }}</p>
           <template v-if="creating || isHttp(editing)">
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>工具名称</span></label>
-              <input v-model="form.name" class="tool-form-input" maxlength="40" placeholder="例如：订单查询、CRM 检索">
+              <label class="tool-form-label"><span>{{ $t('m0872') }}</span></label>
+              <input v-model="form.name" class="tool-form-input" maxlength="40" :placeholder="$t('m4640')">
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>请求方法</span></label>
+              <label class="tool-form-label"><span>{{ $t('m4641') }}</span></label>
               <select v-model="form.method" class="tool-form-select">
                 <option value="POST">POST</option>
                 <option value="GET">GET</option>
               </select>
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>HTTP 接口地址</span></label>
+              <label class="tool-form-label"><span>{{ $t('m4642') }}</span></label>
               <input v-model="form.url" class="tool-form-input" placeholder="https://api.example.com/tools/query">
             </div>
             <div class="tool-form-group">
               <label class="tool-form-label">
-                <span>超时秒数</span>
-                <span class="label-sub">({{ form.timeoutSeconds }} 秒)</span>
+                <span>{{ $t('m1402') }}</span>
+                <span class="label-sub">({{ form.timeoutSeconds }} {{ $t('m3045') }}</span>
               </label>
               <div class="tool-range-row">
                 <input v-model.number="form.timeoutSeconds" type="range" min="3" max="30" class="tool-range-slider">
@@ -382,11 +382,11 @@
             <div class="tool-form-group">
               <div class="tool-label-row">
                 <label class="tool-form-label">
-                  <span>接口鉴权 Key</span>
+                  <span>{{ $t('m4643') }}</span>
                   <span v-if="editing?.hasApiKey" class="badge-saved-encrypted">
-                    <i class="fa-solid fa-shield-halved"></i> 已加密保存
+                    <i class="fa-solid fa-shield-halved"></i> {{ $t('m3775') }}
                   </span>
-                  <span v-else class="label-sub">可选，将以 Bearer 发送</span>
+                  <span v-else class="label-sub">{{ $t('m4644') }}</span>
                 </label>
               </div>
               <div class="tool-key-input-row">
@@ -396,7 +396,7 @@
                     class="tool-form-input tool-key-input"
                     :type="showApiKey ? 'text' : 'password'"
                     autocomplete="new-password"
-                    :placeholder="editing?.hasApiKey ? '已保存（留空不改）' : '可选'"
+                    :placeholder="editing?.hasApiKey ? $t('m4645') : $t('m0087')"
                   >
                   <button type="button" class="btn-key-eye" @click="showApiKey = !showApiKey">
                     <i :class="showApiKey ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
@@ -421,11 +421,11 @@
           </template>
           <template v-else-if="editing.code === 'hot_list'">
             <div class="tool-form-group">
-              <label class="tool-form-label" for="hot-list-limit">每次最多返回 {{ form.count }} 条</label>
+              <label class="tool-form-label" for="hot-list-limit">{{ $t('m4646') }} {{ form.count }} {{ $t('m0562') }}</label>
               <input id="hot-list-limit" v-model.number="form.count" type="range" min="1" max="10" class="tool-range-slider">
             </div>
             <button type="button" class="btn-tool-test" :disabled="testing" @click="testConnection">
-              {{ testing ? '测试中…' : '测试五个平台' }}
+              {{ testing ? $t('m0967') : $t('m4647') }}
             </button>
             <div v-if="testResult" class="tool-test-banner" role="status" :class="testResult.success ? 'test-banner-success' : 'test-banner-error'">
               {{ testResult.message }}
@@ -437,9 +437,9 @@
                 <label class="tool-form-label">
                   <span>DeepSeek API Key</span>
                   <span v-if="editing.hasApiKey" class="badge-saved-encrypted">
-                    <i class="fa-solid fa-shield-halved"></i> 已单独保存
+                    <i class="fa-solid fa-shield-halved"></i> {{ $t('m4648') }}
                   </span>
-                  <span v-else class="label-sub">选填</span>
+                  <span v-else class="label-sub">{{ $t('m4649') }}</span>
                 </label>
               </div>
               <div class="tool-key-input-row">
@@ -449,7 +449,7 @@
                     class="tool-form-input tool-key-input"
                     :type="showApiKey ? 'text' : 'password'"
                     autocomplete="new-password"
-                    :placeholder="editing.hasApiKey ? '留空不更改已保存的 Key' : '可填写独立 Key'"
+                    :placeholder="editing.hasApiKey ? $t('m4650') : $t('m4651')"
                   >
                   <button type="button" class="btn-key-eye" @click="showApiKey = !showApiKey">
                     <i :class="showApiKey ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
@@ -473,8 +473,8 @@
             </div>
             <div class="tool-form-group">
               <label class="tool-form-label">
-                <span>最大检索结果数</span>
-                <span class="label-sub">({{ form.count }} 条；条数越多，交给模型的内容越长、Token 越多)</span>
+                <span>{{ $t('m4652') }}</span>
+                <span class="label-sub">({{ form.count }} {{ $t('m4653') }}</span>
               </label>
               <div class="tool-range-row">
                 <input v-model.number="form.count" type="range" min="1" max="10" class="tool-range-slider">
@@ -486,11 +486,11 @@
             <div class="tool-form-group">
               <div class="tool-label-row">
                 <label class="tool-form-label">
-                  <span>博查 API Key</span>
+                  <span>{{ $t('m4654') }}</span>
                   <span v-if="editing.hasApiKey" class="badge-saved-encrypted">
-                    <i class="fa-solid fa-shield-halved"></i> 平台已加密保存
+                    <i class="fa-solid fa-shield-halved"></i> {{ $t('m4655') }}
                   </span>
-                  <span v-else class="label-sub">所有智能体共用</span>
+                  <span v-else class="label-sub">{{ $t('m4656') }}</span>
                 </label>
               </div>
               <div class="tool-key-input-row">
@@ -500,7 +500,7 @@
                     class="tool-form-input tool-key-input"
                     :type="showApiKey ? 'text' : 'password'"
                     autocomplete="new-password"
-                    :placeholder="editing.hasApiKey ? '留空不更改已保存的 Key' : 'sk-********************************'"
+                    :placeholder="editing.hasApiKey ? $t('m4650') : 'sk-********************************'"
                   >
                   <button type="button" class="btn-key-eye" @click="showApiKey = !showApiKey">
                     <i :class="showApiKey ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
@@ -524,8 +524,8 @@
             </div>
             <div class="tool-form-group">
               <label class="tool-form-label">
-                <span>最大检索结果数</span>
-                <span class="label-sub">({{ form.count }} 条)</span>
+                <span>{{ $t('m4652') }}</span>
+                <span class="label-sub">({{ form.count }} {{ $t('m4079') }}</span>
               </label>
               <div class="tool-range-row">
                 <input v-model.number="form.count" type="range" min="1" max="10" class="tool-range-slider">
@@ -533,19 +533,19 @@
               </div>
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>搜索时效性范围</span></label>
+              <label class="tool-form-label"><span>{{ $t('m4657') }}</span></label>
               <select v-model="form.freshness" class="tool-form-select">
-                <option value="noLimit">不限时间</option>
-                <option value="oneDay">过去 24 小时</option>
-                <option value="oneWeek">过去一周</option>
-                <option value="oneMonth">过去一月</option>
-                <option value="oneYear">过去一年</option>
+                <option value="noLimit">{{ $t('m4658') }}</option>
+                <option value="oneDay">{{ $t('m4659') }}</option>
+                <option value="oneWeek">{{ $t('m4660') }}</option>
+                <option value="oneMonth">{{ $t('m4661') }}</option>
+                <option value="oneYear">{{ $t('m4662') }}</option>
               </select>
             </div>
             <div class="tool-switch-row">
               <div class="tool-form-label">
-                <span>生成内容摘要</span>
-                <span class="label-sub">提取网页核心要点返回给大模型</span>
+                <span>{{ $t('m4663') }}</span>
+                <span class="label-sub">{{ $t('m4664') }}</span>
               </div>
               <label class="switch">
                 <input v-model="form.summary" type="checkbox">
@@ -555,44 +555,44 @@
           </template>
           <template v-else>
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>基准时区</span></label>
+              <label class="tool-form-label"><span>{{ $t('m4665') }}</span></label>
               <select v-model="form.timezone" class="tool-form-select">
-                <option value="Asia/Shanghai">Asia/Shanghai (北京时间 GMT+8)</option>
-                <option value="UTC">UTC (协调世界时)</option>
-                <option value="America/New_York">America/New_York (美东时间)</option>
-                <option value="Europe/London">Europe/London (伦敦时间)</option>
-                <option value="Asia/Tokyo">Asia/Tokyo (东京时间 GMT+9)</option>
+                <option value="Asia/Shanghai">{{ $t('m4666') }}</option>
+                <option value="UTC">{{ $t('m4667') }}</option>
+                <option value="America/New_York">{{ $t('m4668') }}</option>
+                <option value="Europe/London">{{ $t('m4669') }}</option>
+                <option value="Asia/Tokyo">{{ $t('m4670') }}</option>
               </select>
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>默认时间格式</span></label>
+              <label class="tool-form-label"><span>{{ $t('m4671') }}</span></label>
               <select v-model="form.format" class="tool-form-select">
                 <option value="yyyy-MM-dd HH:mm:ss">yyyy-MM-dd HH:mm:ss</option>
-                <option value="yyyy年MM月dd日 HH:mm:ss">yyyy年MM月dd日 HH:mm:ss</option>
+                <option value="yyyy年MM月dd日 HH:mm:ss">{{ $t('m4672') }}</option>
                 <option value="yyyy-MM-dd">yyyy-MM-dd</option>
-                <option value="ISO-8601">ISO-8601 标准格式</option>
+                <option value="ISO-8601">{{ $t('m4673') }}</option>
               </select>
             </div>
           </template>
           <div class="tool-form-group">
             <label class="tool-form-label">
-              <span>单价（元/次）</span>
-              <span class="label-sub">用于估算费用；免费或自研工具填 0</span>
+              <span>{{ $t('m4674') }}</span>
+              <span class="label-sub">{{ $t('m4675') }}</span>
             </label>
             <input v-model="form.unitPrice" type="number" min="0" step="0.001" class="tool-form-input" placeholder="0">
           </div>
           <div class="tool-form-group">
             <label class="tool-form-label">
-              <span>工具提示词描述</span>
-              <span class="label-sub">指引模型何时调用本工具</span>
+              <span>{{ $t('m4676') }}</span>
+              <span class="label-sub">{{ $t('m4677') }}</span>
             </label>
-            <textarea v-model="form.description" class="tool-form-textarea" rows="4" placeholder="例如：当用户询问订单物流或支付状态时调用。"></textarea>
+            <textarea v-model="form.description" class="tool-form-textarea" rows="4" :placeholder="$t('m4678')"></textarea>
           </div>
         </div>
         <div class="tool-modal-footer">
-          <button type="button" class="btn-modal-cancel" @click="editorOpen = false">取消</button>
+          <button type="button" class="btn-modal-cancel" @click="editorOpen = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-modal-save" :disabled="saving" @click="saveEditor">
-            {{ saving ? '保存中…' : (creating ? '创建并全平台生效' : '保存并全平台生效') }}
+            {{ saving ? $t('m3050') : (creating ? $t('m4679') : $t('m4680')) }}
           </button>
         </div>
       </div>
@@ -601,6 +601,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
@@ -738,16 +739,16 @@ async function saveMaxToolRounds() {
   const res = await http.put('/api/platform-tools/settings', { maxToolRounds: maxToolRounds.value })
   savingRounds.value = false
   if (res.success) {
-    showToast(res.message || '已保存', 'success', 2000)
+    showToast(res.message || t('m1528'), 'success', 2000)
   } else {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
     await loadSettings()
   }
 }
 
 async function saveSharePublic() {
   if (!sharePublicEnabled.value) {
-    if (!await confirmDialog('关闭后，所有「公开」分享链接立即失效（访问码链接不受影响），确定关闭吗？')) {
+    if (!await confirmDialog(t('m4681'))) {
       sharePublicEnabled.value = true
       return
     }
@@ -756,9 +757,9 @@ async function saveSharePublic() {
   const res = await http.put('/api/platform-tools/settings', { sharePublicEnabled: sharePublicEnabled.value })
   savingShare.value = false
   if (res.success) {
-    showToast(sharePublicEnabled.value ? '已允许公开分享链接' : '已关闭公开分享链接', 'success', 2000)
+    showToast(sharePublicEnabled.value ? t('m4682') : t('m4683'), 'success', 2000)
   } else {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
     await loadSettings()
   }
 }
@@ -768,9 +769,9 @@ async function saveOpenApiTrace() {
   const res = await http.put('/api/platform-tools/settings', { openApiTraceEnabled: openApiTraceEnabled.value })
   savingOpenApiTrace.value = false
   if (res.success) {
-    showToast(openApiTraceEnabled.value ? '已开启开放接口调用链路记录' : '已关闭开放接口调用链路记录', 'success', 2000)
+    showToast(openApiTraceEnabled.value ? t('m4684') : t('m4685'), 'success', 2000)
   } else {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
     await loadSettings()
   }
 }
@@ -783,17 +784,17 @@ async function openUsage(tool) {
   try {
     const res = await http.get(`/api/platform-tools/${tool.id}/usage`)
     if (res.success) usageDetail.value = res.data
-    else showToast(res.message || '加载统计失败', 'error')
+    else showToast(res.message || t('m4686'), 'error')
   } finally {
     usageLoading.value = false
   }
 }
 
 const categoryChips = [
-  { id: 'ALL', label: '全部' },
-  { id: 'TIME', label: '时间' },
-  { id: 'SEARCH', label: '联网' },
-  { id: 'CUSTOM', label: '自定义' }
+  { id: 'ALL', get label() { return t('m0223') } },
+  { id: 'TIME', get label() { return t('m2470') } },
+  { id: 'SEARCH', get label() { return t('m4284') } },
+  { id: 'CUSTOM', get label() { return t('m1352') } }
 ]
 
 const enabledCount = computed(() => allTools.value.filter(t => t.enabled).length)
@@ -802,18 +803,18 @@ const bochaReady = computed(() => allTools.value.some(t => isBocha(t) && (t.hasA
 const totalPages = computed(() => Math.max(1, pageResult.value.totalPages || 1))
 const editorTip = computed(() => {
   if (creating.value || isHttp(editing.value)) {
-    return '自定义工具走 HTTP 回调：模型传入 query，平台按你填的方法请求该地址。内网/localhost 地址按网关出站规则校验。'
+    return t('m4687')
   }
   if (editing.value?.code === 'hot_list') {
-    return '需要联网，无需密钥。36氪通过 DailyHot 获取，知乎、微博、掘金、今日头条直连。榜单缓存 2 分钟，发布时间以来源为准。'
+    return t('m4688')
   }
   if (isBocha(editing.value)) {
-    return '优先使用工具单独保存的 Key，未单独保存时使用系统配置的博查 Key。'
+    return t('m4689')
   }
   if (isDeepSeek(editing.value)) {
-    return 'DeepSeek 官方搜索接口，按次计费（约 0.005 元/次）。优先使用单独保存的 Key，否则使用模型网关中 DeepSeek 通道的 Key。'
+    return t('m4690')
   }
-  return '这里设置平台默认时区和时间格式。模型没指定时区时，按这个默认值执行。'
+  return t('m4691')
 })
 
 function isBocha(tool) {
@@ -830,18 +831,18 @@ function isHttp(tool) {
 }
 
 function configPreview(tool) {
-  if (tool.code === 'hot_list') return '5 个平台 · 最多 ' + (tool.config?.count || 5) + ' 条 · 无需密钥'
+  if (tool.code === 'hot_list') return t('m4692') + (tool.config?.count || 5) + t('m4693')
   if (isHttp(tool)) {
     const method = tool.config?.method || 'POST'
-    const url = tool.config?.url || '未填写地址'
+    const url = tool.config?.url || t('m4694')
     return `${method} · ${url}`
   }
   if (isDeepSeek(tool)) {
-    return `${activeSource(tool)} · 返回 ${tool.config?.count || 5} 条`
+    return t('m4695', { p0: activeSource(tool), p1: tool.config?.count || 5 })
   }
   if (isBocha(tool)) {
     const count = tool.config?.count || 5
-    return `${activeSource(tool)} · 返回 ${count} 条 · ${freshnessLabel(tool.config?.freshness)}`
+    return t('m4696', { p0: activeSource(tool), p1: count, p2: freshnessLabel(tool.config?.freshness) })
   }
   return `${timezoneLabel(tool.config?.timezone)} · ${tool.config?.format || 'yyyy-MM-dd HH:mm:ss'}`
 }
@@ -902,7 +903,7 @@ async function loadTools() {
     }
   } catch (e) {
     paginateLocal(FALLBACK_PLATFORM_TOOLS)
-    showToast('加载工具目录失败，已回退内置工具列表', 'warning')
+    showToast(t('m4697'), 'warning')
   } finally {
     loading.value = false
   }
@@ -955,9 +956,9 @@ async function toggleEnabled(tool, enabled) {
     if (idx >= 0) tools.value[idx] = res.data
     const allIdx = allTools.value.findIndex(t => t.id === tool.id)
     if (allIdx >= 0) allTools.value[allIdx] = res.data
-    showToast(res.message || (enabled ? '已启用' : '已停用'), 'success', 1800)
+    showToast(res.message || (enabled ? t('m1827') : t('m0185')), 'success', 1800)
   } else {
-    showToast(res.message || '更新失败', 'error')
+    showToast(res.message || t('m4342'), 'error')
     await reloadAll()
   }
   return res.success
@@ -965,15 +966,15 @@ async function toggleEnabled(tool, enabled) {
 
 async function removeTool(tool) {
   if (!props.canManage || tool.builtin) return
-  if (!await confirmDialog(`确定删除自定义工具「${tool.title || tool.name}」？调试页已添加的引用将失效。`)) return
+  if (!await confirmDialog(t('m4698', { p0: tool.title || tool.name }))) return
   deleting.value = tool.id
   const res = await http.del(`/api/platform-tools/${tool.id}`)
   deleting.value = ''
   if (res.success) {
-    showToast(res.message || '已删除', 'success', 1800)
+    showToast(res.message || t('m2200'), 'success', 1800)
     await reloadAll()
   } else {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
   }
 }
 
@@ -998,14 +999,14 @@ function openCreate() {
     icon: 'fa-solid fa-plug',
     iconClass: 'icon-orange',
     prefix: 'http',
-    title: '自定义工具',
+    title: t('m4699'),
     category: 'CUSTOM',
     hasApiKey: false
   }
   showApiKey.value = false
   testResult.value = null
   resetForm()
-  form.description = '当用户提出与该业务接口相关的问题时调用，将用户问题作为 query 传给外部服务。'
+  form.description = t('m4700')
   editorOpen.value = true
 }
 
@@ -1030,32 +1031,32 @@ function openEditor(tool) {
 }
 
 function activeSource(tool) {
-  if (tool.hasApiKey) return '工具单独保存的 Key'
-  if (isHttp(tool)) return '无 Key'
-  if (!tool.hasFallbackKey) return '未配置 Key'
-  return isDeepSeek(tool) ? 'DeepSeek 模型网关 Key' : '博查系统 Key'
+  if (tool.hasApiKey) return t('m4701')
+  if (isHttp(tool)) return t('m4702')
+  if (!tool.hasFallbackKey) return t('m4703')
+  return isDeepSeek(tool) ? t('m4704') : t('m4705')
 }
 
 const testChoices = computed(() => {
   const tool = editing.value
   const choices = [
-    { id: 'SAVED', label: '已保存的 Key', available: tool?.hasApiKey, reason: '未保存' },
-    { id: 'DRAFT', label: '新输入的 Key', available: !!form.apiKey.trim(), reason: '未输入' }
+    { id: 'SAVED', label: t('m4706'), available: tool?.hasApiKey, reason: t('m2338') },
+    { id: 'DRAFT', label: t('m4707'), available: !!form.apiKey.trim(), reason: t('m3070') }
   ]
-  if (isHttp(tool)) choices.push({ id: 'NONE', label: '不使用 Key', available: true })
+  if (isHttp(tool)) choices.push({ id: 'NONE', label: t('m4708'), available: true })
   else if (isDeepSeek(tool) || isBocha(tool)) {
     choices.push({
       id: isDeepSeek(tool) ? 'GATEWAY' : 'SYSTEM',
-      label: isDeepSeek(tool) ? 'DeepSeek 模型网关 Key' : '博查系统 Key',
-      available: tool.hasFallbackKey, reason: '未配置'
+      label: isDeepSeek(tool) ? t('m4704') : t('m4705'),
+      available: tool.hasFallbackKey, reason: t('m1264')
     })
   }
   return choices
 })
 const testSource = useTestSource(editorOpen, editing, testChoices)
 const testHint = computed(() => {
-  const httpHint = isHttp(editing.value) ? '使用已保存的地址、请求方式和超时设置。' : ''
-  return httpHint + (form.apiKey.trim() ? '点击保存会写入输入框中的新 Key。' : '')
+  const httpHint = isHttp(editing.value) ? t('m4709') : ''
+  return httpHint + (form.apiKey.trim() ? t('m4710') : '')
 })
 const { testing, testResult, runTest } = useConnectionTest([
   editorOpen, editing, testSource, () => form.apiKey, () => form.url, () => form.method, () => form.timeoutSeconds
@@ -1121,15 +1122,15 @@ async function saveEditor() {
   if (saving.value) return
   if (saving.value) return
   if ((creating.value || isHttp(editing.value)) && !form.name.trim()) {
-    showToast('请填写工具名称', 'error')
+    showToast(t('m4711'), 'error')
     return
   }
   if ((creating.value || isHttp(editing.value)) && !form.url.trim()) {
-    showToast('请填写 HTTP 接口地址', 'error')
+    showToast(t('m4712'), 'error')
     return
   }
   if (!form.description.trim()) {
-    showToast('请填写工具提示词，告诉模型何时调用', 'error')
+    showToast(t('m4713'), 'error')
     return
   }
   saving.value = true
@@ -1140,14 +1141,14 @@ async function saveEditor() {
   saving.value = false
   if (res.success && res.data) {
     editorOpen.value = false
-    showToast(res.message || '配置已保存', 'success', 2200)
+    showToast(res.message || t('m4714'), 'success', 2200)
     if (creating.value) {
       category.value = 'CUSTOM'
       page.value = 1
     }
     await reloadAll()
   } else {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
   }
 }
 
@@ -1177,7 +1178,7 @@ async function applyAssistantUiEffect(effect) {
       if (operation === 'http_enable' || operation === 'http_disable') {
         const enabled = operation === 'http_enable'
         if (!props.canManage || tool.builtin || !!tool.enabled === enabled) return false
-        if (!await confirmDialog(`确认${enabled ? '启用' : '停用'}「${tool.title || tool.name}」？`)) return true
+        if (!await confirmDialog(t('m3077', { p0: enabled ? t('m0187') : t('m1373'), p1: tool.title || tool.name }))) return true
         return toggleEnabled(tool, enabled)
       }
       if (operation !== 'http_edit' || !props.canManage || tool.builtin) return false
@@ -1194,7 +1195,7 @@ async function applyAssistantUiEffect(effect) {
       return mcpPanelRef.value.applyAssistantUiEffect(effect)
     }
     spotlightElement('.tools-tabs, .mcp-panel', { durationMs: 2000, scroll: false, variant: 'flash' })
-    finishCopilotHud(effect.label || '已切换到 MCP 服务列表')
+    finishCopilotHud(effect.label || t('m4715'))
     return
   }
   tab.value = 'tools'
@@ -1210,19 +1211,19 @@ async function applyAssistantUiEffect(effect) {
           await loadTools()
           await nextTick()
           spotlightElement('.tool-card, .tools-table tbody tr', { durationMs: 2200, variant: 'flash' })
-          finishCopilotHud(`已在工具管理中搜索「${effect.keyword}」`)
+          finishCopilotHud(t('m4716', { p0: effect.keyword }))
         }
       })
       return
     }
     keyword.value = ''
     await loadTools()
-    finishCopilotHud('已刷新工具列表')
+    finishCopilotHud(t('m4717'))
     return
   }
   if (effect.kind === 'resource_created' && effect.formData) {
     const fd = effect.formData
-    showCopilotHud('AI 助手正在打开「新建自定义 HTTP 工具」弹窗…', 'running', 12000)
+    showCopilotHud(t('m4718'), 'running', 12000)
     await pressElement('.tools-header .btn-create-agent, .btn-create-agent', 320)
     creating.value = true
     editing.value = null
@@ -1238,21 +1239,21 @@ async function applyAssistantUiEffect(effect) {
       const dlg = '.tool-modal-dialog'
       const inputs = document.querySelectorAll(`${dlg} input[type="text"], ${dlg} input[type="url"], ${dlg} input:not([type])`)
       if (fd.title || fd.name) {
-        showCopilotHud(`AI 助手正在填写工具名称「${fd.title || fd.name}」…`, 'running', 12000)
+        showCopilotHud(t('m4719', { p0: fd.title || fd.name }), 'running', 12000)
         await animateFieldType('tool-name', (v) => { form.name = v }, inputs[0], fd.title || fd.name, 400)
       }
       if (fd.method) {
         await highlightFieldStep(`${dlg} select`, () => { form.method = fd.method })
       }
       if (fd.url) {
-        showCopilotHud('AI 助手正在填写接口地址…', 'running', 12000)
+        showCopilotHud(t('m4720'), 'running', 12000)
         await animateFieldType('tool-url', (v) => { form.url = v }, inputs[1], fd.url, 440)
       }
       if (fd.description) {
-        showCopilotHud('AI 助手正在填写工具提示词描述…', 'running', 12000)
+        showCopilotHud(t('m4721'), 'running', 12000)
         await animateFieldType('tool-desc', (v) => { form.description = v }, document.querySelector(`${dlg} textarea`), fd.description, 520)
       }
-      showCopilotHud('AI 助手正在保存自定义工具…', 'running', 10000)
+      showCopilotHud(t('m4722'), 'running', 10000)
       await pressElement(`${dlg} .btn-modal-save`, 400)
     } finally {
       editorOpen.value = false
@@ -1261,7 +1262,7 @@ async function applyAssistantUiEffect(effect) {
   await reloadAll()
   await nextTick()
   spotlightElement('.tool-card, .tools-table tbody tr', { durationMs: 2200, variant: 'flash' })
-  finishCopilotHud(effect.label || '工具列表已同步更新')
+  finishCopilotHud(effect.label || t('m4723'))
 }
 
 defineExpose({ loadTools: reloadAll, applyAssistantUiEffect })

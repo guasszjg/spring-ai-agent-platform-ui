@@ -1,53 +1,53 @@
 <template>
   <div class="modal-backdrop" :class="{ open }">
-    <div class="modal-dialog agd-dialog" role="dialog" aria-label="AI 生成相似问法">
+    <div class="modal-dialog agd-dialog" role="dialog" :aria-label="$t('m0559')">
       <div class="modal-header">
-        <h3>AI 生成相似问法</h3>
+        <h3>{{ $t('m0559') }}</h3>
         <button type="button" class="btn-modal-close" :disabled="starting" @click="$emit('close')"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <p class="agd-hint">
-          给 FAQ 生成顾客可能的其他问法。结果先进「知识审核 → FAQ 相似问法」，你确认后才生效。在后台运行，可以离开页面。
+          {{ $t('m0560') }}
         </p>
 
         <div class="agd-field">
-          <span class="agd-label">范围</span>
+          <span class="agd-label">{{ $t('m0044') }}</span>
           <div class="agd-seg">
-            <label v-if="selectedIds.length"><input v-model="scope" type="radio" value="selected"> 已选 {{ selectedIds.length }} 条</label>
-            <label v-if="category && category !== '全部'"><input v-model="scope" type="radio" value="category"> 分类「{{ category }}」</label>
-            <label><input v-model="scope" type="radio" value="all"> 全部 FAQ</label>
+            <label v-if="selectedIds.length"><input v-model="scope" type="radio" value="selected"> {{ $t('m0561') }} {{ selectedIds.length }} {{ $t('m0562') }}</label>
+            <label v-if="category && category !== '全部'"><input v-model="scope" type="radio" value="category"> {{ $t('m0563') }}{{ category }}」</label>
+            <label><input v-model="scope" type="radio" value="all"> {{ $t('m0564') }}</label>
           </div>
         </div>
 
         <div class="agd-field">
-          <span class="agd-label">每条生成</span>
+          <span class="agd-label">{{ $t('m0565') }}</span>
           <div class="agd-seg">
-            <label v-for="n in [1, 2, 3, 4, 5]" :key="n"><input v-model.number="perFaq" type="radio" :value="n"> {{ n }} 个</label>
+            <label v-for="n in [1, 2, 3, 4, 5]" :key="n"><input v-model.number="perFaq" type="radio" :value="n"> {{ n }} {{ $t('m0566') }}</label>
           </div>
         </div>
 
-        <div v-if="loading" class="agd-est"><i class="fa-solid fa-spinner fa-spin"></i> 正在估算…</div>
+        <div v-if="loading" class="agd-est"><i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m0567') }}</div>
         <div v-else-if="estimate" class="agd-est">
-          <div class="agd-row"><span>FAQ</span><strong>{{ estimate.count }} 条</strong>
-            <span v-if="estimate.skippedFull" class="agd-muted">（另有 {{ estimate.skippedFull }} 条相似问法已满，跳过）</span></div>
-          <div class="agd-row"><span>调用</span><strong>约 {{ estimate.calls }} 次</strong>
-            <span class="agd-muted">约 {{ (estimate.estimatedTokens || 0).toLocaleString() }} tokens</span></div>
-          <div class="agd-row"><span>模型</span>
+          <div class="agd-row"><span>FAQ</span><strong>{{ estimate.count }} {{ $t('m0562') }}</strong>
+            <span v-if="estimate.skippedFull" class="agd-muted">{{ $t('m0568') }} {{ estimate.skippedFull }} {{ $t('m0569') }}</span></div>
+          <div class="agd-row"><span>{{ $t('m0272') }}</span><strong>{{ $t('m0570') }} {{ estimate.calls }} {{ $t('m0273') }}</strong>
+            <span class="agd-muted">{{ $t('m0570') }} {{ (estimate.estimatedTokens || 0).toLocaleString() }} tokens</span></div>
+          <div class="agd-row"><span>{{ $t('m0571') }}</span>
             <strong v-if="estimate.provider">{{ estimate.provider }} / {{ estimate.model }}</strong>
-            <strong v-else class="agd-bad">{{ estimate.routeError || '没有可用的模型' }}</strong>
-            <span v-if="estimate.local === true" class="agd-tag is-local">本地 / 内网</span>
-            <span v-else-if="estimate.local === false" class="agd-tag is-cloud">云端：FAQ 内容会发往云端</span>
+            <strong v-else class="agd-bad">{{ estimate.routeError || $t('m0572') }}</strong>
+            <span v-if="estimate.local === true" class="agd-tag is-local">{{ $t('m0573') }}</span>
+            <span v-else-if="estimate.local === false" class="agd-tag is-cloud">{{ $t('m0574') }}</span>
           </div>
           <p v-if="estimate.notice" class="agd-warn">{{ estimate.notice }}</p>
-          <p v-if="estimate.running" class="agd-warn">这个知识库正在生成，请等它完成或先在审核页停止。</p>
-          <p class="agd-muted agd-tip">模型在模型网关「按用途设置默认模型 → 后台生成」里设置。条数多时建议先选几条试一下效果。</p>
+          <p v-if="estimate.running" class="agd-warn">{{ $t('m0575') }}</p>
+          <p class="agd-muted agd-tip">{{ $t('m0576') }}</p>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" :disabled="starting" @click="$emit('close')">取消</button>
+        <button type="button" class="btn-secondary" :disabled="starting" @click="$emit('close')">{{ $t('m0175') }}</button>
         <button type="button" class="btn-create-agent" :disabled="!canStart" @click="start">
           <i :class="starting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"></i>
-          <span>开始生成</span>
+          <span>{{ $t('m0577') }}</span>
         </button>
       </div>
     </div>
@@ -55,6 +55,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -91,7 +92,7 @@ async function loadEstimate() {
   const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/alias-gen/estimate`, selection())
   loading.value = false
   estimate.value = res.success ? res.data : null
-  if (!res.success) showToast(res.message || '估算失败', 'error')
+  if (!res.success) showToast(res.message || t('m0451'), 'error')
 }
 
 watch(() => props.open, (v) => {
@@ -107,10 +108,10 @@ async function start() {
   const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(props.kbId)}/alias-gen`, selection())
   starting.value = false
   if (!res.success) {
-    showToast(res.message || '启动失败', 'error', 6000)
+    showToast(res.message || t('m0452'), 'error', 6000)
     return
   }
-  showToast(res.message || '已开始生成', 'success', 5000)
+  showToast(res.message || t('m0578'), 'success', 5000)
   emit('started', res.data)
   emit('close')
 }

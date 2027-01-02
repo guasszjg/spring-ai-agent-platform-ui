@@ -1,3 +1,5 @@
+import { getCurrentLocale, t } from '../i18n'
+
 function getCsrfToken() {
   try {
     const user = JSON.parse(localStorage.getItem('user') || '{}')
@@ -20,7 +22,8 @@ async function request(method, url, { params, body } = {}) {
   }
 
   const headers = {
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    'Accept-Language': getCurrentLocale()
   }
   const token = getCsrfToken()
   if (token && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method.toUpperCase())) {
@@ -37,7 +40,7 @@ async function request(method, url, { params, body } = {}) {
     const contentType = res.headers.get('content-type') || ''
     const payload = contentType.includes('application/json')
       ? await res.json()
-      : { success: false, message: `请求失败 (HTTP ${res.status})` }
+      : { success: false, message: t('http.requestFailed', { status: res.status }) }
     if (payload?.data?.csrfToken) {
       localStorage.setItem('csrf_token', payload.data.csrfToken)
     }
@@ -48,7 +51,7 @@ async function request(method, url, { params, body } = {}) {
     }
     return payload
   } catch (err) {
-    return { success: false, message: '网络请求失败: ' + err.message }
+    return { success: false, message: t('http.networkError', { msg: err.message }) }
   }
 }
 
@@ -71,7 +74,11 @@ function dispatchSseBlock(block, onEvent) {
  * 此时直接返回 { success: false, status, message }。用户中止时返回 { aborted: true }。
  */
 async function stream(url, body, { signal, onEvent } = {}) {
-  const headers = { 'Content-Type': 'application/json', Accept: 'text/event-stream' }
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+    'Accept-Language': getCurrentLocale()
+  }
   const token = getCsrfToken()
   if (token) headers['X-CSRF-TOKEN'] = token
 
@@ -80,7 +87,7 @@ async function stream(url, body, { signal, onEvent } = {}) {
     res = await fetch(url, { method: 'POST', credentials: 'include', headers, body: JSON.stringify(body), signal })
   } catch (err) {
     if (err.name === 'AbortError') return { success: false, aborted: true }
-    return { success: false, message: '网络请求失败: ' + err.message }
+    return { success: false, message: t('http.networkError', { msg: err.message }) }
   }
 
   const contentType = res.headers.get('content-type') || ''
@@ -91,7 +98,7 @@ async function stream(url, body, { signal, onEvent } = {}) {
       localStorage.removeItem('user')
       localStorage.removeItem('csrf_token')
     }
-    return { success: false, status: res.status, message: payload.message || `请求失败 (HTTP ${res.status})` }
+    return { success: false, status: res.status, message: payload.message || t('http.requestFailed', { status: res.status }) }
   }
 
   const reader = res.body.getReader()
@@ -111,7 +118,7 @@ async function stream(url, body, { signal, onEvent } = {}) {
     if (buffer.trim()) dispatchSseBlock(buffer, onEvent)
   } catch (err) {
     if (err.name === 'AbortError') return { success: false, aborted: true }
-    return { success: false, message: '连接中断: ' + err.message }
+    return { success: false, message: t('http.connectionInterrupted', { msg: err.message }) }
   }
   return { success: true }
 }
@@ -127,7 +134,9 @@ export const http = {
   delete: (url) => request('DELETE', url),
   upload: async (url, formData) => {
     try {
-      const headers = {}
+      const headers = {
+        'Accept-Language': getCurrentLocale()
+      }
       const token = getCsrfToken()
       if (token) {
         headers['X-CSRF-TOKEN'] = token
@@ -141,15 +150,16 @@ export const http = {
       const contentType = res.headers.get('content-type') || ''
       return contentType.includes('application/json')
         ? await res.json()
-        : { success: false, message: `请求失败 (HTTP ${res.status})` }
+        : { success: false, message: t('http.requestFailed', { status: res.status }) }
     } catch (err) {
-      return { success: false, message: '网络请求失败: ' + err.message }
+      return { success: false, message: t('http.networkError', { msg: err.message }) }
     }
   },
   uploadWithProgress: (url, formData, onProgress) => new Promise((resolve) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', url, true)
     xhr.withCredentials = true
+    xhr.setRequestHeader('Accept-Language', getCurrentLocale())
     const token = getCsrfToken()
     if (token) {
       xhr.setRequestHeader('X-CSRF-TOKEN', token)
@@ -168,14 +178,14 @@ export const http = {
         const parsed = JSON.parse(xhr.responseText || '{}')
         resolve(parsed)
       } catch {
-        resolve({ success: false, message: `请求失败 (HTTP ${xhr.status})` })
+        resolve({ success: false, message: t('http.requestFailed', { status: xhr.status }) })
       }
     }
     xhr.onerror = () => {
-      resolve({ success: false, message: '网络请求失败，请检查网络连接或文件大小限制' })
+      resolve({ success: false, message: t('http.networkOrSizeError') })
     }
     xhr.ontimeout = () => {
-      resolve({ success: false, message: '文件上传超时，请稍后重试' })
+      resolve({ success: false, message: t('http.uploadTimeout') })
     }
     xhr.send(formData)
   })

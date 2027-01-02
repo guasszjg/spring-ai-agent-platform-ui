@@ -2,40 +2,40 @@
   <div class="gateway-section-content">
     <GatewayActiveCard
       icon="fa-solid fa-eye"
-      :primary="defaultItem ? { name: defaultItem.providerName, model: defaultItem.model, meta: [defaultItem.local ? '本地 / 内网' : '云端'] } : null"
+      :primary="defaultItem ? { name: defaultItem.providerName, model: defaultItem.model, meta: [defaultItem.local ? $t('m0573') : $t('m1464')] } : null"
       :fallback="fallbackItem ? { name: fallbackItem.providerName, model: fallbackItem.model } : null"
-      empty-text="未设置（需要看图的功能只用 OCR）"
+      :empty-text="$t('m1470')"
       :busy="busy"
       @clear-fallback="clearFallback"
     >
-      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+      <button type="button" class="btn-refresh" :disabled="loading" :title="$t('m0006')" @click="refresh">
         <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
       </button>
       <button class="btn-create-agent" @click="openAdd">
-        <i class="fa-solid fa-plus"></i><span>添加图片理解模型</span>
+        <i class="fa-solid fa-plus"></i><span>{{ $t('m1471') }}</span>
       </button>
     </GatewayActiveCard>
     <p v-if="usage?.statusMessage" class="gv-warn-line"><i class="fa-solid fa-circle-exclamation"></i> {{ usage.statusMessage }}</p>
 
     <div class="gw-list-toolbar">
-      <div class="gw-list-title">图片理解模型 <span class="gw-list-badge">{{ items.length }}</span></div>
+      <div class="gw-list-title">{{ $t('m0834') }} <span class="gw-list-badge">{{ items.length }}</span></div>
     </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>
           <tr>
-            <th style="min-width: 200px;">模型</th>
-            <th style="min-width: 160px;">所属通道</th>
-            <th style="min-width: 200px;">看图测试</th>
-            <th style="min-width: 130px;">用途</th>
-            <th style="min-width: 150px; text-align:right;">操作</th>
+            <th style="min-width: 200px;">{{ $t('m0571') }}</th>
+            <th style="min-width: 160px;">{{ $t('m1472') }}</th>
+            <th style="min-width: 200px;">{{ $t('m1473') }}</th>
+            <th style="min-width: 130px;">{{ $t('m1474') }}</th>
+            <th style="min-width: 150px; text-align:right;">{{ $t('m1475') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="!items.length">
             <td colspan="5" style="text-align:center; padding: 40px; color: var(--text-muted);">
               <i class="fa-solid fa-eye" style="font-size: 28px; margin-bottom: 8px; display:block; opacity:0.4;"></i>
-              还没有图片理解模型。点上方「添加图片理解模型」，从已有通道里选一个能看图的模型
+              {{ $t('m1476') }}
             </td>
           </tr>
           <tr v-for="it in pagedItems" :key="it.providerId + '|' + it.model">
@@ -45,52 +45,52 @@
                 <div>
                   <div class="table-agent-title"><span class="hero-model-code" style="font-size: 12px;">{{ it.model }}</span></div>
                   <div class="table-agent-code">
-                    <span class="gv-tag" :class="it.local ? 'is-local' : 'is-cloud'">{{ it.local ? '本地 / 内网' : '云端' }}</span>
+                    <span class="gv-tag" :class="it.local ? 'is-local' : 'is-cloud'">{{ it.local ? $t('m0573') : $t('m1464') }}</span>
                   </div>
                 </div>
               </div>
             </td>
             <td>
               <div>{{ it.providerName }}</div>
-              <div v-if="!it.providerReady" class="table-agent-code gv-bad">{{ it.unavailableReason || '通道不可用' }}</div>
+              <div v-if="!it.providerReady" class="table-agent-code gv-bad">{{ it.unavailableReason || $t('m1477') }}</div>
             </td>
             <td>
               <div class="badge-status" :class="probeClass(it)" :title="it.probeMessage || ''">
                 <span class="status-dot"></span><span>{{ probeLabel(it) }}</span>
               </div>
               <div v-if="it.probeAt" class="table-agent-code" :title="it.probeMessage || ''">
-                {{ formatTime(it.probeAt) }}<template v-if="it.probeLatencyMs"> · {{ (it.probeLatencyMs / 1000).toFixed(1) }} 秒</template>
+                {{ formatTime(it.probeAt) }}<template v-if="it.probeLatencyMs"> · {{ (it.probeLatencyMs / 1000).toFixed(1) }} {{ $t('m1478') }}</template>
               </div>
               <div v-if="it.probeStatus && it.probeStatus !== 'SUCCESS' && it.probeMessage" class="gv-probe-msg" :title="it.probeMessage">
                 {{ it.probeMessage }}
               </div>
             </td>
             <td>
-              <span v-if="it.isDefault" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 默认</span>
-              <span v-else-if="it.isFallback" class="active-badge-tag gv-fallback"><i class="fa-solid fa-life-ring"></i> 备用</span>
+              <span v-if="it.isDefault" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> {{ $t('m1075') }}</span>
+              <span v-else-if="it.isFallback" class="active-badge-tag gv-fallback"><i class="fa-solid fa-life-ring"></i> {{ $t('m1076') }}</span>
               <div v-else-if="it.probeStatus === 'SUCCESS' && it.providerReady" class="gv-use-btns">
-                <button class="btn-activate-action" :disabled="busy" title="设为默认的图片理解模型" @click="setDefault(it)">
-                  <i class="fa-solid fa-bolt"></i> 设为默认
+                <button class="btn-activate-action" :disabled="busy" :title="$t('m1479')" @click="setDefault(it)">
+                  <i class="fa-solid fa-bolt"></i> {{ $t('m1480') }}
                 </button>
-                <button v-if="defaultItem" class="gv-link" :disabled="busy" title="默认模型调用失败时改用它" @click="setFallback(it)">设为备用</button>
+                <button v-if="defaultItem" class="gv-link" :disabled="busy" :title="$t('m1481')" @click="setFallback(it)">{{ $t('m1390') }}</button>
               </div>
-              <span v-else class="gv-muted">{{ it.providerReady ? '看图测试通过后可用' : '通道不可用' }}</span>
+              <span v-else class="gv-muted">{{ it.providerReady ? $t('m1482') : $t('m1477') }}</span>
             </td>
             <td style="text-align:right;">
               <div class="agent-actions" style="justify-content:flex-end;">
                 <button
                   class="btn-card-action btn-action-icon"
                   :class="{ 'probe-btn-success': it.probeStatus === 'SUCCESS', 'probe-btn-fail': it.probeStatus === 'FAILED' || it.probeStatus === 'WRONG' }"
-                  title="发一张测试图片，看模型能不能认出来"
+                  :title="$t('m1483')"
                   :disabled="testing === key(it) || !it.providerReady"
                   @click="test(it)"
                 >
                   <i :class="testing === key(it) ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-image'"></i>
                 </button>
-                <button class="btn-card-action btn-action-icon" title="编辑" :disabled="busy" @click="openEdit(it)">
+                <button class="btn-card-action btn-action-icon" :title="$t('m1484')" :disabled="busy" @click="openEdit(it)">
                   <i class="fa-regular fa-pen-to-square"></i>
                 </button>
-                <button class="btn-card-action btn-action-icon btn-action-danger" title="移除" :disabled="busy" @click="remove(it)">
+                <button class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m1485')" :disabled="busy" @click="remove(it)">
                   <i class="fa-regular fa-trash-can"></i>
                 </button>
               </div>
@@ -105,11 +105,11 @@
       :total="visionTotal"
       :total-pages="visionTotalPages"
       :size-options="visionSizeOptions"
-      unit="个模型"
+      :unit="$t('m1486')"
     />
 
     <p class="gv-hint">
-      看图测试会发一张红色圆形的图片，模型答出「红色、圆形」才算通过。图片理解模型复用大语言模型通道的地址和密钥，不用重复填写。
+      {{ $t('m1487') }}
     </p>
 
     <!-- 添加图片理解模型 -->
@@ -119,17 +119,17 @@
           <header class="gva-head">
             <div class="gva-head-icon"><i class="fa-solid fa-eye"></i></div>
             <div class="gva-head-text">
-              <h3 id="gva-title">{{ editing ? '编辑图片理解模型' : '添加图片理解模型' }}</h3>
-              <p>{{ editing ? '修改模型名称或连接信息，保存后可以马上重新测试。' : '接入一个能看懂图片的模型，用于图文知识库识图和图片数据集。' }}</p>
+              <h3 id="gva-title">{{ editing ? $t('m1488') : $t('m1471') }}</h3>
+              <p>{{ editing ? $t('m1489') : $t('m1490') }}</p>
             </div>
-            <button type="button" class="gva-close" aria-label="关闭" :disabled="busy" @click="closeAdd"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" class="gva-close" :aria-label="$t('m0381')" :disabled="busy" @click="closeAdd"><i class="fa-solid fa-xmark"></i></button>
           </header>
 
           <div class="gva-body">
             <aside class="gva-side">
             <!-- 编辑：显示所属通道 -->
             <section v-if="editing" class="gva-section">
-              <div class="gva-label">所属通道</div>
+              <div class="gva-label">{{ $t('m1472') }}</div>
               <div class="gva-info">
                 <span class="gva-source-icon is-on"><i class="fa-solid fa-server"></i></span>
                 <div class="gva-info-text">
@@ -138,20 +138,20 @@
                 </div>
               </div>
               <p v-if="editShared" class="gva-warn"><i class="fa-solid fa-triangle-exclamation"></i>
-                这个通道也给大语言模型用，改地址或 Key 会一起生效。</p>
+                {{ $t('m1491') }}</p>
               <p v-if="addForm.editItem?.isDefault || addForm.editItem?.isFallback" class="gva-note">
-                <i class="fa-solid fa-circle-info"></i> 它现在是{{ addForm.editItem.isDefault ? '默认' : '备用' }}模型。改了模型名称，测试通过后会自动接替。</p>
+                <i class="fa-solid fa-circle-info"></i> {{ $t('m1492') }}{{ addForm.editItem.isDefault ? $t('m1075') : $t('m1076') }}{{ $t('m1493') }}</p>
             </section>
             <!-- 1. 来源 -->
             <section v-else class="gva-section">
-              <div class="gva-label">模型来源</div>
+              <div class="gva-label">{{ $t('m1494') }}</div>
               <div class="gva-sources" role="radiogroup">
                 <button type="button" role="radio" class="gva-source" :class="{ active: addForm.source === 'new' }"
                         :aria-checked="addForm.source === 'new'" @click="addForm.source = 'new'">
                   <span class="gva-source-icon"><i class="fa-solid fa-server"></i></span>
                   <span class="gva-source-text">
-                    <strong>自建模型</strong>
-                    <em>填写接口地址，支持 vLLM、llama.cpp、Ollama</em>
+                    <strong>{{ $t('m1495') }}</strong>
+                    <em>{{ $t('m1496') }}</em>
                   </span>
                   <i class="gva-check fa-solid fa-circle-check"></i>
                 </button>
@@ -159,8 +159,8 @@
                         :aria-checked="addForm.source === 'existing'" :disabled="!channels.length" @click="addForm.source = 'existing'">
                   <span class="gva-source-icon"><i class="fa-solid fa-layer-group"></i></span>
                   <span class="gva-source-text">
-                    <strong>已有通道</strong>
-                    <em>{{ channels.length ? `从 ${channels.length} 个大语言模型通道中选择` : '还没有可用的通道' }}</em>
+                    <strong>{{ $t('m1497') }}</strong>
+                    <em>{{ channels.length ? $t('m1498', { p0: channels.length }) : $t('m1499') }}</em>
                   </span>
                   <i class="gva-check fa-solid fa-circle-check"></i>
                 </button>
@@ -170,8 +170,8 @@
             <!-- 3. 测试 -->
             <label class="gva-test">
               <span class="gva-test-text">
-                <strong>添加后立即测试</strong>
-                <em>发一张红色圆形的图片，确认模型真的看得懂</em>
+                <strong>{{ $t('m1500') }}</strong>
+                <em>{{ $t('m1501') }}</em>
               </span>
               <span class="gva-switch">
                 <input v-model="addForm.testAfter" type="checkbox">
@@ -182,32 +182,32 @@
 
             <!-- 2. 连接 -->
             <section class="gva-section gva-main">
-              <div class="gva-label">{{ editing ? '连接与模型' : addForm.source === 'new' ? '连接自建模型' : '选择通道和模型' }}</div>
+              <div class="gva-label">{{ editing ? $t('m1502') : addForm.source === 'new' ? $t('m1503') : $t('m1504') }}</div>
               <div class="gva-card">
                 <template v-if="addForm.source === 'new'">
                   <label class="gva-field">
-                    <span class="gva-field-name">接口地址<b>*</b></span>
+                    <span class="gva-field-name">{{ $t('m1387') }}<b>*</b></span>
                     <span class="gva-input">
                       <i class="fa-solid fa-link"></i>
                       <input v-model="addForm.baseUrl" placeholder="http://192.168.1.20:8000/v1" spellcheck="false" autocomplete="off" required>
                     </span>
-                    <span class="gva-tip">OpenAI 兼容接口，填到 /v1 为止</span>
-                    <span v-if="editing && editProvider?.apiKeyMasked" class="gva-tip">当前 Key：<code>{{ editProvider.apiKeyMasked }}</code></span>
+                    <span class="gva-tip">{{ $t('m1505') }}</span>
+                    <span v-if="editing && editProvider?.apiKeyMasked" class="gva-tip">{{ $t('m1506') }}<code>{{ editProvider.apiKeyMasked }}</code></span>
                   </label>
                   <div class="gva-row">
                     <label class="gva-field">
-                      <span class="gva-field-name">API Key<i>可选</i></span>
+                      <span class="gva-field-name">API Key<i>{{ $t('m0087') }}</i></span>
                       <span class="gva-input">
                         <i class="fa-solid fa-key"></i>
-                        <input v-model="addForm.apiKey" :type="showKey ? 'text' : 'password'" :placeholder="editing ? '不修改就留空' : '本地部署可留空'"
+                        <input v-model="addForm.apiKey" :type="showKey ? 'text' : 'password'" :placeholder="editing ? $t('m1507') : $t('m1508')"
                                autocomplete="new-password" spellcheck="false">
-                        <button type="button" class="gva-eye" :aria-label="showKey ? '隐藏' : '显示'" @click="showKey = !showKey">
+                        <button type="button" class="gva-eye" :aria-label="showKey ? $t('m1509') : $t('m0034')" @click="showKey = !showKey">
                           <i :class="showKey ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
                         </button>
                       </span>
                     </label>
                     <label class="gva-field">
-                      <span class="gva-field-name">显示名称<i>可选</i></span>
+                      <span class="gva-field-name">{{ $t('m1510') }}<i>{{ $t('m0087') }}</i></span>
                       <span class="gva-input">
                         <i class="fa-solid fa-tag"></i>
                         <input v-model="addForm.name" :placeholder="autoName" maxlength="100">
@@ -217,11 +217,11 @@
                 </template>
                 <template v-else>
                   <label class="gva-field">
-                    <span class="gva-field-name">通道<b>*</b></span>
+                    <span class="gva-field-name">{{ $t('m0716') }}<b>*</b></span>
                     <span class="gva-input gva-select">
                       <i class="fa-solid fa-layer-group"></i>
                       <select v-model="addForm.providerId" required @change="addForm.model = ''">
-                        <option value="" disabled>选择通道</option>
+                        <option value="" disabled>{{ $t('m1511') }}</option>
                         <option v-for="p in channels" :key="p.id" :value="p.id">{{ p.name }}</option>
                       </select>
                       <i class="fa-solid fa-chevron-down gva-caret"></i>
@@ -233,12 +233,12 @@
                 <div class="gva-divider"></div>
 
                 <label class="gva-field">
-                  <span class="gva-field-name">模型名称<b>*</b></span>
+                  <span class="gva-field-name">{{ $t('m1512') }}<b>*</b></span>
                   <span class="gva-input">
                     <i class="fa-solid fa-cube"></i>
                     <input v-model="addForm.model" placeholder="qwen2.5-vl-7b-instruct" spellcheck="false" autocomplete="off" required>
                   </span>
-                  <span class="gva-tip">和服务端加载的模型名一致，可以在接口的 /v1/models 里查到</span>
+                  <span class="gva-tip">{{ $t('m1513') }}</span>
                 </label>
                 <div v-if="modelChips.length" class="gva-chips">
                   <button v-for="m in modelChips" :key="m" type="button" class="gva-chip" :class="{ active: addForm.model === m }" @click="addForm.model = m">{{ m }}</button>
@@ -249,14 +249,14 @@
 
           <footer class="gva-foot">
             <span class="gva-foot-note">
-              <template v-if="editing"><i class="fa-solid fa-circle-info"></i> 通道的其他设置在「大语言模型」里修改</template>
-              <template v-else-if="addForm.source === 'new'"><i class="fa-solid fa-circle-info"></i> 会新建一个通道，在「大语言模型」里也能管理</template>
+              <template v-if="editing"><i class="fa-solid fa-circle-info"></i> {{ $t('m1514') }}</template>
+              <template v-else-if="addForm.source === 'new'"><i class="fa-solid fa-circle-info"></i> {{ $t('m1515') }}</template>
             </span>
-            <button type="button" class="btn-secondary" :disabled="busy" @click="closeAdd">取消</button>
+            <button type="button" class="btn-secondary" :disabled="busy" @click="closeAdd">{{ $t('m0175') }}</button>
             <button type="submit" class="btn-create-agent" :disabled="!canAdd">
               <i :class="busy ? 'fa-solid fa-spinner fa-spin' : editing ? 'fa-solid fa-check' : 'fa-solid fa-plus'"></i>
-              <span v-if="editing">{{ busy ? '正在保存…' : addForm.testAfter ? '保存并测试' : '保存' }}</span>
-              <span v-else>{{ busy ? '正在添加…' : addForm.testAfter ? '添加并测试' : '添加' }}</span>
+              <span v-if="editing">{{ busy ? $t('m1516') : addForm.testAfter ? $t('m1517') : $t('m0382') }}</span>
+              <span v-else>{{ busy ? $t('m1518') : addForm.testAfter ? $t('m1519') : $t('m1520') }}</span>
             </button>
           </footer>
         </form>
@@ -266,6 +266,7 @@
 </template>
 
 <script setup>
+import { t } from '../../i18n'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
@@ -291,9 +292,9 @@ const editProvider = computed(() => addForm.editItem ? providers.value.find(p =>
 const editShared = computed(() => !!editProvider.value && (editProvider.value.remark || '') !== '图片理解')
 const autoName = computed(() => {
   try {
-    return '图片理解 · ' + new URL(addForm.baseUrl.trim()).host
+    return t('m1521') + new URL(addForm.baseUrl.trim()).host
   } catch {
-    return '图片理解 · 自建模型'
+    return t('m1522')
   }
 })
 const canAdd = computed(() => !busy.value && addForm.model.trim()
@@ -328,7 +329,7 @@ function closeAdd() {
 }
 
 function probeLabel(it) {
-  return { SUCCESS: '能看图', WRONG: '没认对', FAILED: '调用失败' }[it.probeStatus] || '未测试'
+  return { SUCCESS: t('m1523'), WRONG: t('m1524'), FAILED: t('m0215') }[it.probeStatus] || t('m1089')
 }
 
 function probeClass(it) {
@@ -396,7 +397,7 @@ async function saveEdit() {
       if (nameChanged) body.name = addForm.name.trim().slice(0, 100)
       const res = await http.put(`/api/model-gateway/providers/${encodeURIComponent(it.providerId)}`, body)
       if (!res.success) {
-        showToast(res.message || '保存通道失败', 'error', 6000)
+        showToast(res.message || t('m1525'), 'error', 6000)
         return
       }
       if (urlChanged || keyChanged) await http.post(`/api/model-gateway/providers/${encodeURIComponent(it.providerId)}/probe`)
@@ -405,7 +406,7 @@ async function saveEdit() {
     if (newModel !== it.model) {
       const res = await http.post('/api/model-gateway/vision-models', { providerId: it.providerId, model: newModel })
       if (!res.success) {
-        showToast(res.message || '保存模型失败', 'error', 6000)
+        showToast(res.message || t('m1526'), 'error', 6000)
         return
       }
       target = res.data
@@ -427,11 +428,11 @@ async function saveEdit() {
           await http.post('/api/model-gateway/vision-models/remove', { providerId: it.providerId, model: it.model })
           await load()
         } else {
-          showToast(`新模型测试没通过，${it.model} 仍是${it.isDefault ? '默认' : '备用'}`, 'warning', 6000)
+          showToast(t('m1527', { p0: it.model, p1: it.isDefault ? t('m1075') : t('m1076') }), 'warning', 6000)
         }
       }
     } else {
-      showToast('已保存', 'success')
+      showToast(t('m1528'), 'success')
     }
   } finally {
     busy.value = false
@@ -456,11 +457,11 @@ async function createChannel() {
     supportsToolChoiceRequired: false,
     modelSizeTier: 'STANDARD_7B_PLUS',
     contextWindow: 0,
-    remark: '图片理解',
+    remark: t('m1529'),
     enabled: true
   })
   if (!res.success) {
-    showToast(res.message || '保存通道失败', 'error', 6000)
+    showToast(res.message || t('m1525'), 'error', 6000)
     return null
   }
   const id = res.data?.id
@@ -482,13 +483,13 @@ async function add() {
   const res = await http.post('/api/model-gateway/vision-models', { providerId, model: addForm.model.trim() })
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '添加失败', 'error')
+    showToast(res.message || t('m1530'), 'error')
     return
   }
   addOpen.value = false
   await load()
   if (addForm.testAfter) await test(res.data)
-  else showToast('已添加', 'success')
+  else showToast(t('m1531'), 'success')
 }
 
 async function test(it) {
@@ -496,11 +497,11 @@ async function test(it) {
   const res = await http.post('/api/model-gateway/vision-models/test', { providerId: it.providerId, model: it.model })
   testing.value = ''
   if (!res.success) {
-    showToast(res.message || '测试失败', 'error')
+    showToast(res.message || t('m1118'), 'error')
     return
   }
   const ok = res.data?.probeStatus === 'SUCCESS'
-  showToast(res.data?.probeMessage || (ok ? '能看图' : '测试未通过'), ok ? 'success' : 'warning', 5000)
+  showToast(res.data?.probeMessage || (ok ? t('m1523') : t('m1532')), ok ? 'success' : 'warning', 5000)
   await load()
 }
 
@@ -509,7 +510,7 @@ async function saveUsage(body, done) {
   const res = await http.put('/api/model-gateway/usage-defaults/VISION', body)
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
     return
   }
   showToast(done, 'success')
@@ -519,38 +520,38 @@ async function saveUsage(body, done) {
 function setDefault(it) {
   const fb = fallbackItem.value && key(fallbackItem.value) !== key(it) ? fallbackItem.value : null
   saveUsage({ providerId: it.providerId, model: it.model, fallbackProviderId: fb?.providerId || null, fallbackModel: fb?.model || null },
-    `已把 ${it.model} 设为默认的图片理解模型`)
+    t('m1533', { p0: it.model }))
 }
 
 function setFallback(it) {
   const d = defaultItem.value
   if (!d) return
   saveUsage({ providerId: d.providerId, model: d.model, fallbackProviderId: it.providerId, fallbackModel: it.model },
-    `已把 ${it.model} 设为备用`)
+    t('m1534', { p0: it.model }))
 }
 
 function clearFallback() {
   const d = defaultItem.value
   if (!d) return
-  saveUsage({ providerId: d.providerId, model: d.model, fallbackProviderId: null, fallbackModel: null }, '已取消备用')
+  saveUsage({ providerId: d.providerId, model: d.model, fallbackProviderId: null, fallbackModel: null }, t('m1410'))
 }
 
 async function remove(it) {
-  if (!(await confirmDialog({ title: `移除「${it.model}」？`, message: '只是不再作为图片理解模型，通道和模型本身不会删除。', confirmText: '移除', tone: 'danger' }))) return
+  if (!(await confirmDialog({ title: t('m1535', { p0: it.model }), message: t('m1536'), confirmText: t('m1485'), tone: 'danger' }))) return
   busy.value = true
   const res = await http.post('/api/model-gateway/vision-models/remove', { providerId: it.providerId, model: it.model })
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '移除失败', 'error')
+    showToast(res.message || t('m1537'), 'error')
     return
   }
-  showToast('已移除', 'success')
+  showToast(t('m1538'), 'success')
   await load()
 }
 
 const status = computed(() => {
-  if (defaultItem.value) return { state: 'ok', text: '默认：' + defaultItem.value.model }
-  return { state: 'warn', text: '未设置，只用 OCR' }
+  if (defaultItem.value) return { state: 'ok', text: t('m1539') + defaultItem.value.model }
+  return { state: 'warn', text: t('m1540') }
 })
 watch(status, (v) => emit('status', v), { immediate: true })
 

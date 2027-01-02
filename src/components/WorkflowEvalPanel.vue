@@ -2,40 +2,40 @@
   <div class="we">
     <section class="logs-table-card we-card">
       <div class="we-bar">
-        <label class="we-inline">跑哪个版本
+        <label class="we-inline">{{ $t('m4912') }}
           <select v-model="target">
-            <option value="">当前草稿</option>
-            <option v-for="v in versions" :key="v.id" :value="v.id">v{{ v.version }}{{ v.online ? '（线上）' : '' }}</option>
+            <option value="">{{ $t('m4876') }}</option>
+            <option v-for="v in versions" :key="v.id" :value="v.id">v{{ v.version }}{{ v.online ? $t('m4877') : '' }}</option>
           </select>
         </label>
         <button type="button" class="we-btn primary" :disabled="!!running || !cases.length" @click="start">
           <i class="fa-solid" :class="running ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
-          {{ running ? '评测中…' : '开始评测' }}
+          {{ running ? $t('m4913') : $t('m0315') }}
         </button>
         <form class="we-gate" @submit.prevent="saveGate">
-          <label class="we-inline"><input v-model="gate.enabled" type="checkbox" @change="saveGate"> 上线门禁</label>
-          <label class="we-inline">通过率至少 <input v-model.number="gate.minPassRate" class="we-num" type="number" min="1" max="100" required :disabled="!gate.enabled" @change="saveGate"> %</label>
+          <label class="we-inline"><input v-model="gate.enabled" type="checkbox" @change="saveGate"> {{ $t('m4914') }}</label>
+          <label class="we-inline">{{ $t('m4915') }} <input v-model.number="gate.minPassRate" class="we-num" type="number" min="1" max="100" required :disabled="!gate.enabled" @change="saveGate"> %</label>
         </form>
       </div>
-      <p class="we-hint">工具和 HTTP 请求用模拟结果。开了门禁：新版本评测不达标就不能上线；回滚到上过线的版本不拦。</p>
+      <p class="we-hint">{{ $t('m4916') }}</p>
       <p v-if="error" class="we-error" role="alert">{{ error }}</p>
     </section>
 
     <section class="logs-table-card we-card">
       <div class="we-head">
-        <h3>评测记录</h3>
+        <h3>{{ $t('m2466') }}</h3>
       </div>
       <table class="logs-table">
-        <thead><tr><th scope="col">时间</th><th scope="col">版本</th><th scope="col">通过</th><th scope="col">状态</th><th scope="col">操作人</th><th scope="col">操作</th></tr></thead>
+        <thead><tr><th scope="col">{{ $t('m2470') }}</th><th scope="col">{{ $t('m4526') }}</th><th scope="col">{{ $t('m0321') }}</th><th scope="col">{{ $t('m0045') }}</th><th scope="col">{{ $t('m4917') }}</th><th scope="col">{{ $t('m1475') }}</th></tr></thead>
         <tbody>
-          <tr v-if="!runs.length"><td colspan="6" class="we-empty">还没有评测过</td></tr>
+          <tr v-if="!runs.length"><td colspan="6" class="we-empty">{{ $t('m4918') }}</td></tr>
           <tr v-for="r in runs.slice(0, 5)" :key="r.id">
             <td>{{ time(r.createdAt) }}</td>
             <td>{{ versionName(r.version) }}</td>
             <td><b :class="rateTone(r)">{{ rate(r) }}%</b> <span class="we-muted">{{ r.passed }}/{{ r.total }}</span></td>
             <td :title="r.error">{{ STATUS[r.status] || r.status }}</td>
             <td>{{ r.createdBy }}</td>
-            <td><button type="button" class="we-link" @click="openRun(r)">看结果</button></td>
+            <td><button type="button" class="we-link" @click="openRun(r)">{{ $t('m4919') }}</button></td>
           </tr>
         </tbody>
       </table>
@@ -43,95 +43,95 @@
 
     <section class="logs-table-card we-card">
       <div class="we-head">
-        <h3>题目 <span class="we-muted">{{ cases.length }} / 200</span></h3>
+        <h3>{{ $t('m0284') }} <span class="we-muted">{{ cases.length }} / 200</span></h3>
         <div class="we-actions">
-          <label class="we-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input v-model="query" type="search" placeholder="搜题目" aria-label="搜题目"></label>
-          <button type="button" class="we-btn" @click="openBulk">批量导入</button>
-          <button type="button" class="we-btn primary" @click="edit()"><i class="fa-solid fa-plus" aria-hidden="true"></i> 加题</button>
+          <label class="we-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input v-model="query" type="search" :placeholder="$t('m4920')" :aria-label="$t('m4920')"></label>
+          <button type="button" class="we-btn" @click="openBulk">{{ $t('m1753') }}</button>
+          <button type="button" class="we-btn primary" @click="edit()"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ $t('m4921') }}</button>
         </div>
       </div>
       <table class="logs-table">
-        <thead><tr><th scope="col">问题</th><th scope="col">怎样算对</th><th scope="col">操作</th></tr></thead>
+        <thead><tr><th scope="col">{{ $t('m0293') }}</th><th scope="col">{{ $t('m4922') }}</th><th scope="col">{{ $t('m1475') }}</th></tr></thead>
         <tbody>
-          <tr v-if="!paged.length"><td colspan="3" class="we-empty">{{ cases.length ? '没有匹配的题目' : '还没有题目。点「加题」，或在日志详情里点「加入评测」。' }}</td></tr>
+          <tr v-if="!paged.length"><td colspan="3" class="we-empty">{{ cases.length ? $t('m4923') : $t('m4924') }}</td></tr>
           <tr v-for="c in paged" :key="c.id">
             <td><span class="we-clip" :title="c.question">{{ c.question }}</span></td>
             <td><span class="we-clip we-muted" :title="rules(c)">{{ rules(c) }}</span></td>
-            <td class="we-ops"><button type="button" class="we-link" @click="edit(c)">编辑</button><button type="button" class="we-link danger" @click="removeCase(c)">删除</button></td>
+            <td class="we-ops"><button type="button" class="we-link" @click="edit(c)">{{ $t('m1484') }}</button><button type="button" class="we-link danger" @click="removeCase(c)">{{ $t('m0327') }}</button></td>
           </tr>
         </tbody>
       </table>
       <div class="we-pager">
-        <span>共 {{ filtered.length }} 条</span>
-        <select v-model.number="size" aria-label="每页条数"><option v-for="n in [10, 20, 50]" :key="n" :value="n">{{ n }} 条/页</option></select>
-        <button type="button" class="we-btn" :disabled="page <= 1" @click="page--">上一页</button>
+        <span>{{ $t('m0038') }} {{ filtered.length }} {{ $t('m0562') }}</span>
+        <select v-model.number="size" :aria-label="$t('m3359')"><option v-for="n in [10, 20, 50]" :key="n" :value="n">{{ n }} {{ $t('m1425') }}</option></select>
+        <button type="button" class="we-btn" :disabled="page <= 1" @click="page--">{{ $t('m0242') }}</button>
         <span>{{ page }} / {{ pages }}</span>
-        <button type="button" class="we-btn" :disabled="page >= pages" @click="page++">下一页</button>
+        <button type="button" class="we-btn" :disabled="page >= pages" @click="page++">{{ $t('m0245') }}</button>
       </div>
     </section>
 
     <dialog ref="caseDialog" class="we-dialog" aria-labelledby="we-case-title" closedby="closerequest">
       <form @submit.prevent="saveCase">
-        <h2 id="we-case-title">{{ form.id ? '编辑题目' : '加题' }}</h2>
-        <label>问题<input v-model.trim="form.question" type="text" maxlength="1000" required autofocus></label>
+        <h2 id="we-case-title">{{ form.id ? $t('m0360') : $t('m4921') }}</h2>
+        <label>{{ $t('m0293') }}<input v-model.trim="form.question" type="text" maxlength="1000" required autofocus></label>
         <div class="we-two">
-          <label>回答里要有<textarea v-model="form.mustContain" rows="3" maxlength="1000" placeholder="一行一个词"></textarea></label>
-          <label>回答里不能有<textarea v-model="form.mustExclude" rows="3" maxlength="1000" placeholder="一行一个词"></textarea></label>
+          <label>{{ $t('m4925') }}<textarea v-model="form.mustContain" rows="3" maxlength="1000" :placeholder="$t('m4926')"></textarea></label>
+          <label>{{ $t('m4927') }}<textarea v-model="form.mustExclude" rows="3" maxlength="1000" :placeholder="$t('m4926')"></textarea></label>
         </div>
-        <label>必须走到的节点（可不填）
+        <label>{{ $t('m4928') }}
           <select v-model="form.expectedNode">
-            <option value="">不限</option>
+            <option value="">{{ $t('m0373') }}</option>
             <option v-for="n in nodes" :key="n.id" :value="n.id">{{ n.label }}</option>
           </select>
         </label>
-        <label>参考答案（可不填，填了由大模型打分）<textarea v-model="form.referenceAnswer" rows="3" maxlength="2000"></textarea></label>
+        <label>{{ $t('m4929') }}<textarea v-model="form.referenceAnswer" rows="3" maxlength="2000"></textarea></label>
         <p v-if="formError" class="we-error" role="alert">{{ formError }}</p>
-        <div class="we-foot"><button type="button" class="we-btn" @click="caseDialog.close()">取消</button><button type="submit" class="we-btn primary" :disabled="busy">保存</button></div>
+        <div class="we-foot"><button type="button" class="we-btn" @click="caseDialog.close()">{{ $t('m0175') }}</button><button type="submit" class="we-btn primary" :disabled="busy">{{ $t('m0382') }}</button></div>
       </form>
     </dialog>
 
     <dialog ref="bulkDialog" class="we-dialog" aria-labelledby="we-bulk-title" closedby="closerequest">
       <form @submit.prevent="saveBulk">
-        <h2 id="we-bulk-title">批量导入</h2>
-        <label>一行一题：问题 | 要有的词 | 不能有的词
-          <textarea v-model="bulk" rows="10" required autofocus placeholder="停车怎么收费 | 免费;小时&#10;星巴克在几楼 | 3 楼 | 不知道"></textarea>
+        <h2 id="we-bulk-title">{{ $t('m1753') }}</h2>
+        <label>{{ $t('m4930') }}
+          <textarea v-model="bulk" rows="10" required autofocus :placeholder="$t('m4931')"></textarea>
         </label>
-        <p class="we-hint">多个词用分号隔开。后两列可以不写。表格里复制过来的制表符分隔也行。</p>
+        <p class="we-hint">{{ $t('m4932') }}</p>
         <p v-if="formError" class="we-error" role="alert">{{ formError }}</p>
-        <div class="we-foot"><button type="button" class="we-btn" @click="bulkDialog.close()">取消</button><button type="submit" class="we-btn primary" :disabled="busy">导入</button></div>
+        <div class="we-foot"><button type="button" class="we-btn" @click="bulkDialog.close()">{{ $t('m0175') }}</button><button type="submit" class="we-btn primary" :disabled="busy">{{ $t('m4560') }}</button></div>
       </form>
     </dialog>
 
     <dialog ref="runDialog" class="we-dialog wide" aria-labelledby="we-run-title" closedby="any">
       <div v-if="detail" class="we-run">
         <header>
-          <h2 id="we-run-title">{{ versionName(detail.run.version) }} · 通过 {{ detail.run.passed }}/{{ detail.run.total }}</h2>
-          <button type="button" class="we-x" aria-label="关闭" @click="runDialog.close()"><i class="fa-solid fa-xmark"></i></button>
+          <h2 id="we-run-title">{{ versionName(detail.run.version) }} {{ $t('m4933') }} {{ detail.run.passed }}/{{ detail.run.total }}</h2>
+          <button type="button" class="we-x" :aria-label="$t('m0381')" @click="runDialog.close()"><i class="fa-solid fa-xmark"></i></button>
         </header>
         <div class="we-bar tight">
-          <label class="we-inline">和哪次比
+          <label class="we-inline">{{ $t('m4934') }}
             <select v-model="baseId" @change="loadBase">
-              <option value="">不比较</option>
+              <option value="">{{ $t('m4935') }}</option>
               <option v-for="r in others" :key="r.id" :value="r.id">{{ time(r.createdAt) }} · {{ versionName(r.version) }} · {{ rate(r) }}%</option>
             </select>
           </label>
-          <div class="we-chips" role="group" aria-label="筛选">
+          <div class="we-chips" role="group" :aria-label="$t('m4936')">
             <button v-for="f in filters" :key="f.key" type="button" :class="{ active: show === f.key }" :aria-pressed="show === f.key" @click="show = f.key">{{ f.label }} {{ f.count }}</button>
           </div>
         </div>
         <ul>
           <li v-for="r in shown" :key="r.caseId" :class="{ bad: !r.pass }">
             <div class="we-line">
-              <i class="fa-solid" :class="r.pass ? 'fa-circle-check ok' : 'fa-circle-xmark no'" :aria-label="r.pass ? '通过' : '没通过'"></i>
+              <i class="fa-solid" :class="r.pass ? 'fa-circle-check ok' : 'fa-circle-xmark no'" :aria-label="r.pass ? $t('m0321') : $t('m4937')"></i>
               <b>{{ r.question }}</b>
-              <span v-if="change(r)" class="we-tag" :class="change(r)">{{ change(r) === 'better' ? '变好' : '变差' }}</span>
+              <span v-if="change(r)" class="we-tag" :class="change(r)">{{ change(r) === 'better' ? $t('m4938') : $t('m4939') }}</span>
               <span class="we-muted">{{ r.ms }} ms</span>
             </div>
             <p v-if="r.reason" class="we-reason">{{ r.reason }}</p>
             <p class="we-reply">{{ r.reply || '—' }}</p>
             <p v-if="r.path.length" class="we-path">{{ r.path.join(' → ') }}</p>
           </li>
-          <li v-if="!shown.length" class="we-empty">没有这类结果</li>
+          <li v-if="!shown.length" class="we-empty">{{ $t('m4940') }}</li>
         </ul>
       </div>
     </dialog>
@@ -139,6 +139,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { confirmDialog } from '../composables/useConfirm'
@@ -149,7 +150,7 @@ const props = defineProps({
   nodes: { type: Array, default: () => [] }
 })
 
-const STATUS = { RUNNING: '运行中', DONE: '完成', FAILED: '中断' }
+const STATUS = { get RUNNING() { return t('m0192') }, get DONE() { return t('m1009') }, get FAILED() { return t('m4941') } }
 const base = `/api/workflows/${props.workflowId}`
 const cases = ref([])
 const runs = ref([])
@@ -172,23 +173,23 @@ watch([query, size], () => { page.value = 1 })
 watch(pages, n => { if (page.value > n) page.value = n })
 
 const time = v => String(v || '').replace('T', ' ').slice(5, 16)
-const versionName = v => v == null ? '草稿' : `v${v}`
+const versionName = v => v == null ? t('m0193') : `v${v}`
 const rate = r => r.total ? Math.floor(r.passed * 100 / r.total) : 0
 const rateTone = r => rate(r) >= gate.minPassRate ? 'ok' : 'no'
 function rules(c) {
   const parts = []
-  if (c.mustContain) parts.push(`要有 ${c.mustContain.split(/[\n;；]+/).join('、')}`)
-  if (c.mustExclude) parts.push(`不能有 ${c.mustExclude.split(/[\n;；]+/).join('、')}`)
-  if (c.expectedNode) parts.push(`走到 ${c.expectedNode}`)
-  if (c.referenceAnswer) parts.push('对照参考答案')
-  return parts.join('；') || '有回答且不出错'
+  if (c.mustContain) parts.push(t('m4942', { p0: c.mustContain.split(/[\n;；]+/).join('、') }))
+  if (c.mustExclude) parts.push(t('m4943', { p0: c.mustExclude.split(/[\n;；]+/).join('、') }))
+  if (c.expectedNode) parts.push(t('m4944', { p0: c.expectedNode }))
+  if (c.referenceAnswer) parts.push(t('m4945'))
+  return parts.join('；') || t('m4946')
 }
 
 let timer = null
 async function load() {
   const res = await http.get(`${base}/eval`)
   if (!res.success) {
-    error.value = res.message || '加载失败'
+    error.value = res.message || t('m1570')
     return
   }
   cases.value = res.data.cases
@@ -205,13 +206,13 @@ async function loadGate() {
 async function saveGate() {
   if (!(gate.minPassRate >= 1 && gate.minPassRate <= 100)) return
   const res = await http.put(`${base}/release-rules/gate`, { ...gate })
-  error.value = res.success ? '' : res.message || '保存失败'
+  error.value = res.success ? '' : res.message || t('m0181')
 }
 
 async function start() {
   error.value = ''
   const res = await http.post(`${base}/eval/runs`, { versionId: target.value || null })
-  if (!res.success) error.value = res.message || '开始失败'
+  if (!res.success) error.value = res.message || t('m0447')
   await load()
 }
 
@@ -232,7 +233,7 @@ async function submit(request, dialog) {
   const res = await request
   busy.value = false
   if (!res.success) {
-    formError.value = res.message || '保存失败'
+    formError.value = res.message || t('m0181')
     return
   }
   dialog.close()
@@ -258,9 +259,9 @@ function saveBulk() {
 }
 
 async function removeCase(c) {
-  if (!await confirmDialog({ title: '删除题目', message: c.question, confirmText: '删除', tone: 'danger' })) return
+  if (!await confirmDialog({ title: t('m4947'), message: c.question, confirmText: t('m0327'), tone: 'danger' })) return
   const res = await http.del(`${base}/eval/cases/${c.id}`)
-  if (!res.success) error.value = res.message || '删除失败'
+  if (!res.success) error.value = res.message || t('m0433')
   await load()
 }
 
@@ -279,8 +280,8 @@ function change(r) {
 }
 const filters = computed(() => {
   const list = detail.value?.results || []
-  const out = [{ key: 'all', label: '全部', count: list.length }, { key: 'bad', label: '没通过', count: list.filter(r => !r.pass).length }]
-  if (baseline.value) out.push({ key: 'better', label: '变好', count: list.filter(r => change(r) === 'better').length }, { key: 'worse', label: '变差', count: list.filter(r => change(r) === 'worse').length })
+  const out = [{ key: 'all', label: t('m0223'), count: list.length }, { key: 'bad', label: t('m4937'), count: list.filter(r => !r.pass).length }]
+  if (baseline.value) out.push({ key: 'better', label: t('m4938'), count: list.filter(r => change(r) === 'better').length }, { key: 'worse', label: t('m4939'), count: list.filter(r => change(r) === 'worse').length })
   return out
 })
 const shown = computed(() => (detail.value?.results || []).filter(r => show.value === 'all' || (show.value === 'bad' ? !r.pass : change(r) === show.value)))
@@ -288,7 +289,7 @@ const shown = computed(() => (detail.value?.results || []).filter(r => show.valu
 async function openRun(r) {
   const res = await http.get(`${base}/eval/runs/${r.id}`)
   if (!res.success) {
-    error.value = res.message || '加载失败'
+    error.value = res.message || t('m1570')
     return
   }
   detail.value = res.data

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { reactive } from 'vue'
 import { http } from '../api/http'
 
@@ -18,7 +19,7 @@ const state = reactive({
 let inflight = null
 
 function shortDateTime(formatted) {
-  if (!formatted || formatted.includes('开发模式')) return ''
+  if (!formatted || formatted.includes(t('m0014'))) return ''
   // "2026-12-01 13:20:05" -> "12-01 13:20"
   const m = String(formatted).match(/^\d{4}-(\d{2}-\d{2})\s+(\d{2}:\d{2})/)
   return m ? `${m[1]} ${m[2]}` : formatted
@@ -61,18 +62,18 @@ export function useSystemVersion() {
 
   function versionTooltip() {
     const lines = [`${state.name} ${versionLabel() || ''}`.trim()]
-    if (state.buildTimeFormatted) lines.push(`后端编译：${state.buildTimeFormatted}`)
-    if (state.frontendBuildTime) lines.push(`前端构建：${state.frontendBuildTime}`)
-    if (state.startedAtFormatted) lines.push(`服务启动：${state.startedAtFormatted}`)
-    lines.push('点击查看完整构建信息')
+    if (state.buildTimeFormatted) lines.push(t('m5282', { p0: state.buildTimeFormatted }))
+    if (state.frontendBuildTime) lines.push(t('m5283', { p0: state.frontendBuildTime }))
+    if (state.startedAtFormatted) lines.push(t('m5284', { p0: state.startedAtFormatted }))
+    lines.push(t('m5285'))
     return lines.join('\n')
   }
 
   function formatCopySummary() {
     const parts = [`${state.name} ${versionLabel() || 'dev'}`]
-    if (state.buildTimeFormatted) parts.push(`后端编译: ${state.buildTimeFormatted}`)
-    if (state.frontendBuildTime) parts.push(`前端构建: ${state.frontendBuildTime}`)
-    if (state.startedAtFormatted) parts.push(`服务启动: ${state.startedAtFormatted}`)
+    if (state.buildTimeFormatted) parts.push(t('m5286', { p0: state.buildTimeFormatted }))
+    if (state.frontendBuildTime) parts.push(t('m5287', { p0: state.frontendBuildTime }))
+    if (state.startedAtFormatted) parts.push(t('m5288', { p0: state.startedAtFormatted }))
     return parts.join(' | ')
   }
 

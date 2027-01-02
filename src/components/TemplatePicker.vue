@@ -7,9 +7,9 @@
         <span class="tp-trigger-name">{{ selected.name }}</span>
         <span class="tp-trigger-cat">{{ selected.category }}</span>
       </template>
-      <span v-else class="tp-trigger-placeholder">从行业模板快速填充（可选）</span>
+      <span v-else class="tp-trigger-placeholder">{{ $t('m4587') }}</span>
       <span class="tp-trigger-actions">
-        <span v-if="selected" class="tp-clear" title="清除选择" @click.stop="clear">
+        <span v-if="selected" class="tp-clear" :title="$t('m4588')" @click.stop="clear">
           <X :size="14" :stroke-width="2" />
         </span>
         <ChevronDown class="tp-chevron" :size="16" :stroke-width="1.75" />
@@ -23,7 +23,7 @@
           ref="searchRef"
           v-model="keyword"
           type="text"
-          placeholder="搜索模板名称或描述"
+          :placeholder="$t('m4589')"
           @input="onKeyword"
           @keydown.enter.prevent
         >
@@ -40,8 +40,8 @@
       </div>
 
       <div class="tp-list">
-        <div v-if="loading" class="tp-state">正在加载…</div>
-        <div v-else-if="!items.length" class="tp-state">没有匹配的模板</div>
+        <div v-if="loading" class="tp-state">{{ $t('m4590') }}</div>
+        <div v-else-if="!items.length" class="tp-state">{{ $t('m4591') }}</div>
         <button
           v-for="t in items"
           v-else
@@ -57,14 +57,14 @@
               <strong>{{ t.name }}</strong>
               <em>{{ t.category }}</em>
             </span>
-            <span class="tp-item-desc">{{ t.description || '暂无描述' }}</span>
+            <span class="tp-item-desc">{{ t.description || $t('m4592') }}</span>
           </span>
           <Check v-if="selected && selected.id === t.id" class="tp-item-check" :size="16" :stroke-width="2" />
         </button>
       </div>
 
       <div class="tp-foot">
-        <span>共 {{ total }} 个模板</span>
+        <span>{{ $t('m0038') }} {{ total }} {{ $t('m4593') }}</span>
         <span class="tp-pager">
           <button type="button" :disabled="page <= 1 || loading" @click="go(page - 1)">
             <ChevronLeft :size="15" :stroke-width="1.75" />
@@ -80,6 +80,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { nextTick, ref } from 'vue'
 import { Search, ChevronDown, ChevronLeft, ChevronRight, Check, X } from 'lucide-vue-next'
 import { http } from '../api/http'
@@ -172,7 +173,7 @@ function reset(initial = null) {
   selected.value = initial
   open.value = false
   keyword.value = ''
-  category.value = '全部'
+  category.value = t('m0223')
   page.value = 1
 }
 

@@ -9,8 +9,8 @@
     <div v-else-if="stage === 'invalid'" class="sc-center">
       <div class="sc-card sc-state-card">
         <div class="sc-state-icon sc-icon-off"><i class="fa-solid fa-link-slash"></i></div>
-        <h1 class="sc-state-title">链接已失效</h1>
-        <p class="sc-state-text">请联系提供方获取新的链接。</p>
+        <h1 class="sc-state-title">{{ $t('m6067') }}</h1>
+        <p class="sc-state-text">{{ $t('m6068') }}</p>
       </div>
     </div>
 
@@ -19,7 +19,7 @@
       <form class="sc-card sc-state-card" @submit.prevent="submitCode">
         <div class="sc-state-icon"><i class="fa-solid fa-lock"></i></div>
         <h1 class="sc-state-title">{{ title }}</h1>
-        <p class="sc-state-text">请输入访问码</p>
+        <p class="sc-state-text">{{ $t('m6069') }}</p>
         <input
           ref="codeInputRef"
           v-model="accessCode"
@@ -28,12 +28,12 @@
           maxlength="32"
           autocomplete="one-time-code"
           inputmode="text"
-          placeholder="访问码"
+          :placeholder="$t('m4407')"
           :disabled="submitting"
         >
         <p v-if="codeError" class="sc-error">{{ codeError }}</p>
         <button type="submit" class="sc-btn-primary" :disabled="submitting || !accessCode.trim()">
-          <i v-if="submitting" class="fa-solid fa-circle-notch fa-spin"></i> 进入
+          <i v-if="submitting" class="fa-solid fa-circle-notch fa-spin"></i> {{ $t('m6070') }}
         </button>
       </form>
     </div>
@@ -41,11 +41,12 @@
     <!-- 聊天 -->
     <div v-else class="sc-chat">
       <header class="sc-header">
-        <button type="button" class="sc-icon-btn sc-history-btn" title="历史对话" @click="toggleHistory">
+        <button type="button" class="sc-icon-btn sc-history-btn" :title="$t('m0588')" @click="toggleHistory">
           <i class="fa-solid fa-bars"></i>
         </button>
         <h1 class="sc-title" :title="title">{{ title }}</h1>
-        <button type="button" class="sc-icon-btn" title="新对话" :disabled="sending" @click="newConversation">
+        <LanguageToggle variant="compact" />
+        <button type="button" class="sc-icon-btn" :title="$t('m0591')" :disabled="sending" @click="newConversation">
           <i class="fa-regular fa-pen-to-square"></i>
         </button>
       </header>
@@ -53,13 +54,13 @@
       <div class="sc-body">
         <aside class="sc-history" :class="{ open: historyOpen }">
           <div class="sc-history-head">
-            <span>历史对话</span>
+            <span>{{ $t('m0588') }}</span>
             <button type="button" class="sc-icon-btn sc-history-close" @click="historyOpen = false"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <button type="button" class="sc-new-btn" :disabled="sending" @click="newConversation">
-            <i class="fa-solid fa-plus"></i> 新对话
+            <i class="fa-solid fa-plus"></i> {{ $t('m0591') }}
           </button>
-          <div v-if="!history.length" class="sc-history-empty">还没有历史对话</div>
+          <div v-if="!history.length" class="sc-history-empty">{{ $t('m0598') }}</div>
           <button
             v-for="c in history"
             :key="c.id"
@@ -69,7 +70,7 @@
             :disabled="sending"
             @click="openConversation(c)"
           >
-            {{ c.title || '未命名对话' }}
+            {{ c.title || $t('m6071') }}
           </button>
         </aside>
         <div v-if="historyOpen" class="sc-history-mask" @click="historyOpen = false"></div>
@@ -81,9 +82,9 @@
               <div class="sc-vars-head" @click="varsOpen = !varsOpen">
                 <div class="sc-vars-title">
                   <i class="fa-solid fa-sliders"></i>
-                  <span>对话参数</span>
+                  <span>{{ $t('m6072') }}</span>
                   <span v-if="missingRequiredVars.length" class="sc-vars-warn">
-                    有 {{ missingRequiredVars.length }} 项必填待填
+                    {{ $t('m2802') }} {{ missingRequiredVars.length }} {{ $t('m5768') }}
                   </span>
                   <span v-else-if="!varsOpen && filledVarSummary" class="sc-vars-summary" :title="filledVarSummary">
                     {{ filledVarSummary }}
@@ -97,7 +98,7 @@
                     {{ v.label || v.key }}<span v-if="v.required" class="sc-var-req">*</span>
                   </label>
                   <select v-if="v.type === 'select'" v-model="variableValues[v.key]" class="sc-var-input">
-                    <option value="">{{ v.placeholder || '请选择...' }}</option>
+                    <option value="">{{ v.placeholder || $t('m5771') }}</option>
                     <option v-for="opt in (v.options || [])" :key="opt" :value="opt">{{ opt }}</option>
                   </select>
                   <textarea
@@ -105,14 +106,14 @@
                     v-model="variableValues[v.key]"
                     class="sc-var-input"
                     rows="2"
-                    :placeholder="v.placeholder || (v.defaultValue ? `默认：${v.defaultValue}` : `请输入 ${v.label || v.key}`)"
+                    :placeholder="v.placeholder || (v.defaultValue ? $t('m5772', { p0: v.defaultValue }) : $t('m5773', { p0: v.label || v.key }))"
                   ></textarea>
                   <input
                     v-else
                     v-model="variableValues[v.key]"
                     :type="v.type === 'number' ? 'number' : 'text'"
                     class="sc-var-input"
-                    :placeholder="v.placeholder || (v.defaultValue ? `默认：${v.defaultValue}` : `请输入 ${v.label || v.key}`)"
+                    :placeholder="v.placeholder || (v.defaultValue ? $t('m5772', { p0: v.defaultValue }) : $t('m5773', { p0: v.label || v.key }))"
                   >
                 </div>
               </div>
@@ -122,7 +123,7 @@
           <div ref="scrollRef" class="sc-messages">
             <div v-if="!messages.length" class="sc-welcome">
               <div class="sc-welcome-icon"><i class="fa-regular fa-comments"></i></div>
-              <p class="sc-welcome-text">{{ renderedWelcome || '你好，有什么可以帮你？' }}</p>
+              <p class="sc-welcome-text">{{ renderedWelcome || $t('m6073') }}</p>
               <div v-if="examples.length" class="sc-examples">
                 <button v-for="q in examples" :key="q" type="button" class="sc-example" :disabled="sending" @click="send(q)">{{ q }}</button>
               </div>
@@ -140,7 +141,7 @@
                 />
                 <ReferenceFigures v-if="m.attachments && m.attachments.length" :attachments="m.attachments" />
                 <NavigationMap v-if="m.navigation" :route="m.navigation" visitor @loaded="scrollToBottom" />
-                <div v-if="m.options?.length && i === messages.length - 1" class="sc-options" role="group" aria-label="选项">
+                <div v-if="m.options?.length && i === messages.length - 1" class="sc-options" role="group" :aria-label="$t('m4887')">
                   <button v-for="o in m.options" :key="o" type="button" class="sc-example" :disabled="sending" @click="send(o)">{{ o }}</button>
                 </div>
                 <div v-if="m.notice" class="sc-msg-notice">{{ m.notice }}</div>
@@ -153,21 +154,21 @@
                   type="button"
                   class="sc-copy-btn"
                   :class="{ copied: copiedIndex === i }"
-                  :title="m.role === 'user' ? '复制问题' : '复制回答'"
-                  :aria-label="m.role === 'user' ? '复制问题' : '复制回答'"
+                  :title="m.role === 'user' ? $t('m5166') : $t('m0628')"
+                  :aria-label="m.role === 'user' ? $t('m5166') : $t('m0628')"
                   @click="copyMessage(m, i)"
                 >
                   <i :class="copiedIndex === i ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
-                  <span v-if="copiedIndex === i">已复制</span>
+                  <span v-if="copiedIndex === i">{{ $t('m0007') }}</span>
                 </button>
                 <template v-if="feedbackEnabled && m.messageId">
-                  <button type="button" class="sc-copy-btn" :class="{ copied: m.rating === 'up' }" :aria-pressed="m.rating === 'up'" title="回答得好" aria-label="回答得好" @click="rate(m, 'up')"><i :class="m.rating === 'up' ? 'fa-solid fa-thumbs-up' : 'fa-regular fa-thumbs-up'"></i></button>
-                  <button type="button" class="sc-copy-btn" :class="{ copied: m.rating === 'down' }" :aria-pressed="m.rating === 'down'" title="回答得不好" aria-label="回答得不好" @click="rate(m, 'down')"><i :class="m.rating === 'down' ? 'fa-solid fa-thumbs-down' : 'fa-regular fa-thumbs-down'"></i></button>
+                  <button type="button" class="sc-copy-btn" :class="{ copied: m.rating === 'up' }" :aria-pressed="m.rating === 'up'" :title="$t('m6074')" :aria-label="$t('m6074')" @click="rate(m, 'up')"><i :class="m.rating === 'up' ? 'fa-solid fa-thumbs-up' : 'fa-regular fa-thumbs-up'"></i></button>
+                  <button type="button" class="sc-copy-btn" :class="{ copied: m.rating === 'down' }" :aria-pressed="m.rating === 'down'" :title="$t('m6075')" :aria-label="$t('m6075')" @click="rate(m, 'down')"><i :class="m.rating === 'down' ? 'fa-solid fa-thumbs-down' : 'fa-regular fa-thumbs-down'"></i></button>
                 </template>
               </div>
               <form v-if="m.asking" class="sc-rate-note" @submit.prevent="sendNote(m)">
-                <input v-model.trim="m.note" type="text" maxlength="500" autocomplete="off" placeholder="哪里不好？可不填" aria-label="差评原因">
-                <button type="submit" class="sc-example">提交</button>
+                <input v-model.trim="m.note" type="text" maxlength="500" autocomplete="off" :placeholder="$t('m6076')" :aria-label="$t('m6077')">
+                <button type="submit" class="sc-example">{{ $t('m5035') }}</button>
               </form>
               </div>
             </div>
@@ -182,19 +183,19 @@
                 class="sc-input"
                 rows="1"
                 maxlength="4000"
-                placeholder="输入问题，回车发送"
+                :placeholder="$t('m5172')"
                 @keydown.enter.exact.prevent="send()"
                 @input="autoGrow"
               ></textarea>
-              <button v-if="sending" type="button" class="sc-send sc-stop" title="停止生成" @click="stop">
+              <button v-if="sending" type="button" class="sc-send sc-stop" :title="$t('m0638')" @click="stop">
                 <i class="fa-solid fa-stop"></i>
               </button>
-              <button v-else type="submit" class="sc-send" :disabled="!input.trim()" title="发送">
+              <button v-else type="submit" class="sc-send" :disabled="!input.trim()" :title="$t('m0639')">
                 <i class="fa-solid fa-arrow-up"></i>
               </button>
             </form>
-            <p v-if="showRecordNotice" class="sc-footnote">对话内容会被记录，用于改进服务。回答由 AI 生成，仅供参考。</p>
-            <p v-else class="sc-footnote">回答由 AI 生成，仅供参考。</p>
+            <p v-if="showRecordNotice" class="sc-footnote">{{ $t('m6078') }}</p>
+            <p v-else class="sc-footnote">{{ $t('m6079') }}</p>
           </div>
         </main>
       </div>
@@ -203,6 +204,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { shareApi, shareStore } from '../api/share'
@@ -210,6 +212,7 @@ import { renderMarkdown } from '../utils/markdown'
 import FaqMediaGallery from '../components/FaqMediaGallery.vue'
 import ReferenceFigures from '../components/ReferenceFigures.vue'
 import NavigationMap from '../components/NavigationMap.vue'
+import LanguageToggle from '../components/LanguageToggle.vue'
 import { copyToClipboard } from '../utils/clipboard'
 
 function formatLocalTime(value) {
@@ -304,17 +307,17 @@ const inlineError = ref('')
 let controller = null
 
 function setPageTitle(text) {
-  document.title = text || '智能助手'
+  document.title = text || t('m6080')
 }
 
 async function init() {
   const entry = await shareApi.entry(code)
   if (!entry.success) {
     stage.value = 'invalid'
-    setPageTitle('链接已失效')
+    setPageTitle(t('m6067'))
     return
   }
-  title.value = entry.data.title || '智能助手'
+  title.value = entry.data.title || t('m6080')
   accessMode.value = entry.data.accessMode
   setPageTitle(title.value)
   const saved = shareStore.token(code)
@@ -377,12 +380,12 @@ async function submitCode() {
     const res = await shareApi.session(code, shareStore.visitorId(code), accessCode.value.trim())
     if (!res.success) {
       if (res.code === 'link_invalid') { stage.value = 'invalid'; return }
-      codeError.value = res.message || '访问码不正确'
+      codeError.value = res.message || t('m6081')
       return
     }
     shareStore.save(code, res.data)
     accessCode.value = ''
-    if (!(await enter(res.data.token))) codeError.value = '进入失败，请重试'
+    if (!(await enter(res.data.token))) codeError.value = t('m6082')
   } finally {
     submitting.value = false
   }
@@ -432,7 +435,7 @@ function toggleHistory() {
 async function handleFailure(res) {
   if (res.code === 'link_invalid') {
     stage.value = 'invalid'
-    setPageTitle('链接已失效')
+    setPageTitle(t('m6067'))
     return
   }
   if (res.code === 'session_expired') {
@@ -442,7 +445,7 @@ async function handleFailure(res) {
     await authenticate()
     return
   }
-  inlineError.value = res.message || '发送失败，请重试'
+  inlineError.value = res.message || t('m6083')
 }
 
 async function send(text) {
@@ -451,7 +454,7 @@ async function send(text) {
   if (missingRequiredVars.value.length) {
     varsOpen.value = true
     const first = missingRequiredVars.value[0]
-    inlineError.value = `请先填写必填项「${first.label || first.key}」`
+    inlineError.value = t('m6084', { p0: first.label || first.key })
     return
   }
   inlineError.value = ''
@@ -490,9 +493,9 @@ async function send(text) {
         if (Array.isArray(data?.options)) msg.options = data.options
         if (msg.images?.length || msg.videos?.length || msg.attachments?.length || msg.navigation) scrollToBottom()
       } else if (event === 'guardrail') {
-        msg.notice = data?.message || '回答中包含不合适的内容，已停止输出'
+        msg.notice = data?.message || t('m6085')
       } else if (event === 'error') {
-        streamError = data?.message || '回答失败，请重试'
+        streamError = data?.message || t('m6086')
       }
     }
   })
@@ -504,7 +507,7 @@ async function send(text) {
 
   if (res.aborted) {
     if (!answer) messages.value.splice(replyIndex, 1)
-    else msg.notice = '已停止生成'
+    else msg.notice = t('m0672')
   } else if (!res.success) {
     messages.value.splice(replyIndex, 1)
     if (res.code !== 'session_expired' && res.code !== 'link_invalid') {
@@ -516,7 +519,7 @@ async function send(text) {
     msg.html = ''
     msg.notice = streamError
   } else if (!ended && !msg.notice) {
-    msg.notice = answer ? '连接中断，回答可能不完整' : '没有收到回答，请重试'
+    msg.notice = answer ? t('m6087') : t('m6088')
   }
   if (ended) loadHistory()
   scrollToBottom()
@@ -531,7 +534,7 @@ function stop() {
 async function rate(m, value) {
   const next = m.rating === value ? '' : value
   const res = await shareApi.feedback(code, token.value, m.messageId, next, '')
-  m.rateError = res.success ? '' : res.message || '评价失败'
+  m.rateError = res.success ? '' : res.message || t('m6089')
   if (!res.success) return
   m.rating = next
   m.asking = next === 'down'
@@ -539,7 +542,7 @@ async function rate(m, value) {
 
 async function sendNote(m) {
   const res = await shareApi.feedback(code, token.value, m.messageId, 'down', m.note || '')
-  m.rateError = res.success ? '' : res.message || '提交失败'
+  m.rateError = res.success ? '' : res.message || t('m2989')
   if (res.success) m.asking = false
 }
 

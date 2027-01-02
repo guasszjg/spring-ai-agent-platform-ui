@@ -3,46 +3,46 @@
     <form class="kfs-shell" @submit.prevent="save">
       <header class="kfs-head">
         <div>
-          <h1 id="kfs-title">图文设置</h1>
-          <p>文档里的图片按图注或识别出的文字关联到原文，回答时附上相关原图。</p>
+          <h1 id="kfs-title">{{ $t('m1656') }}</h1>
+          <p>{{ $t('m2657') }}</p>
         </div>
-        <button type="button" class="kfs-x" aria-label="关闭" @click="close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <button type="button" class="kfs-x" :aria-label="$t('m0381')" @click="close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </header>
 
-      <div v-if="!view" class="kfs-loading"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 加载中…</div>
+      <div v-if="!view" class="kfs-loading"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{ $t('m0597') }}</div>
       <div v-else class="kfs-body">
         <!-- 模式：最常改的一项放最上面 -->
-        <div class="kfs-modes" role="radiogroup" aria-label="知识库模式">
+        <div class="kfs-modes" role="radiogroup" :aria-label="$t('m2658')">
           <label class="kfs-mode" :class="{ on: form.contentMode === 'TEXT' }">
             <input v-model="form.contentMode" type="radio" value="TEXT" :disabled="!canManage">
             <span class="kfs-mode-icon"><i class="fa-solid fa-align-left" aria-hidden="true"></i></span>
-            <span><b>纯文字</b><small>和以前一样，只取文字</small></span>
+            <span><b>{{ $t('m2659') }}</b><small>{{ $t('m2660') }}</small></span>
           </label>
           <label class="kfs-mode" :class="{ on: form.contentMode === 'TEXT_IMAGE' }">
             <input v-model="form.contentMode" type="radio" value="TEXT_IMAGE" :disabled="!canManage">
             <span class="kfs-mode-icon"><i class="fa-regular fa-images" aria-hidden="true"></i></span>
-            <span><b>图文关联</b><small>Word、PDF 里的图片随回答返回</small></span>
+            <span><b>{{ $t('m2661') }}</b><small>{{ $t('m2662') }}</small></span>
           </label>
         </div>
 
         <div v-if="form.contentMode !== 'TEXT_IMAGE'" class="kfs-empty">
           <i class="fa-regular fa-image" aria-hidden="true"></i>
-          <p>纯文字模式不处理图片。切到「图文关联」后，可以设置图片识别、检索和授权。</p>
+          <p>{{ $t('m2663') }}</p>
         </div>
 
         <template v-else>
           <!-- 状态：一行数字 -->
           <dl class="kfs-stats">
-            <div><dt>图片</dt><dd>{{ view.figureCount }}</dd></div>
-            <div><dt>已关联</dt><dd>{{ view.linkedCount }}</dd></div>
-            <div><dt>排队识别</dt><dd>{{ view.pendingCount }}</dd></div>
-            <div><dt>图片切片</dt><dd>{{ view.derivedChunks }}</dd></div>
-            <div><dt>识别调用</dt><dd>{{ view.recognitionCalls }}</dd></div>
-            <div><dt>识别 tokens</dt><dd>{{ Number(view.recognitionTokens || 0).toLocaleString() }}</dd></div>
+            <div><dt>{{ $t('m1064') }}</dt><dd>{{ view.figureCount }}</dd></div>
+            <div><dt>{{ $t('m2538') }}</dt><dd>{{ view.linkedCount }}</dd></div>
+            <div><dt>{{ $t('m2664') }}</dt><dd>{{ view.pendingCount }}</dd></div>
+            <div><dt>{{ $t('m2665') }}</dt><dd>{{ view.derivedChunks }}</dd></div>
+            <div><dt>{{ $t('m2666') }}</dt><dd>{{ view.recognitionCalls }}</dd></div>
+            <div><dt>{{ $t('m2667') }}</dt><dd>{{ Number(view.recognitionTokens || 0).toLocaleString() }}</dd></div>
           </dl>
-          <p v-if="view.documentsToExtract" class="kfs-hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> 还有 {{ view.documentsToExtract }} 个文档没有提取图片，点下方「补处理图片」。</p>
+          <p v-if="view.documentsToExtract" class="kfs-hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ $t('m2668') }} {{ view.documentsToExtract }} {{ $t('m2669') }}</p>
 
-          <div class="kfs-tabs" role="tablist" aria-label="图文设置分类" @keydown="onTabKey">
+          <div class="kfs-tabs" role="tablist" :aria-label="$t('m2670')" @keydown="onTabKey">
             <button
               v-for="t in TABS"
               :id="`kfs-tab-${t.key}`"
@@ -63,25 +63,25 @@
               <fieldset class="kfs-fields" :disabled="!canManage">
                 <div class="kfs-grid">
                   <label class="kfs-field">
-                    <span>识别方式</span>
+                    <span>{{ $t('m2671') }}</span>
                     <select v-model="form.imageRecognition">
-                      <option value="AUTO">自动（有图片识别模型用模型，否则用 OCR）</option>
-                      <option value="VLM">多模态模型</option>
+                      <option value="AUTO">{{ $t('m2672') }}</option>
+                      <option value="VLM">{{ $t('m2673') }}</option>
                       <option value="OCR">OCR</option>
-                      <option value="OCR_THEN_VLM">先 OCR，没把握再用模型</option>
+                      <option value="OCR_THEN_VLM">{{ $t('m2674') }}</option>
                     </select>
                   </label>
                   <label class="kfs-field">
-                    <span>每个文档最多处理图片</span>
+                    <span>{{ $t('m2675') }}</span>
                     <input v-model.number="form.imageLimit" type="number" min="1" max="1000" placeholder="200" inputmode="numeric">
                   </label>
                 </div>
                 <label class="kfs-field">
-                  <span>识别模型</span>
+                  <span>{{ $t('m2676') }}</span>
                   <select v-model="modelKey" :disabled="form.imageRecognition === 'OCR'">
                     <option value="">{{ defaultLabel }}</option>
                     <option v-for="m in view.visionModels" :key="m.providerId + '|' + m.model" :value="m.providerId + '|' + m.model" :disabled="!m.ready">
-                      {{ m.providerName }} / {{ m.model }}{{ m.local ? '（本地）' : '（云端）' }}{{ m.ready ? '' : '（不可用）' }}
+                      {{ m.providerName }} / {{ m.model }}{{ m.local ? $t('m2677') : $t('m2678') }}{{ m.ready ? '' : $t('m2679') }}
                     </option>
                   </select>
                 </label>
@@ -90,10 +90,10 @@
                 <i :class="view.recognizerAvailable ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i>
                 <div>
                   <template v-if="view.recognizerAvailable">
-                    当前识别：<b v-for="(r, i) in view.recognizers" :key="i">{{ i ? ' → ' : '' }}{{ r.kind === 'VLM' ? '模型' : 'OCR' }} {{ r.model }}{{ r.cloud ? '（云端）' : '' }}</b>
+                    {{ $t('m2680') }}<b v-for="(r, i) in view.recognizers" :key="i">{{ i ? ' → ' : '' }}{{ r.kind === 'VLM' ? $t('m0571') : 'OCR' }} {{ r.model }}{{ r.cloud ? $t('m2678') : '' }}</b>
                   </template>
                   <template v-else>
-                    没有可用的识别方式：{{ view.recognizerReason || '请先在模型网关配置图片识别模型或 OCR' }}。只有带图注的图片会配图。
+                    {{ $t('m2681') }}{{ view.recognizerReason || $t('m2682') }}{{ $t('m2683') }}
                   </template>
                 </div>
               </div>
@@ -105,16 +105,16 @@
                 <div class="kfs-card">
                 <label class="kfs-switch">
                   <input v-model="form.textRetrieval" type="checkbox" role="switch">
-                  <span><b>图中文字参与检索</b><small>文档里的图：图里才有的型号、错误码也能搜到。开启后召回可能变化</small></span>
+                  <span><b>{{ $t('m2684') }}</b><small>{{ $t('m2685') }}</small></span>
                 </label>
                 <label class="kfs-switch">
                   <input v-model="form.descriptionRetrieval" type="checkbox" role="switch">
                   <span>
-                    <b>图片描述参与召回</b>
-                    <small>没有文字的照片、示意图也能按描述找到；描述只用于召回，不交给问答模型</small>
+                    <b>{{ $t('m2686') }}</b>
+                    <small>{{ $t('m2687') }}</small>
                     <small class="kfs-note" :class="{ warn: form.descriptionRetrieval && !form.textRetrieval }">
                       <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                      图片库的图只看这一项；文档里的图还要开启上面的「图中文字参与检索」{{ form.descriptionRetrieval && !form.textRetrieval ? '，现在文档里的图不会按描述召回' : '' }}
+                      {{ $t('m2688') }}{{ form.descriptionRetrieval && !form.textRetrieval ? $t('m2689') : '' }}
                     </small>
                   </span>
                 </label>
@@ -123,37 +123,37 @@
                 <label class="kfs-switch">
                   <input v-model="form.vectorSearch" type="checkbox" role="switch">
                   <span>
-                    <b>以图检索：按画面内容找图</b>
-                    <small v-if="view.vectorModel">回答配图没满时，补上画面最像的图（最多 2 张）。每张图先算一次图片向量{{ view.vectorModel.cloud ? '，按量计费' : '' }}，文字索引不受影响</small>
-                    <small v-else>{{ view.vectorReason || '需要先在模型网关设置图片向量模型' }}</small>
+                    <b>{{ $t('m2690') }}</b>
+                    <small v-if="view.vectorModel">{{ $t('m2691') }}{{ view.vectorModel.cloud ? $t('m2692') : '' }}{{ $t('m2693') }}</small>
+                    <small v-else>{{ view.vectorReason || $t('m2694') }}</small>
                   </span>
                 </label>
               <div v-if="form.vectorSearch" class="kfs-vec" :class="{ warn: view.vectorSearch && view.vectorReason }">
                 <div class="kfs-vec-row">
-                  <label class="kfs-inline" for="kfs-threshold">相似度门槛</label>
+                  <label class="kfs-inline" for="kfs-threshold">{{ $t('m2695') }}</label>
                   <input id="kfs-threshold" v-model.number="form.vectorThreshold" class="kfs-num" type="number" min="0.05" max="0.95" step="0.01" inputmode="decimal">
-                  <small>越高越准，找到的越少</small>
+                  <small>{{ $t('m2696') }}</small>
                   <span class="kfs-spacer"></span>
                   <button v-if="view.vectorSearch && !view.vectorReason" type="button" class="kfs-link" @click="searchOpen = true">
-                    <i class="fa-solid fa-flask" aria-hidden="true"></i> 试一试
+                    <i class="fa-solid fa-flask" aria-hidden="true"></i> {{ $t('m2393') }}
                   </button>
                 </div>
                 <template v-if="view.vectorSearch">
                   <p v-if="view.vectorReason" class="kfs-vec-msg"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ view.vectorReason }}</p>
                   <template v-else>
                     <div class="kfs-vec-row">
-                      <span>已算向量 <b>{{ view.vectorizedCount }}</b> 张<template v-if="view.vectorPending"> · 待算 <b>{{ view.vectorPending }}</b> 张</template></span>
+                      <span>{{ $t('m2697') }} <b>{{ view.vectorizedCount }}</b> {{ $t('m0934') }}<template v-if="view.vectorPending"> {{ $t('m2698') }} <b>{{ view.vectorPending }}</b> {{ $t('m0934') }}</template></span>
                       <span class="kfs-spacer"></span>
-                      <button v-if="canManage && view.vectorPending && !vectorRunning" type="button" class="kfs-link" :disabled="busy" @click="buildVectors">补算图片向量</button>
+                      <button v-if="canManage && view.vectorPending && !vectorRunning" type="button" class="kfs-link" :disabled="busy" @click="buildVectors">{{ $t('m2699') }}</button>
                     </div>
                     <template v-if="vectorRunning">
-                      <label class="kfs-vec-label" for="kfs-vec-progress">正在后台计算 {{ view.vectorProgress.done }} / {{ view.vectorProgress.total }}</label>
+                      <label class="kfs-vec-label" for="kfs-vec-progress">{{ $t('m2700') }} {{ view.vectorProgress.done }} / {{ view.vectorProgress.total }}</label>
                       <progress id="kfs-vec-progress" class="kfs-progress" :max="view.vectorProgress.total || 1" :value="view.vectorProgress.done"></progress>
                     </template>
-                    <small v-else-if="view.vectorProgress?.lastError" class="kfs-vec-err">上次计算有失败：{{ view.vectorProgress.lastError }}</small>
+                    <small v-else-if="view.vectorProgress?.lastError" class="kfs-vec-err">{{ $t('m2701') }}{{ view.vectorProgress.lastError }}</small>
                   </template>
                 </template>
-                <small v-else class="kfs-vec-label">保存后开始在后台计算图片向量。</small>
+                <small v-else class="kfs-vec-label">{{ $t('m2702') }}</small>
               </div>
                 </div>
               </fieldset>
@@ -165,18 +165,18 @@
                 <label class="kfs-switch">
                   <input v-model="form.vlmReview" type="checkbox" role="switch">
                   <span>
-                    <b>视觉模型复核：让模型确认图片属于哪一段</b>
-                    <small v-if="view.reviewer">图片位置拿不准（待确认）时，把图片和几段候选文字交给图片识别模型选出最合适的一段。每张只调用一次{{ view.reviewer.cloud ? '，按量计费' : '' }}；选不出来的仍留给人确认</small>
-                    <small v-else>需要能看图的识别模型，请先在「图片识别」里设置</small>
+                    <b>{{ $t('m2703') }}</b>
+                    <small v-if="view.reviewer">{{ $t('m2704') }}{{ view.reviewer.cloud ? $t('m2692') : '' }}{{ $t('m2705') }}</small>
+                    <small v-else>{{ $t('m2706') }}</small>
                   </span>
                 </label>
               </fieldset>
               <label class="kfs-switch" :class="{ locked: !isSuperAdmin }">
                 <input v-model="form.cloudAllowed" type="checkbox" role="switch" :disabled="!isSuperAdmin">
                 <span>
-                  <b>允许云端识图</b>
-                  <small v-if="isSuperAdmin">图片识别、复核和以图检索可以把图片发给云端服务，按量计费。关闭时只用本地服务</small>
-                  <small v-else>只有超级管理员能修改</small>
+                  <b>{{ $t('m2707') }}</b>
+                  <small v-if="isSuperAdmin">{{ $t('m2708') }}</small>
+                  <small v-else>{{ $t('m2709') }}</small>
                 </span>
               </label>
             </div>
@@ -192,7 +192,7 @@
           <ul><li v-for="(l, i) in ask.lines" :key="i">{{ l }}</li></ul>
         </div>
         <div class="kfs-ask-actions">
-          <button type="button" class="btn-secondary" @click="ask = null">取消</button>
+          <button type="button" class="btn-secondary" @click="ask = null">{{ $t('m0175') }}</button>
           <button type="button" class="btn-create-agent" :disabled="busy" autofocus @click="ask.run()">
             <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'" aria-hidden="true"></i> {{ ask.confirmText }}
           </button>
@@ -205,17 +205,17 @@
           <span v-if="notice.text">{{ notice.text }}</span>
           <span v-if="notice.progress" class="kfs-bar"><span :style="{ width: notice.progress + '%' }"></span></span>
         </div>
-        <button v-if="!notice.sticky" type="button" class="kfs-link" @click="notice = null">知道了</button>
+        <button v-if="!notice.sticky" type="button" class="kfs-link" @click="notice = null">{{ $t('m0959') }}</button>
       </div>
 
       <footer class="kfs-foot">
         <button v-if="canManage && view?.contentMode === 'TEXT_IMAGE'" type="button" class="btn-secondary" :disabled="busy || !!ask" @click="backfill">
-          <i class="fa-solid fa-images" aria-hidden="true"></i> 补处理图片
+          <i class="fa-solid fa-images" aria-hidden="true"></i> {{ $t('m2710') }}
         </button>
         <span class="kfs-spacer"></span>
-        <button type="button" class="btn-secondary" @click="close">取消</button>
+        <button type="button" class="btn-secondary" @click="close">{{ $t('m0175') }}</button>
         <button v-if="canManage" type="submit" class="btn-create-agent" :disabled="busy || !view">
-          <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'" aria-hidden="true"></i> 保存
+          <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'" aria-hidden="true"></i> {{ $t('m0382') }}
         </button>
       </footer>
     </form>
@@ -224,6 +224,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -246,9 +247,9 @@ const searchOpen = ref(false)
 
 // 分类页签：方向键在页签间移动并切换（选中跟随焦点）
 const TABS = [
-  { key: 'recognize', label: '图片识别', icon: 'fa-solid fa-wand-magic-sparkles' },
-  { key: 'search', label: '检索', icon: 'fa-solid fa-magnifying-glass' },
-  { key: 'review', label: '复核与授权', icon: 'fa-solid fa-shield-halved' }
+  { key: 'recognize', get label() { return t('m2711') }, icon: 'fa-solid fa-wand-magic-sparkles' },
+  { key: 'search', get label() { return t('m2712') }, icon: 'fa-solid fa-magnifying-glass' },
+  { key: 'review', get label() { return t('m2713') }, icon: 'fa-solid fa-shield-halved' }
 ]
 const tab = ref('recognize')
 function tabOn(key) {
@@ -282,7 +283,7 @@ const modelKey = computed({
 })
 const defaultLabel = computed(() => {
   const d = view.value?.platformDefault
-  return d ? `跟随平台默认：${d.providerName} / ${d.model}${d.local ? '（本地）' : '（云端）'}` : '跟随平台默认（未设置，只用 OCR）'
+  return d ? t('m2714', { p0: d.providerName, p1: d.model, p2: d.local ? t('m2677') : t('m2678') }) : t('m2715')
 })
 
 watch(() => props.open, async v => {
@@ -302,7 +303,7 @@ watch(() => props.open, async v => {
 async function load() {
   const res = await http.get(`${base.value}/figure-settings`)
   if (!res.success) {
-    say('error', '加载图文设置失败', res.message || '服务出错，请稍后再试或查看后端日志')
+    say('error', t('m2716'), res.message || t('m2717'))
     return
   }
   apply(res.data)
@@ -337,9 +338,9 @@ function save() {
   const wasImage = view.value?.contentMode === 'TEXT_IMAGE'
   if (wasImage && form.contentMode === 'TEXT') {
     ask.value = {
-      title: '切回纯文字？',
-      lines: ['回答立即不再带文档配图，图片识别切片停止召回。', '图片和识别结果会保留，切回图文时可以复用。'],
-      confirmText: '切回纯文字',
+      title: t('m2718'),
+      lines: [t('m2719'), t('m2720')],
+      confirmText: t('m2721'),
       run: doSave
     }
     return
@@ -359,11 +360,11 @@ async function doSave() {
     })
     ask.value = null
     if (!res.success) {
-      say('error', '保存失败', res.message || '服务出错，请稍后再试或查看后端日志')
+      say('error', t('m0181'), res.message || t('m2717'))
       return
     }
     apply(res.data)
-    say(res.data?.hint ? 'info' : 'success', '图文设置已保存', res.data?.hint || '')
+    say(res.data?.hint ? 'info' : 'success', t('m2722'), res.data?.hint || '')
     emit('saved', res.data)
   } finally {
     busy.value = false
@@ -386,18 +387,18 @@ async function buildVectors() {
     busy.value = false
   }
   if (!est.success) {
-    say('error', '无法补算图片向量', est.message || '服务出错，请稍后再试或查看后端日志')
+    say('error', t('m2723'), est.message || t('m2717'))
     return
   }
   const d = est.data
   if (!d.pending) {
-    say('info', '没有要补算的图片', '所有图片都已算过向量')
+    say('info', t('m2724'), t('m2725'))
     return
   }
   ask.value = {
-    title: '补算图片向量',
-    lines: [`给 ${d.pending} 张图片算向量，用 ${d.model}${d.cloud ? '（云端，按量计费）' : '（本地）'}`, '在后台进行，关掉弹窗也会继续；新加的图以后会自动补算。'],
-    confirmText: '开始补算',
+    title: t('m2699'),
+    lines: [t('m2726', { p0: d.pending, p1: d.model, p2: d.cloud ? t('m2639') : t('m2677') }), t('m2727')],
+    confirmText: t('m2728'),
     run: startVectors
   }
 }
@@ -408,10 +409,10 @@ async function startVectors() {
     const res = await http.post(`${base.value}/figures/vectors/build`, { confirm: true })
     ask.value = null
     if (!res.success) {
-      say('error', '补算没有开始', res.message || '服务出错，请稍后再试或查看后端日志')
+      say('error', t('m2729'), res.message || t('m2717'))
       return
     }
-    say('running', '已开始补算图片向量', '进度显示在「以图检索」下面', { sticky: false })
+    say('running', t('m2730'), t('m2731'), { sticky: false })
     pollVectors()
   } finally {
     busy.value = false
@@ -431,9 +432,9 @@ function pollVectors() {
     Object.assign(form, keep)
     if (res.data.vectorProgress?.running) {
       pollVectors()
-    } else if (notice.value?.tone === 'running' && notice.value?.title.includes('图片向量')) {
+    } else if (notice.value?.tone === 'running' && notice.value?.title.includes(t('m1156'))) {
       const p = res.data.vectorProgress || {}
-      say(p.failed ? 'info' : 'success', '图片向量算好了', `成功 ${p.done || 0} 张${p.failed ? `，失败 ${p.failed} 张` : ''}`)
+      say(p.failed ? 'info' : 'success', t('m2732'), t('m2733', { p0: p.done || 0, p1: p.failed ? t('m2734', { p0: p.failed }) : '' }))
     }
   }, 2000)
 }
@@ -449,23 +450,23 @@ async function backfill() {
     busy.value = false
   }
   if (!est.success) {
-    say('error', '无法补处理', est.message || '服务出错，请稍后再试或查看后端日志')
+    say('error', t('m2735'), est.message || t('m2717'))
     return
   }
   const d = est.data
   const r = d.recognizer
   const lines = [
-    d.documentsToExtract ? `提取 ${d.documentsToExtract} 个文档里的图片（不重建文字）` : '',
-    d.calls ? `识别 ${d.calls} 张图片，用 ${r ? (r.kind === 'VLM' ? '模型 ' : 'OCR ') + r.model : '—'}${r?.cloud ? '（云端，按量计费）' : '（本地）'}` : '',
-    d.cached ? `${d.cached} 张以前识别过，直接用缓存，不再调用` : '',
-    d.reuse ? `${d.reuse} 张已有识别结果，只补关联和图片切片` : ''
+    d.documentsToExtract ? t('m2736', { p0: d.documentsToExtract }) : '',
+    d.calls ? t('m2737', { p0: d.calls, p1: r ? (r.kind === 'VLM' ? t('m2738') : 'OCR ') + r.model : '—', p2: r?.cloud ? t('m2639') : t('m2677') }) : '',
+    d.cached ? t('m2739', { p0: d.cached }) : '',
+    d.reuse ? t('m2740', { p0: d.reuse }) : ''
   ].filter(Boolean)
   if (!lines.length) {
-    say('info', '没有需要补处理的图片', d.recognizerReason ? `没有可用的识别方式：${d.recognizerReason}` : '所有图片都已处理过')
+    say('info', t('m2741'), d.recognizerReason ? t('m2637', { p0: d.recognizerReason }) : t('m2742'))
     return
   }
-  lines.push('在后台进行，关掉弹窗或离开页面也会继续。')
-  ask.value = { title: '补处理图片', lines, confirmText: '开始补处理', run: startBackfill }
+  lines.push(t('m2743'))
+  ask.value = { title: t('m2710'), lines, confirmText: t('m2744'), run: startBackfill }
 }
 
 async function startBackfill() {
@@ -474,10 +475,10 @@ async function startBackfill() {
     const res = await http.post(`${base.value}/figures/recognize`, { scope: 'PENDING', confirm: true })
     ask.value = null
     if (!res.success) {
-      say('error', '补处理没有开始', res.message || '服务出错，请稍后再试或查看后端日志')
+      say('error', t('m2745'), res.message || t('m2717'))
       return
     }
-    say('running', '已开始补处理', `排队识别 ${res.data?.queued ?? 0} 张${res.data?.documentsToExtract ? `，提取 ${res.data.documentsToExtract} 个文档` : ''}。可以关掉弹窗，进度会显示在文档列表上`, { sticky: true })
+    say('running', t('m2746'), t('m2747', { p0: res.data?.queued ?? 0, p1: res.data?.documentsToExtract ? t('m2748', { p0: res.data.documentsToExtract }) : '' }), { sticky: true })
     emit('started')
     pollProgress(Math.max(1, (res.data?.queued || 0)))
   } finally {
@@ -497,12 +498,12 @@ function pollProgress(total) {
     const extracting = res.data.documentsToExtract || 0
     if (left > 0 || extracting > 0) {
       const done = Math.max(0, total - left)
-      say('running', '补处理进行中', `${extracting ? `还有 ${extracting} 个文档在提取图片；` : ''}识别还剩 ${left} 张`, {
+      say('running', t('m2749'), t('m2750', { p0: extracting ? t('m2751', { p0: extracting }) : '', p1: left }), {
         sticky: true, progress: Math.round((done / Math.max(total, left)) * 100)
       })
       pollProgress(Math.max(total, left))
     } else {
-      say('success', '补处理完成', `共 ${res.data.figureCount} 张图片，已关联 ${res.data.linkedCount} 张`)
+      say('success', t('m2752'), t('m2753', { p0: res.data.figureCount, p1: res.data.linkedCount }))
     }
   }, 3000)
 }

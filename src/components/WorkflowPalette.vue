@@ -1,11 +1,11 @@
 <template>
-  <nav class="pal" aria-label="添加节点" @keydown.esc="hide">
+  <nav class="pal" :aria-label="$t('m5026')" @keydown.esc="hide">
     <div class="pal-top">
-      <h2>添加节点</h2>
+      <h2>{{ $t('m5026') }}</h2>
       <label class="pal-search">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <span class="pal-sr">搜索节点</span>
-        <input v-model.trim="query" type="search" placeholder="搜索，如：问答、接口" autocomplete="off">
+        <span class="pal-sr">{{ $t('m5027') }}</span>
+        <input v-model.trim="query" type="search" :placeholder="$t('m5028')" autocomplete="off">
       </label>
     </div>
 
@@ -25,10 +25,10 @@
           </li>
         </ul>
       </details>
-      <p v-if="!groups.length" class="pal-empty">没有匹配的节点。</p>
+      <p v-if="!groups.length" class="pal-empty">{{ $t('m5029') }}</p>
     </div>
 
-    <p class="pal-foot">点一下添加，或拖到画布上。</p>
+    <p class="pal-foot">{{ $t('m5030') }}</p>
 
     <div v-if="tip" id="pal-tip" role="tooltip" class="pal-tip" :style="{ '--tone': NODE_TONES[tip.type], top: tip.top + 'px', left: tip.left + 'px' }">
       <div class="pal-tip-head">
@@ -36,8 +36,8 @@
         <strong>{{ NODE_TYPES[tip.type].label }}</strong>
       </div>
       <p>{{ NODE_INFO[tip.type].detail }}</p>
-      <p class="pal-tip-example"><span>例子</span>{{ NODE_INFO[tip.type].example }}</p>
-      <p class="pal-tip-outs"><span>出口</span>{{ NODE_INFO[tip.type].outs }}</p>
+      <p class="pal-tip-example"><span>{{ $t('m5031') }}</span>{{ NODE_INFO[tip.type].example }}</p>
+      <p class="pal-tip-outs"><span>{{ $t('m5032') }}</span>{{ NODE_INFO[tip.type].outs }}</p>
     </div>
   </nav>
 </template>

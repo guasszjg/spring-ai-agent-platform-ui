@@ -8,9 +8,9 @@
           <span class="api-version-pill">v1.0-STABLE</span>
         </div>
         <div class="env-base-url-wrap">
-          <span class="env-label">服务根地址 (Base URL):</span>
+          <span class="env-label">{{ $t('m3482') }}</span>
           <code class="env-code">{{ apiBaseUrl }}</code>
-          <button type="button" class="btn-icon-tiny" title="复制服务地址" @click="copyText(apiBaseUrl, 'Base URL')">
+          <button type="button" class="btn-icon-tiny" :title="$t('m0023')" @click="copyText(apiBaseUrl, 'Base URL')">
             <i class="fa-regular fa-copy"></i>
           </button>
         </div>
@@ -19,15 +19,15 @@
       <div class="env-right">
         <!-- Key Selector / Quick Switcher -->
         <div class="env-control-group">
-          <label class="control-label"><i class="fa-solid fa-key"></i> 调试凭证 (Key):</label>
+          <label class="control-label"><i class="fa-solid fa-key"></i> {{ $t('m3483') }}</label>
           <div class="key-input-wrapper">
             <select
               v-if="keys.length"
               v-model="selectedKeyMode"
               class="env-select"
-              title="切换使用已有凭证或自定义输入"
+              :title="$t('m3484')"
             >
-              <option value="custom">手动输入密钥明文</option>
+              <option value="custom">{{ $t('m3485') }}</option>
               <option v-for="k in keys" :key="k.id" :value="k.id">
                 {{ k.keyPrefix }}... ({{ k.name }})
               </option>
@@ -37,15 +37,15 @@
               type="password"
               autocomplete="new-password"
               class="env-input key-secret-input"
-              :placeholder="customKeySecret ? '已自动载入密钥明文 (可直接测试)' : (selectedKeyMode === 'custom' ? 'sk-live-xxxxxxxx' : '请粘贴此凭证完整明文 sk-live-...')"
-              title="请输入您签发或轮换时保存的完整 API Key 明文 (sk-live-...)"
+              :placeholder="customKeySecret ? $t('m3486') : (selectedKeyMode === 'custom' ? 'sk-live-xxxxxxxx' : $t('m3487'))"
+              :title="$t('m3488')"
             >
           </div>
         </div>
 
         <!-- Terminal Device Selector -->
         <div class="env-control-group">
-          <label class="control-label"><i class="fa-solid fa-mobile-screen"></i> 接入终端:</label>
+          <label class="control-label"><i class="fa-solid fa-mobile-screen"></i> {{ $t('m3489') }}</label>
           <div class="device-input-wrapper">
             <select v-model="activeClientType" class="env-select type-select">
               <option value="SN">SN</option>
@@ -58,7 +58,7 @@
               v-model="activeClientId"
               class="env-input client-id-input"
               placeholder="DEV-SN-001"
-              title="终端唯一标识编号"
+              :title="$t('m3490')"
             >
           </div>
         </div>
@@ -74,7 +74,7 @@
           <input
             v-model="searchQuery"
             class="sidebar-search-input"
-            placeholder="搜索接口、端点或分类..."
+            :placeholder="$t('m3491')"
           >
           <button v-if="searchQuery" class="btn-clear-search" @click="searchQuery = ''">
             <i class="fa-solid fa-xmark"></i>
@@ -131,15 +131,15 @@
               <button
                 type="button"
                 class="btn-copy-url"
-                title="复制完整接口地址"
-                @click="copyText(`${apiBaseUrl}${currentEndpoint.path}`, '完整接口 URL')"
+                :title="$t('m3492')"
+                @click="copyText(`${apiBaseUrl}${currentEndpoint.path}`, $t('m3493'))"
               >
                 <i class="fa-regular fa-copy"></i>
               </button>
             </div>
 
             <div class="header-right">
-              <span class="scope-badge" title="调用本接口所需的凭证权限 Scope">
+              <span class="scope-badge" :title="$t('m3494')">
                 <i class="fa-solid fa-shield-halved"></i>
                 <span>{{ currentEndpoint.scope }}</span>
               </span>
@@ -158,7 +158,7 @@
               @click="activeModeTab = 'spec'"
             >
               <i class="fa-solid fa-book-open"></i>
-              <span>接口文档规范</span>
+              <span>{{ $t('m3495') }}</span>
             </button>
             <button
               type="button"
@@ -167,8 +167,8 @@
               @click="activeModeTab = 'debug'"
             >
               <i class="fa-solid fa-bolt"></i>
-              <span>在线调试 (Try It Out)</span>
-              <span class="pill-ready">就绪</span>
+              <span>{{ $t('m3496') }}</span>
+              <span class="pill-ready">{{ $t('m1088') }}</span>
             </button>
             <button
               type="button"
@@ -177,7 +177,7 @@
               @click="activeModeTab = 'code'"
             >
               <i class="fa-solid fa-code"></i>
-              <span>代码示例</span>
+              <span>{{ $t('m3497') }}</span>
             </button>
           </div>
         </div>
@@ -187,61 +187,61 @@
           <!-- Request Headers Spec -->
           <div class="spec-section-card">
             <div class="spec-section-head">
-              <h4><i class="fa-solid fa-heading" style="color: var(--accent-blue);"></i> 请求头规范 (Request Headers)</h4>
+              <h4><i class="fa-solid fa-heading" style="color: var(--accent-blue);"></i> {{ $t('m3498') }}</h4>
             </div>
             <div class="table-responsive">
               <table class="spec-table">
                 <thead>
                   <tr>
-                    <th>Header 名</th>
-                    <th>类型</th>
-                    <th>必填</th>
-                    <th>默认 / 示例值</th>
-                    <th>说明</th>
+                    <th>{{ $t('m3499') }}</th>
+                    <th>{{ $t('m0082') }}</th>
+                    <th>{{ $t('m0083') }}</th>
+                    <th>{{ $t('m3500') }}</th>
+                    <th>{{ $t('m0085') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><code>Authorization</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="badge-req">必填</span></td>
+                    <td><span class="badge-req">{{ $t('m0083') }}</span></td>
                     <td><code>Bearer sk-agt-xxxxxxxx</code></td>
-                    <td>在「开放凭证」页面签发，必须以 <code>Bearer </code> 开头</td>
+                    <td>{{ $t('m3501') }} <code>Bearer </code> {{ $t('m3502') }}</td>
                   </tr>
                   <tr>
                     <td><code>Content-Type</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="badge-req">必填</span></td>
+                    <td><span class="badge-req">{{ $t('m0083') }}</span></td>
                     <td><code>{{ currentEndpoint.isMultipart ? 'multipart/form-data' : 'application/json' }}</code></td>
-                    <td>请求体数据格式编码</td>
+                    <td>{{ $t('m3503') }}</td>
                   </tr>
                   <tr>
                     <td><code>X-Client-Type</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="badge-opt" :class="{ 'badge-req': policy.clientPolicy !== 'OFF' }">{{ policy.clientPolicy !== 'OFF' ? '策略强制' : '可选' }}</span></td>
+                    <td><span class="badge-opt" :class="{ 'badge-req': policy.clientPolicy !== 'OFF' }">{{ policy.clientPolicy !== 'OFF' ? $t('m3504') : $t('m0087') }}</span></td>
                     <td><code>SN | MAC | IMEI | APP_ID | CUSTOM_KEY</code></td>
-                    <td>终端设备类别，需与接入终端白名单一致</td>
+                    <td>{{ $t('m3505') }}</td>
                   </tr>
                   <tr>
                     <td><code>X-Client-Id</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="badge-opt" :class="{ 'badge-req': policy.clientPolicy !== 'OFF' }">{{ policy.clientPolicy !== 'OFF' ? '策略强制' : '可选' }}</span></td>
+                    <td><span class="badge-opt" :class="{ 'badge-req': policy.clientPolicy !== 'OFF' }">{{ policy.clientPolicy !== 'OFF' ? $t('m3504') : $t('m0087') }}</span></td>
                     <td><code>DEV-SN-001</code></td>
-                    <td>终端设备唯一标识或应用 ID，用于设备准入控制与审批</td>
+                    <td>{{ $t('m3506') }}</td>
                   </tr>
                   <tr>
                     <td><code>X-End-User</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="badge-opt">推荐</span></td>
+                    <td><span class="badge-opt">{{ $t('m1985') }}</span></td>
                     <td><code>user_terminal_01</code></td>
-                    <td>终端透传的最终用户标识，用于用户级多维用量分析与审计追溯</td>
+                    <td>{{ $t('m3507') }}</td>
                   </tr>
                   <tr v-if="currentEndpoint.method !== 'GET'">
                     <td><code>Idempotency-Key</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="badge-opt">推荐防抖</span></td>
+                    <td><span class="badge-opt">{{ $t('m3508') }}</span></td>
                     <td><code>idemp_8a39b2f1c0</code></td>
-                    <td>写操作（POST/PUT/DELETE）幂等防抖键 (24h 有效)。携带相同 Key 重复调用将直接返回缓存结果，防止弱网下重复创建或扣费。</td>
+                    <td>{{ $t('m3509') }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -249,41 +249,41 @@
 
             <div class="spec-sub-section" style="margin-top: 16px;">
               <h5 style="margin: 0 0 8px 0; font-size: 0.86rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-reply-all" style="color: var(--accent-blue);"></i> 网关响应标头规范 (Gateway Response Headers)
+                <i class="fa-solid fa-reply-all" style="color: var(--accent-blue);"></i> {{ $t('m3510') }}
               </h5>
               <div class="table-responsive">
                 <table class="spec-table">
                   <thead>
                     <tr>
-                      <th>响应标头 (Header)</th>
-                      <th>类型</th>
-                      <th>说明</th>
-                      <th>示例</th>
+                      <th>{{ $t('m3511') }}</th>
+                      <th>{{ $t('m0082') }}</th>
+                      <th>{{ $t('m0085') }}</th>
+                      <th>{{ $t('m3512') }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td><code>X-RateLimit-Limit</code></td>
                       <td><span class="type-pill">integer</span></td>
-                      <td>当前终端或凭证配置的每分钟请求上限 (RPM)</td>
+                      <td>{{ $t('m3513') }}</td>
                       <td><code>120</code></td>
                     </tr>
                     <tr>
                       <td><code>X-RateLimit-Remaining</code></td>
                       <td><span class="type-pill">integer</span></td>
-                      <td>当前窗口内令牌桶剩余可用请求令牌数</td>
+                      <td>{{ $t('m3514') }}</td>
                       <td><code>118</code></td>
                     </tr>
                     <tr>
                       <td><code>X-RateLimit-Reset</code></td>
                       <td><span class="type-pill">integer</span></td>
-                      <td>令牌桶完全补充恢复至上限的剩余秒数</td>
+                      <td>{{ $t('m3515') }}</td>
                       <td><code>45</code></td>
                     </tr>
                     <tr>
                       <td><code>X-Idempotent-Replay</code></td>
                       <td><span class="type-pill">boolean</span></td>
-                      <td>若命中 24h 幂等键防抖由网关重放缓存结果，则此标头值为 true</td>
+                      <td>{{ $t('m3516') }}</td>
                       <td><code>true</code></td>
                     </tr>
                   </tbody>
@@ -295,18 +295,18 @@
           <!-- Path / Query Parameters Spec -->
           <div v-if="(currentEndpoint.pathParams || []).length || (currentEndpoint.queryParams || []).length" class="spec-section-card">
             <div class="spec-section-head">
-              <h4><i class="fa-solid fa-sliders" style="color: var(--accent-amber);"></i> 路径与查询参数 (Path &amp; Query Parameters)</h4>
+              <h4><i class="fa-solid fa-sliders" style="color: var(--accent-amber);"></i> {{ $t('m3517') }}</h4>
             </div>
             <div class="table-responsive">
               <table class="spec-table">
                 <thead>
                   <tr>
-                    <th>参数名</th>
-                    <th>位置</th>
-                    <th>类型</th>
-                    <th>必填</th>
-                    <th>默认值</th>
-                    <th>描述说明</th>
+                    <th>{{ $t('m0081') }}</th>
+                    <th>{{ $t('m2424') }}</th>
+                    <th>{{ $t('m0082') }}</th>
+                    <th>{{ $t('m0083') }}</th>
+                    <th>{{ $t('m0084') }}</th>
+                    <th>{{ $t('m3518') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -314,7 +314,7 @@
                     <td><code>{{ p.name }}</code></td>
                     <td><span class="loc-pill path">Path</span></td>
                     <td><span class="type-pill">{{ p.type }}</span></td>
-                    <td><span class="badge-req">必填</span></td>
+                    <td><span class="badge-req">{{ $t('m0083') }}</span></td>
                     <td>—</td>
                     <td>{{ p.description }}</td>
                   </tr>
@@ -322,7 +322,7 @@
                     <td><code>{{ q.name }}</code></td>
                     <td><span class="loc-pill query">Query</span></td>
                     <td><span class="type-pill">{{ q.type }}</span></td>
-                    <td><span :class="q.required ? 'badge-req' : 'badge-opt'">{{ q.required ? '必填' : '可选' }}</span></td>
+                    <td><span :class="q.required ? 'badge-req' : 'badge-opt'">{{ q.required ? $t('m0083') : $t('m0087') }}</span></td>
                     <td><code>{{ q.default || '—' }}</code></td>
                     <td>{{ q.description }}</td>
                   </tr>
@@ -334,24 +334,24 @@
           <!-- Request Body Spec -->
           <div v-if="(currentEndpoint.bodyFields || []).length" class="spec-section-card">
             <div class="spec-section-head">
-              <h4><i class="fa-solid fa-file-code" style="color: var(--accent-emerald);"></i> 请求体参数详解 (Request Body Schema)</h4>
+              <h4><i class="fa-solid fa-file-code" style="color: var(--accent-emerald);"></i> {{ $t('m3519') }}</h4>
             </div>
             <div class="table-responsive">
               <table class="spec-table">
                 <thead>
                   <tr>
-                    <th>字段名</th>
-                    <th>类型</th>
-                    <th>必填</th>
-                    <th>默认值</th>
-                    <th>字段描述</th>
+                    <th>{{ $t('m3520') }}</th>
+                    <th>{{ $t('m0082') }}</th>
+                    <th>{{ $t('m0083') }}</th>
+                    <th>{{ $t('m0084') }}</th>
+                    <th>{{ $t('m3521') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="b in currentEndpoint.bodyFields || []" :key="'bf-'+b.name">
                     <td><code>{{ b.name }}</code></td>
                     <td><span class="type-pill">{{ b.type }}</span></td>
-                    <td><span :class="b.required ? 'badge-req' : 'badge-opt'">{{ b.required ? '必填' : '可选' }}</span></td>
+                    <td><span :class="b.required ? 'badge-req' : 'badge-opt'">{{ b.required ? $t('m0083') : $t('m0087') }}</span></td>
                     <td><code>{{ b.default || '—' }}</code></td>
                     <td>{{ b.description }}</td>
                   </tr>
@@ -362,9 +362,9 @@
             <!-- Example Request JSON -->
             <div v-if="currentEndpoint.exampleBody" class="spec-example-box">
               <div class="example-head">
-                <span class="example-label"><i class="fa-regular fa-paper-plane"></i> 请求体 JSON 示例</span>
-                <button type="button" class="btn-copy-tiny" @click="copyText(currentEndpoint.exampleBody, '请求体示例')">
-                  <i class="fa-regular fa-copy"></i> 复制
+                <span class="example-label"><i class="fa-regular fa-paper-plane"></i> {{ $t('m3522') }}</span>
+                <button type="button" class="btn-copy-tiny" @click="copyText(currentEndpoint.exampleBody, $t('m3523'))">
+                  <i class="fa-regular fa-copy"></i> {{ $t('m0035') }}
                 </button>
               </div>
               <pre class="code-pre-block"><code>{{ currentEndpoint.exampleBody }}</code></pre>
@@ -374,32 +374,32 @@
           <!-- Response Schema & Examples -->
           <div class="spec-section-card">
             <div class="spec-section-head">
-              <h4><i class="fa-solid fa-arrow-down-up-across-line" style="color: #a855f7;"></i> 响应结构规范 (Response Schema)</h4>
+              <h4><i class="fa-solid fa-arrow-down-up-across-line" style="color: #a855f7;"></i> {{ $t('m3524') }}</h4>
             </div>
             <div class="table-responsive">
               <table class="spec-table">
                 <thead>
                   <tr>
-                    <th>字段路径</th>
-                    <th>类型</th>
-                    <th>说明</th>
+                    <th>{{ $t('m3525') }}</th>
+                    <th>{{ $t('m0082') }}</th>
+                    <th>{{ $t('m0085') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><code>success</code></td>
                     <td><span class="type-pill">boolean</span></td>
-                    <td>是否成功；失败时 HTTP 状态码同时为 4xx / 5xx，<code>data.code</code> 为错误码</td>
+                    <td>{{ $t('m3526') }}<code>data.code</code> {{ $t('m3527') }}</td>
                   </tr>
                   <tr>
                     <td><code>message</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td>提示信息，如 <code>"success"</code> 或具体错误描述</td>
+                    <td>{{ $t('m3528') }} <code>"success"</code> {{ $t('m3529') }}</td>
                   </tr>
                   <tr>
                     <td><code>data</code></td>
                     <td><span class="type-pill">object | array</span></td>
-                    <td>业务数据，字段见下方说明和成功示例</td>
+                    <td>{{ $t('m3530') }}</td>
                   </tr>
                   <tr v-for="r in currentEndpoint.responseFields || []" :key="'rf-'+r.name">
                     <td><code>{{ r.name }}</code></td>
@@ -413,9 +413,9 @@
             <!-- Example Response JSON -->
             <div class="spec-example-box">
               <div class="example-head">
-                <span class="example-label"><i class="fa-regular fa-circle-check" style="color: var(--accent-emerald);"></i> 200 OK 成功响应示例</span>
-                <button type="button" class="btn-copy-tiny" @click="copyText(currentEndpoint.exampleResponse, '响应示例')">
-                  <i class="fa-regular fa-copy"></i> 复制
+                <span class="example-label"><i class="fa-regular fa-circle-check" style="color: var(--accent-emerald);"></i> {{ $t('m3531') }}</span>
+                <button type="button" class="btn-copy-tiny" @click="copyText(currentEndpoint.exampleResponse, $t('m3532'))">
+                  <i class="fa-regular fa-copy"></i> {{ $t('m0035') }}
                 </button>
               </div>
               <pre class="code-pre-block response"><code>{{ currentEndpoint.exampleResponse }}</code></pre>
@@ -425,96 +425,96 @@
           <!-- Error Dictionary for this endpoint -->
           <div class="spec-section-card">
             <div class="spec-section-head">
-              <h4><i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-rose);"></i> 常见错误码与排查建议</h4>
+              <h4><i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-rose);"></i> {{ $t('m3533') }}</h4>
             </div>
             <div class="table-responsive">
               <table class="spec-table">
                 <thead>
                   <tr>
-                    <th style="width: 90px;">状态码</th>
-                    <th style="width: 170px;">错误标识 (code)</th>
-                    <th>原因</th>
-                    <th>排查与处理</th>
+                    <th style="width: 90px;">{{ $t('m0119') }}</th>
+                    <th style="width: 170px;">{{ $t('m3534') }}</th>
+                    <th>{{ $t('m2969') }}</th>
+                    <th>{{ $t('m3535') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><span class="status-badge-err">401</span></td>
                     <td><code>key_invalid</code><br><code>key_revoked</code><br><code>key_expired</code></td>
-                    <td>没带 Key 或 Key 不存在；凭证已吊销、停用或签发人权限变更；凭证过期或轮换后超过 24 小时宽限期</td>
-                    <td>在「开放凭证」中签发有效密钥并带在 <code>Authorization</code> 头中</td>
+                    <td>{{ $t('m3536') }}</td>
+                    <td>{{ $t('m3537') }} <code>Authorization</code> {{ $t('m3538') }}</td>
                   </tr>
                   <tr>
                     <td><span class="status-badge-err">403</span></td>
                     <td><code>scope_missing</code></td>
-                    <td>Key 缺少该接口所需的 <code>{{ currentEndpoint.scope }}</code> 权限</td>
-                    <td>重新签发凭证并勾选对应 Scope 范围</td>
+                    <td>{{ $t('m3539') }} <code>{{ currentEndpoint.scope }}</code> {{ $t('m3540') }}</td>
+                    <td>{{ $t('m3541') }}</td>
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat') || currentEndpoint.path.includes('agents')">
                     <td><span class="status-badge-err">403</span></td>
                     <td><code>agent_out_of_scope</code></td>
-                    <td>没指定智能体，或目标智能体不在凭证的智能体范围内</td>
-                    <td>更新凭证的智能体权限范围，或使用超级管理员凭证</td>
+                    <td>{{ $t('m3542') }}</td>
+                    <td>{{ $t('m3543') }}</td>
                   </tr>
                   <tr>
                     <td><span class="status-badge-err">403</span></td>
                     <td><code>client_required</code><br><code>client_not_allowed</code><br><code>client_expired</code></td>
-                    <td>护栏开启了终端强制管控：请求没带 <code>X-Client-Id</code>；终端未登记、待审批或已停用；终端授权已过期</td>
-                    <td>请求头补充 <code>X-Client-Id</code>，并在「接入终端」登记、批准或重新启用该终端</td>
+                    <td>{{ $t('m3544') }} <code>X-Client-Id</code>{{ $t('m3545') }}</td>
+                    <td>{{ $t('m3546') }} <code>X-Client-Id</code>{{ $t('m3547') }}</td>
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat')">
                     <td><span class="status-badge-err">422</span></td>
                     <td><code>sensitive_content</code><br><code>prompt_injection</code></td>
-                    <td>输入内容命中了护栏敏感词，或被识别为提示词注入</td>
-                    <td>调整输入语句，或在「护栏策略」调整敏感词黑名单</td>
+                    <td>{{ $t('m3548') }}</td>
+                    <td>{{ $t('m3549') }}</td>
                   </tr>
                   <tr>
                     <td><span class="status-badge-err">429</span></td>
                     <td><code>rate_limited</code></td>
-                    <td>超过每分钟最大请求频次限制 (RPM 令牌桶耗尽)</td>
-                    <td>降低调用并发，或引入指数退避重试 (Exponential Backoff)</td>
+                    <td>{{ $t('m3550') }}</td>
+                    <td>{{ $t('m3551') }}</td>
                   </tr>
                   <tr>
                     <td><span class="status-badge-err">429</span></td>
                     <td><code>quota_exceeded</code></td>
-                    <td>今日累计 Token 消耗达到预设日熔断上限（成本保护）</td>
-                    <td>联系管理员提升 Token 每日配额，或等待次日 00:00 自动重置</td>
+                    <td>{{ $t('m3552') }}</td>
+                    <td>{{ $t('m3553') }}</td>
                   </tr>
                   <tr>
                     <td><span class="status-badge-err">403</span></td>
                     <td><code>outside_allowed_hours</code></td>
-                    <td>当前时间不在护栏策略或该终端「设备管控」允许的调用时段内</td>
-                    <td>在允许时段内发起调用，或由管理员调整护栏策略 / 设备管控的时段</td>
+                    <td>{{ $t('m3554') }}</td>
+                    <td>{{ $t('m3555') }}</td>
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat')">
                     <td><span class="status-badge-err">422</span></td>
                     <td><code>input_too_long</code></td>
-                    <td>输入超过护栏策略或该终端「设备管控」设置的单次最大输入字符</td>
-                    <td>缩短输入内容，或联系管理员调高上限</td>
+                    <td>{{ $t('m3556') }}</td>
+                    <td>{{ $t('m3557') }}</td>
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat')">
                     <td><span class="status-badge-err">429</span></td>
                     <td><code>daily_call_limit_exceeded</code></td>
-                    <td>该终端今日的智能体对话次数已达到每日上限</td>
-                    <td>次日 00:00 自动恢复，可按响应头 <code>Retry-After</code> 的秒数再试</td>
+                    <td>{{ $t('m3558') }}</td>
+                    <td>{{ $t('m3559') }} <code>Retry-After</code> {{ $t('m3560') }}</td>
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat')">
                     <td><span class="status-badge-err">429</span></td>
                     <td><code>call_limit_exceeded</code></td>
-                    <td>该终端的智能体对话总次数已用完（累计计算，不按天重置）</td>
-                    <td>重试无效，请联系管理员在「接入终端 → 设备管控」清零或调高上限</td>
+                    <td>{{ $t('m3561') }}</td>
+                    <td>{{ $t('m3562') }}</td>
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat')">
                     <td><span class="status-badge-err">403</span></td>
                     <td><code>prompt_override_disabled</code></td>
-                    <td>传了 <code>system_prompt</code>，但该智能体没有打开「允许接口覆盖提示词」</td>
-                    <td>由智能体管理者在调试页「访问入口 → 后端服务 API」打开该开关，或去掉 <code>system_prompt</code></td>
+                    <td>{{ $t('m3563') }} <code>system_prompt</code>{{ $t('m3564') }}</td>
+                    <td>{{ $t('m3565') }} <code>system_prompt</code></td>
                   </tr>
                   <tr v-if="currentEndpoint.path.includes('chat')">
                     <td><span class="status-badge-err">400</span></td>
                     <td><code>system_prompt_too_long</code></td>
-                    <td><code>system_prompt</code> 超过 8000 字（<code>prompt_mode</code> 写错时为 <code>invalid_prompt_mode</code>）</td>
-                    <td>精简提示词；<code>prompt_mode</code> 只能是 <code>replace</code> 或 <code>append</code></td>
+                    <td><code>system_prompt</code> {{ $t('m3566') }}<code>prompt_mode</code> {{ $t('m3567') }} <code>invalid_prompt_mode</code>）</td>
+                    <td>{{ $t('m3568') }}<code>prompt_mode</code> {{ $t('m3569') }} <code>replace</code> {{ $t('m1445') }} <code>append</code></td>
                   </tr>
                 </tbody>
               </table>
@@ -528,15 +528,15 @@
             <!-- Left: Request Configuration -->
             <div class="debug-pane request-pane">
               <div class="pane-header">
-                <span class="pane-title"><i class="fa-solid fa-paper-plane"></i> 请求配置 (Request Setup)</span>
-                <span class="pane-tip">修改下方参数后点击“发送请求”实时调试接口</span>
+                <span class="pane-title"><i class="fa-solid fa-paper-plane"></i> {{ $t('m3570') }}</span>
+                <span class="pane-tip">{{ $t('m3571') }}</span>
               </div>
 
               <!-- Live Headers Preview -->
               <div class="debug-card">
                 <div class="debug-card-title">
-                  <span>1. 请求头 (Headers)</span>
-                  <span class="sub-tip">由顶部环境条自动同步</span>
+                  <span>{{ $t('m3572') }}</span>
+                  <span class="sub-tip">{{ $t('m3573') }}</span>
                 </div>
                 <div class="headers-summary-rows">
                   <div class="header-kv">
@@ -561,7 +561,7 @@
                   </div>
                   <div v-if="currentEndpoint.method !== 'GET'" class="header-kv">
                     <span class="k">Idempotency-Key:</span>
-                    <input v-model="activeIdempotencyKey" class="inline-header-input" placeholder="可选防抖键，如 idemp_001">
+                    <input v-model="activeIdempotencyKey" class="inline-header-input" :placeholder="$t('m3574')">
                   </div>
                 </div>
               </div>
@@ -569,12 +569,12 @@
               <!-- Path Parameters Input -->
               <div v-if="(currentEndpoint.pathParams || []).length" class="debug-card">
                 <div class="debug-card-title">
-                  <span>2. 路径参数 (Path Parameters)</span>
+                  <span>{{ $t('m3575') }}</span>
                 </div>
                 <div class="params-inputs-grid">
                   <div v-for="p in currentEndpoint.pathParams" :key="'inp-path-'+p.name" class="param-form-item">
                     <div class="param-label-row">
-                      <label class="param-name">{{ p.name }} <span class="badge-req">必填</span></label>
+                      <label class="param-name">{{ p.name }} <span class="badge-req">{{ $t('m0083') }}</span></label>
                       <span class="param-desc">{{ p.description }}</span>
                     </div>
                     <div class="param-input-wrap">
@@ -601,7 +601,7 @@
                         v-else
                         v-model="debugPathParams[p.name]"
                         class="modal-input"
-                        :placeholder="'请输入 ' + p.name"
+                        :placeholder="$t('m3576') + p.name"
                         required
                       >
                     </div>
@@ -612,18 +612,18 @@
               <!-- Query Parameters Input -->
               <div v-if="(currentEndpoint.queryParams || []).length" class="debug-card">
                 <div class="debug-card-title">
-                  <span>3. 查询参数 (Query Parameters)</span>
+                  <span>{{ $t('m3577') }}</span>
                 </div>
                 <div class="params-inputs-grid">
                   <div v-for="q in currentEndpoint.queryParams" :key="'inp-query-'+q.name" class="param-form-item">
                     <div class="param-label-row">
-                      <label class="param-name">{{ q.name }} <span v-if="q.required" class="badge-req">必填</span></label>
+                      <label class="param-name">{{ q.name }} <span v-if="q.required" class="badge-req">{{ $t('m0083') }}</span></label>
                       <span class="param-desc">{{ q.description }}</span>
                     </div>
                     <input
                       v-model="debugQueryParams[q.name]"
                       class="modal-input"
-                      :placeholder="q.default ? '默认: ' + q.default : '留空则不传'"
+                      :placeholder="q.default ? $t('m3578') + q.default : $t('m3579')"
                     >
                   </div>
                 </div>
@@ -632,13 +632,13 @@
               <!-- Request Body Input -->
               <div v-if="currentEndpoint.method !== 'GET' && currentEndpoint.method !== 'DELETE'" class="debug-card">
                 <div class="debug-card-title">
-                  <span>4. 请求体 (Request Body)</span>
+                  <span>{{ $t('m3580') }}</span>
                   <div class="body-actions">
                     <button type="button" class="btn-text-action" @click="formatJsonBody">
-                      <i class="fa-solid fa-wand-magic-sparkles"></i> 格式化
+                      <i class="fa-solid fa-wand-magic-sparkles"></i> {{ $t('m0157') }}
                     </button>
                     <button type="button" class="btn-text-action" @click="resetBodyToDefault">
-                      <i class="fa-solid fa-rotate-left"></i> 重置示例
+                      <i class="fa-solid fa-rotate-left"></i> {{ $t('m3581') }}
                     </button>
                   </div>
                 </div>
@@ -646,31 +646,31 @@
                 <!-- Agent Quick Selector for chat-messages -->
                 <div v-if="currentEndpoint.id === 'chat-messages' && agents.length" class="agent-quick-select-bar">
                   <div class="quick-agent-left">
-                    <span class="quick-label"><i class="fa-solid fa-robot"></i> 目标智能体 (agent_id):</span>
+                    <span class="quick-label"><i class="fa-solid fa-robot"></i> {{ $t('m3582') }}</span>
                     <select v-model="selectedAgentForChat" class="quick-agent-select" @change="onSelectAgentForChat">
                       <option v-for="a in agents" :key="a.id" :value="a.id">
                         {{ a.name }} (ID: {{ a.id }}{{ a.code ? ' · ' + a.code : '' }})
                       </option>
                     </select>
                   </div>
-                  <button type="button" class="btn-quick-copy" title="复制此智能体 ID" @click="copyText(selectedAgentForChat, '智能体 ID 已复制: ' + selectedAgentForChat)">
-                    <i class="fa-regular fa-copy"></i> 复制 ID
+                  <button type="button" class="btn-quick-copy" :title="$t('m3583')" @click="copyText(selectedAgentForChat, $t('m3584') + selectedAgentForChat)">
+                    <i class="fa-regular fa-copy"></i> {{ $t('m3585') }}
                   </button>
                 </div>
 
                 <!-- Multipart File Upload -->
                 <div v-if="currentEndpoint.isMultipart" class="multipart-upload-box">
                   <div class="upload-file-row">
-                    <label class="form-label">选择切片文档:</label>
+                    <label class="form-label">{{ $t('m3586') }}</label>
                     <input type="file" class="file-picker-input" @change="onFileSelected">
                   </div>
                   <div class="upload-options-grid">
                     <div>
-                      <label class="form-label">chunkSize (切片大小):</label>
+                      <label class="form-label">{{ $t('m3587') }}</label>
                       <input v-model.number="debugMultipartOptions.chunkSize" type="number" class="modal-input">
                     </div>
                     <div>
-                      <label class="form-label">overlapSize (重叠字数):</label>
+                      <label class="form-label">{{ $t('m3588') }}</label>
                       <input v-model.number="debugMultipartOptions.overlapSize" type="number" class="modal-input">
                     </div>
                   </div>
@@ -698,10 +698,10 @@
                   @click="executeRequest"
                 >
                   <i :class="isExecuting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-paper-plane'"></i>
-                  <span>{{ isExecuting ? '请求中...' : '发送请求 (Ctrl+Enter)' }}</span>
+                  <span>{{ isExecuting ? $t('m3589') : $t('m3590') }}</span>
                 </button>
                 <span v-if="!hasKeyInput" class="key-warning-hint">
-                  <i class="fa-solid fa-circle-exclamation"></i> 请在顶部输入或选择 API Key 后发送
+                  <i class="fa-solid fa-circle-exclamation"></i> {{ $t('m3591') }}
                 </span>
               </div>
             </div>
@@ -709,7 +709,7 @@
             <!-- Right: Live Response Inspector -->
             <div class="debug-pane response-pane">
               <div class="pane-header">
-                <span class="pane-title"><i class="fa-solid fa-receipt"></i> 响应结果 (Response)</span>
+                <span class="pane-title"><i class="fa-solid fa-receipt"></i> {{ $t('m3592') }}</span>
                 <div v-if="responseResult" class="response-meta-tags">
                   <span class="res-badge status" :class="statusBadgeClass(responseResult.status)">
                     {{ responseResult.status }} {{ responseResult.statusText }}
@@ -727,13 +727,13 @@
               <div class="response-body-wrapper">
                 <div v-if="isExecuting" class="response-loading-state">
                   <i class="fa-solid fa-circle-notch fa-spin"></i>
-                  <span>正在向 {{ currentEndpoint.path }} 发送调试请求...</span>
+                  <span>{{ $t('m3593') }} {{ currentEndpoint.path }} {{ $t('m3594') }}</span>
                 </div>
 
                 <div v-else-if="!responseResult" class="response-empty-state">
                   <div class="empty-icon"><i class="fa-solid fa-terminal"></i></div>
-                  <h4>准备就绪，等待发送请求</h4>
-                  <p>配置左侧参数后点击「发送请求」，接口真实响应结果与耗时将立即呈现于此</p>
+                  <h4>{{ $t('m3595') }}</h4>
+                  <p>{{ $t('m3596') }}</p>
                 </div>
 
                 <div v-else class="response-display-area">
@@ -760,9 +760,9 @@
                     <button
                       type="button"
                       class="btn-copy-tiny"
-                      @click="copyText(activeResponseTab === 'body' ? responseResult.rawBody : JSON.stringify(responseResult.headers, null, 2), '响应内容')"
+                      @click="copyText(activeResponseTab === 'body' ? responseResult.rawBody : JSON.stringify(responseResult.headers, null, 2), $t('m3597'))"
                     >
-                      <i class="fa-regular fa-copy"></i> 复制
+                      <i class="fa-regular fa-copy"></i> {{ $t('m0035') }}
                     </button>
                   </div>
 
@@ -836,10 +836,10 @@
               <button
                 type="button"
                 class="btn-copy-code-main"
-                @click="copyText(generatedCodeSnippet, '示例代码')"
+                @click="copyText(generatedCodeSnippet, $t('m3598'))"
               >
                 <i class="fa-regular fa-copy"></i>
-                <span>复制代码</span>
+                <span>{{ $t('m3599') }}</span>
               </button>
             </div>
 
@@ -852,6 +852,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, reactive, ref, watch } from 'vue'
 import { useToast } from '../composables/useToast'
 import { OPEN_API_GROUPS, ALL_ENDPOINTS } from './openApiCatalog'
@@ -942,7 +943,7 @@ const effectiveKeySecret = computed(() => {
 
 const effectiveKeyDisplay = computed(() => {
   const secret = effectiveKeySecret.value
-  if (!secret) return '未填入明文 (请在上方粘贴)'
+  if (!secret) return t('m3600')
   if (secret.length > 18) {
     return secret.slice(0, 10) + '...' + secret.slice(-4)
   }
@@ -1051,7 +1052,7 @@ function onSelectAgentForChat() {
     obj.agent_id = selectedAgentForChat.value
     if (obj.agentId !== undefined) delete obj.agentId
     debugBodyJson.value = JSON.stringify(obj, null, 2)
-    showToast(`已切换目标智能体: ${selectedAgentForChat.value}`, 'info')
+    showToast(t('m3601', { p0: selectedAgentForChat.value }), 'info')
   } catch {}
 }
 
@@ -1093,9 +1094,9 @@ function formatJsonBody() {
   try {
     const parsed = JSON.parse(debugBodyJson.value)
     debugBodyJson.value = JSON.stringify(parsed, null, 2)
-    showToast('JSON 已格式化', 'success')
+    showToast(t('m3602'), 'success')
   } catch (err) {
-    showToast('JSON 格式有误: ' + err.message, 'error')
+    showToast(t('m3603') + err.message, 'error')
   }
 }
 
@@ -1103,7 +1104,7 @@ function onFileSelected(event) {
   const file = event.target.files?.[0]
   if (file) {
     debugMultipartFile.value = file
-    showToast(`已选择文档: ${file.name} (${Math.round(file.size / 1024)} KB)`, 'info')
+    showToast(t('m3604', { p0: file.name, p1: Math.round(file.size / 1024) }), 'info')
   }
 }
 
@@ -1116,7 +1117,7 @@ async function executeRequest() {
   if (!keyToUse) {
     const selectedKey = props.keys.find(k => k.id === selectedKeyMode.value)
     const keyName = selectedKey ? `「${selectedKey.name}」` : ''
-    showToast(`当前选中的凭证${keyName}缺少密钥明文（数据库仅保存安全哈希）。请在顶部输入框填入此前签发时保存的完整密钥（如 sk-live-...），或重新签发新凭证`, 'warning')
+    showToast(t('m3605', { p0: keyName }), 'warning')
     return
   }
 
@@ -1184,7 +1185,7 @@ async function executeRequest() {
         JSON.parse(debugBodyJson.value)
         bodyData = debugBodyJson.value
       } catch (err) {
-        showToast('请求体 JSON 格式不合法: ' + err.message, 'error')
+        showToast(t('m3606') + err.message, 'error')
         isExecuting.value = false
         return
       }
@@ -1226,9 +1227,9 @@ async function executeRequest() {
     }
 
     if (res.ok) {
-      showToast(`请求成功: ${res.status} ${res.statusText}`, 'success')
+      showToast(t('m3607', { p0: res.status, p1: res.statusText }), 'success')
     } else {
-      showToast(`服务端返回状态: ${res.status}`, 'warning')
+      showToast(t('m3608', { p0: res.status }), 'warning')
     }
   } catch (err) {
     const latencyMs = Math.round(performance.now() - t0)
@@ -1238,10 +1239,10 @@ async function executeRequest() {
       latencyMs,
       sizeBytes: 0,
       rawBody: err.message,
-      formattedBody: `{\n  "error": "${err.message}",\n  "hint": "网络连接失败或跨域被拦截，请确认服务已启动且 Base URL 访问正常"\n}`,
+      formattedBody: t('m3609', { p0: err.message }),
       headers: {}
     }
-    showToast('网络请求异常: ' + err.message, 'error')
+    showToast(t('m3610') + err.message, 'error')
   } finally {
     isExecuting.value = false
   }
@@ -1441,18 +1442,18 @@ function fallbackCopy(text, label) {
   ta.select()
   try {
     document.execCommand('copy')
-    showToast(`已复制${label}到剪贴板`, 'success')
+    showToast(t('m3611', { p0: label }), 'success')
   } catch {
-    showToast('复制失败，请手动选中文本复制', 'error')
+    showToast(t('m3612'), 'error')
   }
   document.body.removeChild(ta)
 }
 
-function copyText(text, label = '内容') {
+function copyText(text, label = t('m3613')) {
   if (!text) return
   if (navigator?.clipboard?.writeText) {
     navigator.clipboard.writeText(text).then(() => {
-      showToast(`已复制${label}到剪贴板`, 'success')
+      showToast(t('m3611', { p0: label }), 'success')
     }).catch(() => {
       fallbackCopy(text, label)
     })

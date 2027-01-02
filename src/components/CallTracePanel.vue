@@ -2,8 +2,8 @@
   <div class="ctp-root" :class="{ compact }">
     <div v-if="!trace" class="ctp-empty">
       <i class="fa-solid fa-diagram-project"></i>
-      <strong>暂无调用链路数据</strong>
-      <span>发送一条测试消息后，这里会实时展示知识库检索、向量编码、重排、工具与大模型推理各阶段耗时。</span>
+      <strong>{{ $t('m0760') }}</strong>
+      <span>{{ $t('m0761') }}</span>
     </div>
 
     <template v-else>
@@ -20,41 +20,41 @@
               <span>{{ trace.channel ? `${trace.channel} · ${trace.model || ''}` : trace.model }}</span>
             </span>
             <span v-if="trace.failoverFrom" class="ctp-warn-pill">
-              <i class="fa-solid fa-shuffle"></i> 主备切换（原：{{ trace.failoverFrom }}）
+              <i class="fa-solid fa-shuffle"></i> {{ $t('m0762') }}{{ trace.failoverFrom }}）
             </span>
           </div>
           <button
             type="button"
             class="ctp-copy-btn"
             :class="{ copied }"
-            title="复制完整链路 JSON，便于排查或提单"
+            :title="$t('m0763')"
             @click="copyTraceJson"
           >
             <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
-            <span>{{ copied ? '已复制' : '复制 JSON' }}</span>
+            <span>{{ copied ? $t('m0007') : $t('m0746') }}</span>
           </button>
         </div>
 
         <div class="ctp-kpi-grid">
           <div class="ctp-kpi">
-            <span class="ctp-kpi-label">总耗时</span>
+            <span class="ctp-kpi-label">{{ $t('m0764') }}</span>
             <strong class="ctp-kpi-value">{{ formatMs(totalDurationMs) }}</strong>
           </div>
           <div class="ctp-kpi">
-            <span class="ctp-kpi-label">首字延迟 (TTFT)</span>
+            <span class="ctp-kpi-label">{{ $t('m0765') }}</span>
             <strong class="ctp-kpi-value">{{ trace.firstTokenMs != null ? formatMs(trace.firstTokenMs) : '-' }}</strong>
           </div>
           <div class="ctp-kpi">
-            <span class="ctp-kpi-label">执行节点</span>
-            <strong class="ctp-kpi-value">{{ orderedSteps.length }} 步</strong>
+            <span class="ctp-kpi-label">{{ $t('m0766') }}</span>
+            <strong class="ctp-kpi-value">{{ orderedSteps.length }} {{ $t('m0767') }}</strong>
           </div>
           <div class="ctp-kpi">
-            <span class="ctp-kpi-label">Token 消耗</span>
+            <span class="ctp-kpi-label">{{ $t('m0768') }}</span>
             <strong class="ctp-kpi-value">
               <template v-if="trace.totalTokens != null">
                 {{ trace.totalTokens }}
                 <small v-if="trace.promptTokens != null || trace.completionTokens != null" class="ctp-kpi-sub">
-                  ({{ trace.promptTokens || 0 }}↑ / {{ trace.completionTokens || 0 }}↓<template v-if="trace.cachedPromptTokens"> · 缓存 {{ trace.cachedPromptTokens }}</template>)
+                  ({{ trace.promptTokens || 0 }}↑ / {{ trace.completionTokens || 0 }}↓<template v-if="trace.cachedPromptTokens"> {{ $t('m0769') }} {{ trace.cachedPromptTokens }}</template>)
                 </small>
               </template>
               <template v-else>-</template>
@@ -72,13 +72,13 @@
       <!-- 瀑布图时间轴 -->
       <div class="ctp-waterfall-card">
         <div class="ctp-wf-head">
-          <span class="ctp-col-node">执行阶段与节点</span>
-          <span class="ctp-col-bar">耗时分布（0ms — {{ formatMs(timelineScaleMs) }}）</span>
-          <span class="ctp-col-dur">耗时</span>
+          <span class="ctp-col-node">{{ $t('m0770') }}</span>
+          <span class="ctp-col-bar">{{ $t('m0771') }} {{ formatMs(timelineScaleMs) }}）</span>
+          <span class="ctp-col-dur">{{ $t('m0736') }}</span>
         </div>
 
         <div v-if="!orderedSteps.length" class="ctp-wf-empty">
-          <i class="fa-solid fa-circle-notch fa-spin"></i> 正在等待链路节点上报...
+          <i class="fa-solid fa-circle-notch fa-spin"></i> {{ $t('m0772') }}
         </div>
 
         <div v-for="item in orderedSteps" :key="item.step.id" class="ctp-wf-group">
@@ -134,10 +134,10 @@
           <!-- 展开的节点详情 -->
           <div v-if="expandedIds.has(item.step.id)" class="ctp-detail-box">
             <div class="ctp-detail-timing">
-              <span>开始偏移：<strong>+{{ formatMs(item.step.startOffsetMs || 0) }}</strong></span>
-              <span>节点耗时：<strong>{{ formatMs(stepDurationMs(item.step)) }}</strong></span>
+              <span>{{ $t('m0773') }}<strong>+{{ formatMs(item.step.startOffsetMs || 0) }}</strong></span>
+              <span>{{ $t('m0774') }}<strong>{{ formatMs(stepDurationMs(item.step)) }}</strong></span>
               <span v-if="totalDurationMs > 0">
-                占比：<strong>{{ Math.min(100, Math.round((stepDurationMs(item.step) / totalDurationMs) * 100)) }}%</strong>
+                {{ $t('m0775') }}<strong>{{ Math.min(100, Math.round((stepDurationMs(item.step) / totalDurationMs) * 100)) }}%</strong>
               </span>
             </div>
 
@@ -155,14 +155,14 @@
 
             <!-- 命中切片预览 -->
             <div v-if="Array.isArray(item.step.detail?.topChunks) && item.step.detail.topChunks.length" class="ctp-chunks-box">
-              <div class="ctp-chunks-title">命中片段 Top {{ item.step.detail.topChunks.length }}</div>
+              <div class="ctp-chunks-title">{{ $t('m0776') }} {{ item.step.detail.topChunks.length }}</div>
               <div v-for="(chunk, idx) in item.step.detail.topChunks" :key="idx" class="ctp-chunk-item">
                 <div class="ctp-chunk-head">
                   <span class="ctp-chunk-source">#{{ idx + 1 }} {{ chunk.source }}</span>
                   <span class="ctp-chunk-scores">
-                    综合 {{ formatScore(chunk.score) }}
-                    <template v-if="chunk.vectorScore != null"> · 向量 {{ formatScore(chunk.vectorScore) }}</template>
-                    <template v-if="chunk.rerankScore != null"> · 重排 {{ formatScore(chunk.rerankScore) }}</template>
+                    {{ $t('m0777') }} {{ formatScore(chunk.score) }}
+                    <template v-if="chunk.vectorScore != null"> {{ $t('m0778') }} {{ formatScore(chunk.vectorScore) }}</template>
+                    <template v-if="chunk.rerankScore != null"> {{ $t('m0779') }} {{ formatScore(chunk.rerankScore) }}</template>
                   </span>
                 </div>
                 <p class="ctp-chunk-snippet">{{ chunk.snippet }}</p>
@@ -170,7 +170,7 @@
             </div>
 
             <div v-if="!item.step.error && !detailEntries(item.step).length && !(item.step.detail?.topChunks?.length)" class="ctp-detail-empty">
-              该节点无额外附加字段
+              {{ $t('m0780') }}
             </div>
           </div>
         </div>
@@ -180,6 +180,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { copyToClipboard } from '../utils/clipboard'
 
@@ -223,9 +224,9 @@ const effectiveStatus = computed(() => {
 })
 
 const statusLabel = computed(() => {
-  if (effectiveStatus.value === 'running') return '执行中'
-  if (effectiveStatus.value === 'error') return '调用异常'
-  return '执行完成'
+  if (effectiveStatus.value === 'running') return t('m0781')
+  if (effectiveStatus.value === 'error') return t('m0782')
+  return t('m0783')
 })
 
 const statusIcon = computed(() => {
@@ -310,24 +311,24 @@ const diagnosticBanner = computed(() => {
       return {
         type: 'running',
         icon: 'fa-solid fa-circle-notch fa-spin',
-        text: `正在执行「${running.name}」${running.summary ? `（${running.summary}）` : ''}，已耗时 ${formatMs(stepDurationMs(running))}`
+        text: t('m0784', { p0: running.name, p1: running.summary ? `（${running.summary}）` : '', p2: formatMs(stepDurationMs(running)) })
       }
     }
     return {
       type: 'running',
       icon: 'fa-solid fa-circle-notch fa-spin',
-      text: `请求执行中，总计已等待 ${formatMs(totalDurationMs.value)}`
+      text: t('m0785', { p0: formatMs(totalDurationMs.value) })
     }
   }
   if (effectiveStatus.value === 'error') {
     const failed = [...list].reverse().find(x => x.step.status === 'error')?.step
-    const reason = failed?.error || props.trace.error || '未知错误'
+    const reason = failed?.error || props.trace.error || t('m0786')
     return {
       type: 'error',
       icon: 'fa-solid fa-triangle-exclamation',
       text: failed
-        ? `中断在「${failed.name}」（耗时 ${formatMs(stepDurationMs(failed))}）：${reason}`
-        : `调用异常：${reason}`
+        ? t('m0787', { p0: failed.name, p1: formatMs(stepDurationMs(failed)), p2: reason })
+        : t('m0788', { p0: reason })
     }
   }
   if (bottleneckStep.value && totalDurationMs.value > 0) {
@@ -336,7 +337,7 @@ const diagnosticBanner = computed(() => {
     return {
       type: 'info',
       icon: 'fa-solid fa-gauge-high',
-      text: `主要耗时节点：${bottleneckStep.value.name}（${formatMs(dur)}，占总耗时 ${pct}%）`
+      text: t('m0789', { p0: bottleneckStep.value.name, p1: formatMs(dur), p2: pct })
     }
   }
   return null
@@ -379,24 +380,24 @@ function stepStatusIcon(status) {
 }
 
 const STAGE_META = {
-  PREPARE: { label: '准备', color: 'slate' },
-  KB_RETRIEVE: { label: '知识库', color: 'cyan' },
-  KB_CACHE: { label: '缓存', color: 'emerald' },
-  KB_REWRITE: { label: '改写', color: 'cyan' },
-  EMBEDDING: { label: '向量', color: 'purple' },
-  KB_SEARCH: { label: '召回', color: 'cyan' },
-  RERANK: { label: '重排', color: 'amber' },
-  TOOL: { label: '工具', color: 'emerald' },
-  ROUTE: { label: '路由', color: 'amber' },
-  LLM: { label: '模型', color: 'blue' },
-  VISION: { label: '看图', color: 'purple' },
-  CHECK: { label: '核对', color: 'amber' },
-  ENTITY_DIRECT: { label: '直答', color: 'emerald' },
-  WORKFLOW: { label: '流程', color: 'purple' }
+  PREPARE: { get label() { return t('m0790') }, color: 'slate' },
+  KB_RETRIEVE: { get label() { return t('m0385') }, color: 'cyan' },
+  KB_CACHE: { get label() { return t('m0791') }, color: 'emerald' },
+  KB_REWRITE: { get label() { return t('m0792') }, color: 'cyan' },
+  EMBEDDING: { get label() { return t('m0793') }, color: 'purple' },
+  KB_SEARCH: { get label() { return t('m0794') }, color: 'cyan' },
+  RERANK: { get label() { return t('m0795') }, color: 'amber' },
+  TOOL: { get label() { return t('m0796') }, color: 'emerald' },
+  ROUTE: { get label() { return t('m0797') }, color: 'amber' },
+  LLM: { get label() { return t('m0571') }, color: 'blue' },
+  VISION: { get label() { return t('m0798') }, color: 'purple' },
+  CHECK: { get label() { return t('m0799') }, color: 'amber' },
+  ENTITY_DIRECT: { get label() { return t('m0429') }, color: 'emerald' },
+  WORKFLOW: { get label() { return t('m0800') }, color: 'purple' }
 }
 
 function stageLabel(stage) {
-  return STAGE_META[stage]?.label || stage || '步骤'
+  return STAGE_META[stage]?.label || stage || t('m0801')
 }
 
 function stageColorKey(stage) {
@@ -404,114 +405,114 @@ function stageColorKey(stage) {
 }
 
 const DETAIL_LABELS = {
-  nodeId: '节点',
-  nodeType: '节点类型',
-  port: '走向',
-  costMs: '耗时（毫秒）',
-  confirmedCount: '可以确认',
-  possibleCount: '还不能确认',
-  excludedCount: '人工排除',
-  brandCount: '不同名称数',
-  mode: '回答方式',
-  page: '页码',
-  shown: '本次列出',
-  modelCalls: '模型调用次数',
-  confirmed: '可以确认',
-  possible: '还不能确认',
-  excluded: '人工排除',
-  complete: '名单完整放下',
-  tokens: '名单占用 Token',
-  allocTokens: '名单分到 Token',
-  maxChars: '名单字数上限',
-  chars: '名单实际字数',
-  style: '回答要求',
-  trimmed: '裁剪原因',
-  entityList: '平台整理的名单',
-  fusionWeights: '融合权重（向量 : 关键词）',
-  weightMode: '自动调权重',
-  retryTerms: '二次检索核心词',
-  retryHits: '二次检索命中',
-  queryTokens: '问题分词',
-  subTerms: '长词拆分',
-  listed: '名单条数',
-  extraNames: '名单外的名称',
-  missingNames: '漏掉的名称',
-  unknownNames: '资料里没有的名称',
-  figureId: '使用的图',
-  caption: '图注',
-  visionModel: '图片理解模型',
-  usedToday: '今天已看图',
-  dailyLimit: '每天上限',
-  model: '使用模型',
-  dimension: '向量维度',
-  query: '检索词',
-  originalQuery: '原始问题',
-  effectiveQuery: '改写后检索词',
-  rewritten: '是否改写',
-  searchMethod: '检索方式',
-  engine: '检索引擎',
+  get nodeId() { return t('m0802') },
+  get nodeType() { return t('m0803') },
+  get port() { return t('m0804') },
+  get costMs() { return t('m0805') },
+  get confirmedCount() { return t('m0806') },
+  get possibleCount() { return t('m0807') },
+  get excludedCount() { return t('m0808') },
+  get brandCount() { return t('m0809') },
+  get mode() { return t('m0810') },
+  get page() { return t('m0811') },
+  get shown() { return t('m0812') },
+  get modelCalls() { return t('m0813') },
+  get confirmed() { return t('m0806') },
+  get possible() { return t('m0807') },
+  get excluded() { return t('m0808') },
+  get complete() { return t('m0814') },
+  get tokens() { return t('m0815') },
+  get allocTokens() { return t('m0816') },
+  get maxChars() { return t('m0817') },
+  get chars() { return t('m0818') },
+  get style() { return t('m0819') },
+  get trimmed() { return t('m0820') },
+  get entityList() { return t('m0821') },
+  get fusionWeights() { return t('m0822') },
+  get weightMode() { return t('m0823') },
+  get retryTerms() { return t('m0824') },
+  get retryHits() { return t('m0825') },
+  get queryTokens() { return t('m0826') },
+  get subTerms() { return t('m0827') },
+  get listed() { return t('m0828') },
+  get extraNames() { return t('m0829') },
+  get missingNames() { return t('m0830') },
+  get unknownNames() { return t('m0831') },
+  get figureId() { return t('m0832') },
+  get caption() { return t('m0833') },
+  get visionModel() { return t('m0834') },
+  get usedToday() { return t('m0835') },
+  get dailyLimit() { return t('m0836') },
+  get model() { return t('m0837') },
+  get dimension() { return t('m0838') },
+  get query() { return t('m0839') },
+  get originalQuery() { return t('m0840') },
+  get effectiveQuery() { return t('m0841') },
+  get rewritten() { return t('m0842') },
+  get searchMethod() { return t('m0843') },
+  get engine() { return t('m0844') },
   topK: 'Top K',
-  threshold: '相似度阈值',
-  vectorHits: '向量召回数',
-  keywordHits: '关键词召回数',
-  keywordDroppedByCoverage: '只命中常见词被舍弃',
-  candidates: '融合候选数',
-  inputCandidates: '重排输入条数',
-  outputCandidates: '重排输出条数',
-  hitCount: '最终命中条数',
-  topScore: '最高分',
-  similarity: '缓存相似度',
-  knowledgeBases: '检索知识库',
-  knowledgeBaseCount: '绑定知识库数',
-  knowledgeMode: '检索模式',
-  contextBudgetTokens: '上下文预算',
-  memoryTurnsConfig: '记忆轮数上限',
-  historyMessages: '携带历史消息',
-  toolCount: '可用工具数',
-  skillCount: '绑定技能数',
-  draftRoute: '使用草稿路由',
-  round: '推理轮次',
-  streaming: '流式模式',
-  messageCount: '请求消息条数',
-  ttftMs: '本轮首字延迟',
-  promptTokens: '输入 Token',
-  cachedPromptTokens: '缓存命中 Token',
-  completionTokens: '输出 Token',
-  toolCallCount: '触发工具数',
-  toolName: '工具名称',
-  arguments: '调用入参',
-  resultLength: '返回长度',
-  resultPreview: '返回摘要',
-  faqImages: '命中 FAQ 图片',
-  faqVideos: '命中 FAQ 视频',
-  fromChannel: '原主通道',
-  toChannel: '切换备用通道',
-  reason: '切换原因',
-  provider: '引擎类型',
-  knowledgeBase: '知识库名称',
-  tokens: '重排 Token',
-  errors: '异常信息',
-  figures: '回答配图',
-  figureSelection: '配图说明'
+  get threshold() { return t('m0845') },
+  get vectorHits() { return t('m0846') },
+  get keywordHits() { return t('m0847') },
+  get keywordDroppedByCoverage() { return t('m0848') },
+  get candidates() { return t('m0849') },
+  get inputCandidates() { return t('m0850') },
+  get outputCandidates() { return t('m0851') },
+  get hitCount() { return t('m0852') },
+  get topScore() { return t('m0853') },
+  get similarity() { return t('m0854') },
+  get knowledgeBases() { return t('m0855') },
+  get knowledgeBaseCount() { return t('m0856') },
+  get knowledgeMode() { return t('m0857') },
+  get contextBudgetTokens() { return t('m0858') },
+  get memoryTurnsConfig() { return t('m0859') },
+  get historyMessages() { return t('m0860') },
+  get toolCount() { return t('m0861') },
+  get skillCount() { return t('m0862') },
+  get draftRoute() { return t('m0863') },
+  get round() { return t('m0864') },
+  get streaming() { return t('m0865') },
+  get messageCount() { return t('m0866') },
+  get ttftMs() { return t('m0867') },
+  get promptTokens() { return t('m0868') },
+  get cachedPromptTokens() { return t('m0869') },
+  get completionTokens() { return t('m0870') },
+  get toolCallCount() { return t('m0871') },
+  get toolName() { return t('m0872') },
+  get arguments() { return t('m0873') },
+  get resultLength() { return t('m0874') },
+  get resultPreview() { return t('m0875') },
+  get faqImages() { return t('m0876') },
+  get faqVideos() { return t('m0877') },
+  get fromChannel() { return t('m0878') },
+  get toChannel() { return t('m0879') },
+  get reason() { return t('m0880') },
+  get provider() { return t('m0881') },
+  get knowledgeBase() { return t('m0882') },
+  get tokens() { return t('m0883') },
+  get errors() { return t('m0884') },
+  get figures() { return t('m0885') },
+  get figureSelection() { return t('m0886') }
 }
 
 // 回答配图为什么带了这几张、其余为什么没带
 const FIGURE_SKIP = {
-  DISABLED: '已停用', NOT_RELEVANT: '和问题没有相同的词', SAME_IMAGE: '同一张图已带', LIMIT: '超过每次最多 3 张',
-  SIBLING_ONLY: '只是同一父块的其他段落', TEXT_ONLY_KB: '知识库是纯文字模式', DOC_DISABLED: '文档已停用'
+  get DISABLED() { return t('m0185') }, get NOT_RELEVANT() { return t('m0887') }, get SAME_IMAGE() { return t('m0888') }, get LIMIT() { return t('m0889') },
+  get SIBLING_ONLY() { return t('m0890') }, get TEXT_ONLY_KB() { return t('m0891') }, get DOC_DISABLED() { return t('m0892') }
 }
-const FIGURE_RESULT = { NO_CHUNKS: '没有可配图的切片', NO_LINKS: '命中的切片都没有关联图片', ALL_FILTERED: '关联的图都被选图规则过滤' }
+const FIGURE_RESULT = { get NO_CHUNKS() { return t('m0893') }, get NO_LINKS() { return t('m0894') }, get ALL_FILTERED() { return t('m0895') } }
 function figureSelectionText(r) {
-  const parts = [`看了 ${r.chunks ?? 0} 段`]
-  if (r.droppedChunks) parts.push(`排在后面或分数低的 ${r.droppedChunks} 段不看`)
-  if (r.linkedChunks != null) parts.push(`其中 ${r.linkedChunks} 段有关联图`)
-  parts.push(`带了 ${(r.picked || []).length} 张`)
+  const parts = [t('m0896', { p0: r.chunks ?? 0 })]
+  if (r.droppedChunks) parts.push(t('m0897', { p0: r.droppedChunks }))
+  if (r.linkedChunks != null) parts.push(t('m0898', { p0: r.linkedChunks }))
+  parts.push(t('m0899', { p0: (r.picked || []).length }))
   if (r.result) parts.push(FIGURE_RESULT[r.result] || r.result)
   const skipped = r.skipped || []
   if (skipped.length) {
     const byReason = {}
     for (const s of skipped) byReason[s.reason] = (byReason[s.reason] || 0) + 1
-    parts.push('没带：' + Object.entries(byReason).map(([k, n]) => `${FIGURE_SKIP[k] || k} ${n} 张`).join('、'))
+    parts.push(t('m0900') + Object.entries(byReason).map(([k, n]) => t('m0901', { p0: FIGURE_SKIP[k] || k, p1: n })).join('、'))
   }
   return parts.join(' · ')
 }
@@ -525,8 +526,8 @@ function detailEntries(step) {
     let display = val
     if (key === 'ttftMs') display = formatMs(val)
     else if (key === 'figureSelection' && typeof val === 'object') display = figureSelectionText(val)
-    else if (key === 'figures' && Array.isArray(val)) display = `${val.length} 张`
-    else if (typeof val === 'boolean') display = val ? '是' : '否'
+    else if (key === 'figures' && Array.isArray(val)) display = t('m0902', { p0: val.length })
+    else if (typeof val === 'boolean') display = val ? t('m0903') : t('m0904')
     else if (Array.isArray(val)) display = val.join('、')
     else if (typeof val === 'object') display = JSON.stringify(val)
     rows.push({

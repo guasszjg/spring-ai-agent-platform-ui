@@ -1,3 +1,5 @@
+import {getCurrentLocale, t } from '../i18n'
+
 // 分享链接访客接口（免登录）：访客令牌放在 X-Share-Token 请求头，不带平台的登录 Cookie。
 // 所有方法都不抛异常，失败时返回 { success: false, code, message, status }。
 
@@ -8,7 +10,7 @@ function linkUrl(code, path = '') {
 }
 
 function headers(token, extra) {
-  const h = { 'Content-Type': 'application/json', ...(extra || {}) }
+  const h = { 'Content-Type': 'application/json', 'Accept-Language': getCurrentLocale(), ...(extra || {}) }
   if (token) h['X-Share-Token'] = token
   return h
 }
@@ -22,7 +24,7 @@ async function parse(res) {
     status: res.status,
     code: body?.data?.code || (res.status === 401 ? 'session_expired' : 'error'),
     retryAfter: body?.data?.retryAfter,
-    message: body?.message || `请求失败 (HTTP ${res.status})`
+    message: body?.message || t('m0001', { p0: res.status })
   }
 }
 
@@ -36,7 +38,7 @@ async function call(method, url, { token, body } = {}) {
     })
     return await parse(res)
   } catch (err) {
-    return { success: false, code: 'network', message: '网络连接失败，请检查网络后重试' }
+    return { success: false, code: 'network', message: t('m0002') }
   }
 }
 
@@ -71,7 +73,7 @@ export const shareApi = {
       })
     } catch (err) {
       if (err.name === 'AbortError') return { success: false, aborted: true }
-      return { success: false, code: 'network', message: '网络连接失败，请检查网络后重试' }
+      return { success: false, code: 'network', message: t('m0002') }
     }
     const type = res.headers.get('content-type') || ''
     if (!res.ok || !type.includes('text/event-stream')) return parse(res)
@@ -105,7 +107,7 @@ export const shareApi = {
       if (buffer.trim()) dispatch(buffer)
     } catch (err) {
       if (err.name === 'AbortError') return { success: false, aborted: true }
-      return { success: false, code: 'network', message: '连接中断，请重试' }
+      return { success: false, code: 'network', message: t('m0003') }
     }
     return { success: true }
   }

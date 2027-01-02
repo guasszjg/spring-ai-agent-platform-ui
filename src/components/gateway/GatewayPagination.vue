@@ -1,14 +1,14 @@
 <template>
   <section v-if="total > 0" class="pagination-container gateway-pagination">
     <div class="page-summary">
-      <span>共 {{ total }} {{ unit }} · 第 {{ page }} / {{ totalPages }} 页</span>
+      <span>{{ $t('m0038') }} {{ total }} {{ unit }} {{ $t('m1068') }} {{ page }} / {{ totalPages }} {{ $t('m0244') }}</span>
       <select
         :value="pageSize"
         class="status-select gateway-page-size"
-        aria-label="每页显示条数"
+        :aria-label="$t('m1424')"
         @change="onSizeChange($event)"
       >
-        <option v-for="opt in sizeOptions" :key="opt" :value="opt">{{ opt }} 条/页</option>
+        <option v-for="opt in sizeOptions" :key="opt" :value="opt">{{ opt }} {{ $t('m1425') }}</option>
       </select>
     </div>
     <div class="pagination-controls">
@@ -16,7 +16,7 @@
         type="button"
         class="btn-page"
         :disabled="page <= 1"
-        title="上一页"
+        :title="$t('m0242')"
         @click="goTo(page - 1)"
       >
         <i class="fa-solid fa-chevron-left"></i>
@@ -37,7 +37,7 @@
         type="button"
         class="btn-page"
         :disabled="page >= totalPages"
-        title="下一页"
+        :title="$t('m0245')"
         @click="goTo(page + 1)"
       >
         <i class="fa-solid fa-chevron-right"></i>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import { t } from '../../i18n'
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -55,7 +56,7 @@ const props = defineProps({
   total: { type: Number, required: true },
   totalPages: { type: Number, required: true },
   sizeOptions: { type: Array, default: () => [6, 10, 20, 50] },
-  unit: { type: String, default: '条配置' }
+  unit: { type: String, get default() { return t('m1426') } }
 })
 
 const emit = defineEmits(['update:page', 'update:pageSize'])

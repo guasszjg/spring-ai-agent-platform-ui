@@ -5,13 +5,13 @@
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" :aria-label="placeholder" @keydown.enter.prevent>
       </div>
-      <button type="button" class="sp-link" :disabled="!filtered.length" @click="selectFiltered">全选{{ query.trim() ? '结果' : '' }}</button>
-      <button type="button" class="sp-link" :disabled="!modelValue.length" @click="$emit('update:modelValue', [])">清空</button>
+      <button type="button" class="sp-link" :disabled="!filtered.length" @click="selectFiltered">{{ $t('m3896') }}{{ query.trim() ? $t('m3897') : '' }}</button>
+      <button type="button" class="sp-link" :disabled="!modelValue.length" @click="$emit('update:modelValue', [])">{{ $t('m1694') }}</button>
     </div>
 
     <div class="sp-chosen">
       <template v-if="chosen.length">
-        <button v-for="item in chosen.slice(0, 4)" :key="item.id" type="button" class="sp-chip" :title="'移除 ' + item.name" @click="toggle(item.id)">
+        <button v-for="item in chosen.slice(0, 4)" :key="item.id" type="button" class="sp-chip" :title="$t('m3898') + item.name" @click="toggle(item.id)">
           <span>{{ item.name }}</span><i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
         <span v-if="chosen.length > 4" class="sp-more">+{{ chosen.length - 4 }}</span>
@@ -30,29 +30,30 @@
           <span v-if="item.badge" class="sp-badge" :class="{ on: item.badgeOn }">{{ item.badge }}</span>
         </label>
       </li>
-      <li v-if="!filtered.length" class="sp-empty">{{ query.trim() ? '没有匹配的结果' : emptyText }}</li>
+      <li v-if="!filtered.length" class="sp-empty">{{ query.trim() ? $t('m3899') : emptyText }}</li>
     </ul>
 
     <div class="sp-pager">
-      <span>共 {{ filtered.length }} 个</span>
+      <span>{{ $t('m0038') }} {{ filtered.length }} {{ $t('m0566') }}</span>
       <div class="sp-pages">
-        <button type="button" class="btn-page" aria-label="上一页" :disabled="page <= 1" @click="page--"><i class="fa-solid fa-chevron-left"></i></button>
+        <button type="button" class="btn-page" :aria-label="$t('m0242')" :disabled="page <= 1" @click="page--"><i class="fa-solid fa-chevron-left"></i></button>
         <span>{{ page }} / {{ totalPages }}</span>
-        <button type="button" class="btn-page" aria-label="下一页" :disabled="page >= totalPages" @click="page++"><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="btn-page" :aria-label="$t('m0245')" :disabled="page >= totalPages" @click="page++"><i class="fa-solid fa-chevron-right"></i></button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
   modelValue: { type: Array, default: () => [] },
-  placeholder: { type: String, default: '搜索名称' },
-  noneText: { type: String, default: '尚未选择' },
-  emptyText: { type: String, default: '暂无数据' },
+  placeholder: { type: String, get default() { return t('m3900') } },
+  noneText: { type: String, get default() { return t('m3901') } },
+  emptyText: { type: String, get default() { return t('m2856') } },
   pageSize: { type: Number, default: 10 }
 })
 const emit = defineEmits(['update:modelValue'])

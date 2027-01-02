@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 export function toDebugTool(view) {
   if (!view) return null
   return {
@@ -28,7 +29,7 @@ export function mcpToDebugTool(view) {
     title: view.title || view.toolName,
     icon: 'fa-solid fa-plug',
     iconClass: 'icon-blue-tool',
-    help: `MCP · ${view.serverName}${view.writeOperation ? ' · 写操作' : ''}：${view.description || view.toolName}`,
+    help: `MCP · ${view.serverName}${view.writeOperation ? t('m5240') : ''}：${view.description || view.toolName}`,
     enabled: true,
     description: view.description,
     config: {},
@@ -60,31 +61,31 @@ export function matchSavedTool(saved, catalog) {
 }
 
 export function categoryLabel(category) {
-  if (category === 'SEARCH') return '联网检索'
-  if (category === 'CUSTOM') return '自定义'
-  return '时间工具'
+  if (category === 'SEARCH') return t('m3052')
+  if (category === 'CUSTOM') return t('m1352')
+  return t('m5241')
 }
 
 export const FALLBACK_PLATFORM_TOOLS = [
   {
-    id: 'tool-hot-list', code: 'hot_list', name: '热榜工具', title: '热榜工具', prefix: 'hot',
+    id: 'tool-hot-list', code: 'hot_list', get name() { return t('m5242') }, get title() { return t('m5242') }, prefix: 'hot',
     category: 'SEARCH', icon: 'fa-solid fa-fire', iconClass: 'icon-blue',
-    help: '获取 36氪、知乎、微博、掘金和今日头条的热榜，按来源提供时间信息。',
-    description: '查询指定平台当前热榜、热搜或热门文章。按原排名列出标题，仅在来源提供时标注发布时间，不能把抓取时间当发布时间。',
+    get help() { return t('m5243') },
+    get description() { return t('m5244') },
     config: { count: 5 }, enabled: true, builtin: true
   },
   {
     id: 'tool-deepseek-web-search',
     code: 'deepseek_web_search',
-    name: 'DeepSeek 联网搜索',
+    get name() { return t('m5245') },
     title: 'DeepSeek Search',
     prefix: 'deepseek',
     category: 'SEARCH',
     icon: 'fa-solid fa-magnifying-glass',
     iconClass: 'icon-deepseek-badge',
     customIcon: 'deepseek',
-    help: 'DeepSeek 官方搜索接口，默认使用模型网关里 DeepSeek 通道的 Key，按次计费（约 0.005 元/次）',
-    description: 'DeepSeek 联网搜索。当用户询问最新时事、实时天气、新闻事件、实时数据或任何需要获取最新互联网真实信息的场景时调用。',
+    get help() { return t('m5246') },
+    get description() { return t('m5247') },
     config: { count: 5 },
     enabled: true,
     builtin: true
@@ -92,14 +93,14 @@ export const FALLBACK_PLATFORM_TOOLS = [
   {
     id: 'tool-time-convert-timezone',
     code: 'time_convert_timezone',
-    name: '时区转换',
-    title: '时区转换',
+    get name() { return t('m5248') },
+    get title() { return t('m5248') },
     prefix: 'time',
     category: 'TIME',
     icon: 'fa-solid fa-clock',
     iconClass: 'icon-orange',
-    help: '将指定时间在不同时区（如北京、纽约、伦敦等）之间进行转换计算',
-    description: '将指定时间在不同时区之间进行换算转换。例如将北京时间转换为纽约时间、东京时间或伦敦时间。',
+    get help() { return t('m5249') },
+    get description() { return t('m5250') },
     config: { timezone: 'Asia/Shanghai', format: 'yyyy-MM-dd HH:mm:ss' },
     enabled: true,
     builtin: true
@@ -107,14 +108,14 @@ export const FALLBACK_PLATFORM_TOOLS = [
   {
     id: 'tool-time-timestamp-converter',
     code: 'time_timestamp_converter',
-    name: '时间戳转换',
-    title: '时间戳转换',
+    get name() { return t('m5251') },
+    get title() { return t('m5251') },
     prefix: 'time',
     category: 'TIME',
     icon: 'fa-solid fa-clock',
     iconClass: 'icon-orange',
-    help: '毫秒级/秒级 Unix 时间戳与标准日期时间字符串相互转换',
-    description: 'Unix时间戳与格式化时间字符串之间的相互转换。可将秒级/毫秒级时间戳转为日期时间，或将日期时间转为时间戳。',
+    get help() { return t('m5252') },
+    get description() { return t('m5253') },
     config: { timezone: 'Asia/Shanghai', format: 'yyyy-MM-dd HH:mm:ss' },
     enabled: true,
     builtin: true
@@ -122,14 +123,14 @@ export const FALLBACK_PLATFORM_TOOLS = [
   {
     id: 'tool-time-get-current-time',
     code: 'time_get_current_time',
-    name: '获取当前时间',
-    title: '获取当前时间',
+    get name() { return t('m5254') },
+    get title() { return t('m5254') },
     prefix: 'time',
     category: 'TIME',
     icon: 'fa-solid fa-clock',
     iconClass: 'icon-orange',
-    help: '获取当前系统的精确年月日、时分秒与时区时间',
-    description: '获取指定时区的当前精确日期和时间（包含年月日、时分秒以及星期几）。当用户询问当前时间、现在几点、今天几号等问题时调用。',
+    get help() { return t('m5255') },
+    get description() { return t('m5256') },
     config: { timezone: 'Asia/Shanghai', format: 'yyyy-MM-dd HH:mm:ss' },
     enabled: true,
     builtin: true
@@ -137,14 +138,14 @@ export const FALLBACK_PLATFORM_TOOLS = [
   {
     id: 'tool-time-date-calculator',
     code: 'time_date_calculator',
-    name: '获取时间戳',
-    title: '获取时间戳',
+    get name() { return t('m5257') },
+    get title() { return t('m5257') },
     prefix: 'time',
     category: 'TIME',
     icon: 'fa-solid fa-clock',
     iconClass: 'icon-orange',
-    help: '计算日期偏移与两个日期相隔天数',
-    description: '计算两个日期之间相隔的天数，或者计算基准日期增加/减少若干天后的新日期。',
+    get help() { return t('m5258') },
+    get description() { return t('m5259') },
     config: { timezone: 'Asia/Shanghai', format: 'yyyy-MM-dd HH:mm:ss' },
     enabled: true,
     builtin: true
@@ -152,14 +153,14 @@ export const FALLBACK_PLATFORM_TOOLS = [
   {
     id: 'tool-time-calculate-weekday',
     code: 'time_calculate_weekday',
-    name: '星期几计算器',
-    title: '星期几计算器',
+    get name() { return t('m5260') },
+    get title() { return t('m5260') },
     prefix: 'time',
     category: 'TIME',
     icon: 'fa-solid fa-calendar-days',
     iconClass: 'icon-orange',
-    help: '计算历史上或未来的任意特定日期属于星期几',
-    description: '计算历史上或未来的某个具体日期是星期几。当用户询问某一天是周几或星期几时调用。',
+    get help() { return t('m5261') },
+    get description() { return t('m5262') },
     config: { timezone: 'Asia/Shanghai', format: 'yyyy-MM-dd HH:mm:ss' },
     enabled: true,
     builtin: true
@@ -167,15 +168,15 @@ export const FALLBACK_PLATFORM_TOOLS = [
   {
     id: 'tool-bocha-web-search',
     code: 'bocha_web_search',
-    name: '联网检索',
+    get name() { return t('m3052') },
     title: 'Bocha Web Search',
     prefix: 'bocha',
     category: 'SEARCH',
     icon: 'fa-solid fa-globe',
     iconClass: 'icon-bocha-badge',
     customIcon: 'bocha',
-    help: '博查 AI 搜索引擎，提供全网实时网页、新闻与知识检索',
-    description: '博查 AI 联网搜索引擎。当用户询问最新时事、实时天气、新闻事件、实时数据或任何需要获取最新互联网真实信息的场景时调用。',
+    get help() { return t('m5263') },
+    get description() { return t('m5264') },
     config: { count: 5, freshness: 'noLimit', summary: true },
     enabled: true,
     builtin: true,
@@ -185,22 +186,22 @@ export const FALLBACK_PLATFORM_TOOLS = [
 
 export function timezoneLabel(tz) {
   const map = {
-    'Asia/Shanghai': '北京时间',
+    'Asia/Shanghai': t('m5265'),
     UTC: 'UTC',
-    'America/New_York': '美东时间',
-    'Europe/London': '伦敦时间',
-    'Asia/Tokyo': '东京时间'
+    'America/New_York': t('m5266'),
+    'Europe/London': t('m5267'),
+    'Asia/Tokyo': t('m5268')
   }
-  return map[tz] || tz || '北京时间'
+  return map[tz] || tz || t('m5265')
 }
 
 export function freshnessLabel(value) {
   const map = {
-    noLimit: '不限时间',
-    oneDay: '近24小时',
-    oneWeek: '近一周',
-    oneMonth: '近一月',
-    oneYear: '近一年'
+    noLimit: t('m4658'),
+    oneDay: t('m5269'),
+    oneWeek: t('m5270'),
+    oneMonth: t('m5271'),
+    oneYear: t('m5272')
   }
-  return map[value] || '不限时间'
+  return map[value] || t('m4658')
 }

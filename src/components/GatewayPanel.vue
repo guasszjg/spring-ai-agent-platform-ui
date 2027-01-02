@@ -6,7 +6,7 @@
         <component :is="meta.icon" :size="22" :stroke-width="1.75" />
       </div>
       <div class="gw-head-text">
-        <div class="gw-crumb">模型网关<ChevronRight :size="12" :stroke-width="2" /><span>{{ meta.title }}</span></div>
+        <div class="gw-crumb">{{ $t('m1547') }}<ChevronRight :size="12" :stroke-width="2" /><span>{{ meta.title }}</span></div>
         <div class="gw-title-row">
           <h2>{{ meta.title }}</h2>
           <span v-if="status[section]" class="gw-head-status" :class="'is-' + status[section].state" :title="status[section].text">

@@ -4,47 +4,48 @@
       <div class="debug-header-left">
         <RouterLink to="/dashboard?tab=workflows" class="btn-back-nav">
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-          <span>返回工作流列表</span>
+          <span>{{ $t('m6090') }}</span>
         </RouterLink>
         <div class="header-agent-badge">
           <h2 class="header-agent-title">
-            <span>{{ name || '加载中…' }}</span>
+            <span>{{ name || $t('m0597') }}</span>
             <span v-if="name" class="header-tag-pill" :class="releaseState === 'ONLINE' ? 'published' : 'draft'">{{ releaseText }}</span>
           </h2>
           <div class="debug-tabs">
-            <RouterLink class="debug-tab runs-tab-link" :to="`/workflows/${id}`">编排</RouterLink>
-            <button type="button" class="debug-tab" :class="{ active: tab === 'access' }" @click="tab = 'access'">访问</button>
-            <button type="button" class="debug-tab" :class="{ active: tab === 'list' }" @click="tab = 'list'">日志</button>
-            <button type="button" class="debug-tab" :class="{ active: tab === 'stats' }" @click="tab = 'stats'">监测</button>
-            <button type="button" class="debug-tab" :class="{ active: tab === 'eval' }" @click="tab = 'eval'">评测</button>
-            <button type="button" class="debug-tab" :class="{ active: tab === 'tasks' }" @click="tab = 'tasks'">任务</button>
+            <RouterLink class="debug-tab runs-tab-link" :to="`/workflows/${id}`">{{ $t('m5009') }}</RouterLink>
+            <button type="button" class="debug-tab" :class="{ active: tab === 'access' }" @click="tab = 'access'">{{ $t('m6315') }}</button>
+            <button type="button" class="debug-tab" :class="{ active: tab === 'list' }" @click="tab = 'list'">{{ $t('m0217') }}</button>
+            <button type="button" class="debug-tab" :class="{ active: tab === 'stats' }" @click="tab = 'stats'">{{ $t('m0262') }}</button>
+            <button type="button" class="debug-tab" :class="{ active: tab === 'eval' }" @click="tab = 'eval'">{{ $t('m1256') }}</button>
+            <button type="button" class="debug-tab" :class="{ active: tab === 'tasks' }" @click="tab = 'tasks'">{{ $t('m6316') }}</button>
           </div>
         </div>
       </div>
       <div class="debug-header-right">
-        <button type="button" class="btn-theme-toggle" aria-label="切换深浅色" @click="toggleTheme">
+        <LanguageToggle />
+        <button type="button" class="btn-theme-toggle" :aria-label="$t('m6332')" @click="toggleTheme">
           <i :class="theme === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" aria-hidden="true"></i>
         </button>
       </div>
     </header>
 
     <div v-if="tab === 'access'" class="publish-hub">
-      <aside class="publish-hub-nav" aria-label="发布渠道导航">
+      <aside class="publish-hub-nav" :aria-label="$t('m5798')">
         <div class="publish-nav-group">
-          <div class="publish-nav-group-head">原生渠道</div>
+          <div class="publish-nav-group-head">{{ $t('m5799') }}</div>
           <div class="publish-nav-items">
             <button type="button" class="publish-nav-item" :class="{ active: channel === 'web' }" @click="channel = 'web'">
               <span class="publish-nav-native-icon icon-web"><i class="fa-solid fa-link" aria-hidden="true"></i></span>
-              <span class="publish-nav-label">Web 分享应用</span>
+              <span class="publish-nav-label">{{ $t('m5800') }}</span>
             </button>
             <button type="button" class="publish-nav-item" :class="{ active: channel === 'api' }" @click="channel = 'api'">
               <span class="publish-nav-native-icon icon-api"><i class="fa-solid fa-code" aria-hidden="true"></i></span>
-              <span class="publish-nav-label">开放服务 API</span>
+              <span class="publish-nav-label">{{ $t('m4857') }}</span>
             </button>
           </div>
         </div>
         <div class="publish-nav-group">
-          <div class="publish-nav-group-head">第三方发布渠道</div>
+          <div class="publish-nav-group-head">{{ $t('m5801') }}</div>
           <div class="publish-nav-items">
             <button v-for="ch in PUBLISH_CHANNELS" :key="ch.type" type="button" class="publish-nav-item" :class="{ active: channel === ch.type }" @click="channel = ch.type">
               <img :src="ch.icon" alt="" class="publish-nav-brand-icon">
@@ -55,7 +56,7 @@
         </div>
       </aside>
       <div class="publish-hub-main">
-        <p v-if="channel === 'web' && name && releaseState !== 'ONLINE'" class="runs-error" role="status">工作流还没上线。链接要上线后才能用。</p>
+        <p v-if="channel === 'web' && name && releaseState !== 'ONLINE'" class="runs-error" role="status">{{ $t('m6333') }}</p>
         <template v-if="shareTarget">
           <ShareLinksPanel v-if="channel === 'web'" :agent="shareTarget" can-manage />
           <WorkflowApiPanel v-else-if="channel === 'api'" :workflow-id="id" :online="releaseState === 'ONLINE'" :inputs="shareTarget.promptVariables" />
@@ -66,56 +67,56 @@
 
     <section v-else-if="tab === 'list'" class="debug-workspace logs-workspace">
       <div class="workspace-heading">
-        <h2>日志</h2>
-        <p>记录这个工作流的每一次运行。内容已脱敏，保留 30 天。</p>
+        <h2>{{ $t('m0217') }}</h2>
+        <p>{{ $t('m6334') }}</p>
       </div>
 
       <div class="logs-toolbar">
         <label class="logs-filter">
           <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-          <select v-model="range" aria-label="时间" @change="reload">
-            <option value="today">今天</option>
-            <option value="7days">过去 7 天</option>
-            <option value="30days">过去 30 天</option>
-            <option value="all">全部时间</option>
+          <select v-model="range" :aria-label="$t('m2470')" @change="reload">
+            <option value="today">{{ $t('m0220') }}</option>
+            <option value="7days">{{ $t('m0221') }}</option>
+            <option value="30days">{{ $t('m6335') }}</option>
+            <option value="all">{{ $t('m6336') }}</option>
           </select>
         </label>
         <label class="logs-filter">
-          <select v-model="filter.status" aria-label="状态" @change="reload">
-            <option value="">全部状态</option>
+          <select v-model="filter.status" :aria-label="$t('m0045')" @change="reload">
+            <option value="">{{ $t('m1717') }}</option>
             <option v-for="(s, k) in STATUS" :key="k" :value="k">{{ s.label }}</option>
           </select>
         </label>
         <label class="logs-filter">
-          <select v-model="filter.channel" aria-label="来源" @change="reload">
-            <option value="">全部来源</option>
+          <select v-model="filter.channel" :aria-label="$t('m0296')" @change="reload">
+            <option value="">{{ $t('m6337') }}</option>
             <option v-for="(label, k) in CHANNELS" :key="k" :value="k">{{ label }}</option>
           </select>
         </label>
         <label class="logs-filter">
-          <select v-model="filter.version" aria-label="版本" @change="reload">
-            <option value="">全部版本</option>
+          <select v-model="filter.version" :aria-label="$t('m4526')" @change="reload">
+            <option value="">{{ $t('m6338') }}</option>
             <option v-for="v in versions" :key="v.version" :value="v.version">v{{ v.version }}</option>
           </select>
         </label>
         <label class="logs-filter">
-          <select v-model="filter.node" aria-label="走过的节点" @change="reload">
-            <option value="">全部节点</option>
+          <select v-model="filter.node" :aria-label="$t('m6339')" @change="reload">
+            <option value="">{{ $t('m6340') }}</option>
             <option v-for="n in nodeOptions" :key="n.id" :value="n.id">{{ n.label }}</option>
           </select>
         </label>
         <label class="logs-filter">
-          <select v-model="filter.feedback" aria-label="评价" @change="reload">
-            <option value="">全部评价</option>
-            <option value="up">好评</option>
-            <option value="down">差评</option>
+          <select v-model="filter.feedback" :aria-label="$t('m6341')" @change="reload">
+            <option value="">{{ $t('m6342') }}</option>
+            <option value="up">{{ $t('m6343') }}</option>
+            <option value="down">{{ $t('m6344') }}</option>
           </select>
         </label>
         <div class="logs-search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <input v-model.trim="filter.keyword" type="search" placeholder="搜索" aria-label="搜问题或回复" @input="onKeyword">
+          <input v-model.trim="filter.keyword" type="search" :placeholder="$t('m0224')" :aria-label="$t('m6345')" @input="onKeyword">
         </div>
-        <button type="button" class="btn-refresh" title="刷新" aria-label="刷新" @click="load"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }" aria-hidden="true"></i></button>
+        <button type="button" class="btn-refresh" :title="$t('m0006')" :aria-label="$t('m0006')" @click="load"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }" aria-hidden="true"></i></button>
       </div>
 
       <p v-if="error" class="runs-error" role="alert">{{ error }}</p>
@@ -123,14 +124,14 @@
       <div class="logs-table-card">
         <table class="logs-table">
           <thead>
-            <tr><th>用户问</th><th>回复</th><th>状态</th><th>耗时</th><th>来源</th><th>时间</th></tr>
+            <tr><th>{{ $t('m6346') }}</th><th>{{ $t('m5404') }}</th><th>{{ $t('m0045') }}</th><th>{{ $t('m0736') }}</th><th>{{ $t('m0296') }}</th><th>{{ $t('m2470') }}</th></tr>
           </thead>
           <tbody>
-            <tr v-if="!records.length"><td colspan="6" class="logs-empty">{{ loading ? '加载中…' : '该时间范围内暂无记录' }}</td></tr>
+            <tr v-if="!records.length"><td colspan="6" class="logs-empty">{{ loading ? $t('m0597') : $t('m6347') }}</td></tr>
             <tr v-for="row in records" :key="row.id" tabindex="0" @click="open(row.id)" @keydown.enter="open(row.id)">
               <td><div class="logs-title-cell"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i><span class="runs-text" :title="row.message">{{ row.message }}</span></div></td>
               <td><span class="runs-text logs-na" :title="row.reply">{{ row.reply || '—' }}</span></td>
-              <td><div class="badge-status" :class="STATUS[row.status]?.badge"><span class="status-dot"></span><span>{{ STATUS[row.status]?.label || row.status }}</span></div><i v-if="row.feedback" class="runs-thumb" :class="row.feedback === 'up' ? 'fa-solid fa-thumbs-up good' : 'fa-solid fa-thumbs-down poor'" :title="row.feedback === 'up' ? '好评' : '差评'"></i></td>
+              <td><div class="badge-status" :class="STATUS[row.status]?.badge"><span class="status-dot"></span><span>{{ STATUS[row.status]?.label || row.status }}</span></div><i v-if="row.feedback" class="runs-thumb" :class="row.feedback === 'up' ? 'fa-solid fa-thumbs-up good' : 'fa-solid fa-thumbs-down poor'" :title="row.feedback === 'up' ? $t('m6343') : $t('m6344')"></i></td>
               <td>{{ seconds(row.durationMs) }}</td>
               <td>{{ CHANNELS[row.channel] || row.channel }}<template v-if="row.version"> · v{{ row.version }}</template></td>
               <td>{{ formatTime(row.startedAt) }}</td>
@@ -141,54 +142,54 @@
 
       <div v-if="records.length > 0" class="logs-pager">
         <div class="logs-pager-info">
-          <span>共 {{ total }} 条记录</span>
-          <select v-model.number="size" class="logs-size-select" aria-label="每页条数" @change="reload">
-            <option :value="10">10 条/页</option>
-            <option :value="20">20 条/页</option>
-            <option :value="50">50 条/页</option>
+          <span>{{ $t('m0038') }} {{ total }} {{ $t('m6348') }}</span>
+          <select v-model.number="size" class="logs-size-select" :aria-label="$t('m3359')" @change="reload">
+            <option :value="10">{{ $t('m0239') }}</option>
+            <option :value="20">{{ $t('m0240') }}</option>
+            <option :value="50">{{ $t('m0241') }}</option>
           </select>
         </div>
         <div class="logs-pager-controls">
-          <button type="button" :disabled="page <= 1" @click="go(page - 1)"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 上一页</button>
-          <span class="logs-page-indicator">第 {{ page }} / {{ pages }} 页</span>
-          <button type="button" :disabled="page >= pages" @click="go(page + 1)">下一页 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+          <button type="button" :disabled="page <= 1" @click="go(page - 1)"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> {{ $t('m0242') }}</button>
+          <span class="logs-page-indicator">{{ $t('m0243') }} {{ page }} / {{ pages }} {{ $t('m0244') }}</span>
+          <button type="button" :disabled="page >= pages" @click="go(page + 1)">{{ $t('m0245') }} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         </div>
       </div>
     </section>
 
     <section v-else-if="tab === 'tasks'" class="debug-workspace logs-workspace">
       <div class="workspace-heading">
-        <h2>任务</h2>
-        <p>不用对话，自动或成批地跑这个工作流。</p>
+        <h2>{{ $t('m6316') }}</h2>
+        <p>{{ $t('m6349') }}</p>
       </div>
       <WorkflowTasksPanel v-if="shareTarget" :workflow-id="id" :online="releaseState === 'ONLINE'" :inputs="shareTarget.promptVariables" />
     </section>
 
     <section v-else-if="tab === 'eval'" class="debug-workspace logs-workspace">
       <div class="workspace-heading">
-        <h2>评测</h2>
-        <p>用一套固定的题检查版本，改完流程跑一遍就知道好坏。</p>
+        <h2>{{ $t('m1256') }}</h2>
+        <p>{{ $t('m6350') }}</p>
       </div>
       <WorkflowEvalPanel :workflow-id="id" :versions="versions" :nodes="nodeOptions" />
     </section>
 
     <section v-else class="debug-workspace logs-workspace">
       <div class="workspace-heading">
-        <h2>监测</h2>
-        <p>调用量、成功率和耗时。不含页面试运行。</p>
+        <h2>{{ $t('m0262') }}</h2>
+        <p>{{ $t('m6351') }}</p>
       </div>
       <div class="logs-toolbar">
         <label class="logs-filter">
           <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-          <select v-model.number="days" aria-label="时间范围" @change="loadStats">
-            <option :value="1">今天</option>
-            <option :value="7">过去 7 天</option>
-            <option :value="30">过去 30 天</option>
+          <select v-model.number="days" :aria-label="$t('m6352')" @change="loadStats">
+            <option :value="1">{{ $t('m0220') }}</option>
+            <option :value="7">{{ $t('m0221') }}</option>
+            <option :value="30">{{ $t('m6335') }}</option>
           </select>
         </label>
         <label class="logs-filter">
-          <select v-model="statsVersion" aria-label="版本" @change="loadStats">
-            <option value="">全部版本</option>
+          <select v-model="statsVersion" :aria-label="$t('m4526')" @change="loadStats">
+            <option value="">{{ $t('m6338') }}</option>
             <option v-for="v in versions" :key="v.version" :value="v.version">v{{ v.version }}</option>
           </select>
         </label>
@@ -196,28 +197,28 @@
       <p v-if="error" class="runs-error" role="alert">{{ error }}</p>
     <template v-if="stats">
       <section class="stats-grid">
-        <div class="stat-card"><div class="stat-info"><span class="stat-label">调用量</span><span class="stat-value">{{ stats.total }}</span></div><div class="stat-icon-wrapper icon-blue"><i class="fa-solid fa-comments" aria-hidden="true"></i></div></div>
-        <div class="stat-card"><div class="stat-info"><span class="stat-label">成功率</span><span class="stat-value">{{ stats.total ? (stats.successRate * 100).toFixed(1) + '%' : '—' }}</span></div><div class="stat-icon-wrapper icon-emerald"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div></div>
-        <div class="stat-card"><div class="stat-info"><span class="stat-label">平均耗时</span><span class="stat-value">{{ stats.total ? seconds(stats.avgMs) : '—' }}</span><span class="runs-hint">95% 在 {{ stats.total ? seconds(stats.p95Ms) : '—' }} 内</span></div><div class="stat-icon-wrapper icon-amber"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i></div></div>
-        <div class="stat-card"><div class="stat-info"><span class="stat-label">token</span><span class="stat-value">{{ Number(stats.promptTokens + stats.completionTokens).toLocaleString() }}</span><span class="runs-hint">问 {{ stats.promptTokens }} · 答 {{ stats.completionTokens }}</span></div><div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-coins" aria-hidden="true"></i></div></div>
+        <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m6353') }}</span><span class="stat-value">{{ stats.total }}</span></div><div class="stat-icon-wrapper icon-blue"><i class="fa-solid fa-comments" aria-hidden="true"></i></div></div>
+        <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m6354') }}</span><span class="stat-value">{{ stats.total ? (stats.successRate * 100).toFixed(1) + '%' : '—' }}</span></div><div class="stat-icon-wrapper icon-emerald"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div></div>
+        <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m2480') }}</span><span class="stat-value">{{ stats.total ? seconds(stats.avgMs) : '—' }}</span><span class="runs-hint">{{ $t('m6355') }} {{ stats.total ? seconds(stats.p95Ms) : '—' }} {{ $t('m6356') }}</span></div><div class="stat-icon-wrapper icon-amber"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i></div></div>
+        <div class="stat-card"><div class="stat-info"><span class="stat-label">token</span><span class="stat-value">{{ Number(stats.promptTokens + stats.completionTokens).toLocaleString() }}</span><span class="runs-hint">{{ $t('m1556') }} {{ stats.promptTokens }} {{ $t('m6357') }} {{ stats.completionTokens }}</span></div><div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-coins" aria-hidden="true"></i></div></div>
       </section>
-      <div v-if="!stats.total" class="logs-table-card logs-empty"><span>这段时间没有调用</span></div>
+      <div v-if="!stats.total" class="logs-table-card logs-empty"><span>{{ $t('m6358') }}</span></div>
       <template v-else>
         <div class="logs-table-card">
-          <h3 class="runs-card-title">每天调用量 <span class="runs-hint">红色是出错的部分</span></h3>
+          <h3 class="runs-card-title">{{ $t('m6359') }} <span class="runs-hint">{{ $t('m6360') }}</span></h3>
           <ul class="runs-bars">
-            <li v-for="d in stats.days" :key="d.date" :title="`${d.date}：${d.total} 次，出错 ${d.failed} 次`">
+            <li v-for="d in stats.days" :key="d.date" :title="$t('m6361', { p0: d.date, p1: d.total, p2: d.failed })">
               <span v-if="d.total" class="runs-column" :style="{ '--h': d.total / peak, '--bad': d.failed / d.total }"></span>
               <span class="runs-day">{{ d.date.slice(5) }}</span>
-              <span class="runs-sr">{{ d.total }} 次，出错 {{ d.failed }} 次</span>
+              <span class="runs-sr">{{ d.total }} {{ $t('m6362') }} {{ d.failed }} {{ $t('m0273') }}</span>
             </li>
           </ul>
         </div>
         <div class="logs-table-card">
-          <h3 class="runs-card-title">节点走了哪个出口</h3>
+          <h3 class="runs-card-title">{{ $t('m6363') }}</h3>
           <div class="table-responsive-wrapper">
             <table class="logs-table">
-              <thead><tr><th scope="col">节点</th><th scope="col">出口</th><th scope="col">次数</th><th scope="col">占比</th></tr></thead>
+              <thead><tr><th scope="col">{{ $t('m0802') }}</th><th scope="col">{{ $t('m5032') }}</th><th scope="col">{{ $t('m2858') }}</th><th scope="col">{{ $t('m5447') }}</th></tr></thead>
               <tbody>
                 <tr v-for="e in stats.exits" :key="e.nodeId + e.port">
                   <td><span class="table-agent-title">{{ typeLabel(e.type) }}</span> <span class="spec-badge">{{ e.nodeId }}</span></td>
@@ -225,7 +226,7 @@
                   <td class="runs-num">{{ e.count }}</td>
                   <td class="runs-num">{{ (e.count / stats.total * 100).toFixed(1) }}%</td>
                 </tr>
-                <tr v-if="!stats.exits.length"><td colspan="4" class="muted">没有分支节点</td></tr>
+                <tr v-if="!stats.exits.length"><td colspan="4" class="muted">{{ $t('m6364') }}</td></tr>
               </tbody>
             </table>
           </div>
@@ -240,21 +241,21 @@
       <aside class="logs-drawer" role="dialog" aria-modal="true" aria-labelledby="run-title">
         <div class="logs-drawer-head">
           <div>
-            <h3 id="run-title">运行详情</h3>
+            <h3 id="run-title">{{ $t('m6365') }}</h3>
             <p>{{ formatTime(detail.row.startedAt) }} · {{ STATUS[detail.row.status]?.label }} · {{ seconds(detail.row.durationMs) }} · {{ detail.row.tokens }} Tokens</p>
           </div>
-          <button ref="closeButton" type="button" class="ms-close" aria-label="关闭" @click="detail = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+          <button ref="closeButton" type="button" class="ms-close" :aria-label="$t('m0381')" @click="detail = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="logs-drawer-body">
-          <div class="logs-msg logs-msg-user"><div class="logs-msg-role">用户</div><div class="logs-msg-content">{{ detail.row.message }}</div></div>
-          <div class="logs-msg"><div class="logs-msg-role">工作流</div><div class="logs-msg-content">{{ detail.row.reply || '—' }}</div></div>
+          <div class="logs-msg logs-msg-user"><div class="logs-msg-role">{{ $t('m0250') }}</div><div class="logs-msg-content">{{ detail.row.message }}</div></div>
+          <div class="logs-msg"><div class="logs-msg-role">{{ $t('m3792') }}</div><div class="logs-msg-content">{{ detail.row.reply || '—' }}</div></div>
           <p v-if="detail.error" class="runs-error">{{ detail.error }}</p>
           <div class="runs-to-eval">
-            <button type="button" class="btn-refresh runs-add" :disabled="added === detail.row.id" @click="addToEval">{{ added === detail.row.id ? '已加入评测' : '加入评测' }}</button>
+            <button type="button" class="btn-refresh runs-add" :disabled="added === detail.row.id" @click="addToEval">{{ added === detail.row.id ? $t('m6366') : $t('m6367') }}</button>
           </div>
-          <div v-if="detail.row.feedback" class="logs-msg"><div class="logs-msg-role">评价</div><div class="logs-msg-content">{{ detail.row.feedback === 'up' ? '好评' : '差评' }}<template v-if="detail.row.feedbackNote">：{{ detail.row.feedbackNote }}</template></div></div>
+          <div v-if="detail.row.feedback" class="logs-msg"><div class="logs-msg-role">{{ $t('m6341') }}</div><div class="logs-msg-content">{{ detail.row.feedback === 'up' ? $t('m6343') : $t('m6344') }}<template v-if="detail.row.feedbackNote">：{{ detail.row.feedbackNote }}</template></div></div>
           <div class="logs-msg">
-            <div class="logs-msg-role">走过的节点</div>
+            <div class="logs-msg-role">{{ $t('m6339') }}</div>
             <ol class="runs-steps">
               <li v-for="(s, i) in detail.steps" :key="i" :class="{ bad: s.port === 'error' }">
                 <strong>{{ typeLabel(s.type) }}</strong> <code>{{ s.nodeId }}</code>
@@ -263,7 +264,7 @@
                 <p v-if="s.detail">{{ s.detail }}</p>
               </li>
             </ol>
-            <p v-if="!detail.steps.length" class="runs-hint">这一轮没跑完，没有节点记录。</p>
+            <p v-if="!detail.steps.length" class="runs-hint">{{ $t('m6368') }}</p>
           </div>
         </div>
       </aside>
@@ -272,9 +273,11 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ShareLinksPanel from '../components/ShareLinksPanel.vue'
+import LanguageToggle from '../components/LanguageToggle.vue'
 import PublishChannelsPanel from '../components/PublishChannelsPanel.vue'
 import WorkflowApiPanel from '../components/WorkflowApiPanel.vue'
 import WorkflowInsights from '../components/WorkflowInsights.vue'
@@ -285,10 +288,10 @@ import { http } from '../api/http'
 import { NODE_TYPES, portLabel } from '../utils/workflowGraph'
 
 const STATUS = {
-  SUCCESS: { label: '成功', badge: 'badge-success' }, ERROR: { label: '节点出错', badge: 'badge-warning' },
-  FAILED: { label: '失败', badge: 'badge-danger' }, STOPPED: { label: '已停止', badge: 'badge-warning' }
+  SUCCESS: { get label() { return t('m4326') }, badge: 'badge-success' }, ERROR: { get label() { return t('m4988') }, badge: 'badge-warning' },
+  FAILED: { get label() { return t('m0412') }, badge: 'badge-danger' }, STOPPED: { get label() { return t('m0413') }, badge: 'badge-warning' }
 }
-const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道', debug: '页面试运行', schedule: '定时', webhook: 'Webhook', batch: '批量', subflow: '子流程', agent: '智能体', mcp: 'MCP' }
+const CHANNELS = { get api() { return t('m2865') }, get share() { return t('m2866') }, get im() { return t('m5239') }, get debug() { return t('m6369') }, get schedule() { return t('m5070') }, webhook: 'Webhook', get batch() { return t('m5087') }, get subflow() { return t('m5402') }, get agent() { return t('m0251') }, mcp: 'MCP' }
 
 const route = useRoute()
 const id = route.params.id
@@ -309,7 +312,7 @@ function toShareTarget(detail) {
   return {
     id: `wf:${id}`,
     name: detail.name,
-    status: detail.releaseState === 'ONLINE' ? 'RUNNING' : '未上线',
+    status: detail.releaseState === 'ONLINE' ? 'RUNNING' : t('m4252'),
     promptVariables: inputs.filter(i => !i.fromTerminal).map(i => ({ key: i.name, label: i.label || i.name })),
     knowledgeBaseIds: nodes.flatMap(n => n.config?.knowledgeBaseIds || [])
   }
@@ -343,14 +346,14 @@ const closeButton = ref(null)
 const detail = ref(null)
 
 const typeLabel = type => NODE_TYPES[type]?.label || type
-const seconds = ms => ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} 秒`
+const seconds = ms => ms < 1000 ? `${ms} ms` : t('m0757', { p0: (ms / 1000).toFixed(1) })
 const formatTime = value => value ? value.replace('T', ' ').slice(0, 19) : '—'
 
 async function load() {
   loading.value = true
   const res = await http.get(`/api/workflows/${id}/runs`, { ...filter, ...rangeParams(), page: page.value, size: size.value })
   loading.value = false
-  error.value = res.success ? '' : res.message || '加载失败'
+  error.value = res.success ? '' : res.message || t('m1570')
   if (res.success) {
     records.value = res.data.records
     total.value = res.data.total
@@ -375,14 +378,14 @@ function onKeyword() {
 
 async function loadStats() {
   const res = await http.get(`/api/workflows/${id}/run-stats`, { days: days.value, version: statsVersion.value })
-  error.value = res.success ? '' : res.message || '加载失败'
+  error.value = res.success ? '' : res.message || t('m1570')
   if (res.success) stats.value = res.data
 }
 
 async function open(runId) {
   const res = await http.get(`/api/workflows/${id}/runs/${runId}`)
   if (!res.success) {
-    error.value = res.message || '加载失败'
+    error.value = res.message || t('m1570')
     return
   }
   detail.value = res.data
@@ -398,11 +401,11 @@ async function addToEval() {
   const row = detail.value.row
   const res = await http.post(`/api/workflows/${id}/eval/cases`, { cases: [{ question: row.message }] })
   if (res.success) added.value = row.id
-  else error.value = res.message || '加入失败'
+  else error.value = res.message || t('m2292')
 }
 
 const releaseState = ref('')
-const releaseText = computed(() => releaseState.value === 'ONLINE' ? '已上线' : releaseState.value === 'OFFLINE' ? '已下线' : '未上线')
+const releaseText = computed(() => releaseState.value === 'ONLINE' ? t('m4251') : releaseState.value === 'OFFLINE' ? t('m5007') : t('m4252'))
 
 const theme = ref(document.documentElement.getAttribute('data-theme') || 'dark')
 function toggleTheme() {

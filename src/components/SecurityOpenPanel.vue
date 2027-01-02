@@ -9,7 +9,7 @@
         <p class="users-subtitle">{{ headerSubtitle }}</p>
       </div>
       <div class="users-header-actions">
-        <button class="btn-users-refresh" title="刷新" :disabled="loading" @click="loadAll">
+        <button class="btn-users-refresh" :title="$t('m0006')" :disabled="loading" @click="loadAll">
           <i class="fa-solid fa-arrows-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
       </div>
@@ -35,7 +35,7 @@
         <div class="user-metric-card">
           <div class="metric-icon-box metric-icon-total"><i class="fa-solid fa-bolt"></i></div>
           <div class="metric-info">
-            <span class="metric-label">今日开放调用</span>
+            <span class="metric-label">{{ $t('m3902') }}</span>
             <span class="metric-value">{{ overview.openCallsToday || 0 }}</span>
           </div>
         </div>
@@ -44,21 +44,21 @@
             <i class="fa-solid fa-ban"></i>
           </div>
           <div class="metric-info">
-            <span class="metric-label">今日拒绝</span>
+            <span class="metric-label">{{ $t('m3903') }}</span>
             <span class="metric-value">{{ overview.deniedToday || 0 }}</span>
           </div>
         </div>
         <div class="user-metric-card">
           <div class="metric-icon-box metric-icon-admin"><i class="fa-solid fa-key"></i></div>
           <div class="metric-info">
-            <span class="metric-label">有效凭证</span>
+            <span class="metric-label">{{ $t('m3904') }}</span>
             <span class="metric-value">{{ overview.activeKeys || 0 }}</span>
           </div>
         </div>
         <div class="user-metric-card">
           <div class="metric-icon-box metric-icon-dev"><i class="fa-solid fa-mobile-screen"></i></div>
           <div class="metric-info">
-            <span class="metric-label">活跃终端</span>
+            <span class="metric-label">{{ $t('m3905') }}</span>
             <span class="metric-value">{{ overview.activeClients || 0 }}</span>
           </div>
         </div>
@@ -67,10 +67,10 @@
       <div class="sec-split">
         <div class="table-view-card">
           <div class="sec-card-head">
-            <h3><i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-amber);"></i> 最近高风险事件</h3>
-            <button class="btn-filter-pill" @click="innerTab = 'audit'">查看审计 →</button>
+            <h3><i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-amber);"></i> {{ $t('m3906') }}</h3>
+            <button class="btn-filter-pill" @click="innerTab = 'audit'">{{ $t('m3907') }}</button>
           </div>
-          <div v-if="!(overview.recentHighRisk || []).length" class="sec-empty">暂无高风险事件</div>
+          <div v-if="!(overview.recentHighRisk || []).length" class="sec-empty">{{ $t('m3908') }}</div>
           <div v-for="ev in (overview.recentHighRisk || []).slice(0, 8)" :key="ev.id" class="sec-event-row">
             <span class="sec-risk-dot high"></span>
             <div>
@@ -81,16 +81,16 @@
         </div>
         <div class="table-view-card sec-pad">
           <div class="sec-card-head" style="padding: 0;">
-            <h3><i class="fa-solid fa-power-off" style="color: var(--accent-rose);"></i> 紧急停用</h3>
+            <h3><i class="fa-solid fa-power-off" style="color: var(--accent-rose);"></i> {{ $t('m3909') }}</h3>
           </div>
-          <p class="sec-help">开启后立即拒绝该范围下全部开放 API 调用，管理台不受影响。</p>
+          <p class="sec-help">{{ $t('m3910') }}</p>
           <label class="sec-switch-row">
             <span>Kill Switch</span>
             <button type="button" class="sec-switch" :class="{ on: policy.killSwitch }" :disabled="isViewer" @click="toggleKillSwitch">
               <span class="sec-switch-knob"></span>
             </button>
           </label>
-          <div class="sec-help" style="margin-top: 16px;">终端策略：{{ policyLabel(policy.clientPolicy) }}</div>
+          <div class="sec-help" style="margin-top: 16px;">{{ $t('m3911') }}{{ policyLabel(policy.clientPolicy) }}</div>
         </div>
       </div>
     </section>
@@ -100,15 +100,15 @@
       <div class="users-toolbar">
         <div class="users-search-box">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
-          <input v-model="keyQuery" type="search" autocomplete="off" class="users-search-input" placeholder="搜索名称、前缀或账号...">
+          <input v-model="keyQuery" type="search" autocomplete="off" class="users-search-input" :placeholder="$t('m3912')">
         </div>
         <div class="key-toolbar-actions">
-          <button v-if="keys.length" type="button" class="btn-outline-action" :disabled="quotaRefreshing" @click="refreshQuota" title="刷新今日 Token 用量">
+          <button v-if="keys.length" type="button" class="btn-outline-action" :disabled="quotaRefreshing" @click="refreshQuota" :title="$t('m3913')">
             <i class="fa-solid fa-arrows-rotate" :class="{ 'fa-spin': quotaRefreshing }"></i>
-            <span>刷新用量</span>
+            <span>{{ $t('m3914') }}</span>
           </button>
           <button v-if="!isViewer" class="btn-create-user" @click="openCreateKey">
-            <i class="fa-solid fa-plus"></i><span>签发凭证</span>
+            <i class="fa-solid fa-plus"></i><span>{{ $t('m3915') }}</span>
           </button>
         </div>
       </div>
@@ -116,36 +116,36 @@
         <div v-if="keys.length" class="key-card-meta">
           <span class="key-reset-hint">
             <i class="fa-regular fa-clock"></i>
-            <span>今日 Token 用量按凭证汇总 · {{ expiryText(keys[0].quotaResetAtMs) }} 重置（本地时间）</span>
+            <span>{{ $t('m3916') }} {{ expiryText(keys[0].quotaResetAtMs) }} {{ $t('m3917') }}</span>
           </span>
-          <span class="key-total-pill">共 {{ filteredKeys.length }} 个凭证</span>
+          <span class="key-total-pill">{{ $t('m0038') }} {{ filteredKeys.length }} {{ $t('m3918') }}</span>
         </div>
         <div class="key-table-scroll">
           <div v-if="loading && !keys.length" class="users-loading-state">
             <i class="fa-solid fa-circle-notch fa-spin"></i>
-            <span>加载开放凭证...</span>
+            <span>{{ $t('m3919') }}</span>
           </div>
           <div v-else-if="!filteredKeys.length" class="users-empty-state">
             <div class="empty-icon-wrap"><i class="fa-solid fa-key"></i></div>
-            <h4>{{ keys.length ? '没有匹配的开放凭证' : '还没有开放凭证' }}</h4>
-            <p>{{ keys.length ? '可尝试更换名称、前缀或账号关键词' : '签发后第三方即可调用 /open/v1，明文仅显示一次' }}</p>
+            <h4>{{ keys.length ? $t('m3920') : $t('m3921') }}</h4>
+            <p>{{ keys.length ? $t('m3922') : $t('m3923') }}</p>
             <div v-if="keyQuery" class="empty-actions" style="margin-top: 12px;">
               <button type="button" class="btn-secondary" @click="keyQuery = ''; keyPage = 1">
                 <i class="fa-solid fa-filter-circle-xmark"></i>
-                <span>清空搜索条件并查看全部</span>
+                <span>{{ $t('m3924') }}</span>
               </button>
             </div>
           </div>
           <table v-else class="agent-table key-grid">
             <thead>
               <tr>
-                <th>凭证名称 / 前缀</th>
-                <th>所属账号</th>
-                <th>权限 / 智能体范围</th>
-                <th>状态 / 有效期</th>
-                <th>今日 Token / 日配额</th>
-                <th>最近使用</th>
-                <th v-if="!isViewer" class="key-end">操作管理</th>
+                <th>{{ $t('m3925') }}</th>
+                <th>{{ $t('m0489') }}</th>
+                <th>{{ $t('m3926') }}</th>
+                <th>{{ $t('m3927') }}</th>
+                <th>{{ $t('m3928') }}</th>
+                <th>{{ $t('m0046') }}</th>
+                <th v-if="!isViewer" class="key-end">{{ $t('m0495') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -154,7 +154,7 @@
                   <div class="key-name-title" :title="k.name">{{ k.name }}</div>
                   <div class="key-meta-line">
                     <code class="key-prefix-chip">{{ k.keyPrefix }}…</code>
-                    <span class="key-origin-tag" :class="{ migrated: k.migrated }">{{ k.migrated ? '智能体迁入' : '开发者凭证' }}</span>
+                    <span class="key-origin-tag" :class="{ migrated: k.migrated }">{{ k.migrated ? $t('m3929') : $t('m3930') }}</span>
                   </div>
                 </td>
                 <td>
@@ -171,28 +171,28 @@
                   </div>
                   <div class="key-sub key-agent-scope-line" :title="agentScopeTooltip(k)">
                     <i class="fa-solid fa-robot"></i>
-                    <span>{{ k.agentScope?.length ? k.agentScope.length + ' 个指定智能体' : '全部可运行' }}<template v-if="k.scopes?.includes('workflows:run')"> · {{ k.workflowScope?.length ? k.workflowScope.length + ' 个工作流' : '全部工作流' }}</template></span>
+                    <span>{{ k.agentScope?.length ? k.agentScope.length + $t('m3931') : $t('m3932') }}<template v-if="k.scopes?.includes('workflows:run')"> · {{ k.workflowScope?.length ? k.workflowScope.length + $t('m3933') : $t('m3934') }}</template></span>
                   </div>
                 </td>
                 <td>
                   <span class="key-state-pill" :class="expired(k) && ['ACTIVE','ROTATING'].includes(k.status) ? 'st-expired' : 'st-' + k.status?.toLowerCase()">
                     <span class="key-state-dot"></span>
-                    <span>{{ expired(k) && ['ACTIVE','ROTATING'].includes(k.status) ? '已过期' : k.status === 'ROTATING' ? '轮换中' : statusLabel(k.status) }}</span>
+                    <span>{{ expired(k) && ['ACTIVE','ROTATING'].includes(k.status) ? $t('m0186') : k.status === 'ROTATING' ? $t('m3935') : statusLabel(k.status) }}</span>
                   </span>
                   <div class="key-sub key-expiry-line" :class="expiryTone(k)" :title="k.effectiveExpiryMs ? expiryText(k.effectiveExpiryMs) : ''">
-                    <span>{{ k.effectiveExpiryMs ? expiryText(k.effectiveExpiryMs).slice(0,16) : k.status === 'REVOKED' ? '—' : '永久有效' }}</span>
-                    <span v-if="expiryTone(k) === 'expiry-amber'" class="key-warn-tag">7 天内到期</span>
+                    <span>{{ k.effectiveExpiryMs ? expiryText(k.effectiveExpiryMs).slice(0,16) : k.status === 'REVOKED' ? '—' : $t('m3936') }}</span>
+                    <span v-if="expiryTone(k) === 'expiry-amber'" class="key-warn-tag">{{ $t('m3937') }}</span>
                   </div>
                 </td>
                 <td class="quota-cell" :class="quotaTone(k)">
                   <div class="quota-figures">
                     <b>{{ tokenCount(k.todayTokens) }}</b>
-                    <span class="key-limit"> / {{ k.dailyTokenQuota > 0 ? tokenCount(k.dailyTokenQuota) : '不限' }}</span>
+                    <span class="key-limit"> / {{ k.dailyTokenQuota > 0 ? tokenCount(k.dailyTokenQuota) : $t('m0373') }}</span>
                   </div>
                   <div v-if="k.dailyTokenQuota > 0" class="quota-line">
-                    <progress :value="Math.min(k.todayTokens || 0, k.dailyTokenQuota)" :max="k.dailyTokenQuota" aria-label="今日用量"></progress>
+                    <progress :value="Math.min(k.todayTokens || 0, k.dailyTokenQuota)" :max="k.dailyTokenQuota" :aria-label="$t('m3938')"></progress>
                     <span class="quota-pct">{{ quotaPercent(k) }}</span>
-                    <span v-if="k.todayTokens >= k.dailyTokenQuota" class="quota-alert-tag">{{ k.todayTokens > k.dailyTokenQuota ? '已超额' : '已用完' }}</span>
+                    <span v-if="k.todayTokens >= k.dailyTokenQuota" class="quota-alert-tag">{{ k.todayTokens > k.dailyTokenQuota ? $t('m3939') : $t('m3940') }}</span>
                   </div>
                 </td>
                 <td class="key-col-time">
@@ -200,7 +200,7 @@
                     <time class="key-date">{{ keyTime(k.lastUsedAt).slice(0,10) }}</time>
                     <div class="key-sub">{{ keyTime(k.lastUsedAt).slice(11) }}</div>
                   </template>
-                  <span v-else class="key-limit">未使用</span>
+                  <span v-else class="key-limit">{{ $t('m3941') }}</span>
                 </td>
                 <td v-if="!isViewer" class="key-end">
                   <div class="agent-actions key-actions">
@@ -208,19 +208,19 @@
                       v-if="['ACTIVE','DISABLED'].includes(k.status)"
                       type="button"
                       class="btn-card-action btn-key-edit"
-                      :aria-label="'编辑凭证 ' + k.name"
-                      title="编辑名称、权限、智能体范围、配额与有效期"
+                      :aria-label="$t('m3942') + k.name"
+                      :title="$t('m3943')"
                       @click="openEditKey(k)"
                     >
                       <i class="fa-solid fa-sliders"></i>
-                      <span>编辑</span>
+                      <span>{{ $t('m1484') }}</span>
                     </button>
                     <button
                       v-if="k.status === 'ACTIVE'"
                       type="button"
                       class="btn-card-action btn-action-icon"
-                      title="轮换凭证（生成新 Key，旧 Key 进入宽限期）"
-                      :aria-label="'轮换凭证 ' + k.name"
+                      :title="$t('m3944')"
+                      :aria-label="$t('m3945') + k.name"
                       @click="openRotateModal(k)"
                     >
                       <i class="fa-solid fa-arrows-rotate"></i>
@@ -230,8 +230,8 @@
                       type="button"
                       class="btn-card-action btn-action-icon"
                       :class="{ 'btn-key-enable': k.status === 'DISABLED' }"
-                      :title="k.status === 'ACTIVE' ? '停用凭证' : '启用凭证'"
-                      :aria-label="(k.status === 'ACTIVE' ? '停用凭证 ' : '启用凭证 ') + k.name"
+                      :title="k.status === 'ACTIVE' ? $t('m3946') : $t('m3947')"
+                      :aria-label="(k.status === 'ACTIVE' ? $t('m3948') : $t('m3949')) + k.name"
                       @click="setKeyStatus(k, k.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE')"
                     >
                       <i class="fa-solid fa-power-off"></i>
@@ -240,8 +240,8 @@
                       v-if="k.status !== 'REVOKED'"
                       type="button"
                       class="btn-card-action btn-action-icon btn-action-danger"
-                      title="吊销凭证（永久失效，不可恢复）"
-                      :aria-label="'吊销凭证 ' + k.name"
+                      :title="$t('m3950')"
+                      :aria-label="$t('m3951') + k.name"
                       @click="setKeyStatus(k, 'REVOKED')"
                     >
                       <i class="fa-solid fa-ban"></i>
@@ -249,8 +249,8 @@
                     <button
                       type="button"
                       class="btn-card-action btn-action-icon btn-action-danger"
-                      title="删除凭证"
-                      :aria-label="'删除凭证 ' + k.name"
+                      :title="$t('m3952')"
+                      :aria-label="$t('m3953') + k.name"
                       @click="askDelete('key', k)"
                     >
                       <i class="fa-regular fa-trash-can"></i>
@@ -263,7 +263,7 @@
         </div>
       </div>
       <section v-if="filteredKeys.length" class="pagination-container">
-        <div class="page-summary">共 {{ filteredKeys.length }} 个凭证 · 第 {{ keyPage }} / {{ keyTotalPages }} 页</div>
+        <div class="page-summary">{{ $t('m0038') }} {{ filteredKeys.length }} {{ $t('m3954') }} {{ keyPage }} / {{ keyTotalPages }} {{ $t('m0244') }}</div>
         <div class="pagination-controls">
           <button class="btn-page" :disabled="keyPage <= 1" @click="keyPage--"><i class="fa-solid fa-chevron-left"></i></button>
           <button v-for="n in pageNumbers(keyTotalPages, keyPage)" :key="'k'+n" class="btn-page" :class="{ active: n === keyPage }" @click="keyPage = n">{{ n }}</button>
@@ -277,14 +277,14 @@
       <div class="users-toolbar">
         <div class="users-search-box">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
-          <input v-model="clientQuery" type="search" autocomplete="off" class="users-search-input" placeholder="搜索标识、标签、类型或账号...">
+          <input v-model="clientQuery" type="search" autocomplete="off" class="users-search-input" :placeholder="$t('m3955')">
         </div>
         <div class="users-filter-group">
           <select v-model="clientFilter" class="users-select-filter">
-            <option value="">全部状态</option>
-            <option value="ACTIVE">启用</option>
-            <option value="PENDING">待审批</option>
-            <option value="DISABLED">停用</option>
+            <option value="">{{ $t('m1717') }}</option>
+            <option value="ACTIVE">{{ $t('m0187') }}</option>
+            <option value="PENDING">{{ $t('m3956') }}</option>
+            <option value="DISABLED">{{ $t('m1373') }}</option>
           </select>
           <button
             v-if="!isViewer"
@@ -292,32 +292,32 @@
             class="btn-outline-action"
             :disabled="selectedPendingClientIds.length === 0 || batchApproving"
             @click="batchApproveSelected"
-            title="批量批准选中的待审批接入终端"
+            :title="$t('m3957')"
           >
             <i :class="batchApproving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check-double'"></i>
-            <span>批量批准 ({{ selectedPendingClientIds.length }})</span>
+            <span>{{ $t('m3958') }}{{ selectedPendingClientIds.length }})</span>
           </button>
           <button
             type="button"
             class="btn-outline-action"
             @click="exportCsv"
-            title="导出全部接入终端清单为 CSV 表格"
+            :title="$t('m3959')"
           >
             <i class="fa-solid fa-file-export"></i>
-            <span>导出 CSV</span>
+            <span>{{ $t('m3960') }}</span>
           </button>
           <button
             v-if="!isViewer"
             type="button"
             class="btn-outline-action"
             @click="openImportCsvModal"
-            title="批量导入接入终端"
+            :title="$t('m3961')"
           >
             <i class="fa-solid fa-file-import"></i>
-            <span>导入 CSV</span>
+            <span>{{ $t('m3962') }}</span>
           </button>
           <button v-if="!isViewer" class="btn-create-user" @click="openCreateClient">
-            <i class="fa-solid fa-plus"></i><span>登记终端</span>
+            <i class="fa-solid fa-plus"></i><span>{{ $t('m3963') }}</span>
           </button>
         </div>
       </div>
@@ -326,9 +326,9 @@
       <div v-if="selectedClientIds.length > 0" class="sec-selection-banner">
         <div class="selection-banner-text">
           <i class="fa-solid fa-circle-check" style="color: var(--accent-blue);"></i>
-          <span>已选中 <strong>{{ selectedClientIds.length }}</strong> 个终端</span>
+          <span>{{ $t('m3964') }} <strong>{{ selectedClientIds.length }}</strong> {{ $t('m3965') }}</span>
           <span v-if="selectedPendingClientIds.length > 0" class="selection-pending-badge">
-            含 {{ selectedPendingClientIds.length }} 个待审批
+            {{ $t('m3966') }} {{ selectedPendingClientIds.length }} {{ $t('m3967') }}
           </span>
         </div>
         <div class="selection-banner-actions">
@@ -341,7 +341,7 @@
             @click="batchApproveSelected"
           >
             <i :class="batchApproving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
-            <span>一键批准 ({{ selectedPendingClientIds.length }})</span>
+            <span>{{ $t('m3968') }}{{ selectedPendingClientIds.length }})</span>
           </button>
           <button
             type="button"
@@ -349,7 +349,7 @@
             style="padding: 4px 12px; font-size: 0.82rem;"
             @click="selectedClientIds = []"
           >
-            取消全选
+            {{ $t('m3969') }}
           </button>
         </div>
       </div>
@@ -357,17 +357,17 @@
       <div class="table-view-card users-table-card">
         <div v-if="clientLoading && !clients.length" class="users-empty-state">
           <div class="empty-icon-wrap"><i class="fa-solid fa-spinner fa-spin"></i></div>
-          <h4>正在加载接入终端…</h4>
-          <p>请稍候，正在从服务端获取终端列表</p>
+          <h4>{{ $t('m3970') }}</h4>
+          <p>{{ $t('m3971') }}</p>
         </div>
         <div v-else-if="!clients.length" class="users-empty-state">
           <div class="empty-icon-wrap"><i class="fa-solid fa-mobile-screen"></i></div>
-          <h4>{{ hasClientFilters ? '没有匹配的接入终端' : '尚未登记接入终端' }}</h4>
-          <p>{{ hasClientFilters ? '可尝试更换关键词或状态筛选' : '护栏策略可设为强制校验 SN / MAC，未知设备将按策略拦截或待审批' }}</p>
+          <h4>{{ hasClientFilters ? $t('m3972') : $t('m3973') }}</h4>
+          <p>{{ hasClientFilters ? $t('m3974') : $t('m3975') }}</p>
           <div v-if="hasClientFilters" class="empty-actions" style="margin-top: 12px;">
             <button type="button" class="btn-secondary" @click="clearClientFilters">
               <i class="fa-solid fa-filter-circle-xmark"></i>
-              <span>清空筛选条件并查看全部</span>
+              <span>{{ $t('m0472') }}</span>
             </button>
           </div>
         </div>
@@ -383,14 +383,14 @@
                   @change="toggleSelectAllCurrentPage"
                 >
               </th>
-              <th>标识</th>
-              <th>所属账号</th>
-              <th>类型</th>
-              <th>标签</th>
-              <th>独立限流 / 日配额</th>
-              <th>状态</th>
-              <th>最近活跃</th>
-              <th style="text-align:right;">操作</th>
+              <th>{{ $t('m3029') }}</th>
+              <th>{{ $t('m0489') }}</th>
+              <th>{{ $t('m0082') }}</th>
+              <th>{{ $t('m2411') }}</th>
+              <th>{{ $t('m3976') }}</th>
+              <th>{{ $t('m0045') }}</th>
+              <th>{{ $t('m3977') }}</th>
+              <th style="text-align:right;">{{ $t('m1475') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -413,33 +413,33 @@
               <td>{{ c.label || '—' }}</td>
               <td>
                 <div v-if="hasClientControls(c)" class="sec-quota-badge-row">
-                  <span v-if="c.rateLimitRpm" class="sec-chip" title="专属每分钟并发限流">{{ c.rateLimitRpm }} RPM</span>
-                  <span v-if="c.dailyTokenQuota" class="sec-chip sec-chip-quota" title="专属单机每日Token额度">{{ c.dailyTokenQuota.toLocaleString() }} T/日</span>
-                  <span v-if="c.chatDailyLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.chatCallsToday || 0) >= c.chatDailyLimit }" title="今日对话次数：已用 / 每日上限（每天 00:00 重置）">今日 {{ c.chatCallsToday || 0 }}/{{ c.chatDailyLimit }} 次</span>
-                  <span v-if="c.chatCallLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.chatCallsUsed || 0) >= c.chatCallLimit }" title="累计对话次数：已用 / 总上限">总 {{ c.chatCallsUsed || 0 }}/{{ c.chatCallLimit }} 次</span>
-                  <span v-if="c.webSearchDailyLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.webSearchToday || 0) >= c.webSearchDailyLimit }" title="今日联网搜索次数：已用 / 每日上限（每天 00:00 重置）"><i class="fa-solid fa-globe"></i> 今日 {{ c.webSearchToday || 0 }}/{{ c.webSearchDailyLimit }}</span>
-                  <span v-if="c.webSearchLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.webSearchUsed || 0) >= c.webSearchLimit }" title="累计联网搜索次数：已用 / 总上限"><i class="fa-solid fa-globe"></i> 总 {{ c.webSearchUsed || 0 }}/{{ c.webSearchLimit }}</span>
-                  <span v-if="c.allowedHours" class="sec-chip" title="允许调用时段">{{ c.allowedHours }}</span>
-                  <span v-if="c.maxInputChars" class="sec-chip" title="单次最大输入字符">≤{{ c.maxInputChars }} 字</span>
+                  <span v-if="c.rateLimitRpm" class="sec-chip" :title="$t('m3978')">{{ c.rateLimitRpm }} RPM</span>
+                  <span v-if="c.dailyTokenQuota" class="sec-chip sec-chip-quota" :title="$t('m3979')">{{ c.dailyTokenQuota.toLocaleString() }} {{ $t('m3980') }}</span>
+                  <span v-if="c.chatDailyLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.chatCallsToday || 0) >= c.chatDailyLimit }" :title="$t('m3981')">{{ $t('m3735') }} {{ c.chatCallsToday || 0 }}/{{ c.chatDailyLimit }} {{ $t('m0273') }}</span>
+                  <span v-if="c.chatCallLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.chatCallsUsed || 0) >= c.chatCallLimit }" :title="$t('m3982')">{{ $t('m3983') }} {{ c.chatCallsUsed || 0 }}/{{ c.chatCallLimit }} {{ $t('m0273') }}</span>
+                  <span v-if="c.webSearchDailyLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.webSearchToday || 0) >= c.webSearchDailyLimit }" :title="$t('m3984')"><i class="fa-solid fa-globe"></i> {{ $t('m3735') }} {{ c.webSearchToday || 0 }}/{{ c.webSearchDailyLimit }}</span>
+                  <span v-if="c.webSearchLimit" class="sec-chip" :class="{ 'sec-chip-full': (c.webSearchUsed || 0) >= c.webSearchLimit }" :title="$t('m3985')"><i class="fa-solid fa-globe"></i> {{ $t('m3983') }} {{ c.webSearchUsed || 0 }}/{{ c.webSearchLimit }}</span>
+                  <span v-if="c.allowedHours" class="sec-chip" :title="$t('m3986')">{{ c.allowedHours }}</span>
+                  <span v-if="c.maxInputChars" class="sec-chip" :title="$t('m3987')">≤{{ c.maxInputChars }} {{ $t('m1954') }}</span>
                 </div>
-                <span v-else class="sec-muted" title="沿用全局护栏策略配置">全局策略</span>
+                <span v-else class="sec-muted" :title="$t('m3988')">{{ $t('m3989') }}</span>
               </td>
               <td><span class="sec-status" :class="'st-' + (c.status || '').toLowerCase()">{{ statusLabel(c.status) }}</span></td>
               <td>{{ c.lastSeenAt ? formatTime(c.lastSeenAt) : '—' }}</td>
               <td style="text-align:right;">
                 <div v-if="!isViewer" class="agent-actions sec-row-actions">
-                  <button v-if="c.status === 'PENDING'" class="btn-card-action btn-chat-primary" title="批准启用" @click="setClientStatus(c, 'ACTIVE')">批准</button>
-                  <button v-if="c.status === 'ACTIVE'" class="btn-card-action btn-action-icon" title="停用" @click="setClientStatus(c, 'DISABLED')"><i class="fa-solid fa-pause"></i></button>
-                  <button v-else-if="c.status === 'DISABLED'" class="btn-card-action btn-action-icon" title="启用" @click="setClientStatus(c, 'ACTIVE')"><i class="fa-solid fa-play"></i></button>
-                  <button v-if="c.status === 'PENDING'" class="btn-card-action btn-action-icon" title="拒绝并停用" @click="setClientStatus(c, 'DISABLED')"><i class="fa-solid fa-ban"></i></button>
-                  <button class="btn-card-action btn-action-icon" title="编辑限流与配额" @click="openEditClient(c)"><i class="fa-solid fa-pen"></i></button>
+                  <button v-if="c.status === 'PENDING'" class="btn-card-action btn-chat-primary" :title="$t('m3990')" @click="setClientStatus(c, 'ACTIVE')">{{ $t('m3991') }}</button>
+                  <button v-if="c.status === 'ACTIVE'" class="btn-card-action btn-action-icon" :title="$t('m1373')" @click="setClientStatus(c, 'DISABLED')"><i class="fa-solid fa-pause"></i></button>
+                  <button v-else-if="c.status === 'DISABLED'" class="btn-card-action btn-action-icon" :title="$t('m0187')" @click="setClientStatus(c, 'ACTIVE')"><i class="fa-solid fa-play"></i></button>
+                  <button v-if="c.status === 'PENDING'" class="btn-card-action btn-action-icon" :title="$t('m3992')" @click="setClientStatus(c, 'DISABLED')"><i class="fa-solid fa-ban"></i></button>
+                  <button class="btn-card-action btn-action-icon" :title="$t('m3993')" @click="openEditClient(c)"><i class="fa-solid fa-pen"></i></button>
                   <button
                     class="btn-card-action btn-action-icon"
                     :disabled="c.status !== 'ACTIVE'"
-                    :title="c.status === 'ACTIVE' ? '设备管控：限流、配额、时段与对话次数' : '只有已启用的终端可以设置设备管控'"
+                    :title="c.status === 'ACTIVE' ? $t('m3994') : $t('m3995')"
                     @click="openControls(c)"
                   ><i class="fa-solid fa-sliders"></i></button>
-                  <button class="btn-card-action btn-action-icon btn-action-danger" title="删除终端" @click="askDelete('client', c)"><i class="fa-regular fa-trash-can"></i></button>
+                  <button class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m3996')" @click="askDelete('client', c)"><i class="fa-regular fa-trash-can"></i></button>
                 </div>
               </td>
             </tr>
@@ -447,12 +447,12 @@
         </table>
       </div>
       <section v-if="clientPageResult.total > 0" class="pagination-container">
-        <div class="page-summary">共 {{ clientPageResult.total }} 个终端 · 第 {{ clientPage }} / {{ clientTotalPages }} 页</div>
+        <div class="page-summary">{{ $t('m0038') }} {{ clientPageResult.total }} {{ $t('m3997') }} {{ clientPage }} / {{ clientTotalPages }} {{ $t('m0244') }}</div>
         <div class="pagination-controls">
-          <select v-model.number="clientPageSize" class="page-size-select" aria-label="每页显示条数" :disabled="clientLoading">
-            <option :value="10">10 条/页</option>
-            <option :value="20">20 条/页</option>
-            <option :value="50">50 条/页</option>
+          <select v-model.number="clientPageSize" class="page-size-select" :aria-label="$t('m1424')" :disabled="clientLoading">
+            <option :value="10">{{ $t('m0239') }}</option>
+            <option :value="20">{{ $t('m0240') }}</option>
+            <option :value="50">{{ $t('m0241') }}</option>
           </select>
           <button class="btn-page" :disabled="clientPage <= 1 || clientLoading" @click="changeClientPage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
           <button v-for="n in pageNumbers(clientTotalPages, clientPage)" :key="'c'+n" class="btn-page" :class="{ active: n === clientPage }" :disabled="clientLoading" @click="goClientPage(n)">{{ n }}</button>
@@ -465,7 +465,7 @@
     <section v-show="innerTab === 'policy'">
       <div class="sec-policy-grid" :class="{ 'sec-readonly': isViewer }">
         <div class="table-view-card sec-pad">
-          <h3 class="sec-block-title">终端管控</h3>
+          <h3 class="sec-block-title">{{ $t('m3998') }}</h3>
           <div class="role-selector-radios">
             <label v-for="opt in clientPolicyOptions" :key="opt.id" class="role-radio-card" :class="{ selected: policy.clientPolicy === opt.id }">
               <input v-model="policy.clientPolicy" type="radio" :value="opt.id" :disabled="isViewer">
@@ -477,50 +477,50 @@
           </div>
         </div>
         <div class="table-view-card sec-pad">
-          <h3 class="sec-block-title">限流与配额熔断</h3>
+          <h3 class="sec-block-title">{{ $t('m3999') }}</h3>
           <div class="form-item">
             <label class="form-label">
-              <span>默认并发限流 (RPM)</span>
-              <span class="sec-muted-hint">基于 Bucket4j 令牌桶</span>
+              <span>{{ $t('m4000') }}</span>
+              <span class="sec-muted-hint">{{ $t('m4001') }}</span>
             </label>
             <input v-model.number="policy.defaultRpm" type="number" min="1" class="modal-input" :disabled="isViewer">
-            <p class="form-field-tip">每分钟允许的最大请求数，超出返回 HTTP 429 <code>rate_limited</code> 并带 <code>X-RateLimit-*</code> 标头。</p>
+            <p class="form-field-tip">{{ $t('m4002') }} <code>rate_limited</code> {{ $t('m4003') }} <code>X-RateLimit-*</code> {{ $t('m4004') }}</p>
           </div>
           <div class="form-item">
             <label class="form-label">
-              <span>每日 Token 熔断上限（成本保护）</span>
-              <span class="sec-muted-hint">留空表示不限制日用量</span>
+              <span>{{ $t('m4005') }}</span>
+              <span class="sec-muted-hint">{{ $t('m4006') }}</span>
             </label>
-            <input v-model.number="policy.defaultDailyTokens" type="number" min="1000" step="1000" class="modal-input" placeholder="例如：500000（留空不限）" :disabled="isViewer">
-            <p class="form-field-tip">开发者账号今日累计 Token 消耗达到该值时，网关自动熔断切断，返回 HTTP 429 <code>quota_exceeded</code>。</p>
+            <input v-model.number="policy.defaultDailyTokens" type="number" min="1000" step="1000" class="modal-input" :placeholder="$t('m4007')" :disabled="isViewer">
+            <p class="form-field-tip">{{ $t('m4008') }} <code>quota_exceeded</code>。</p>
           </div>
           <div class="form-item">
-            <label class="form-label">最大输入字符</label>
+            <label class="form-label">{{ $t('m4009') }}</label>
             <input v-model.number="policy.maxInputChars" type="number" min="256" class="modal-input" :disabled="isViewer">
           </div>
           <div class="form-item">
             <label class="form-label">
-              <span>允许调用时段（工作时间窗）</span>
-              <span class="sec-muted-hint">留空表示 24 小时开放</span>
+              <span>{{ $t('m4010') }}</span>
+              <span class="sec-muted-hint">{{ $t('m4011') }}</span>
             </label>
-            <input v-model="policy.allowedHours" class="modal-input" placeholder="例如：08:00-20:00 或 09:00-18:00" :disabled="isViewer">
-            <p class="form-field-tip">格式为 <code>HH:mm-HH:mm</code>，非指定时段调用将被安全网关拦截并返回 HTTP 403 <code>outside_allowed_hours</code>。</p>
+            <input v-model="policy.allowedHours" class="modal-input" :placeholder="$t('m4012')" :disabled="isViewer">
+            <p class="form-field-tip">{{ $t('m4013') }} <code>HH:mm-HH:mm</code>{{ $t('m4014') }} <code>outside_allowed_hours</code>。</p>
           </div>
         </div>
         <div class="table-view-card sec-pad">
-          <h3 class="sec-block-title">内容护栏</h3>
-          <label class="custom-checkbox-row"><input v-model="policy.piiMask" type="checkbox" :disabled="isViewer"><span class="checkbox-text">PII 脱敏</span></label>
-          <label class="custom-checkbox-row"><input v-model="policy.outputGuard" type="checkbox" :disabled="isViewer"><span class="checkbox-text">输出复检</span></label>
+          <h3 class="sec-block-title">{{ $t('m4015') }}</h3>
+          <label class="custom-checkbox-row"><input v-model="policy.piiMask" type="checkbox" :disabled="isViewer"><span class="checkbox-text">{{ $t('m4016') }}</span></label>
+          <label class="custom-checkbox-row"><input v-model="policy.outputGuard" type="checkbox" :disabled="isViewer"><span class="checkbox-text">{{ $t('m4017') }}</span></label>
           <div class="form-item" style="margin-top:12px;">
-            <label class="form-label">敏感词（逗号分隔）</label>
-            <textarea v-model="sensitiveText" class="modal-input" rows="3" placeholder="例如：违禁词A, 违禁词B" :disabled="isViewer"></textarea>
+            <label class="form-label">{{ $t('m4018') }}</label>
+            <textarea v-model="sensitiveText" class="modal-input" rows="3" :placeholder="$t('m4019')" :disabled="isViewer"></textarea>
           </div>
           <div class="form-item">
-            <label class="form-label">命中动作</label>
+            <label class="form-label">{{ $t('m4020') }}</label>
             <select v-model="policy.sensitiveAction" class="form-control-styled" :disabled="isViewer">
-              <option value="BLOCK">拦截</option>
-              <option value="MASK">脱敏</option>
-              <option value="LOG">仅记录</option>
+              <option value="BLOCK">{{ $t('m4021') }}</option>
+              <option value="MASK">{{ $t('m4022') }}</option>
+              <option value="LOG">{{ $t('m4023') }}</option>
             </select>
           </div>
         </div>
@@ -528,7 +528,7 @@
       <div v-if="!isViewer" class="sec-save-bar">
         <button type="button" class="btn-create-agent" :disabled="savingPolicy" @click="savePolicy">
           <i :class="savingPolicy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-floppy-disk'"></i>
-          <span>{{ savingPolicy ? '保存中...' : '保存并立即生效' }}</span>
+          <span>{{ savingPolicy ? $t('m0524') : $t('m4024') }}</span>
         </button>
       </div>
     </section>
@@ -538,23 +538,23 @@
       <div class="audit-toolbar">
         <div class="audit-filter-group">
           <label class="audit-filter-item">
-            <span class="audit-filter-label">风险等级</span>
+            <span class="audit-filter-label">{{ $t('m4025') }}</span>
             <select v-model="auditFilterRisk" class="filter-select-sm" @change="auditPage = 1; loadAudit()">
-              <option value="">全部风险</option>
-              <option value="HIGH">高危 (HIGH)</option>
-              <option value="MEDIUM">中危 (MEDIUM)</option>
-              <option value="LOW">低危 (LOW)</option>
+              <option value="">{{ $t('m4026') }}</option>
+              <option value="HIGH">{{ $t('m4027') }}</option>
+              <option value="MEDIUM">{{ $t('m4028') }}</option>
+              <option value="LOW">{{ $t('m4029') }}</option>
             </select>
           </label>
           <label class="audit-filter-item">
-            <span class="audit-filter-label">执行结果</span>
+            <span class="audit-filter-label">{{ $t('m4030') }}</span>
             <select v-model="auditFilterResult" class="filter-select-sm" @change="auditPage = 1; loadAudit()">
-              <option value="">全部结果</option>
-              <option value="SUCCESS">成功 (SUCCESS)</option>
-              <option value="WARNING">告警 (WARNING)</option>
-              <option value="DENIED">已拦截 (DENIED)</option>
-              <option value="BLOCKED">内容阻断 (BLOCKED)</option>
-              <option value="ERROR">执行异常 (ERROR)</option>
+              <option value="">{{ $t('m4031') }}</option>
+              <option value="SUCCESS">{{ $t('m4032') }}</option>
+              <option value="WARNING">{{ $t('m4033') }}</option>
+              <option value="DENIED">{{ $t('m4034') }}</option>
+              <option value="BLOCKED">{{ $t('m4035') }}</option>
+              <option value="ERROR">{{ $t('m4036') }}</option>
             </select>
           </label>
           <button
@@ -564,17 +564,17 @@
             @click="auditFilterRisk = ''; auditFilterResult = ''; auditPage = 1; loadAudit()"
           >
             <i class="fa-solid fa-filter-circle-xmark"></i>
-            <span>重置</span>
+            <span>{{ $t('m4037') }}</span>
           </button>
         </div>
         <div class="audit-toolbar-actions">
           <button type="button" class="btn-outline-action" @click="exportAuditCsv">
             <i class="fa-solid fa-file-export"></i>
-            <span>导出审计 CSV</span>
+            <span>{{ $t('m4038') }}</span>
           </button>
           <button type="button" class="btn-outline-action" @click="loadAudit">
             <i class="fa-solid fa-rotate"></i>
-            <span>刷新</span>
+            <span>{{ $t('m0006') }}</span>
           </button>
         </div>
       </div>
@@ -582,20 +582,20 @@
       <div class="table-view-card users-table-card">
         <div v-if="!auditEvents.length" class="users-empty-state">
           <div class="empty-icon-wrap"><i class="fa-solid fa-clipboard-list"></i></div>
-          <h4>暂无审计记录</h4>
-          <p>开放调用、凭证签发、安全阻断与管理操作会按发生时间出现在这里</p>
+          <h4>{{ $t('m4039') }}</h4>
+          <p>{{ $t('m4040') }}</p>
         </div>
         <table v-else class="agent-table">
           <thead>
             <tr>
-              <th>时间</th>
-              <th>操作主体</th>
-              <th>动作行为</th>
-              <th>结果</th>
-              <th>风险等级</th>
-              <th>原因码</th>
-              <th>关联资源</th>
-              <th>IP / 请求ID</th>
+              <th>{{ $t('m2470') }}</th>
+              <th>{{ $t('m4041') }}</th>
+              <th>{{ $t('m4042') }}</th>
+              <th>{{ $t('m3897') }}</th>
+              <th>{{ $t('m4025') }}</th>
+              <th>{{ $t('m4043') }}</th>
+              <th>{{ $t('m4044') }}</th>
+              <th>{{ $t('m4045') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -608,9 +608,9 @@
               <td><code style="font-size: 12px;">{{ ev.action }}</code></td>
               <td><span class="sec-status" :class="'st-' + (ev.result || '').toLowerCase()">{{ statusLabel(ev.result) }}</span></td>
               <td>
-                <span v-if="ev.riskLevel === 'HIGH'" class="status-badge danger" style="font-size: 11px;">高危</span>
-                <span v-else-if="ev.riskLevel === 'MEDIUM'" class="status-badge warning" style="font-size: 11px;">中危</span>
-                <span v-else class="status-badge success" style="font-size: 11px;">低危</span>
+                <span v-if="ev.riskLevel === 'HIGH'" class="status-badge danger" style="font-size: 11px;">{{ $t('m0680') }}</span>
+                <span v-else-if="ev.riskLevel === 'MEDIUM'" class="status-badge warning" style="font-size: 11px;">{{ $t('m4046') }}</span>
+                <span v-else class="status-badge success" style="font-size: 11px;">{{ $t('m4047') }}</span>
               </td>
               <td><span style="font-size: 12px; color: var(--text-secondary);">{{ ev.reasonCode || '—' }}</span></td>
               <td>
@@ -626,7 +626,7 @@
         </table>
       </div>
       <section v-if="auditPageResult.total" class="pagination-container">
-        <div class="page-summary">共 {{ auditPageResult.total }} 条 · 第 {{ auditPage }} / {{ Math.max(1, auditPageResult.totalPages || 1) }} 页</div>
+        <div class="page-summary">{{ $t('m0038') }} {{ auditPageResult.total }} {{ $t('m4048') }} {{ auditPage }} / {{ Math.max(1, auditPageResult.totalPages || 1) }} {{ $t('m0244') }}</div>
         <div class="pagination-controls">
           <button class="btn-page" :disabled="auditPage <= 1" @click="changeAuditPage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
           <button v-for="n in pageNumbers(Math.max(1, auditPageResult.totalPages || 1), auditPage)" :key="'a'+n" class="btn-page" :class="{ active: n === auditPage }" @click="auditPage = n; loadAudit()">{{ n }}</button>
@@ -640,35 +640,35 @@
       <div class="sec-split">
         <div class="table-view-card" v-if="isSuperAdmin">
           <div class="sec-card-head">
-            <h3>对接通道</h3>
-            <button class="btn-create-user" @click="openProviderModal"><i class="fa-solid fa-plus"></i><span>新建</span></button>
+            <h3>{{ $t('m4049') }}</h3>
+            <button class="btn-create-user" @click="openProviderModal"><i class="fa-solid fa-plus"></i><span>{{ $t('m0683') }}</span></button>
           </div>
           <div v-if="!providers.length" class="users-empty-state">
             <div class="empty-icon-wrap"><i class="fa-solid fa-plug"></i></div>
-            <h4>尚未配置第三方</h4>
-            <p>创建开发者时可按通道出站开户或绑定</p>
+            <h4>{{ $t('m4050') }}</h4>
+            <p>{{ $t('m4051') }}</p>
           </div>
           <div v-for="p in providers" :key="p.id" class="sec-provider-row">
             <div>
               <div class="sec-name">{{ p.name }}</div>
-              <div class="sec-muted">{{ p.code }} · {{ directionLabel(p.direction) }} · {{ p.enabled ? '启用' : '停用' }}</div>
+              <div class="sec-muted">{{ p.code }} · {{ directionLabel(p.direction) }} · {{ p.enabled ? $t('m0187') : $t('m1373') }}</div>
             </div>
             <div class="agent-actions sec-row-actions">
-              <button class="btn-card-action" @click="probeProvider(p)">探测</button>
-              <button class="btn-card-action" @click="editProvider(p)">编辑</button>
-              <button class="btn-card-action btn-action-icon btn-action-danger" title="删除通道" @click="askDelete('provider', p)"><i class="fa-regular fa-trash-can"></i></button>
+              <button class="btn-card-action" @click="probeProvider(p)">{{ $t('m4052') }}</button>
+              <button class="btn-card-action" @click="editProvider(p)">{{ $t('m1484') }}</button>
+              <button class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m1273')" @click="askDelete('provider', p)"><i class="fa-regular fa-trash-can"></i></button>
             </div>
           </div>
         </div>
         <div class="table-view-card">
           <div class="sec-card-head">
-            <h3>账号绑定</h3>
-            <button v-if="!isViewer" class="btn-create-user" @click="openBindModal"><i class="fa-solid fa-link"></i><span>绑定</span></button>
+            <h3>{{ $t('m4053') }}</h3>
+            <button v-if="!isViewer" class="btn-create-user" @click="openBindModal"><i class="fa-solid fa-link"></i><span>{{ $t('m4054') }}</span></button>
           </div>
           <div v-if="!identities.length" class="users-empty-state">
             <div class="empty-icon-wrap"><i class="fa-solid fa-link"></i></div>
-            <h4>还没有外部账号绑定</h4>
-            <p>可手动登记，或在创建开发者时按通道自动开户</p>
+            <h4>{{ $t('m4055') }}</h4>
+            <p>{{ $t('m4056') }}</p>
           </div>
           <div v-for="item in identities" :key="item.id" class="sec-provider-row">
             <div>
@@ -677,8 +677,8 @@
               <div v-if="item.lastSyncError" class="sec-error">{{ item.lastSyncError }}</div>
             </div>
             <div class="agent-actions sec-row-actions">
-              <button v-if="item.status !== 'ACTIVE'" class="btn-card-action" @click="syncIdentity(item)">同步</button>
-              <button class="btn-card-action btn-action-danger" @click="askDelete('identity', item)">解绑</button>
+              <button v-if="item.status !== 'ACTIVE'" class="btn-card-action" @click="syncIdentity(item)">{{ $t('m4057') }}</button>
+              <button class="btn-card-action btn-action-danger" @click="askDelete('identity', item)">{{ $t('m4058') }}</button>
             </div>
           </div>
         </div>
@@ -701,16 +701,16 @@
       <!-- Toolbar / Time Range Selector -->
       <div class="users-toolbar">
         <div class="usage-title-row">
-          <h3><i class="fa-solid fa-chart-line" style="color: var(--accent-blue);"></i> API 调用与 Token 消耗统计</h3>
-          <span class="sec-muted">多维事实聚合记录与实时调用流水分析</span>
+          <h3><i class="fa-solid fa-chart-line" style="color: var(--accent-blue);"></i> {{ $t('m4059') }}</h3>
+          <span class="sec-muted">{{ $t('m4060') }}</span>
         </div>
         <div class="usage-toolbar-actions">
           <div class="overview-date-filter">
-            <button type="button" class="btn-time-range" :class="{ active: usageRange === 'today' }" @click="changeUsageRange('today')">今日</button>
-            <button type="button" class="btn-time-range" :class="{ active: usageRange === '7d' }" @click="changeUsageRange('7d')">近7天</button>
-            <button type="button" class="btn-time-range" :class="{ active: usageRange === '30d' }" @click="changeUsageRange('30d')">近30天</button>
+            <button type="button" class="btn-time-range" :class="{ active: usageRange === 'today' }" @click="changeUsageRange('today')">{{ $t('m3735') }}</button>
+            <button type="button" class="btn-time-range" :class="{ active: usageRange === '7d' }" @click="changeUsageRange('7d')">{{ $t('m4061') }}</button>
+            <button type="button" class="btn-time-range" :class="{ active: usageRange === '30d' }" @click="changeUsageRange('30d')">{{ $t('m4062') }}</button>
           </div>
-          <button class="btn-users-refresh" title="刷新数据" :disabled="loadingUsage" @click="loadUsage">
+          <button class="btn-users-refresh" :title="$t('m4063')" :disabled="loadingUsage" @click="loadUsage">
             <i class="fa-solid fa-arrows-rotate" :class="{ 'fa-spin': loadingUsage }"></i>
           </button>
         </div>
@@ -719,7 +719,7 @@
       <!-- Multi-dimensional Filter Bar: Agent ID, Terminal Type/Identifier, Date Range -->
       <form class="usage-filter-bar" @submit.prevent="applyUsageFilters">
         <div class="usage-filter-field">
-          <label class="usage-filter-label">智能体 ID</label>
+          <label class="usage-filter-label">{{ $t('m3259') }}</label>
           <div class="usage-input-wrap">
             <i class="fa-solid fa-robot usage-input-icon"></i>
             <input
@@ -727,15 +727,15 @@
               type="search"
               autocomplete="off"
               class="usage-filter-input"
-              placeholder="输入智能体 ID，如 agent-f699f346"
+              :placeholder="$t('m4064')"
             >
           </div>
         </div>
 
         <div class="usage-filter-field usage-filter-type">
-          <label class="usage-filter-label">终端类型</label>
+          <label class="usage-filter-label">{{ $t('m4065') }}</label>
           <select v-model="usageClientType" class="usage-filter-select" @change="applyUsageFilters">
-            <option value="">全部类型</option>
+            <option value="">{{ $t('m4066') }}</option>
             <option value="SN">SN</option>
             <option value="MAC">MAC</option>
             <option value="IMEI">IMEI</option>
@@ -745,7 +745,7 @@
         </div>
 
         <div class="usage-filter-field">
-          <label class="usage-filter-label">终端标识 / 标签</label>
+          <label class="usage-filter-label">{{ $t('m4067') }}</label>
           <div class="usage-input-wrap">
             <i class="fa-solid fa-microchip usage-input-icon"></i>
             <input
@@ -759,7 +759,7 @@
         </div>
 
         <div class="usage-filter-field usage-filter-dates">
-          <label class="usage-filter-label">日期跨度</label>
+          <label class="usage-filter-label">{{ $t('m4068') }}</label>
           <div class="usage-date-range">
             <input
               v-model="usageFrom"
@@ -768,7 +768,7 @@
               :max="usageTo || undefined"
               @change="onCustomDateChange"
             >
-            <span class="usage-date-sep">至</span>
+            <span class="usage-date-sep">{{ $t('m4069') }}</span>
             <input
               v-model="usageTo"
               type="date"
@@ -782,7 +782,7 @@
         <div class="usage-filter-actions">
           <button type="submit" class="btn-create-user usage-btn-query" :disabled="loadingUsage">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <span>查询</span>
+            <span>{{ $t('m4070') }}</span>
           </button>
           <button
             v-if="hasUsageFilters"
@@ -792,7 +792,7 @@
             @click="resetUsageFilters"
           >
             <i class="fa-solid fa-rotate-left"></i>
-            <span>重置</span>
+            <span>{{ $t('m4037') }}</span>
           </button>
         </div>
       </form>
@@ -802,7 +802,7 @@
         <div class="user-metric-card">
           <div class="metric-icon-box metric-icon-total"><i class="fa-solid fa-bolt"></i></div>
           <div class="metric-info">
-            <span class="metric-label">API 总调用量</span>
+            <span class="metric-label">{{ $t('m4071') }}</span>
             <span class="metric-value">{{ usageSummary.calls || 0 }}</span>
           </div>
         </div>
@@ -811,16 +811,16 @@
             <i class="fa-regular fa-comments"></i>
           </div>
           <div class="metric-info">
-            <span class="metric-label">对话请求 / 消息</span>
-            <span class="metric-value">{{ usageSummary.chatCalls || 0 }} <small style="font-size: 0.72rem; color: var(--text-muted);">/ {{ usageSummary.messages || 0 }}条</small></span>
+            <span class="metric-label">{{ $t('m4072') }}</span>
+            <span class="metric-value">{{ usageSummary.chatCalls || 0 }} <small style="font-size: 0.72rem; color: var(--text-muted);">/ {{ usageSummary.messages || 0 }}{{ $t('m0562') }}</small></span>
           </div>
         </div>
         <div class="user-metric-card">
           <div class="metric-icon-box metric-icon-admin"><i class="fa-solid fa-coins"></i></div>
           <div class="metric-info">
-            <span class="metric-label">消耗 Tokens</span>
+            <span class="metric-label">{{ $t('m4073') }}</span>
             <span class="metric-value">{{ ((usageSummary.promptTokens || 0) + (usageSummary.completionTokens || 0)).toLocaleString() }}</span>
-            <span class="metric-sub-label">入: {{ (usageSummary.promptTokens || 0).toLocaleString() }} · 出: {{ (usageSummary.completionTokens || 0).toLocaleString() }}</span>
+            <span class="metric-sub-label">{{ $t('m4074') }} {{ (usageSummary.promptTokens || 0).toLocaleString() }} {{ $t('m4075') }} {{ (usageSummary.completionTokens || 0).toLocaleString() }}</span>
           </div>
         </div>
         <div class="user-metric-card">
@@ -828,14 +828,14 @@
             <i class="fa-solid fa-shield-halved"></i>
           </div>
           <div class="metric-info">
-            <span class="metric-label">护栏拦截 / 异常</span>
-            <span class="metric-value" style="color: var(--accent-rose);">{{ usageSummary.denied || 0 }} <small style="font-size: 0.72rem; color: var(--text-muted);">/ {{ usageSummary.errors || 0 }}错</small></span>
+            <span class="metric-label">{{ $t('m4076') }}</span>
+            <span class="metric-value" style="color: var(--accent-rose);">{{ usageSummary.denied || 0 }} <small style="font-size: 0.72rem; color: var(--text-muted);">/ {{ usageSummary.errors || 0 }}{{ $t('m4077') }}</small></span>
           </div>
         </div>
         <div class="user-metric-card">
           <div class="metric-icon-box metric-icon-dev"><i class="fa-solid fa-stopwatch"></i></div>
           <div class="metric-info">
-            <span class="metric-label">平均响应耗时</span>
+            <span class="metric-label">{{ $t('m0271') }}</span>
             <span class="metric-value">{{ avgLatencyText }}</span>
           </div>
         </div>
@@ -845,10 +845,10 @@
       <div class="sec-sub-tabs-row">
         <div class="sec-sub-tabs">
           <button type="button" class="btn-sub-tab" :class="{ active: usageSubTab === 'daily' }" @click="usageSubTab = 'daily'">
-            <i class="fa-solid fa-table-cells"></i> 按日聚合事实表 ({{ usageDailyList.length }}条)
+            <i class="fa-solid fa-table-cells"></i> {{ $t('m4078') }}{{ usageDailyList.length }}{{ $t('m4079') }}
           </button>
           <button type="button" class="btn-sub-tab" :class="{ active: usageSubTab === 'logs' }" @click="usageSubTab = 'logs'">
-            <i class="fa-solid fa-list-ul"></i> 实时调用流水 (最新{{ usageLogsResult.total }}条)
+            <i class="fa-solid fa-list-ul"></i> {{ $t('m4080') }}{{ usageLogsResult.total }}{{ $t('m4079') }}
           </button>
         </div>
       </div>
@@ -857,27 +857,27 @@
       <div v-show="usageSubTab === 'daily'" class="table-view-card users-table-card">
         <div v-if="loadingUsage && !usageDailyList.length" class="users-loading-state">
           <i class="fa-solid fa-circle-notch fa-spin"></i>
-          <span>加载用量统计数据...</span>
+          <span>{{ $t('m4081') }}</span>
         </div>
         <div v-else-if="!usageDailyList.length" class="users-empty-state">
           <div class="empty-icon-wrap"><i class="fa-solid fa-chart-simple"></i></div>
-          <h4>选定时间段内暂无调用数据</h4>
-          <p>请按「接入文档」发起一次 API 对话或检索调用，系统将自动汇总事实记录</p>
+          <h4>{{ $t('m4082') }}</h4>
+          <p>{{ $t('m4083') }}</p>
         </div>
         <table v-else class="agent-table">
           <thead>
             <tr>
-              <th>统计日期</th>
-              <th>智能体 ID</th>
-              <th>凭证 ID</th>
-              <th>终端设备</th>
-              <th>总调用量</th>
-              <th>对话次数</th>
-              <th>输入 Tokens</th>
-              <th>输出 Tokens</th>
-              <th>安全拦截</th>
-              <th>异常数</th>
-              <th>平均耗时</th>
+              <th>{{ $t('m4084') }}</th>
+              <th>{{ $t('m3259') }}</th>
+              <th>{{ $t('m4085') }}</th>
+              <th>{{ $t('m4086') }}</th>
+              <th>{{ $t('m4087') }}</th>
+              <th>{{ $t('m4088') }}</th>
+              <th>{{ $t('m4089') }}</th>
+              <th>{{ $t('m4090') }}</th>
+              <th>{{ $t('m4091') }}</th>
+              <th>{{ $t('m4092') }}</th>
+              <th>{{ $t('m2480') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -910,7 +910,7 @@
       </div>
       <!-- Daily Fact Table Pager -->
       <section v-if="usageSubTab === 'daily' && usageDailyList.length" class="pagination-container">
-        <div class="page-summary">共 {{ usageDailyList.length }} 条 · 第 {{ usageDailyPage }} / {{ usageDailyTotalPages }} 页</div>
+        <div class="page-summary">{{ $t('m0038') }} {{ usageDailyList.length }} {{ $t('m4048') }} {{ usageDailyPage }} / {{ usageDailyTotalPages }} {{ $t('m0244') }}</div>
         <div class="pagination-controls">
           <button class="btn-page" :disabled="usageDailyPage <= 1" @click="usageDailyPage--"><i class="fa-solid fa-chevron-left"></i></button>
           <button v-for="n in pageNumbers(usageDailyTotalPages, usageDailyPage)" :key="'ud'+n" class="btn-page" :class="{ active: n === usageDailyPage }" @click="usageDailyPage = n">{{ n }}</button>
@@ -922,21 +922,21 @@
       <div v-show="usageSubTab === 'logs'" class="table-view-card users-table-card">
         <div v-if="!usageLogs.length" class="users-empty-state">
           <div class="empty-icon-wrap"><i class="fa-solid fa-clipboard-list"></i></div>
-          <h4>暂无调用流水日志</h4>
-          <p>每笔经过网关与鉴权链的请求明细均会实时保存于此处供排查分析</p>
+          <h4>{{ $t('m4093') }}</h4>
+          <p>{{ $t('m4094') }}</p>
         </div>
         <table v-else class="agent-table">
           <thead>
             <tr>
-              <th>时间</th>
-              <th>智能体 ID</th>
-              <th>端点 (Endpoint)</th>
-              <th>HTTP 状态</th>
-              <th>耗时</th>
+              <th>{{ $t('m2470') }}</th>
+              <th>{{ $t('m3259') }}</th>
+              <th>{{ $t('m4095') }}</th>
+              <th>{{ $t('m4096') }}</th>
+              <th>{{ $t('m0736') }}</th>
               <th>Tokens</th>
-              <th>模型</th>
-              <th>终端 / 用户</th>
-              <th>拦截原因</th>
+              <th>{{ $t('m0571') }}</th>
+              <th>{{ $t('m4097') }}</th>
+              <th>{{ $t('m4098') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -955,7 +955,7 @@
               <td>
                 <div v-if="log.clientCredentialId || log.endUser">
                   <div v-if="log.clientCredentialId" class="sec-name" :title="clientDisplayTitle(log.clientCredentialId)">{{ formatClientDisplay(log.clientCredentialId) }}</div>
-                  <div v-if="log.endUser" class="sec-muted">用户: {{ log.endUser }}</div>
+                  <div v-if="log.endUser" class="sec-muted">{{ $t('m4099') }} {{ log.endUser }}</div>
                 </div>
                 <span v-else class="sec-muted">—</span>
               </td>
@@ -969,7 +969,7 @@
       </div>
       <!-- Logs Pager -->
       <section v-if="usageSubTab === 'logs' && usageLogsResult.total" class="pagination-container">
-        <div class="page-summary">共 {{ usageLogsResult.total }} 条 · 第 {{ usageLogsPage }} / {{ Math.max(1, usageLogsResult.totalPages || 1) }} 页</div>
+        <div class="page-summary">{{ $t('m0038') }} {{ usageLogsResult.total }} {{ $t('m4048') }} {{ usageLogsPage }} / {{ Math.max(1, usageLogsResult.totalPages || 1) }} {{ $t('m0244') }}</div>
         <div class="pagination-controls">
           <button class="btn-page" :disabled="usageLogsPage <= 1" @click="changeUsageLogsPage(-1)"><i class="fa-solid fa-chevron-left"></i></button>
           <button v-for="n in pageNumbers(Math.max(1, usageLogsResult.totalPages || 1), usageLogsPage)" :key="'ul'+n" class="btn-page" :class="{ active: n === usageLogsPage }" @click="setUsageLogsPage(n)">{{ n }}</button>
@@ -983,16 +983,16 @@
       <div class="sec-card-head" style="margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
         <div>
           <h3 style="margin: 0; font-size: 1.15rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-bell" style="color: var(--accent-amber);"></i> 实时告警与通知规则
+            <i class="fa-solid fa-bell" style="color: var(--accent-amber);"></i> {{ $t('m4100') }}
           </h3>
-          <p class="sec-help" style="margin: 4px 0 0 0;">监控高危调用拦截、拒绝率激增与配额熔断，通过 Webhook 实时通知运营与安全团队</p>
+          <p class="sec-help" style="margin: 4px 0 0 0;">{{ $t('m4101') }}</p>
         </div>
         <div style="display: flex; gap: 8px;">
           <button v-if="!isViewer" class="btn-create-agent" @click="openCreateAlertModal">
-            <i class="fa-solid fa-plus"></i> 新建告警规则
+            <i class="fa-solid fa-plus"></i> {{ $t('m4102') }}
           </button>
           <button class="btn-filter-pill" @click="loadAlertRules">
-            <i class="fa-solid fa-rotate"></i> 刷新
+            <i class="fa-solid fa-rotate"></i> {{ $t('m0006') }}
           </button>
         </div>
       </div>
@@ -1000,21 +1000,21 @@
       <div class="table-view-card users-table-card">
         <div v-if="!alertRules.length" class="users-empty-state">
           <div class="empty-icon-wrap"><i class="fa-regular fa-bell-slash"></i></div>
-          <h4>暂无告警规则</h4>
-          <p>点击上方「新建告警规则」添加基于指标阈值的 Webhook 监控规则</p>
+          <h4>{{ $t('m4103') }}</h4>
+          <p>{{ $t('m4104') }}</p>
         </div>
         <table v-else class="agent-table">
           <thead>
             <tr>
-              <th>规则名称</th>
-              <th>监控指标</th>
-              <th>触发阈值</th>
-              <th>统计窗口</th>
-              <th>Webhook 地址</th>
-              <th>静默期</th>
-              <th>上次触发</th>
-              <th>启用状态</th>
-              <th style="text-align: right;">操作</th>
+              <th>{{ $t('m4105') }}</th>
+              <th>{{ $t('m4106') }}</th>
+              <th>{{ $t('m4107') }}</th>
+              <th>{{ $t('m4108') }}</th>
+              <th>{{ $t('m4109') }}</th>
+              <th>{{ $t('m4110') }}</th>
+              <th>{{ $t('m4111') }}</th>
+              <th>{{ $t('m4112') }}</th>
+              <th style="text-align: right;">{{ $t('m1475') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -1028,26 +1028,26 @@
                   {{ r.metric === 'CALL_DENIED_RATE' ? (r.threshold * 100).toFixed(0) + '%' : r.threshold }}
                 </span>
               </td>
-              <td>{{ r.timeWindowMinutes }} 分钟</td>
+              <td>{{ r.timeWindowMinutes }} {{ $t('m4113') }}</td>
               <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" :title="r.webhookUrl">
                 <code style="font-size: 11px;">{{ r.webhookUrl }}</code>
               </td>
-              <td>{{ r.silenceMinutes }} 分钟</td>
+              <td>{{ r.silenceMinutes }} {{ $t('m4113') }}</td>
               <td>{{ formatTime(r.lastTriggeredAt) }}</td>
               <td>
                 <span class="sec-status" :class="r.enabled ? 'st-active' : 'st-disabled'">
-                  {{ r.enabled ? '已启用' : '已停用' }}
+                  {{ r.enabled ? $t('m1827') : $t('m0185') }}
                 </span>
               </td>
               <td style="text-align: right;">
                 <div v-if="!isViewer" class="agent-actions sec-row-actions">
-                  <button class="btn-card-action btn-action-icon" title="测试 Webhook 发送" @click="testAlertWebhook(r)">
+                  <button class="btn-card-action btn-action-icon" :title="$t('m4114')" @click="testAlertWebhook(r)">
                     <i class="fa-solid fa-paper-plane"></i>
                   </button>
-                  <button class="btn-card-action btn-action-icon" title="编辑" @click="editAlertRule(r)">
+                  <button class="btn-card-action btn-action-icon" :title="$t('m1484')" @click="editAlertRule(r)">
                     <i class="fa-solid fa-pen"></i>
                   </button>
-                  <button class="btn-card-action btn-action-icon btn-action-danger" title="删除" @click="deleteAlertRule(r)">
+                  <button class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m0327')" @click="deleteAlertRule(r)">
                     <i class="fa-regular fa-trash-can"></i>
                   </button>
                 </div>
@@ -1071,15 +1071,15 @@
         <div class="modal-header">
           <h3 id="key-modal-title">
             <i :class="editingKey ? 'fa-solid fa-sliders' : 'fa-solid fa-key'"></i>
-            {{ editingKey ? '编辑开放凭证' : '签发开放凭证' }}
+            {{ editingKey ? $t('m4115') : $t('m4116') }}
           </h3>
-          <button type="button" class="btn-modal-close" aria-label="关闭" @click="!savingKey && (keyModalOpen = false)"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" class="btn-modal-close" :aria-label="$t('m0381')" @click="!savingKey && (keyModalOpen = false)"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body key-modal-body">
           <div class="key-modal-cols">
             <!-- 左栏：基本信息、配额有效期与权限范围 -->
             <section class="key-modal-col">
-              <div class="key-col-title">基本信息与权限</div>
+              <div class="key-col-title">{{ $t('m4117') }}</div>
               <div v-if="editingKey" class="key-edit-summary">
                 <div class="key-edit-summary-top">
                   <code class="key-prefix-chip">{{ editingKey.keyPrefix }}…</code>
@@ -1089,40 +1089,40 @@
                   </span>
                   <span class="key-state-pill" :class="expired(editingKey) && ['ACTIVE','ROTATING'].includes(editingKey.status) ? 'st-expired' : 'st-' + editingKey.status?.toLowerCase()">
                     <span class="key-state-dot"></span>
-                    <span>{{ expired(editingKey) && ['ACTIVE','ROTATING'].includes(editingKey.status) ? '已过期' : statusLabel(editingKey.status) }}</span>
+                    <span>{{ expired(editingKey) && ['ACTIVE','ROTATING'].includes(editingKey.status) ? $t('m0186') : statusLabel(editingKey.status) }}</span>
                   </span>
-                  <span class="key-summary-usage">今日已用 <b>{{ tokenCount(editingKey.todayTokens) }}</b> Token</span>
+                  <span class="key-summary-usage">{{ $t('m4118') }} <b>{{ tokenCount(editingKey.todayTokens) }}</b> Token</span>
                 </div>
               </div>
               <div class="form-item">
-                <label class="form-label" for="key-form-name">凭证名称</label>
-                <input id="key-form-name" v-model="keyForm.name" class="modal-input" maxlength="100" required placeholder="例如：生产-设备网关">
+                <label class="form-label" for="key-form-name">{{ $t('m4119') }}</label>
+                <input id="key-form-name" v-model="keyForm.name" class="modal-input" maxlength="100" required :placeholder="$t('m4120')">
               </div>
               <div class="key-form-row">
                 <div class="form-item">
-                  <label class="form-label" for="expiry-choice">有效期</label>
+                  <label class="form-label" for="expiry-choice">{{ $t('m4121') }}</label>
                   <select id="expiry-choice" v-model="expiryChoice" class="modal-input" required>
                     <option v-if="editingKey && editingKey.effectiveExpiryMs" value="keep">
-                      保持不变（{{ expiryText(editingKey.effectiveExpiryMs).slice(0,16) }}）
+                      {{ $t('m4122') }}{{ expiryText(editingKey.effectiveExpiryMs).slice(0,16) }}）
                     </option>
-                    <option value="permanent">永久有效</option>
-                    <option v-for="days in [7,30,90]" :key="days" :value="String(days)">{{ editingKey?.effectiveExpiryMs > clockNow ? '顺延 ' : '设为 ' }}{{ days }} 天</option>
-                    <option value="custom">自定义到期时间</option>
+                    <option value="permanent">{{ $t('m3936') }}</option>
+                    <option v-for="days in [7,30,90]" :key="days" :value="String(days)">{{ editingKey?.effectiveExpiryMs > clockNow ? $t('m4123') : $t('m4124') }}{{ days }} {{ $t('m4125') }}</option>
+                    <option value="custom">{{ $t('m4126') }}</option>
                   </select>
-                  <input v-if="expiryChoice === 'custom'" v-model="expiryLocal" required type="datetime-local" step="1" class="modal-input" aria-label="自定义到期时间" style="margin-top:6px">
+                  <input v-if="expiryChoice === 'custom'" v-model="expiryLocal" required type="datetime-local" step="1" class="modal-input" :aria-label="$t('m4126')" style="margin-top:6px">
                   <div class="sec-muted key-field-hint" v-if="expiryChoice !== 'permanent' && expiryChoice !== 'keep'">
-                    本地时间 · {{ expiryEnd ? expiryText(expiryEnd) : '请选择未来的日期和时间' }}
+                    {{ $t('m4127') }} {{ expiryEnd ? expiryText(expiryEnd) : $t('m4128') }}
                   </div>
                   <div class="sec-muted key-field-hint" v-else-if="editingKey && expired(editingKey) && expiryChoice !== 'keep'">
-                    保存后原 Key 将恢复有效{{ editingKey.status === 'DISABLED' ? '（仍为停用状态）' : '' }}
+                    {{ $t('m4129') }}{{ editingKey.status === 'DISABLED' ? $t('m4130') : '' }}
                   </div>
                 </div>
                 <div class="form-item">
                   <div class="key-label-between">
-                    <label class="form-label" for="issue-quota">每日 Token 配额</label>
+                    <label class="form-label" for="issue-quota">{{ $t('m3756') }}</label>
                     <label class="key-unlimited-check">
                       <input type="checkbox" v-model="keyQuotaUnlimited">
-                      <span>不限制</span>
+                      <span>{{ $t('m4131') }}</span>
                     </label>
                   </div>
                   <input
@@ -1135,20 +1135,20 @@
                     step="1"
                     max="9007199254740991"
                     required
-                    placeholder="请输入每日 Token 上限"
+                    :placeholder="$t('m4132')"
                   >
-                  <div v-else class="key-unlimited-box">不限制此凭证的每日 Token 用量</div>
+                  <div v-else class="key-unlimited-box">{{ $t('m4133') }}</div>
                   <p v-if="editingKey && !keyQuotaUnlimited && issueQuota > 0 && issueQuota <= (editingKey.todayTokens || 0)" class="expiry-red key-field-hint">
-                    新额度已用完，保存后会被限额。
+                    {{ $t('m4134') }}
                   </p>
                 </div>
               </div>
               <div class="form-item">
                 <div class="key-label-between">
-                  <label class="form-label">权限范围</label>
-                  <span class="key-selected-badge">已选 {{ keyForm.scopes.length }} / {{ scopeOptions.length }}</span>
+                  <label class="form-label">{{ $t('m4135') }}</label>
+                  <span class="key-selected-badge">{{ $t('m0561') }} {{ keyForm.scopes.length }} / {{ scopeOptions.length }}</span>
                 </div>
-                <p class="sec-muted key-col-hint">目前开放接口校验「对话」「调用工作流」和工作流的「读会话」，其余勾选视为预授权。</p>
+                <p class="sec-muted key-col-hint">{{ $t('m4136') }}</p>
                 <div class="sec-scope-grid key-scope-grid">
                   <label
                     v-for="s in scopeOptions"
@@ -1169,35 +1169,35 @@
 
             <!-- 右栏：可调用范围（智能体 / 工作流） -->
             <section class="key-modal-col key-modal-col-right">
-              <div class="key-col-title">可调用范围</div>
-              <div class="key-scope-tabs" role="tablist" aria-label="可调用范围">
+              <div class="key-col-title">{{ $t('m4137') }}</div>
+              <div class="key-scope-tabs" role="tablist" :aria-label="$t('m4137')">
                 <button type="button" role="tab" id="key-tab-agent" :aria-selected="activeScopeTab === 'agent'" :class="{ active: activeScopeTab === 'agent' }" @click="scopeTab = 'agent'">
-                  <i class="fa-solid fa-robot" aria-hidden="true"></i> 智能体
-                  <span class="key-tab-count" :class="{ need: keyAgentScopeRequired && !keyForm.agentScope.length }">{{ keyForm.agentScope.length || (keyAgentScopeRequired ? '必选' : '全部') }}</span>
+                  <i class="fa-solid fa-robot" aria-hidden="true"></i> {{ $t('m0251') }}
+                  <span class="key-tab-count" :class="{ need: keyAgentScopeRequired && !keyForm.agentScope.length }">{{ keyForm.agentScope.length || (keyAgentScopeRequired ? $t('m4138') : $t('m0223')) }}</span>
                 </button>
-                <button type="button" role="tab" id="key-tab-workflow" :aria-selected="activeScopeTab === 'workflow'" :class="{ active: activeScopeTab === 'workflow' }" :disabled="!keyForm.scopes.includes('workflows:run')" :title="keyForm.scopes.includes('workflows:run') ? '' : '勾选「调用工作流」后可选'" @click="scopeTab = 'workflow'">
-                  <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> 工作流
-                  <span v-if="keyForm.scopes.includes('workflows:run')" class="key-tab-count" :class="{ need: keyWorkflowScopeRequired && !keyForm.workflowScope.length }">{{ keyForm.workflowScope.length || (keyWorkflowScopeRequired ? '必选' : '全部') }}</span>
+                <button type="button" role="tab" id="key-tab-workflow" :aria-selected="activeScopeTab === 'workflow'" :class="{ active: activeScopeTab === 'workflow' }" :disabled="!keyForm.scopes.includes('workflows:run')" :title="keyForm.scopes.includes('workflows:run') ? '' : $t('m4139')" @click="scopeTab = 'workflow'">
+                  <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> {{ $t('m3792') }}
+                  <span v-if="keyForm.scopes.includes('workflows:run')" class="key-tab-count" :class="{ need: keyWorkflowScopeRequired && !keyForm.workflowScope.length }">{{ keyForm.workflowScope.length || (keyWorkflowScopeRequired ? $t('m4138') : $t('m0223')) }}</span>
                 </button>
               </div>
               <div v-show="activeScopeTab === 'agent'" class="key-scope-panel" role="tabpanel" aria-labelledby="key-tab-agent">
-                <p class="sec-muted key-col-hint">{{ keyAgentScopeRequired ? '超级管理员凭证必须指定第三方能调用的智能体。' : '不选则该开发者可运行的全部智能体都能使用这把 Key。' }}</p>
+                <p class="sec-muted key-col-hint">{{ keyAgentScopeRequired ? $t('m4140') : $t('m4141') }}</p>
                 <ScopePicker
                   v-model="keyForm.agentScope"
                   :items="agentScopeItems"
-                  placeholder="搜索智能体名称或标识"
-                  empty-text="还没有智能体"
-                  :none-text="keyAgentScopeRequired ? '尚未选择智能体' : '未选择，覆盖全部可运行的智能体'"
+                  :placeholder="$t('m4142')"
+                  :empty-text="$t('m4143')"
+                  :none-text="keyAgentScopeRequired ? $t('m4144') : $t('m4145')"
                 />
               </div>
               <div v-show="activeScopeTab === 'workflow'" class="key-scope-panel" role="tabpanel" aria-labelledby="key-tab-workflow">
-                <p class="sec-muted key-col-hint">{{ keyWorkflowScopeRequired ? '超级管理员凭证必须指定第三方能调用的工作流。' : '不选则该开发者的全部工作流都能使用这把 Key。' }}</p>
+                <p class="sec-muted key-col-hint">{{ keyWorkflowScopeRequired ? $t('m4146') : $t('m4147') }}</p>
                 <ScopePicker
                   v-model="keyForm.workflowScope"
                   :items="workflowScopeItems"
-                  placeholder="搜索工作流名称"
-                  empty-text="还没有工作流"
-                  :none-text="keyWorkflowScopeRequired ? '尚未选择工作流' : '未选择，覆盖全部工作流'"
+                  :placeholder="$t('m4148')"
+                  :empty-text="$t('m4149')"
+                  :none-text="keyWorkflowScopeRequired ? $t('m4150') : $t('m4151')"
                 />
               </div>
             </section>
@@ -1205,14 +1205,14 @@
         </div>
         <div class="modal-footer key-modal-footer">
           <span v-if="editingKey" class="key-footer-note">
-            <i class="fa-regular fa-circle-check"></i> 保留原 Key，保存后立即生效且今日用量不清零
+            <i class="fa-regular fa-circle-check"></i> {{ $t('m4152') }}
           </span>
-          <span v-else class="key-footer-note">签发后明文密钥仅显示一次，请妥善保管</span>
+          <span v-else class="key-footer-note">{{ $t('m4153') }}</span>
           <div class="key-footer-actions">
-            <button type="button" class="btn-secondary" :disabled="savingKey" @click="keyModalOpen = false">取消</button>
+            <button type="button" class="btn-secondary" :disabled="savingKey" @click="keyModalOpen = false">{{ $t('m0175') }}</button>
             <button type="submit" class="btn-create-agent" :disabled="savingKey">
               <i :class="savingKey ? 'fa-solid fa-spinner fa-spin' : (editingKey ? 'fa-solid fa-check' : 'fa-solid fa-key')"></i>
-              <span>{{ savingKey ? (editingKey ? '保存中...' : '签发中...') : (editingKey ? '保存修改' : '确认签发') }}</span>
+              <span>{{ savingKey ? (editingKey ? $t('m0524') : $t('m4154')) : (editingKey ? $t('m0525') : $t('m0178')) }}</span>
             </button>
           </div>
         </div>
@@ -1223,17 +1223,17 @@
   <div v-if="plaintextModal.open" class="modal-backdrop open">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-lock"></i> 请立即保存密钥</h3>
+        <h3><i class="fa-solid fa-lock"></i> {{ $t('m4155') }}</h3>
       </div>
       <div class="modal-body">
-        <p class="sec-help">明文只显示一次，关闭后无法再查看。</p>
+        <p class="sec-help">{{ $t('m4156') }}</p>
         <code class="sec-plaintext">{{ plaintextModal.value }}</code>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" @click="plaintextModal.open = false">我已保存</button>
+        <button type="button" class="btn-secondary" @click="plaintextModal.open = false">{{ $t('m4157') }}</button>
         <button type="button" class="btn-create-agent" @click="copyPlaintext">
           <i class="fa-regular fa-copy"></i>
-          <span>复制密钥</span>
+          <span>{{ $t('m3785') }}</span>
         </button>
       </div>
     </div>
@@ -1242,12 +1242,12 @@
   <div v-if="clientModalOpen" class="modal-backdrop open" @click.self="clientModalOpen = false">
     <div class="modal-dialog" style="max-width: 520px;">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-mobile-screen"></i> {{ clientForm.id ? '编辑接入终端' : '登记接入终端' }}</h3>
+        <h3><i class="fa-solid fa-mobile-screen"></i> {{ clientForm.id ? $t('m4158') : $t('m4159') }}</h3>
         <button class="btn-modal-close" @click="clientModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form class="modal-body" @submit.prevent="saveClient">
         <div class="form-item">
-          <label class="form-label">类型</label>
+          <label class="form-label">{{ $t('m0082') }}</label>
           <select v-model="clientForm.clientType" class="form-control-styled" :disabled="!!clientForm.id">
             <option>SN</option>
             <option>MAC</option>
@@ -1257,28 +1257,28 @@
           </select>
         </div>
         <div class="form-item">
-          <label class="form-label">标识 (Client ID)</label>
-          <input v-model="clientForm.clientId" class="modal-input" required :disabled="!!clientForm.id" placeholder="例如：SN20260901-089">
+          <label class="form-label">{{ $t('m4160') }}</label>
+          <input v-model="clientForm.clientId" class="modal-input" required :disabled="!!clientForm.id" :placeholder="$t('m4161')">
         </div>
         <div class="form-item">
-          <label class="form-label">标签 / 备注</label>
-          <input v-model="clientForm.label" class="modal-input" placeholder="例如：深圳门店-3号广告机">
+          <label class="form-label">{{ $t('m4162') }}</label>
+          <input v-model="clientForm.label" class="modal-input" :placeholder="$t('m4163')">
         </div>
         <div class="form-grid-2">
           <div class="form-item">
-            <label class="form-label">专属限流 RPM (留空跟随策略)</label>
-            <input v-model.number="clientForm.rateLimitRpm" type="number" min="1" class="modal-input" placeholder="例如：60">
+            <label class="form-label">{{ $t('m4164') }}</label>
+            <input v-model.number="clientForm.rateLimitRpm" type="number" min="1" class="modal-input" :placeholder="$t('m4165')">
           </div>
           <div class="form-item">
-            <label class="form-label">专属每日 Token 额度 (留空不限)</label>
-            <input v-model.number="clientForm.dailyTokenQuota" type="number" min="1000" step="1000" class="modal-input" placeholder="例如：50000">
+            <label class="form-label">{{ $t('m4166') }}</label>
+            <input v-model.number="clientForm.dailyTokenQuota" type="number" min="1000" step="1000" class="modal-input" :placeholder="$t('m4167')">
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="clientModalOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="clientModalOpen = false">{{ $t('m0175') }}</button>
           <button type="submit" class="btn-create-agent" :disabled="savingClient">
             <i class="fa-solid fa-check"></i>
-            <span>{{ clientForm.id ? '保存修改' : '确认登记' }}</span>
+            <span>{{ clientForm.id ? $t('m0525') : $t('m4168') }}</span>
           </button>
         </div>
       </form>
@@ -1290,33 +1290,33 @@
     <div class="modal-dialog dc-modal">
       <div class="modal-header">
         <h3>
-          <i class="fa-solid fa-sliders"></i> 设备管控 · <code class="sec-code">{{ controlsModal.client?.clientId }}</code>
+          <i class="fa-solid fa-sliders"></i> {{ $t('m4169') }} <code class="sec-code">{{ controlsModal.client?.clientId }}</code>
           <span v-if="controlsModal.client?.label" class="sec-muted" style="font-weight: 400; margin-left: 6px;">{{ controlsModal.client.label }}</span>
         </h3>
         <button class="btn-modal-close" @click="controlsModal.open = false"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form class="dc-form" @submit.prevent="saveControls">
         <div class="dc-body">
-          <p class="sec-muted dc-intro">终端设置与护栏策略同时生效，只会更严格。留空表示跟随策略或不限。</p>
+          <p class="sec-muted dc-intro">{{ $t('m4170') }}</p>
 
           <section class="dc-group">
-            <div class="dc-group-head"><i class="fa-solid fa-gauge-high"></i> 流量与输入</div>
+            <div class="dc-group-head"><i class="fa-solid fa-gauge-high"></i> {{ $t('m4171') }}</div>
             <div class="dc-field-grid">
               <label class="dc-field">
-                <span>每分钟请求数 RPM</span>
-                <input v-model.number="controlsForm.rateLimitRpm" type="number" min="1" max="100000" class="modal-input" placeholder="跟随策略，例如 60">
+                <span>{{ $t('m4172') }}</span>
+                <input v-model.number="controlsForm.rateLimitRpm" type="number" min="1" max="100000" class="modal-input" :placeholder="$t('m4173')">
               </label>
               <label class="dc-field">
-                <span>每日 Token 上限</span>
-                <input v-model.number="controlsForm.dailyTokenQuota" type="number" min="1" step="1000" class="modal-input" placeholder="不限，例如 50000">
+                <span>{{ $t('m4174') }}</span>
+                <input v-model.number="controlsForm.dailyTokenQuota" type="number" min="1" step="1000" class="modal-input" :placeholder="$t('m4175')">
               </label>
               <label class="dc-field">
-                <span>单次最大输入字符</span>
-                <input v-model.number="controlsForm.maxInputChars" type="number" min="1" max="100000" class="modal-input" placeholder="跟随策略，例如 2000">
+                <span>{{ $t('m3987') }}</span>
+                <input v-model.number="controlsForm.maxInputChars" type="number" min="1" max="100000" class="modal-input" :placeholder="$t('m4176')">
               </label>
               <label class="dc-field">
-                <span>允许调用时段</span>
-                <input v-model.trim="controlsForm.allowedHours" class="modal-input" placeholder="24 小时，例如 08:00-22:00">
+                <span>{{ $t('m3986') }}</span>
+                <input v-model.trim="controlsForm.allowedHours" class="modal-input" :placeholder="$t('m4177')">
               </label>
             </div>
           </section>
@@ -1333,11 +1333,11 @@
               </span>
               <input v-model.number="controlsForm[card.field]" type="number" min="1" class="modal-input dc-count-input" :placeholder="card.placeholder">
               <div class="dc-count-usage">
-                <span>{{ card.usedLabel }} <b>{{ card.used }}</b><template v-if="card.limit"> / {{ card.limit }}</template> 次</span>
+                <span>{{ card.usedLabel }} <b>{{ card.used }}</b><template v-if="card.limit"> / {{ card.limit }}</template> {{ $t('m0273') }}</span>
                 <div class="dc-bar"><div class="dc-bar-fill" :style="{ width: card.percent + '%' }"></div></div>
               </div>
               <button type="button" class="dc-reset-btn" :title="card.resetLabel" :disabled="controlsModal.resetting || !card.used" @click="resetControlCalls(card.scope)">
-                <i class="fa-solid fa-rotate-left"></i> 清零
+                <i class="fa-solid fa-rotate-left"></i> {{ $t('m4178') }}
               </button>
             </div>
             <div class="dc-rule" :class="{ 'is-warn': group.rule.warn }">
@@ -1348,10 +1348,10 @@
           </section>
         </div>
         <div class="modal-footer dc-footer">
-          <button type="button" class="btn-secondary" @click="controlsModal.open = false">取消</button>
+          <button type="button" class="btn-secondary" @click="controlsModal.open = false">{{ $t('m0175') }}</button>
           <button type="submit" class="btn-create-agent" :disabled="controlsModal.saving || !!invalidCountRule">
             <i class="fa-solid fa-check"></i>
-            <span>保存管控</span>
+            <span>{{ $t('m4179') }}</span>
           </button>
         </div>
       </form>
@@ -1362,16 +1362,16 @@
   <div v-if="importModalOpen" class="modal-backdrop open" @click.self="importModalOpen = false">
     <div class="modal-dialog" style="max-width: 680px;">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-file-import" style="color: var(--accent-blue);"></i> 批量导入接入终端 (CSV)</h3>
+        <h3><i class="fa-solid fa-file-import" style="color: var(--accent-blue);"></i> {{ $t('m4180') }}</h3>
         <button type="button" class="btn-modal-close" @click="importModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <div class="import-tips-box">
-          <div class="import-tips-title"><i class="fa-solid fa-circle-info"></i> CSV 格式规范说明</div>
-          <p>支持通过 Excel / 记事本导出的 <code>.csv</code> 文件或直接粘贴文本。首行为表头：</p>
-          <code class="sec-code">终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额,最大输入字符,允许调用时段,总对话次数上限,每日对话次数上限,联网总次数上限,联网每日次数上限</code>
-          <p style="margin-top: 6px;">后六列是设备管控设置，可整列省略；留空表示不限，允许调用时段格式为 <code>HH:mm-HH:mm</code>，每日次数上限不能大于对应的总次数上限。填写格式不对的行会导入失败并提示原因。</p>
-          <p style="margin-top: 6px;">支持 <code>SN / MAC / IMEI / APP_ID / CUSTOM_KEY</code>，同时也完全兼容本平台导出的标准 CSV 表格。</p>
+          <div class="import-tips-title"><i class="fa-solid fa-circle-info"></i> {{ $t('m4181') }}</div>
+          <p>{{ $t('m4182') }} <code>.csv</code> {{ $t('m4183') }}</p>
+          <code class="sec-code">{{ $t('m4184') }}</code>
+          <p style="margin-top: 6px;">{{ $t('m4185') }} <code>HH:mm-HH:mm</code>{{ $t('m4186') }}</p>
+          <p style="margin-top: 6px;">{{ $t('m1677') }} <code>SN / MAC / IMEI / APP_ID / CUSTOM_KEY</code>{{ $t('m4187') }}</p>
         </div>
 
         <div class="import-upload-row">
@@ -1383,21 +1383,21 @@
             @change="handleCsvFileSelected"
           >
           <button type="button" class="btn-outline-action" @click="$refs.csvFileInputRef.click()">
-            <i class="fa-solid fa-upload"></i><span>选择 CSV 文件...</span>
+            <i class="fa-solid fa-upload"></i><span>{{ $t('m4188') }}</span>
           </button>
           <button type="button" class="btn-outline-action" @click="downloadTemplateCsv">
-            <i class="fa-solid fa-download"></i><span>下载导入模板</span>
+            <i class="fa-solid fa-download"></i><span>{{ $t('m0975') }}</span>
           </button>
           <span v-if="importFileName" class="import-file-name"><i class="fa-solid fa-file-csv"></i> {{ importFileName }}</span>
         </div>
 
         <div class="form-item" style="margin-top: 14px;">
-          <label class="form-label">或直接在此粘贴 CSV 文本内容：</label>
+          <label class="form-label">{{ $t('m4189') }}</label>
           <textarea
             v-model="importCsvText"
             rows="7"
             class="modal-input code-font"
-            placeholder="SN,DEV-SN-001,车间测试机,,120,50000&#10;MAC,00:1A:2B:3C:4D:5E,前台迎宾屏,,60,20000"
+            :placeholder="$t('m4190')"
           ></textarea>
         </div>
 
@@ -1405,7 +1405,7 @@
         <div v-if="importResult" class="import-result-summary" :class="{ 'has-errors': importResult.failed > 0 }">
           <div class="result-summary-head">
             <i :class="importResult.failed > 0 ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-check'" :style="{ color: importResult.failed > 0 ? 'var(--accent-amber)' : 'var(--accent-emerald)' }"></i>
-            <span>导入完成：共解析 {{ importResult.total }} 行，成功导入 <strong>{{ importResult.imported }}</strong> 条，失败 <strong>{{ importResult.failed }}</strong> 条</span>
+            <span>{{ $t('m4191') }} {{ importResult.total }} {{ $t('m4192') }} <strong>{{ importResult.imported }}</strong> {{ $t('m4193') }} <strong>{{ importResult.failed }}</strong> {{ $t('m0562') }}</span>
           </div>
           <div v-if="importResult.errors && importResult.errors.length" class="result-error-list">
             <div v-for="(err, idx) in importResult.errors" :key="idx" class="result-error-item">
@@ -1415,7 +1415,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" @click="importModalOpen = false">关闭</button>
+        <button type="button" class="btn-secondary" @click="importModalOpen = false">{{ $t('m0381') }}</button>
         <button
           type="button"
           class="btn-create-agent"
@@ -1423,7 +1423,7 @@
           @click="executeImportCsv"
         >
           <i :class="importingCsv ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
-          <span>{{ importingCsv ? '导入中...' : '开始导入' }}</span>
+          <span>{{ importingCsv ? $t('m2519') : $t('m4194') }}</span>
         </button>
       </div>
     </div>
@@ -1432,36 +1432,36 @@
   <div v-if="providerModalOpen" class="modal-backdrop open" @click.self="providerModalOpen = false">
     <div class="modal-dialog" style="max-width: 640px;">
       <div class="modal-header">
-        <h3>对接通道</h3>
+        <h3>{{ $t('m4049') }}</h3>
         <button class="btn-modal-close" @click="providerModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form class="modal-body" @submit.prevent="saveProvider">
         <div class="form-item"><label class="form-label">Code</label><input v-model="providerForm.code" class="modal-input" required placeholder="iot_platform"></div>
-        <div class="form-item"><label class="form-label">名称</label><input v-model="providerForm.name" class="modal-input" required></div>
-        <div class="form-item"><label class="form-label">方向</label>
+        <div class="form-item"><label class="form-label">{{ $t('m0042') }}</label><input v-model="providerForm.name" class="modal-input" required></div>
+        <div class="form-item"><label class="form-label">{{ $t('m4195') }}</label>
           <select v-model="providerForm.direction" class="form-control-styled">
-            <option value="OUTBOUND">出站（我们调对方）</option>
-            <option value="INBOUND">入站</option>
-            <option value="BIDIRECTIONAL">双向</option>
+            <option value="OUTBOUND">{{ $t('m4196') }}</option>
+            <option value="INBOUND">{{ $t('m4197') }}</option>
+            <option value="BIDIRECTIONAL">{{ $t('m4198') }}</option>
           </select>
         </div>
         <div class="form-item"><label class="form-label">Base URL</label><input v-model="providerForm.baseUrl" class="modal-input" placeholder="https://partner.example.com"></div>
-        <div class="form-item"><label class="form-label">调用密钥（只写）</label><input v-model="providerForm.credential" class="modal-input" type="password" autocomplete="new-password" placeholder="留空表示不修改"></div>
-        <div class="form-item"><label class="form-label">创建用户时</label>
+        <div class="form-item"><label class="form-label">{{ $t('m4199') }}</label><input v-model="providerForm.credential" class="modal-input" type="password" autocomplete="new-password" :placeholder="$t('m4200')"></div>
+        <div class="form-item"><label class="form-label">{{ $t('m4201') }}</label>
           <select v-model="providerForm.onUserCreated" class="form-control-styled">
-            <option value="OFF">不自动同步</option>
-            <option value="CREATE_REMOTE">在对方开户</option>
-            <option value="BIND_EXISTING">绑定已有账号</option>
+            <option value="OFF">{{ $t('m4202') }}</option>
+            <option value="CREATE_REMOTE">{{ $t('m4203') }}</option>
+            <option value="BIND_EXISTING">{{ $t('m4204') }}</option>
           </select>
         </div>
-        <div class="form-item"><label class="form-label">操作模板 JSON</label>
+        <div class="form-item"><label class="form-label">{{ $t('m4205') }}</label>
           <textarea v-model="providerForm.operations" class="modal-input" rows="6" spellcheck="false"></textarea>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="providerModalOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="providerModalOpen = false">{{ $t('m0175') }}</button>
           <button type="submit" class="btn-create-agent">
             <i class="fa-solid fa-check"></i>
-            <span>保存</span>
+            <span>{{ $t('m0382') }}</span>
           </button>
         </div>
       </form>
@@ -1471,34 +1471,34 @@
   <div v-if="bindModalOpen" class="modal-backdrop open" @click.self="bindModalOpen = false">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3>绑定外部账号</h3>
+        <h3>{{ $t('m4206') }}</h3>
         <button class="btn-modal-close" @click="bindModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form class="modal-body" @submit.prevent="bindIdentity">
         <div class="form-item">
-          <label class="form-label">通道</label>
+          <label class="form-label">{{ $t('m0716') }}</label>
           <select v-if="providers.length" v-model="bindForm.provider" class="form-control-styled" required>
             <option v-for="p in providers" :key="p.id" :value="p.code">{{ p.name }}（{{ p.code }}）</option>
           </select>
-          <input v-else v-model="bindForm.provider" class="modal-input" required placeholder="iot_platform 或已配置的 code">
+          <input v-else v-model="bindForm.provider" class="modal-input" required :placeholder="$t('m4207')">
         </div>
         <div class="form-item">
-          <label class="form-label">方式</label>
+          <label class="form-label">{{ $t('m4208') }}</label>
           <select v-model="bindForm.mode" class="form-control-styled">
-            <option value="MANUAL">仅登记</option>
-            <option value="BIND_EXISTING">调用对方绑定</option>
-            <option value="CREATE_REMOTE">调用对方开户</option>
+            <option value="MANUAL">{{ $t('m4209') }}</option>
+            <option value="BIND_EXISTING">{{ $t('m4210') }}</option>
+            <option value="CREATE_REMOTE">{{ $t('m4211') }}</option>
           </select>
         </div>
         <div class="form-item" v-if="bindForm.mode !== 'CREATE_REMOTE'">
-          <label class="form-label">对方账号 ID</label>
+          <label class="form-label">{{ $t('m4212') }}</label>
           <input v-model="bindForm.externalId" class="modal-input">
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="bindModalOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="bindModalOpen = false">{{ $t('m0175') }}</button>
           <button type="submit" class="btn-create-agent">
             <i class="fa-solid fa-link"></i>
-            <span>确定绑定</span>
+            <span>{{ $t('m4213') }}</span>
           </button>
         </div>
       </form>
@@ -1515,10 +1515,10 @@
         <p class="sec-help">{{ deleteModal.message }}</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" @click="deleteModal.open = false">取消</button>
+        <button type="button" class="btn-secondary" @click="deleteModal.open = false">{{ $t('m0175') }}</button>
         <button type="button" class="btn-danger-confirm" :disabled="deleteModal.saving" @click="confirmDelete">
           <i :class="deleteModal.saving ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-trash-can'"></i>
-          <span>{{ deleteModal.saving ? '处理中...' : '确认删除' }}</span>
+          <span>{{ deleteModal.saving ? $t('m0176') : $t('m0531') }}</span>
         </button>
       </div>
     </div>
@@ -1528,25 +1528,25 @@
     <div v-if="rotateModal.open" class="modal-backdrop open" @click.self="rotateModal.open = false">
       <div class="modal-dialog" style="max-width: 460px;">
         <div class="modal-header">
-          <h3 style="color: var(--accent-amber);"><i class="fa-solid fa-arrows-rotate"></i> 平滑轮换 API 凭证</h3>
+          <h3 style="color: var(--accent-amber);"><i class="fa-solid fa-arrows-rotate"></i> {{ $t('m4214') }}</h3>
           <button class="btn-modal-close" @click="rotateModal.open = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body">
           <p style="font-size: 13px; line-height: 1.6; color: var(--text-secondary); margin-bottom: 16px;">
-            轮换操作将为凭证 <strong>「{{ rotateModal.key?.name }}」</strong> 生成一把全新的密钥明文。<br>
-            旧密钥不会立刻失效，而是进入 <strong style="color: #f59e0b;">24 小时平滑宽限期</strong>，宽限期内新旧两把密钥均可正常调用，确保线上业务无感平稳迁移。
+            {{ $t('m4215') }} <strong>「{{ rotateModal.key?.name }}」</strong> {{ $t('m4216') }}<br>
+            {{ $t('m4217') }} <strong style="color: #f59e0b;">{{ $t('m4218') }}</strong>{{ $t('m4219') }}
           </p>
           <div class="form-group-styled">
-            <label>宽限时长 (小时)</label>
+            <label>{{ $t('m4220') }}</label>
             <input v-model.number="rotateModal.graceHours" type="number" class="form-control-styled" min="1" max="168">
-            <span class="form-help-text">推荐 24 小时，超时后旧密钥将自动变为已失效 (REVOKED)</span>
+            <span class="form-help-text">{{ $t('m4221') }}</span>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="rotateModal.open = false">取消</button>
+          <button type="button" class="btn-secondary" @click="rotateModal.open = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-create-agent" :disabled="rotateModal.saving" @click="confirmRotateKey">
             <i :class="rotateModal.saving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
-            <span>{{ rotateModal.saving ? '正在轮换...' : '立即轮换并生成新密钥' }}</span>
+            <span>{{ rotateModal.saving ? $t('m4222') : $t('m4223') }}</span>
           </button>
         </div>
       </div>
@@ -1556,30 +1556,30 @@
     <div v-if="alertModal.open" class="modal-backdrop open" @click.self="alertModal.open = false">
       <div class="modal-dialog" style="max-width: 520px;">
         <div class="modal-header">
-          <h3><i class="fa-solid fa-bell"></i> {{ alertModal.id ? '编辑告警规则' : '新建告警规则' }}</h3>
+          <h3><i class="fa-solid fa-bell"></i> {{ alertModal.id ? $t('m4224') : $t('m4102') }}</h3>
           <button class="btn-modal-close" @click="alertModal.open = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveAlertRuleForm">
           <div class="modal-body">
             <div class="form-group-styled">
-              <label>规则名称 *</label>
-              <input v-model="alertModal.name" class="form-control-styled" placeholder="例如：高危调用激增告警" required>
+              <label>{{ $t('m4225') }}</label>
+              <input v-model="alertModal.name" class="form-control-styled" :placeholder="$t('m4226')" required>
             </div>
             <div class="form-group-styled">
-              <label>监控指标 *</label>
+              <label>{{ $t('m4227') }}</label>
               <select v-model="alertModal.metric" class="form-control-styled">
-                <option value="CALL_DENIED_RATE">调用拒绝率超标 (CALL_DENIED_RATE)</option>
-                <option value="HIGH_RISK_COUNT">高危拦截频发 (HIGH_RISK_COUNT)</option>
-                <option value="QUOTA_EXCEEDED_COUNT">配额熔断频发 (QUOTA_EXCEEDED_COUNT)</option>
+                <option value="CALL_DENIED_RATE">{{ $t('m4228') }}</option>
+                <option value="HIGH_RISK_COUNT">{{ $t('m4229') }}</option>
+                <option value="QUOTA_EXCEEDED_COUNT">{{ $t('m4230') }}</option>
               </select>
             </div>
             <div class="sec-split" style="grid-template-columns: 1fr 1fr; gap: 14px;">
               <div class="form-group-styled">
-                <label>触发阈值 * {{ alertModal.metric === 'CALL_DENIED_RATE' ? '(小数，如0.2=20%)' : '(次数)' }}</label>
+                <label>{{ $t('m4231') }} {{ alertModal.metric === 'CALL_DENIED_RATE' ? $t('m4232') : $t('m4233') }}</label>
                 <input v-model.number="alertModal.threshold" type="number" step="0.01" class="form-control-styled" required>
               </div>
               <div class="form-group-styled">
-                <label>统计窗口 (分钟)</label>
+                <label>{{ $t('m4234') }}</label>
                 <input v-model.number="alertModal.timeWindowMinutes" type="number" class="form-control-styled" min="1" max="1440" required>
               </div>
             </div>
@@ -1589,24 +1589,24 @@
             </div>
             <div class="sec-split" style="grid-template-columns: 1fr 1fr; gap: 14px;">
               <div class="form-group-styled">
-                <label>签名秘钥 (Secret，可选)</label>
-                <input v-model="alertModal.webhookSecret" type="password" autocomplete="new-password" class="form-control-styled" placeholder="HMAC-SHA256 签名私钥">
+                <label>{{ $t('m4235') }}</label>
+                <input v-model="alertModal.webhookSecret" type="password" autocomplete="new-password" class="form-control-styled" :placeholder="$t('m4236')">
               </div>
               <div class="form-group-styled">
-                <label>静默防抖时长 (分钟)</label>
+                <label>{{ $t('m4237') }}</label>
                 <input v-model.number="alertModal.silenceMinutes" type="number" class="form-control-styled" min="1" max="1440" required>
               </div>
             </div>
             <div class="form-group-styled" style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
-              <label style="margin: 0; cursor: pointer;">是否立即启用</label>
+              <label style="margin: 0; cursor: pointer;">{{ $t('m4238') }}</label>
               <input v-model="alertModal.enabled" type="checkbox" style="width: 18px; height: 18px; cursor: pointer;">
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="alertModal.open = false">取消</button>
+            <button type="button" class="btn-secondary" @click="alertModal.open = false">{{ $t('m0175') }}</button>
             <button type="submit" class="btn-create-agent" :disabled="alertModal.saving">
               <i :class="alertModal.saving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
-              <span>保存规则</span>
+              <span>{{ $t('m4239') }}</span>
             </button>
           </div>
         </form>
@@ -1616,6 +1616,7 @@
 </template>
 
 <script setup>
+import {t, getCurrentLocale } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
@@ -1643,26 +1644,26 @@ const props = defineProps({
 const { showToast } = useToast()
 const innerTab = ref(props.initialTab || 'overview')
 const isViewer = computed(() => (props.user?.role || '') === 'VIEWER')
-const headerTitle = '开放与安全'
-const headerSubtitle = '凭证、终端、护栏与审计 · 同一套开放调用边界，开发者只看自己的资产'
+const headerTitle = t('m4240')
+const headerSubtitle = t('m4241')
 const loading = ref(false)
 const aboutPanelRef = ref(null)
 
 const baseTabs = [
-  { id: 'overview', name: '风险总览', icon: 'fa-solid fa-gauge-high' },
-  { id: 'docs', name: '接入文档', icon: 'fa-solid fa-book-open-reader' },
-  { id: 'keys', name: '开放凭证', icon: 'fa-solid fa-key' },
-  { id: 'clients', name: '接入终端', icon: 'fa-solid fa-mobile-screen' },
-  { id: 'usage', name: '用量统计', icon: 'fa-solid fa-chart-simple' },
-  { id: 'policy', name: '护栏策略', icon: 'fa-solid fa-shield-halved' },
-  { id: 'audit', name: '审计日志', icon: 'fa-solid fa-list' },
-  { id: 'identity', name: '账号对接', icon: 'fa-solid fa-link' },
-  { id: 'alerts', name: '告警规则', icon: 'fa-solid fa-bell' }
+  { id: 'overview', get name() { return t('m4242') }, icon: 'fa-solid fa-gauge-high' },
+  { id: 'docs', get name() { return t('m4243') }, icon: 'fa-solid fa-book-open-reader' },
+  { id: 'keys', get name() { return t('m4244') }, icon: 'fa-solid fa-key' },
+  { id: 'clients', get name() { return t('m4245') }, icon: 'fa-solid fa-mobile-screen' },
+  { id: 'usage', get name() { return t('m4246') }, icon: 'fa-solid fa-chart-simple' },
+  { id: 'policy', get name() { return t('m4247') }, icon: 'fa-solid fa-shield-halved' },
+  { id: 'audit', get name() { return t('m4248') }, icon: 'fa-solid fa-list' },
+  { id: 'identity', get name() { return t('m4249') }, icon: 'fa-solid fa-link' },
+  { id: 'alerts', get name() { return t('m4250') }, icon: 'fa-solid fa-bell' }
 ]
 
 const tabs = computed(() => (
   props.isSuperAdmin
-    ? [...baseTabs, { id: 'about', name: '关于', icon: 'fa-solid fa-circle-info' }]
+    ? [...baseTabs, { id: 'about', name: t('m0631'), icon: 'fa-solid fa-circle-info' }]
     : baseTabs
 ))
 
@@ -1726,23 +1727,23 @@ const workflowScopeItems = computed(() => pickerWorkflows.value.map(w => ({
   id: w.id,
   name: w.name,
   meta: w.description || '',
-  badge: w.releaseState === 'ONLINE' ? '已上线' : '未上线',
+  badge: w.releaseState === 'ONLINE' ? t('m4251') : t('m4252'),
   badgeOn: w.releaseState === 'ONLINE'
 })))
 
 const scopeOptions = [
-  { id: 'chat', name: '对话', desc: '调用智能体聊天，含多轮问答与 SSE 流式响应。' },
-  { id: 'workflows:run', name: '调用工作流', desc: '运行已上线的工作流，含流式响应。' },
-  { id: 'agents:read', name: '读智能体', desc: '查询授权智能体清单及脱敏配置。' },
-  { id: 'agents:write', name: '写智能体', desc: '创建、修改、发布上线与暂停智能体。' },
-  { id: 'kb:read', name: '读知识库', desc: '知识库列表、语义向量检索测试、文档明细。' },
-  { id: 'kb:write', name: '写知识库', desc: '创建知识库、上传切片文档、录入精准 FAQ。' },
-  { id: 'agents:bind_kb', name: '绑定知识库', desc: '为指定智能体关联或解绑私有知识库。' },
-  { id: 'conversations:read', name: '读会话', desc: '拉取历史会话与上下文消息记录。' },
-  { id: 'usage:read', name: '读用量', desc: '查询多维调用量、Token 消耗统计与审计事件。' },
-  { id: 'clients:write', name: '管终端', desc: '通过 API 维护终端设备白名单与状态变更。' },
-  { id: 'account:read', name: '读账号对接', desc: '查看调用凭证归属的开发者账号详情。' },
-  { id: 'account:write', name: '写账号对接', desc: '入站登记与绑定外部第三方系统账号。' }
+  { id: 'chat', get name() { return t('m4253') }, get desc() { return t('m4254') } },
+  { id: 'workflows:run', get name() { return t('m4255') }, get desc() { return t('m4256') } },
+  { id: 'agents:read', get name() { return t('m4257') }, get desc() { return t('m4258') } },
+  { id: 'agents:write', get name() { return t('m4259') }, get desc() { return t('m4260') } },
+  { id: 'kb:read', get name() { return t('m4261') }, get desc() { return t('m4262') } },
+  { id: 'kb:write', get name() { return t('m4263') }, get desc() { return t('m4264') } },
+  { id: 'agents:bind_kb', get name() { return t('m4265') }, get desc() { return t('m4266') } },
+  { id: 'conversations:read', get name() { return t('m4267') }, get desc() { return t('m4268') } },
+  { id: 'usage:read', get name() { return t('m4269') }, get desc() { return t('m4270') } },
+  { id: 'clients:write', get name() { return t('m4271') }, get desc() { return t('m4272') } },
+  { id: 'account:read', get name() { return t('m4273') }, get desc() { return t('m4274') } },
+  { id: 'account:write', get name() { return t('m4275') }, get desc() { return t('m4276') } }
 ]
 
 function keyTime(value) {
@@ -1752,7 +1753,7 @@ function keyTime(value) {
 
 function agentScopeTooltip(k) {
   const ids = k?.agentScope || []
-  if (!ids.length) return '可调用该账号权限内的全部智能体'
+  if (!ids.length) return t('m4277')
   return ids.map(id => agents.value.find(a => a.id === id)?.name || id).join('、')
 }
 
@@ -1772,24 +1773,24 @@ const positiveOrNull = v => (Number(v) > 0 ? Number(v) : null)
 // 对话次数、联网搜索次数各一组：每组「每日 / 总次数」两张卡片 + 叠加效果提示，输入框绑定 controlsForm，已用次数取自终端
 const COUNT_GROUPS = [
   {
-    key: 'chat', title: '智能体对话次数', icon: 'fa-comments', unit: '对话',
+    key: 'chat', get title() { return t('m4278') }, icon: 'fa-comments', get unit() { return t('m4253') },
     dailyField: 'chatDailyLimit', totalField: 'chatCallLimit',
     dailyUsed: 'chatCallsToday', totalUsed: 'chatCallsUsed', resetAt: 'chatCallsResetAt',
     dailyScope: 'daily', totalScope: 'total',
-    dailyNote: '用完后当天拦截，第二天自动恢复',
-    totalNote: '用完后需管理员清零或调高上限',
-    blockedText: '保存后该终端会立即被拦截',
-    footer: '只统计对话接口，模型调用失败的那次不计。用完后返回 429：每日用完是 daily_call_limit_exceeded，总数用完是 call_limit_exceeded。'
+    get dailyNote() { return t('m4279') },
+    get totalNote() { return t('m4280') },
+    get blockedText() { return t('m4281') },
+    get footer() { return t('m4282') }
   },
   {
-    key: 'web', title: '联网搜索次数', icon: 'fa-globe', unit: '联网',
+    key: 'web', get title() { return t('m4283') }, icon: 'fa-globe', get unit() { return t('m4284') },
     dailyField: 'webSearchDailyLimit', totalField: 'webSearchLimit',
     dailyUsed: 'webSearchToday', totalUsed: 'webSearchUsed', resetAt: 'webSearchResetAt',
     dailyScope: 'web_daily', totalScope: 'web_total',
-    dailyNote: '用完后当天不再联网，第二天自动恢复',
-    totalNote: '用完后不再联网，需管理员清零或调高上限',
-    blockedText: '保存后该终端的对话会立即停止联网',
-    footer: '按对话计次：智能体启用了联网搜索工具（博查 / DeepSeek）且这次对话真正联网成功，计 1 次，一次对话里搜索多次也只算 1 次；没装或关闭了联网工具、这次的搜索全部失败、缺 Key 都不计。用完后对话照常回答，只是不再联网，响应里带 web_search_limited。'
+    get dailyNote() { return t('m4285') },
+    get totalNote() { return t('m4286') },
+    get blockedText() { return t('m4287') },
+    get footer() { return t('m4288') }
   }
 ]
 const countGroups = computed(() => {
@@ -1805,13 +1806,13 @@ const countGroups = computed(() => {
       }
     }
     const dailyCard = card(g.dailyScope, g.dailyField, c[g.dailyUsed] || 0, {
-      title: '每日次数', tag: '每天 00:00 自动重置', placeholder: '留空不限，例如 50',
-      usedLabel: '今日已用', resetLabel: '清零今日', note: g.dailyNote
+      title: t('m4289'), tag: t('m4290'), placeholder: t('m4291'),
+      usedLabel: t('m4118'), resetLabel: t('m4292'), note: g.dailyNote
     })
     const totalCard = card(g.totalScope, g.totalField, c[g.totalUsed] || 0, {
-      title: '总次数', tag: '累计，不自动重置', placeholder: '留空不限，例如 1000',
-      usedLabel: '累计已用', resetLabel: '清零总数',
-      note: c[g.resetAt] ? `上次清零 ${formatTime(c[g.resetAt])}` : g.totalNote
+      title: t('m4293'), tag: t('m4294'), placeholder: t('m4295'),
+      usedLabel: t('m4296'), resetLabel: t('m4297'),
+      note: c[g.resetAt] ? t('m4298', { p0: formatTime(c[g.resetAt]) }) : g.totalNote
     })
     return { ...g, cards: [dailyCard, totalCard], rule: countRule(g, dailyCard, totalCard) }
   })
@@ -1821,15 +1822,15 @@ function countRule(g, dailyCard, totalCard) {
   const daily = dailyCard.limit
   const total = totalCard.limit
   if (daily && total && daily > total) {
-    return { warn: true, invalid: true, text: `${g.unit}每日上限（${daily}）不能大于总次数上限（${total}），请调小每日上限或调大总次数。` }
+    return { warn: true, invalid: true, text: t('m4299', { p0: g.unit, p1: daily, p2: total }) }
   }
-  const full = [dailyCard.full && '今日次数', totalCard.full && '总次数'].filter(Boolean)
-  const suffix = full.length ? `注意：${full.join('、')}已达到上限，${g.blockedText}。` : ''
+  const full = [dailyCard.full && t('m4300'), totalCard.full && t('m4293')].filter(Boolean)
+  const suffix = full.length ? t('m4301', { p0: full.join('、'), p1: g.blockedText }) : ''
   let text
-  if (daily && total) text = `每天最多 ${daily} 次，累计最多 ${total} 次，先达到哪个就先限制。按每天用满计算，约 ${Math.ceil(total / daily)} 天用完总数。`
-  else if (daily) text = `每天最多 ${daily} 次，不限总数。`
-  else if (total) text = `累计最多 ${total} 次，不限每天的次数。`
-  else text = `不限${g.unit}次数，仍会统计已用次数。`
+  if (daily && total) text = t('m4302', { p0: daily, p1: total, p2: Math.ceil(total / daily) })
+  else if (daily) text = t('m4303', { p0: daily })
+  else if (total) text = t('m4304', { p0: total })
+  else text = t('m4305', { p0: g.unit })
   return { warn: !!suffix, invalid: false, text: suffix ? `${text} ${suffix}` : text }
 }
 const invalidCountRule = computed(() => countGroups.value.map(g => g.rule).find(r => r.invalid) || null)
@@ -1849,10 +1850,10 @@ const bindModalOpen = ref(false)
 const bindForm = reactive({ provider: '', mode: 'MANUAL', externalId: '' })
 
 const clientPolicyOptions = [
-  { id: 'OFF', name: '关闭', desc: '不校验终端头' },
-  { id: 'LOG_ONLY', name: '只记录', desc: '未知终端放行并记审计' },
-  { id: 'ENFORCE', name: '强制', desc: '未登记则拒绝' },
-  { id: 'ENFORCE_AUTO_REGISTER', name: '强制并登记', desc: '未知终端进入待审批' }
+  { id: 'OFF', get name() { return t('m0381') }, get desc() { return t('m4306') } },
+  { id: 'LOG_ONLY', get name() { return t('m4307') }, get desc() { return t('m4308') } },
+  { id: 'ENFORCE', get name() { return t('m4309') }, get desc() { return t('m4310') } },
+  { id: 'ENFORCE_AUTO_REGISTER', get name() { return t('m4311') }, get desc() { return t('m4312') } }
 ]
 
 const filteredKeys = computed(() => {
@@ -1906,7 +1907,7 @@ function toggleSelectAllCurrentPage(e) {
 async function batchApproveSelected() {
   const ids = selectedPendingClientIds.value
   if (!ids.length) {
-    showToast('所选终端中没有待审批设备', 'warning')
+    showToast(t('m4313'), 'warning')
     return
   }
   batchApproving.value = true
@@ -1914,14 +1915,14 @@ async function batchApproveSelected() {
     const res = await http.post('/api/security/clients/batch-approve', { ids })
     if (res.success) {
       const count = res.data?.approvedCount ?? ids.length
-      showToast(`批量审批成功，已批准 ${count} 个终端`, 'success')
+      showToast(t('m4314', { p0: count }), 'success')
       selectedClientIds.value = []
       await loadAll()
     } else {
-      showToast(res.message || '批量审批失败', 'error')
+      showToast(res.message || t('m4315'), 'error')
     }
   } catch (err) {
-    showToast(err.message || '网络请求错误', 'error')
+    showToast(err.message || t('m4316'), 'error')
   } finally {
     batchApproving.value = false
   }
@@ -1935,7 +1936,7 @@ function exportCsv() {
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
-  showToast('正在导出并下载接入终端 CSV 文件', 'success')
+  showToast(t('m4317'), 'success')
 }
 
 const importModalOpen = ref(false)
@@ -1963,10 +1964,10 @@ function handleCsvFileSelected(e) {
 }
 
 function downloadTemplateCsv() {
-  const template = '\uFEFF终端类型,终端标识,标签名称,授权智能体,限流RPM,每日Token配额,最大输入字符,允许调用时段,总对话次数上限,每日对话次数上限,联网总次数上限,联网每日次数上限\n' +
-    'SN,DEV-SN-SAMPLE01,车间测试机1号,,120,50000,2000,08:00-22:00,1000,50,300,10\n' +
-    'MAC,00:1A:2B:3C:4D:5E,前台迎宾屏,,60,20000,,,,100,,20\n' +
-    'CUSTOM_KEY,dev_app_key_001,移动APP端,,120,,,,,,,\n'
+  const template = t('m4318') +
+    t('m4319') +
+    t('m4320') +
+    t('m4321')
   const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -1987,13 +1988,13 @@ async function executeImportCsv() {
     if (res.success) {
       importResult.value = res.data
       const failed = res.data?.failed || 0
-      showToast(`导入完成：成功 ${res.data.imported} 条，失败 ${failed} 条`, failed > 0 ? 'warning' : 'success')
+      showToast(t('m4322', { p0: res.data.imported, p1: failed }), failed > 0 ? 'warning' : 'success')
       await loadAll()
     } else {
-      showToast(res.message || '导入失败', 'error')
+      showToast(res.message || t('m0440'), 'error')
     }
   } catch (err) {
-    showToast(err.message || '导入请求出错', 'error')
+    showToast(err.message || t('m4323'), 'error')
   } finally {
     importingCsv.value = false
   }
@@ -2121,26 +2122,26 @@ function pageNumbers(total, current) {
 }
 
 function policyLabel(v) {
-  return clientPolicyOptions.find(o => o.id === v)?.name || v || '关闭'
+  return clientPolicyOptions.find(o => o.id === v)?.name || v || t('m0381')
 }
 
 function directionLabel(v) {
-  return ({ OUTBOUND: '出站', INBOUND: '入站', BIDIRECTIONAL: '双向' })[v] || v
+  return ({ OUTBOUND: t('m4324'), INBOUND: t('m4197'), BIDIRECTIONAL: t('m4198') })[v] || v
 }
 
 function statusLabel(s) {
   return ({
-    ACTIVE: '启用',
-    DISABLED: '停用',
-    REVOKED: '已吊销',
-    PENDING: '待审批',
-    SUCCESS: '成功',
-    WARNING: '告警',
-    DENIED: '拒绝',
-    BLOCKED: '阻断',
-    ERROR: '失败',
-    PENDING_SYNC: '待同步',
-    SYNC_FAILED: '同步失败'
+    ACTIVE: t('m0187'),
+    DISABLED: t('m1373'),
+    REVOKED: t('m4325'),
+    PENDING: t('m3956'),
+    SUCCESS: t('m4326'),
+    WARNING: t('m4327'),
+    DENIED: t('m4328'),
+    BLOCKED: t('m4329'),
+    ERROR: t('m0412'),
+    PENDING_SYNC: t('m4330'),
+    SYNC_FAILED: t('m4331')
   })[s] || s || '—'
 }
 
@@ -2205,7 +2206,7 @@ function exportAuditCsv() {
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
-  showToast('正在导出并下载审计日志 CSV', 'success')
+  showToast(t('m4332'), 'success')
 }
 
 function changeAuditPage(delta) {
@@ -2228,9 +2229,9 @@ async function savePolicy() {
   try {
     const res = await http.put('/api/security/policy', { ...policy })
     if (res.success) {
-      showToast('策略已推送到运行时', 'success')
+      showToast(t('m4333'), 'success')
       if (res.data) Object.assign(policy, res.data)
-    } else showToast(res.message || '保存失败', 'error')
+    } else showToast(res.message || t('m0181'), 'error')
   } finally {
     savingPolicy.value = false
   }
@@ -2249,7 +2250,7 @@ const keyOwnerIsSuperAdmin = computed(() => {
   if (editingKey.value.ownerRole) return editingKey.value.ownerRole === 'SUPER_ADMIN'
   return props.isSuperAdmin && editingKey.value.ownerId === props.user?.id
 })
-const tokenCount = n => Number(n || 0).toLocaleString('zh-CN')
+const tokenCount = n => Number(n || 0).toLocaleString(getCurrentLocale())
 function quotaTone(k) {
   if (!(k.dailyTokenQuota > 0)) return ''
   if (k.todayTokens >= k.dailyTokenQuota) return 'expiry-red'
@@ -2265,8 +2266,8 @@ async function refreshQuota() {
   try {
     const res = await http.get('/api/open-api-keys')
     if (res.success) keys.value = res.data || []
-    else showToast(res.message || '刷新用量失败', 'error')
-  } catch (e) { showToast(e.message || '刷新用量失败', 'error') }
+    else showToast(res.message || t('m4334'), 'error')
+  } catch (e) { showToast(e.message || t('m4334'), 'error') }
   finally { quotaRefreshing.value = false }
 }
 
@@ -2287,7 +2288,7 @@ function expiryTone(k) {
   return k.effectiveExpiryMs - clockNow.value <= 7 * dayMs ? 'expiry-amber' : ''
 }
 function expiryText(ms) {
-  if (!ms) return '永久有效'
+  if (!ms) return t('m3936')
   const d = new Date(ms)
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,19).replace('T',' ')
 }
@@ -2300,7 +2301,7 @@ function expiryPayload() {
   if (expiryChoice.value === 'keep') return 'keep'
   if (expiryChoice.value === 'permanent') return null
   if (!Number.isFinite(expiryEnd.value) || expiryEnd.value <= Date.now()) {
-    showToast('请选择晚于当前时间的到期时间', 'warning')
+    showToast(t('m4335'), 'warning')
     return false
   }
   return new Date(expiryEnd.value).toISOString()
@@ -2358,25 +2359,25 @@ async function loadPickerAgents() {
 
 async function submitKeyForm() {
   if (!keyForm.name.trim()) {
-    showToast('请填写凭证名称', 'warning')
+    showToast(t('m4336'), 'warning')
     return
   }
   if (!(keyForm.scopes || []).length) {
-    showToast('请至少选择一项权限范围', 'warning')
+    showToast(t('m4337'), 'warning')
     return
   }
   if (keyAgentScopeRequired.value && !(keyForm.agentScope || []).length) {
     scopeTab.value = 'agent'
-    showToast('超级管理员凭证必须限定智能体范围', 'warning')
+    showToast(t('m4338'), 'warning')
     return
   }
   if (keyWorkflowScopeRequired.value && !keyForm.workflowScope.length) {
     scopeTab.value = 'workflow'
-    showToast('超级管理员凭证必须限定工作流范围', 'warning')
+    showToast(t('m4339'), 'warning')
     return
   }
   if (!keyQuotaUnlimited.value && (!Number.isSafeInteger(issueQuota.value) || issueQuota.value < 1)) {
-    showToast('请输入正整数每日 Token 配额', 'warning')
+    showToast(t('m4340'), 'warning')
     return
   }
   const expiresAt = expiryPayload()
@@ -2403,9 +2404,9 @@ async function updateKey(expiresAt) {
     if (res.success) {
       keyModalOpen.value = false
       editingKey.value = null
-      showToast('凭证配置已更新，原 Key 保持不变', 'success')
+      showToast(t('m4341'), 'success')
       await loadAll()
-    } else showToast(res.message || '更新失败', 'error')
+    } else showToast(res.message || t('m4342'), 'error')
   } finally {
     savingKey.value = false
   }
@@ -2435,7 +2436,7 @@ async function createKey(expiresAt) {
         } catch {}
       }
       await loadAll()
-    } else showToast(res.message || '签发失败', 'error')
+    } else showToast(res.message || t('m4343'), 'error')
   } finally {
     savingKey.value = false
   }
@@ -2444,14 +2445,14 @@ async function createKey(expiresAt) {
 async function setKeyStatus(key, status) {
   const res = await http.put(`/api/open-api-keys/${key.id}/status`, { status })
   if (res.success) {
-    showToast('凭证状态已更新', 'success')
+    showToast(t('m4344'), 'success')
     await loadAll()
-  } else showToast(res.message || '更新失败', 'error')
+  } else showToast(res.message || t('m4342'), 'error')
 }
 
 function copyPlaintext() {
   navigator.clipboard.writeText(plaintextModal.value)
-  showToast('已复制', 'success')
+  showToast(t('m0007'), 'success')
 }
 
 function openCreateClient() {
@@ -2489,9 +2490,9 @@ async function saveClient() {
     const res = await http.post('/api/security/clients', payload)
     if (res.success) {
       clientModalOpen.value = false
-      showToast(clientForm.id ? '终端配置已更新' : '终端已成功登记', 'success')
+      showToast(clientForm.id ? t('m4345') : t('m4346'), 'success')
       await loadAll()
-    } else showToast(res.message || '保存失败', 'error')
+    } else showToast(res.message || t('m0181'), 'error')
   } finally {
     savingClient.value = false
   }
@@ -2504,7 +2505,7 @@ function hasClientControls(c) {
 
 function openControls(c) {
   if (c.status !== 'ACTIVE') {
-    showToast('只有已启用的终端可以设置设备管控', 'warning')
+    showToast(t('m3995'), 'warning')
     return
   }
   controlsModal.client = c
@@ -2526,7 +2527,7 @@ async function saveControls() {
   if (controlsModal.saving || !controlsModal.client) return
   const hours = controlsForm.allowedHours || ''
   if (hours && !/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(hours)) {
-    showToast('允许调用时段格式应为 HH:mm-HH:mm，例如 08:00-22:00', 'warning')
+    showToast(t('m4347'), 'warning')
     return
   }
   const payload = {
@@ -2548,9 +2549,9 @@ async function saveControls() {
     const res = await http.put(`/api/security/clients/${encodeURIComponent(controlsModal.client.id)}/controls`, payload)
     if (res.success) {
       controlsModal.open = false
-      showToast('设备管控已保存', 'success')
+      showToast(t('m4348'), 'success')
       await loadAll()
-    } else showToast(res.message || '保存失败', 'error')
+    } else showToast(res.message || t('m0181'), 'error')
   } finally {
     controlsModal.saving = false
   }
@@ -2558,10 +2559,10 @@ async function saveControls() {
 
 // scope: daily / total 是对话次数，web_daily / web_total 是联网搜索次数，各自清零互不影响
 const RESET_SCOPES = {
-  daily: { confirm: '确定清零该终端今日已用的对话次数吗？', patch: () => ({ chatCallsToday: 0 }) },
-  total: { confirm: '确定清零该终端累计已用的对话次数吗？清零后无法恢复。', patch: d => ({ chatCallsUsed: 0, chatCallsResetAt: d?.chatCallsResetAt || new Date().toISOString() }) },
-  web_daily: { confirm: '确定清零该终端今日已用的联网搜索次数吗？', patch: () => ({ webSearchToday: 0 }) },
-  web_total: { confirm: '确定清零该终端累计已用的联网搜索次数吗？清零后无法恢复。', patch: d => ({ webSearchUsed: 0, webSearchResetAt: d?.webSearchResetAt || new Date().toISOString() }) }
+  daily: { get confirm() { return t('m4349') }, patch: () => ({ chatCallsToday: 0 }) },
+  total: { get confirm() { return t('m4350') }, patch: d => ({ chatCallsUsed: 0, chatCallsResetAt: d?.chatCallsResetAt || new Date().toISOString() }) },
+  web_daily: { get confirm() { return t('m4351') }, patch: () => ({ webSearchToday: 0 }) },
+  web_total: { get confirm() { return t('m4352') }, patch: d => ({ webSearchUsed: 0, webSearchResetAt: d?.webSearchResetAt || new Date().toISOString() }) }
 }
 async function resetControlCalls(scope) {
   const spec = RESET_SCOPES[scope]
@@ -2572,9 +2573,9 @@ async function resetControlCalls(scope) {
     const res = await http.post(`/api/security/clients/${encodeURIComponent(controlsModal.client.id)}/controls/reset-calls?scope=${scope}`)
     if (res.success) {
       controlsModal.client = { ...controlsModal.client, ...spec.patch(res.data) }
-      showToast(res.message || '已清零', 'success')
+      showToast(res.message || t('m4353'), 'success')
       await loadAll()
-    } else showToast(res.message || '清零失败', 'error')
+    } else showToast(res.message || t('m4354'), 'error')
   } finally {
     controlsModal.resetting = false
   }
@@ -2583,37 +2584,37 @@ async function resetControlCalls(scope) {
 async function setClientStatus(c, status) {
   const res = await http.put(`/api/security/clients/${c.id}/status`, { status })
   if (res.success) {
-    const msg = status === 'ACTIVE' ? '终端已启用' : status === 'DISABLED' ? '终端已停用' : '状态已更新'
+    const msg = status === 'ACTIVE' ? t('m4355') : status === 'DISABLED' ? t('m4356') : t('m4357')
     showToast(msg, 'success')
     await loadAll()
-  } else showToast(res.message || '更新失败', 'error')
+  } else showToast(res.message || t('m4342'), 'error')
 }
 
 async function removeClient(c) {
   const res = await http.del(`/api/security/clients/${c.id}`)
   if (res.success) {
-    showToast('已删除', 'success')
+    showToast(t('m2200'), 'success')
     await loadAll()
-  } else showToast(res.message || '删除失败', 'error')
+  } else showToast(res.message || t('m0433'), 'error')
 }
 
 function askDelete(type, item) {
   const copy = {
     key: {
-      title: '确认删除凭证',
-      message: `删除后密钥 ${item.keyPrefix || ''}… 立即失效，无法恢复。第三方调用将返回无效凭证。`
+      title: t('m4358'),
+      message: t('m4359', { p0: item.keyPrefix || '' })
     },
     client: {
-      title: '确认删除终端',
-      message: `确定删除接入终端 ${item.clientId || ''} 吗？强制校验开启后，该设备将无法调用开放接口。`
+      title: t('m4360'),
+      message: t('m4361', { p0: item.clientId || '' })
     },
     provider: {
-      title: '确认删除对接通道',
-      message: `将同时解除该通道下的账号绑定。确定删除「${item.name || item.code}」吗？`
+      title: t('m4362'),
+      message: t('m4363', { p0: item.name || item.code })
     },
     identity: {
-      title: '确认解绑',
-      message: `确定解除与 ${item.displayName || item.externalId || '外部账号'} 的绑定吗？`
+      title: t('m4364'),
+      message: t('m4365', { p0: item.displayName || item.externalId || t('m4366') })
     }
   }
   Object.assign(deleteModal, { open: true, type, item, saving: false, ...copy[type] })
@@ -2627,10 +2628,10 @@ async function confirmDelete() {
     if (type === 'key') {
       const res = await http.del(`/api/open-api-keys/${item.id}`)
       if (!res.success) {
-        showToast(res.message || '删除失败', 'error')
+        showToast(res.message || t('m0433'), 'error')
         return
       }
-      showToast('凭证已删除', 'success')
+      showToast(t('m4367'), 'success')
     } else if (type === 'client') {
       await removeClient(item)
       deleteModal.open = false
@@ -2638,10 +2639,10 @@ async function confirmDelete() {
     } else if (type === 'provider') {
       const res = await http.del(`/api/security/identity-providers/${item.id}`)
       if (!res.success) {
-        showToast(res.message || '删除失败', 'error')
+        showToast(res.message || t('m0433'), 'error')
         return
       }
-      showToast('对接通道已删除', 'success')
+      showToast(t('m4368'), 'success')
     } else if (type === 'identity') {
       await unbindIdentity(item)
       deleteModal.open = false
@@ -2678,14 +2679,14 @@ async function saveProvider() {
   const res = await http.post('/api/security/identity-providers', { ...providerForm })
   if (res.success) {
     providerModalOpen.value = false
-    showToast('对接通道已保存', 'success')
+    showToast(t('m4369'), 'success')
     await loadAll()
-  } else showToast(res.message || '保存失败', 'error')
+  } else showToast(res.message || t('m0181'), 'error')
 }
 
 async function probeProvider(p) {
   const res = await http.post(`/api/security/identity-providers/${p.id}/probe`)
-  showToast(res.data?.message || res.message || '完成', res.data?.success ? 'success' : 'error')
+  showToast(res.data?.message || res.message || t('m1009'), res.data?.success ? 'success' : 'error')
 }
 
 function openBindModal() {
@@ -2699,23 +2700,23 @@ async function bindIdentity() {
   const res = await http.post('/api/security/identities', { ...bindForm })
   if (res.success) {
     bindModalOpen.value = false
-    showToast('绑定已提交', 'success')
+    showToast(t('m4370'), 'success')
     await loadAll()
-  } else showToast(res.message || '绑定失败', 'error')
+  } else showToast(res.message || t('m4371'), 'error')
 }
 
 async function syncIdentity(item) {
   const res = await http.post(`/api/security/identities/${item.id}/sync`)
   if (res.success) {
-    showToast('已同步', 'success')
+    showToast(t('m4372'), 'success')
     await loadAll()
-  } else showToast(res.message || '同步失败', 'error')
+  } else showToast(res.message || t('m4331'), 'error')
 }
 
 async function unbindIdentity(item) {
   const res = await http.del(`/api/security/identities/${item.id}`)
   if (res.success) {
-    showToast('已解绑', 'success')
+    showToast(t('m4373'), 'success')
     await loadAll()
   }
 }
@@ -2735,18 +2736,18 @@ function fallbackCopy(text, label) {
   ta.select()
   try {
     document.execCommand('copy')
-    showToast(`已复制${label}到剪贴板`, 'success')
+    showToast(t('m3611', { p0: label }), 'success')
   } catch {
-    showToast('复制失败，请手动选择复制', 'error')
+    showToast(t('m4374'), 'error')
   }
   document.body.removeChild(ta)
 }
 
-function copyText(text, label = '内容') {
+function copyText(text, label = t('m3613')) {
   if (!text) return
   if (navigator?.clipboard?.writeText) {
     navigator.clipboard.writeText(text).then(() => {
-      showToast(`已复制${label}到剪贴板`, 'success')
+      showToast(t('m3611', { p0: label }), 'success')
     }).catch(() => {
       fallbackCopy(text, label)
     })
@@ -2820,13 +2821,13 @@ function clientDisplayTitle(id) {
 
 const usageClientPlaceholder = computed(() => {
   const map = {
-    SN: '输入设备 SN 编号或标签',
-    MAC: '输入 MAC 地址（可省略冒号）或标签',
-    IMEI: '输入设备 IMEI 号或标签',
-    APP_ID: '输入 APP_ID 或应用名称',
-    CUSTOM_KEY: '输入自定义标识或标签'
+    SN: t('m4375'),
+    MAC: t('m4376'),
+    IMEI: t('m4377'),
+    APP_ID: t('m4378'),
+    CUSTOM_KEY: t('m4379')
   }
-  return map[usageClientType.value] || '输入 SN / MAC / IMEI / APP_ID / 标签'
+  return map[usageClientType.value] || t('m4380')
 })
 
 const hasUsageFilters = computed(() => (
@@ -2973,9 +2974,9 @@ const rotateModal = reactive({
 
 function alertMetricLabel(m) {
   return ({
-    CALL_DENIED_RATE: '调用拒绝率超标',
-    HIGH_RISK_COUNT: '高危拦截频发',
-    QUOTA_EXCEEDED_COUNT: '配额熔断频发'
+    CALL_DENIED_RATE: t('m4381'),
+    HIGH_RISK_COUNT: t('m4382'),
+    QUOTA_EXCEEDED_COUNT: t('m4383')
   })[m] || m
 }
 
@@ -3035,10 +3036,10 @@ async function saveAlertRuleForm() {
     })
     if (res.success) {
       alertModal.open = false
-      showToast('告警规则已保存', 'success')
+      showToast(t('m4384'), 'success')
       await loadAlertRules()
     } else {
-      showToast(res.message || '保存失败', 'error')
+      showToast(res.message || t('m0181'), 'error')
     }
   } finally {
     alertModal.saving = false
@@ -3046,23 +3047,23 @@ async function saveAlertRuleForm() {
 }
 
 async function testAlertWebhook(r) {
-  showToast('正在发送测试 Webhook...', 'info')
+  showToast(t('m4385'), 'info')
   const res = await http.post(`/api/security/alerts/rules/${r.id}/test`)
   if (res.success && res.data?.success) {
-    showToast(`Webhook 测试发送成功 (HTTP ${res.data.statusCode}, ${res.data.latencyMs}ms)`, 'success')
+    showToast(t('m4386', { p0: res.data.statusCode, p1: res.data.latencyMs }), 'success')
   } else {
-    showToast(res.data?.error || res.message || 'Webhook 测试失败', 'error')
+    showToast(res.data?.error || res.message || t('m4387'), 'error')
   }
 }
 
 async function deleteAlertRule(r) {
-  if (!await confirmDialog(`确定删除告警规则「${r.name}」吗？`)) return
+  if (!await confirmDialog(t('m4388', { p0: r.name }))) return
   const res = await http.del(`/api/security/alerts/rules/${r.id}`)
   if (res.success) {
-    showToast('告警规则已删除', 'success')
+    showToast(t('m4389'), 'success')
     await loadAlertRules()
   } else {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
   }
 }
 
@@ -3092,10 +3093,10 @@ async function confirmRotateKey() {
           sessionStorage.setItem('open_api_debug_key', newPlaintext)
         } catch {}
       }
-      showToast('凭证已平滑轮换，新密钥已生效并已自动记入本地调试器', 'success')
+      showToast(t('m4390'), 'success')
       await loadAll()
     } else {
-      showToast(res.message || '轮换失败', 'error')
+      showToast(res.message || t('m4391'), 'error')
     }
   } finally {
     rotateModal.saving = false
@@ -3184,7 +3185,7 @@ async function applyAssistantUiEffect(effect) {
   await nextTick()
   if (effect.kind === 'resource_created' && effect.operation === 'create' && effect.formData) {
     const fd = effect.formData
-    showCopilotHud('AI 助手正在打开「签发开放凭证」弹窗…', 'running', 12000)
+    showCopilotHud(t('m4392'), 'running', 12000)
     await pressElement('.sec-page .btn-create-agent, .sec-page .sec-btn-primary', 320)
     editingKey.value = null
     Object.assign(keyForm, { name: '', scopes: ['chat'], agentScope: fd.agentId ? [fd.agentId] : [], workflowScope: [] })
@@ -3197,10 +3198,10 @@ async function applyAssistantUiEffect(effect) {
     try {
       const dlg = '.sec-page .modal-backdrop.open .modal-dialog, .modal-backdrop.open .modal-dialog'
       if (fd.name) {
-        showCopilotHud(`AI 助手正在填写凭证名称「${fd.name}」…`, 'running', 12000)
+        showCopilotHud(t('m4393', { p0: fd.name }), 'running', 12000)
         await animateFieldType('apikey-name', (v) => { keyForm.name = v }, document.querySelector(`${dlg} input`), fd.name, 420)
       }
-      showCopilotHud('AI 助手正在签发凭证…', 'running', 10000)
+      showCopilotHud(t('m4394'), 'running', 10000)
       await pressElement(`${dlg} button[type="submit"], ${dlg} .btn-create-agent`, 400)
     } finally {
       keyModalOpen.value = false
@@ -3211,7 +3212,7 @@ async function applyAssistantUiEffect(effect) {
   await loadAll()
   await nextTick()
   spotlightElement('.sec-page .sec-card, .sec-page .sec-table, .sec-page', { durationMs: 2200, scroll: false, variant: 'flash' })
-  finishCopilotHud(effect.label || '开放与安全配置已刷新')
+  finishCopilotHud(effect.label || t('m4395'))
 }
 
 defineExpose({

@@ -1,7 +1,7 @@
 <template>
   <div ref="menu" class="cm" popover="auto" role="menu" :aria-label="current.title" @keydown="onKey" @toggle="onToggle" @contextmenu.prevent>
     <p class="cm-title">
-      <button v-if="stack.length > 1" type="button" class="cm-back" aria-label="返回上一级" @click="back"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+      <button v-if="stack.length > 1" type="button" class="cm-back" :aria-label="$t('m4874')" @click="back"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
       {{ current.title }}
     </p>
     <div class="cm-list">

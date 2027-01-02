@@ -1,41 +1,41 @@
 <template>
   <div class="rr">
-    <div class="rr-tabs" role="tablist" aria-label="运行结果" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
+    <div class="rr-tabs" role="tablist" :aria-label="$t('m5033')" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
       <button v-for="t in tabs" :key="t.key" type="button" role="tab" :aria-selected="tab === t.key" :tabindex="tab === t.key ? 0 : -1" @click="tab = t.key">
         <i class="fa-solid" :class="t.icon" aria-hidden="true"></i> {{ t.label }}
         <small v-if="t.count">{{ t.count }}</small>
       </button>
     </div>
 
-    <div v-show="tab === 'answer'" class="rr-pane" role="tabpanel" aria-label="回答">
+    <div v-show="tab === 'answer'" class="rr-pane" role="tabpanel" :aria-label="$t('m0742')">
       <div class="rr-answer">
         <div v-if="result.reply" class="rr-md" v-html="html"></div>
-        <p v-else class="rr-muted">没有回复内容。</p>
+        <p v-else class="rr-muted">{{ $t('m5034') }}</p>
         <FaqMediaGallery v-if="result.images?.length || result.videos?.length" :images="result.images" :videos="result.videos" />
         <ReferenceFigures v-if="result.figures?.length" :attachments="result.figures" />
       </div>
-      <div v-if="result.options?.length && !collapsed" class="rr-options" role="group" aria-label="选项">
+      <div v-if="result.options?.length && !collapsed" class="rr-options" role="group" :aria-label="$t('m4887')">
         <button v-for="o in result.options" :key="o" type="button" @click="emit('choose', o)">{{ o }}</button>
       </div>
       <form v-if="result.fields?.length && !collapsed" class="rr-form" @submit.prevent="submitForm">
         <label v-for="f in result.fields" :key="f.name">{{ f.label }}
           <select v-if="f.kind === 'choice'" v-model="filled[f.name]" required>
-            <option value="" disabled>请选择</option>
+            <option value="" disabled>{{ $t('m2952') }}</option>
             <option v-for="c in f.choices" :key="c" :value="c">{{ c }}</option>
           </select>
           <input v-else v-model.trim="filled[f.name]" :type="INPUT_TYPES[f.kind] || 'text'" required autocomplete="off">
         </label>
         <div class="rr-form-actions">
-          <button type="submit">提交</button>
-          <button type="button" class="ghost" @click="emit('choose', '取消')">取消</button>
+          <button type="submit">{{ $t('m5035') }}</button>
+          <button type="button" class="ghost" @click="emit('choose', $t('m0175'))">{{ $t('m0175') }}</button>
         </div>
       </form>
       <footer class="rr-foot">
-        <button v-if="result.reply" type="button" class="rr-copy" :title="copied ? '已复制' : '复制回答'" aria-label="复制回答" @click="copy">
+        <button v-if="result.reply" type="button" class="rr-copy" :title="copied ? $t('m0007') : $t('m0628')" :aria-label="$t('m0628')" @click="copy">
           <i :class="copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i>
         </button>
         <time v-if="at" :datetime="at.toISOString()" :title="at.toLocaleString()">{{ clock(at) }}</time>
-        <span class="rr-meta" :title="tokens ? `提问 ${result.promptTokens} · 回答 ${result.completionTokens} token` : ''">
+        <span class="rr-meta" :title="tokens ? $t('m5036', { p0: result.promptTokens, p1: result.completionTokens }) : ''">
           <span>{{ duration(elapsed) }}</span>
           <span v-if="tokens">{{ tokens.toLocaleString() }} token</span>
           <span v-if="result.model" class="rr-model" :title="result.model">{{ result.model }}</span>
@@ -43,13 +43,13 @@
       </footer>
     </div>
 
-    <div v-if="tab === 'steps'" class="rr-pane rr-path" role="tabpanel" aria-label="执行过程">
+    <div v-if="tab === 'steps'" class="rr-pane rr-path" role="tabpanel" :aria-label="$t('m5037')">
       <ol>
         <li v-for="(step, i) in result.path" :key="i" :class="{ bad: step.port === 'error' }" :style="{ '--tone': NODE_TONES[step.type] || 'var(--text-muted)' }">
           <span class="rr-dot" aria-hidden="true"><i class="fa-solid" :class="NODE_TYPES[step.type]?.icon"></i></span>
           <div class="rr-step">
             <div class="rr-line">
-              <button type="button" class="rr-node" title="在画布上定位" @click="emit('focus', step.nodeId)">{{ NODE_TYPES[step.type]?.label || step.type }}</button>
+              <button type="button" class="rr-node" :title="$t('m5038')" @click="emit('focus', step.nodeId)">{{ NODE_TYPES[step.type]?.label || step.type }}</button>
               <code>{{ step.nodeId }}</code>
               <span v-if="step.port && step.port !== 'next'" class="rr-port">{{ portLabel(step.type, step.port) }}</span>
               <span class="rr-ms">{{ duration(step.ms) }}</span>
@@ -60,13 +60,14 @@
       </ol>
     </div>
 
-    <div v-if="trace" v-show="tab === 'trace'" class="rr-pane" role="tabpanel" aria-label="调用链分析">
+    <div v-if="trace" v-show="tab === 'trace'" class="rr-pane" role="tabpanel" :aria-label="$t('m5039')">
       <WorkflowTracePanel :trace="trace" embedded @focus="id => emit('focus', id)" />
     </div>
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, reactive, ref, watch } from 'vue'
 import WorkflowTracePanel from './WorkflowTracePanel.vue'
 import FaqMediaGallery from './FaqMediaGallery.vue'
@@ -89,9 +90,9 @@ const emit = defineEmits(['focus', 'choose'])
 // 默认只看回答，想看过程和链路再切过去
 const tab = ref('answer')
 const tabs = computed(() => [
-  { key: 'answer', label: '回答', icon: 'fa-comment-dots' },
-  { key: 'steps', label: '执行过程', icon: 'fa-list-ul', count: props.result.path.length },
-  ...(props.trace ? [{ key: 'trace', label: '调用链分析', icon: 'fa-chart-gantt' }] : [])
+  { key: 'answer', label: t('m0742'), icon: 'fa-comment-dots' },
+  { key: 'steps', label: t('m5037'), icon: 'fa-list-ul', count: props.result.path.length },
+  ...(props.trace ? [{ key: 'trace', label: t('m5039'), icon: 'fa-chart-gantt' }] : [])
 ])
 // 关掉调用链分析开关时，停在那个页签上的回到回答
 watch(() => props.trace, value => { if (!value && tab.value === 'trace') tab.value = 'answer' })
@@ -105,7 +106,7 @@ const filled = reactive({})
 // 按「名称：值」发回去，和在聊天里手打一样
 const submitForm = () => emit('choose', props.result.fields.map(f => `${f.label}：${filled[f.name] ?? ''}`).join('\n'))
 const tokens = computed(() => (props.result.promptTokens || 0) + (props.result.completionTokens || 0))
-const duration = ms => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} 秒`
+const duration = ms => ms < 1000 ? `${Math.round(ms)} ms` : t('m0757', { p0: (ms / 1000).toFixed(1) })
 
 const copied = ref(false)
 async function copy() {

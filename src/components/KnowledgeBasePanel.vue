@@ -8,13 +8,13 @@
           <h2 class="kb-page-title">{{ pageTitle }}</h2>
         </div>
         <div class="kb-hero-actions">
-          <button v-if="isDifyPage && canSyncDify" class="btn-secondary kb-sync-btn" :disabled="syncing || !difyEngineReady" :title="difyEngineReady ? '从 Dify 导入或同步已有知识库' : difyUnavailableReason" @click="syncFromDify">
+          <button v-if="isDifyPage && canSyncDify" class="btn-secondary kb-sync-btn" :disabled="syncing || !difyEngineReady" :title="difyEngineReady ? $t('m1589') : difyUnavailableReason" @click="syncFromDify">
             <i class="fa-solid fa-rotate" :class="{ 'fa-spin': syncing }"></i>
-            <span>{{ syncing ? '正在从 Dify 同步...' : '从 Dify 一键同步' }}</span>
+            <span>{{ syncing ? $t('m1590') : $t('m1591') }}</span>
           </button>
           <button class="btn-create-agent" :disabled="isDifyPage && !difyEngineReady" :title="isDifyPage && !difyEngineReady ? difyUnavailableReason : ''" @click="openCreateKb">
             <i class="fa-solid fa-plus"></i>
-            <span>新建知识库</span>
+            <span>{{ $t('m1592') }}</span>
           </button>
         </div>
       </div>
@@ -22,40 +22,40 @@
       <section class="stats-grid kb-stats-grid">
         <div class="stat-card">
           <div class="stat-info">
-            <span class="stat-label">知识库</span>
+            <span class="stat-label">{{ $t('m0385') }}</span>
             <span class="stat-value">{{ totalKbCount }}</span>
           </div>
           <div class="stat-icon-wrapper icon-blue"><i class="fa-solid fa-book-bookmark"></i></div>
         </div>
         <div class="stat-card">
           <div class="stat-info">
-            <span class="stat-label">入库文档</span>
+            <span class="stat-label">{{ $t('m1593') }}</span>
             <span class="stat-value">{{ totalDocCount }}</span>
           </div>
           <div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-file-lines"></i></div>
         </div>
         <div class="stat-card">
           <div class="stat-info">
-            <span class="stat-label">FAQ 问答</span>
+            <span class="stat-label">{{ $t('m1594') }}</span>
             <span class="stat-value">{{ totalFaqCount }}</span>
           </div>
           <div class="stat-icon-wrapper icon-emerald"><i class="fa-solid fa-comments"></i></div>
         </div>
         <div v-if="!isDifyPage" class="stat-card">
           <div class="stat-info">
-            <span class="stat-label">向量模型</span>
+            <span class="stat-label">{{ $t('m1595') }}</span>
             <span class="stat-value kb-engine-status" :class="{ offline: !activeEmbedding.configured }">
-              {{ activeEmbedding.configured ? '已激活' : '未配置' }}
+              {{ activeEmbedding.configured ? $t('m1596') : $t('m1264') }}
             </span>
-            <span class="stat-desc kb-engine-host" :title="activeEmbedding.modelName">{{ activeEmbedding.configured ? activeEmbedding.modelName : '在模型网关中激活后可用' }}</span>
+            <span class="stat-desc kb-engine-host" :title="activeEmbedding.modelName">{{ activeEmbedding.configured ? activeEmbedding.modelName : $t('m1597') }}</span>
           </div>
           <div class="stat-icon-wrapper icon-amber"><i class="fa-solid fa-cube"></i></div>
         </div>
         <div v-else class="stat-card">
           <div class="stat-info">
-            <span class="stat-label">Dify 引擎</span>
+            <span class="stat-label">{{ $t('m1598') }}</span>
             <span class="stat-value kb-engine-status" :class="{ offline: !difyEngineReady }">
-              {{ difyEngineReady ? '在线' : (difyEngineConfigured ? '未就绪' : '未接入') }}
+              {{ difyEngineReady ? $t('m1599') : (difyEngineConfigured ? $t('m1600') : $t('m1601')) }}
             </span>
             <span class="stat-desc kb-engine-host" :title="difyEngineHost">{{ difyEngineHost }}</span>
           </div>
@@ -70,33 +70,33 @@
               type="button"
               class="btn-kb-scope-pill"
               :class="{ active: scopeFilter === 'all' }"
-              title="查看全部可见知识库（系统公共 + 我的专属）"
+              :title="$t('m1602')"
               @click="scopeFilter = 'all'"
             >
               <i class="fa-solid fa-layer-group"></i>
-              <span>全部知识库</span>
+              <span>{{ $t('m1603') }}</span>
               <span class="kb-scope-count">{{ allKbCount }}</span>
             </button>
             <button
               type="button"
               class="btn-kb-scope-pill"
               :class="{ active: scopeFilter === 'mine' }"
-              title="仅筛选由我创建的专属私有知识库"
+              :title="$t('m1604')"
               @click="scopeFilter = 'mine'"
             >
               <i class="fa-solid fa-user-pen"></i>
-              <span>我的创建</span>
+              <span>{{ $t('m1605') }}</span>
               <span class="kb-scope-count">{{ myKbCount }}</span>
             </button>
             <button
               type="button"
               class="btn-kb-scope-pill"
               :class="{ active: scopeFilter === 'system' }"
-              title="仅筛选平台内置的标准公共知识库"
+              :title="$t('m1606')"
               @click="scopeFilter = 'system'"
             >
               <i class="fa-solid fa-building-shield"></i>
-              <span>公共知识库</span>
+              <span>{{ $t('m1607') }}</span>
               <span class="kb-scope-count">{{ systemKbCount }}</span>
             </button>
           </div>
@@ -110,14 +110,14 @@
               class="search-input"
               type="search"
               autocomplete="off"
-              placeholder="搜索知识库名称、描述或账号..."
+              :placeholder="$t('m1608')"
               @input="debounceSearch"
             >
             <button
               v-if="searchKeyword"
               type="button"
               class="btn-clear-search"
-              title="清空搜索"
+              :title="$t('m1150')"
               @click="searchKeyword = ''; loadKnowledgeBases()"
             >
               <i class="fa-solid fa-xmark"></i>
@@ -128,7 +128,7 @@
               type="button"
               class="btn-view-mode"
               :class="{ active: viewLayout === 'card' }"
-              title="卡片网格"
+              :title="$t('m1609')"
               @click="viewLayout = 'card'"
             >
               <i class="fa-solid fa-table-cells-large"></i>
@@ -137,7 +137,7 @@
               type="button"
               class="btn-view-mode"
               :class="{ active: viewLayout === 'table' }"
-              title="列表展示"
+              :title="$t('m1610')"
               @click="viewLayout = 'table'"
             >
               <i class="fa-solid fa-list-ul"></i>
@@ -147,7 +147,7 @@
             type="button"
             class="btn-refresh"
             :disabled="loadingKb"
-            title="刷新知识库列表"
+            :title="$t('m1611')"
             @click="loadKnowledgeBases"
           >
             <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loadingKb }"></i>
@@ -158,22 +158,22 @@
       <!-- 卡片网格展示 -->
       <div v-if="loadingKb" class="kb-loading-state">
         <i class="fa-solid fa-spinner fa-spin"></i>
-        <span>正在加载知识库资产...</span>
+        <span>{{ $t('m1612') }}</span>
       </div>
 
       <div v-else-if="displayKbList.length === 0" class="kb-empty-state">
         <div class="empty-icon-wrap"><i class="fa-solid fa-book-open"></i></div>
-        <h3>{{ scopeFilter === 'mine' ? '暂无我创建的私有知识库' : (scopeFilter === 'system' ? '暂无系统公共知识库' : (searchKeyword ? '未找到符合条件的知识库' : '暂无知识库资产')) }}</h3>
-        <p>{{ scopeFilter === 'mine' ? '您可以点击上方「新建知识库」创建您的专属企业资料库。' : (searchKeyword ? '尝试更换检索词或清空筛选条件。' : (isDifyPage ? (difyEngineReady ? '新建的知识库会同步创建到 Dify，也可以从 Dify 一键同步已有知识库。' : difyUnavailableReason) : '您可以点击上方「新建知识库」创建您的专属企业资料库。')) }}</p>
+        <h3>{{ scopeFilter === 'mine' ? $t('m1613') : (scopeFilter === 'system' ? $t('m1614') : (searchKeyword ? $t('m1615') : $t('m1616'))) }}</h3>
+        <p>{{ scopeFilter === 'mine' ? $t('m1617') : (searchKeyword ? $t('m1618') : (isDifyPage ? (difyEngineReady ? $t('m1619') : difyUnavailableReason) : $t('m1617'))) }}</p>
         <div class="empty-actions">
           <button v-if="searchKeyword || scopeFilter !== 'all'" class="btn-secondary" @click="resetToList(true)">
-            <i class="fa-solid fa-filter-circle-xmark"></i><span>清空筛选条件并查看全部</span>
+            <i class="fa-solid fa-filter-circle-xmark"></i><span>{{ $t('m0472') }}</span>
           </button>
           <button class="btn-create-agent" :disabled="isDifyPage && !difyEngineReady" @click="openCreateKb">
-            <i class="fa-solid fa-plus"></i><span>立即创建知识库</span>
+            <i class="fa-solid fa-plus"></i><span>{{ $t('m1620') }}</span>
           </button>
           <button v-if="isDifyPage && canSyncDify" class="btn-secondary" :disabled="syncing || !difyEngineReady" @click="syncFromDify">
-            <i class="fa-solid fa-rotate" :class="{ 'fa-spin': syncing }"></i><span>从 Dify 导入已有数据</span>
+            <i class="fa-solid fa-rotate" :class="{ 'fa-spin': syncing }"></i><span>{{ $t('m1621') }}</span>
           </button>
         </div>
       </div>
@@ -192,7 +192,7 @@
               <h3 class="kb-card-name" :title="kb.name">{{ kb.name }}</h3>
               <div class="kb-card-badges">
                 <span v-if="kb.isSystem" class="provider-badge" style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3);">
-                  <i class="fa-solid fa-earth-americas"></i> 公共
+                  <i class="fa-solid fa-earth-americas"></i> {{ $t('m1622') }}
                 </span>
                 <span v-else class="provider-badge" :style="isOwnKb(kb)
                   ? 'background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);'
@@ -200,57 +200,57 @@
                   <i class="fa-solid fa-user"></i> {{ accountLabel(kb) }}
                 </span>
                 <span v-if="kb.provider === 'SPRING_AI'" class="provider-badge spring-ai">
-                  <i class="fa-solid fa-brain"></i> 内置引擎
+                  <i class="fa-solid fa-brain"></i> {{ $t('m1623') }}
                 </span>
                 <span v-else class="provider-badge dify">
-                  <i class="fa-solid fa-link"></i> Dify 引擎
+                  <i class="fa-solid fa-link"></i> {{ $t('m1598') }}
                 </span>
                 <span class="search-method-badge" :class="kb.searchMethod || 'hybrid_search'">
                   <i :class="getSearchMethodIcon(kb.searchMethod)"></i> {{ getSearchMethodLabel(kb.searchMethod, kb) }}
                 </span>
-                <span class="model-badge" title="Embedding 向量模型">
+                <span class="model-badge" :title="$t('m1624')">
                   <i class="fa-solid fa-cube"></i> {{ getEmbeddingModelLabel(kb) }}
                 </span>
               </div>
             </div>
           </div>
 
-          <p class="kb-card-desc" :title="kb.description || '暂无业务描述'">
-            {{ kb.description || '暂无业务描述，点击进入可上传文档并维护企业问答对。' }}
+          <p class="kb-card-desc" :title="kb.description || $t('m1625')">
+            {{ kb.description || $t('m1626') }}
           </p>
 
           <div class="kb-card-stats">
             <div class="kb-metric">
-              <span class="metric-label"><i class="fa-solid fa-file-lines"></i> 文档数</span>
-              <span class="metric-value">{{ kb.documentCount || 0 }} 篇</span>
+              <span class="metric-label"><i class="fa-solid fa-file-lines"></i> {{ $t('m1627') }}</span>
+              <span class="metric-value">{{ kb.documentCount || 0 }} {{ $t('m1628') }}</span>
             </div>
             <div class="kb-metric">
-              <span class="metric-label"><i class="fa-solid fa-comments"></i> 问答 FAQ</span>
-              <span class="metric-value">{{ kb.faqCount || 0 }} 条</span>
+              <span class="metric-label"><i class="fa-solid fa-comments"></i> {{ $t('m1629') }}</span>
+              <span class="metric-value">{{ kb.faqCount || 0 }} {{ $t('m0562') }}</span>
             </div>
             <div class="kb-metric">
-              <span class="metric-label"><i class="fa-solid fa-font"></i> 字符量</span>
+              <span class="metric-label"><i class="fa-solid fa-font"></i> {{ $t('m1630') }}</span>
               <span class="metric-value">{{ formatWordCount(kb.wordCount) }}</span>
             </div>
           </div>
 
           <div class="kb-card-footer" @click.stop>
-            <span class="kb-updated-at"><i class="fa-regular fa-clock"></i> 更新于 {{ formatTime(kb.updatedAt) }}</span>
+            <span class="kb-updated-at"><i class="fa-regular fa-clock"></i> {{ $t('m1631') }} {{ formatTime(kb.updatedAt) }}</span>
             <div class="agent-actions" style="justify-content: flex-end; flex-wrap: nowrap;">
               <button
                 type="button"
                 class="btn-card-action btn-chat-primary"
-                :title="canManageKb(kb) ? '进入管理知识库文档与问答' : '查看知识库文档与问答'"
+                :title="canManageKb(kb) ? $t('m1632') : $t('m1633')"
                 @click="openKbDetail(kb)"
               >
                 <i :class="canManageKb(kb) ? 'fa-solid fa-arrow-right-to-bracket' : 'fa-solid fa-eye'"></i>
-                <span>{{ canManageKb(kb) ? '进入管理' : '查看内容' }}</span>
+                <span>{{ canManageKb(kb) ? $t('m1634') : $t('m1635') }}</span>
               </button>
               <button
                 v-if="canManageKb(kb)"
                 type="button"
                 class="btn-card-action btn-action-icon"
-                title="编辑知识库信息"
+                :title="$t('m1636')"
                 @click="openEditKb(kb)"
               >
                 <i class="fa-regular fa-pen-to-square"></i>
@@ -259,7 +259,7 @@
                 v-if="canManageKb(kb)"
                 type="button"
                 class="btn-card-action btn-action-icon btn-action-danger"
-                title="删除知识库"
+                :title="$t('m1637')"
                 @click="confirmDeleteKb(kb)"
               >
                 <i class="fa-regular fa-trash-can"></i>
@@ -274,15 +274,15 @@
         <table class="agent-table kb-agent-table">
           <thead>
             <tr>
-              <th class="col-kb-name">知识库名称与描述</th>
-              <th class="col-kb-owner">所属账号</th>
-              <th class="col-kb-provider">引擎提供方</th>
-              <th class="col-kb-retrieval">检索模式与向量模型</th>
-              <th class="col-kb-docs" style="text-align: center;">文档数</th>
-              <th class="col-kb-faqs" style="text-align: center;">问答 FAQ</th>
-              <th class="col-kb-words" style="text-align: center;">预估字符</th>
-              <th class="col-kb-time">更新时间</th>
-              <th class="col-kb-actions" style="text-align: right;">操作</th>
+              <th class="col-kb-name">{{ $t('m1638') }}</th>
+              <th class="col-kb-owner">{{ $t('m0489') }}</th>
+              <th class="col-kb-provider">{{ $t('m1639') }}</th>
+              <th class="col-kb-retrieval">{{ $t('m1640') }}</th>
+              <th class="col-kb-docs" style="text-align: center;">{{ $t('m1627') }}</th>
+              <th class="col-kb-faqs" style="text-align: center;">{{ $t('m1629') }}</th>
+              <th class="col-kb-words" style="text-align: center;">{{ $t('m1641') }}</th>
+              <th class="col-kb-time">{{ $t('m0234') }}</th>
+              <th class="col-kb-actions" style="text-align: right;">{{ $t('m1475') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -294,30 +294,30 @@
                     <div class="kb-table-name-row">
                       <span class="kb-table-name" :title="kb.name">{{ kb.name }}</span>
                       <span v-if="kb.isSystem" class="kb-pill-badge system">
-                        <i class="fa-solid fa-earth-americas"></i> 公共
+                        <i class="fa-solid fa-earth-americas"></i> {{ $t('m1622') }}
                       </span>
                       <span v-else class="kb-pill-badge" :class="isOwnKb(kb) ? 'mine' : 'other'" :title="accountLabel(kb)">
                         <i class="fa-solid fa-user"></i> {{ accountLabel(kb) }}
                       </span>
                     </div>
-                    <div class="kb-table-desc" :title="kb.description || '暂无业务描述'">
-                      {{ kb.description || '暂无业务描述，点击进入可上传文档与维护问答对。' }}
+                    <div class="kb-table-desc" :title="kb.description || $t('m1625')">
+                      {{ kb.description || $t('m1642') }}
                     </div>
                   </div>
                 </div>
               </td>
               <td class="col-kb-owner">
-                <span class="kb-cell-text" :title="kb.isSystem ? '系统公共' : accountLabel(kb)">
+                <span class="kb-cell-text" :title="kb.isSystem ? $t('m0498') : accountLabel(kb)">
                   <i :class="kb.isSystem ? 'fa-solid fa-earth-americas' : 'fa-solid fa-user'" style="font-size: 11px; opacity: 0.7; margin-right: 4px;"></i>
-                  <span>{{ kb.isSystem ? '系统公共' : accountLabel(kb) }}</span>
+                  <span>{{ kb.isSystem ? $t('m0498') : accountLabel(kb) }}</span>
                 </span>
               </td>
               <td class="col-kb-provider">
                 <span v-if="kb.provider === 'SPRING_AI'" class="provider-badge spring-ai">
-                  <i class="fa-solid fa-brain"></i> 内置引擎
+                  <i class="fa-solid fa-brain"></i> {{ $t('m1623') }}
                 </span>
                 <span v-else class="provider-badge dify">
-                  <i class="fa-solid fa-link"></i> Dify 引擎
+                  <i class="fa-solid fa-link"></i> {{ $t('m1598') }}
                 </span>
               </td>
               <td class="col-kb-retrieval">
@@ -332,10 +332,10 @@
                 </div>
               </td>
               <td class="col-kb-docs" style="text-align: center;">
-                <span class="kb-stat-pill blue">{{ kb.documentCount || 0 }} 篇</span>
+                <span class="kb-stat-pill blue">{{ kb.documentCount || 0 }} {{ $t('m1628') }}</span>
               </td>
               <td class="col-kb-faqs" style="text-align: center;">
-                <span class="kb-stat-pill emerald">{{ kb.faqCount || 0 }} 条</span>
+                <span class="kb-stat-pill emerald">{{ kb.faqCount || 0 }} {{ $t('m0562') }}</span>
               </td>
               <td class="col-kb-words" style="text-align: center;">
                 <span class="kb-stat-pill purple">{{ formatWordCount(kb.wordCount) }}</span>
@@ -351,17 +351,17 @@
                   <button
                     type="button"
                     class="btn-card-action btn-chat-primary"
-                    :title="canManageKb(kb) ? '进入管理知识库' : '查看知识库'"
+                    :title="canManageKb(kb) ? $t('m1643') : $t('m1644')"
                     @click="openKbDetail(kb)"
                   >
                     <i :class="canManageKb(kb) ? 'fa-solid fa-arrow-right-to-bracket' : 'fa-solid fa-eye'"></i>
-                    <span>{{ canManageKb(kb) ? '进入管理' : '查看内容' }}</span>
+                    <span>{{ canManageKb(kb) ? $t('m1634') : $t('m1635') }}</span>
                   </button>
                   <button
                     v-if="canManageKb(kb)"
                     type="button"
                     class="btn-card-action btn-action-icon"
-                    title="编辑知识库信息"
+                    :title="$t('m1636')"
                     @click="openEditKb(kb)"
                   >
                     <i class="fa-regular fa-pen-to-square"></i>
@@ -370,7 +370,7 @@
                     v-if="canManageKb(kb)"
                     type="button"
                     class="btn-card-action btn-action-icon btn-action-danger"
-                    title="删除知识库"
+                    :title="$t('m1637')"
                     @click="confirmDeleteKb(kb)"
                   >
                     <i class="fa-regular fa-trash-can"></i>
@@ -385,16 +385,16 @@
       <!-- 分页控制 -->
       <section v-if="totalKbCount > 0" class="pagination-container">
         <div class="page-summary">
-          共 {{ totalKbCount }} 个知识库 · 第 {{ kbPage }} / {{ kbTotalPages }} 页
+          {{ $t('m0038') }} {{ totalKbCount }} {{ $t('m1645') }} {{ kbPage }} / {{ kbTotalPages }} {{ $t('m0244') }}
           <select
             v-model.number="kbPageSize"
             class="status-select"
             style="margin-left: 12px; padding: 4px 8px; font-size: 12px;"
             @change="onKbPageSizeChange"
           >
-            <option :value="6">6 条/页</option>
-            <option :value="12">12 条/页</option>
-            <option :value="24">24 条/页</option>
+            <option :value="6">{{ $t('m0502') }}</option>
+            <option :value="12">{{ $t('m0503') }}</option>
+            <option :value="24">{{ $t('m0504') }}</option>
           </select>
         </div>
         <div class="pagination-controls">
@@ -402,7 +402,7 @@
             type="button"
             class="btn-page"
             :disabled="kbPage <= 1"
-            title="上一页"
+            :title="$t('m0242')"
             @click="changeKbPage(-1)"
           >
             <i class="fa-solid fa-chevron-left"></i>
@@ -421,7 +421,7 @@
             type="button"
             class="btn-page"
             :disabled="kbPage >= kbTotalPages"
-            title="下一页"
+            :title="$t('m0245')"
             @click="changeKbPage(1)"
           >
             <i class="fa-solid fa-chevron-right"></i>
@@ -435,7 +435,7 @@
       <!-- 顶部返回导航与知识库信息 -->
       <div class="kb-detail-header">
         <button class="btn-secondary kb-back-btn" @click="backToList">
-          <i class="fa-solid fa-arrow-left"></i> <span>返回知识库列表</span>
+          <i class="fa-solid fa-arrow-left"></i> <span>{{ $t('m1646') }}</span>
         </button>
 
         <div class="kb-detail-hero">
@@ -443,46 +443,46 @@
           <div class="kb-detail-meta">
             <div class="kb-title-row">
               <h2>{{ selectedKb?.name }}</h2>
-              <span v-if="selectedKb?.provider === 'SPRING_AI'" class="provider-badge spring-ai"><i class="fa-solid fa-brain"></i> 内置引擎</span>
-              <span v-else class="provider-badge dify"><i class="fa-solid fa-link"></i> Dify: {{ selectedKb?.externalDatasetId ? selectedKb.externalDatasetId.substring(0, 14) + '...' : '未绑定' }}</span>
+              <span v-if="selectedKb?.provider === 'SPRING_AI'" class="provider-badge spring-ai"><i class="fa-solid fa-brain"></i> {{ $t('m1623') }}</span>
+              <span v-else class="provider-badge dify"><i class="fa-solid fa-link"></i> Dify: {{ selectedKb?.externalDatasetId ? selectedKb.externalDatasetId.substring(0, 14) + '...' : $t('m1647') }}</span>
               <span class="search-method-badge" :class="selectedKb?.searchMethod || 'hybrid_search'">
                 <i :class="getSearchMethodIcon(selectedKb?.searchMethod)"></i> {{ getSearchMethodLabel(selectedKb?.searchMethod, selectedKb) }} (Top {{ selectedKb?.topK || 3 }})
               </span>
-              <span class="model-badge" title="知识库索引使用的 Embedding 模型">
+              <span class="model-badge" :title="$t('m1648')">
                 <i class="fa-solid fa-cube"></i> {{ getEmbeddingModelLabel(selectedKb) }}
               </span>
-              <span v-if="selectedKb?.rerankEnabled && selectedKb?.rerankMode === 'reranking_model'" class="indexing-badge" title="使用 Rerank 模型排序">
-                <i class="fa-solid fa-arrows-spin"></i> Rerank 开启
+              <span v-if="selectedKb?.rerankEnabled && selectedKb?.rerankMode === 'reranking_model'" class="indexing-badge" :title="$t('m1649')">
+                <i class="fa-solid fa-arrows-spin"></i> {{ $t('m1650') }}
               </span>
             </div>
-            <p class="kb-desc-text">{{ selectedKb?.description || '暂无业务描述' }}</p>
+            <p class="kb-desc-text">{{ selectedKb?.description || $t('m1625') }}</p>
           </div>
           <div class="kb-detail-top-actions">
             <button
               v-if="canManageKb(selectedKb) && selectedKb?.provider === 'SPRING_AI'"
               class="btn-secondary"
               :disabled="rebuildRunning"
-              :title="rebuildRunning ? '正在后台重建，可以离开页面' : '重新解析文件文档，并为文档和 FAQ 重新生成向量'"
+              :title="rebuildRunning ? $t('m1651') : $t('m1652')"
               @click="startRebuildIndex"
             >
               <i :class="rebuildRunning ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i>
-              <span>{{ rebuildRunning ? `重建中 ${rebuildStatus.done}/${rebuildStatus.total}` : '重建索引' }}</span>
+              <span>{{ rebuildRunning ? $t('m1653', { p0: rebuildStatus.done, p1: rebuildStatus.total }) : $t('m1654') }}</span>
             </button>
             <button
               v-if="selectedKb?.provider === 'SPRING_AI' && !isDifyPage"
               class="btn-secondary"
-              title="纯文字 / 图文关联：文档里的图片随回答返回"
+              :title="$t('m1655')"
               @click="figureSettingsOpen = true"
             >
               <i class="fa-regular fa-images"></i>
-              <span>图文设置</span>
-              <span v-if="selectedKb?.contentMode === 'TEXT_IMAGE'" class="kb-figure-on">已开启</span>
+              <span>{{ $t('m1656') }}</span>
+              <span v-if="selectedKb?.contentMode === 'TEXT_IMAGE'" class="kb-figure-on">{{ $t('m1657') }}</span>
             </button>
-            <button v-if="canManageKb(selectedKb) && !selectedKb?.isSystem" class="btn-secondary" title="授权其他成员使用或查看这个知识库" @click="grantDialogOpen = true">
-              <i class="fa-solid fa-user-shield"></i> <span>授权</span>
+            <button v-if="canManageKb(selectedKb) && !selectedKb?.isSystem" class="btn-secondary" :title="$t('m1658')" @click="grantDialogOpen = true">
+              <i class="fa-solid fa-user-shield"></i> <span>{{ $t('m1659') }}</span>
             </button>
-            <button v-if="canManageKb(selectedKb)" class="btn-secondary" title="编辑知识库信息" @click="openEditKb(selectedKb)">
-              <i class="fa-solid fa-pen-to-square"></i> <span>编辑信息</span>
+            <button v-if="canManageKb(selectedKb)" class="btn-secondary" :title="$t('m1636')" @click="openEditKb(selectedKb)">
+              <i class="fa-solid fa-pen-to-square"></i> <span>{{ $t('m1660') }}</span>
             </button>
           </div>
         </div>
@@ -490,7 +490,7 @@
         <!-- 只读权限提示条 -->
         <div v-if="!canManageKb(selectedKb)" style="margin: 14px 0 0 0; padding: 10px 16px; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 8px; font-size: 13px; display: flex; align-items: center; gap: 8px;">
           <i class="fa-solid fa-shield-halved"></i>
-          <span>您当前仅具备该知识库的只读使用权限（归属于: {{ selectedKb?.isSystem ? '系统公共' : (selectedKb?.ownerUsername || '其他开发者') }}），无法新增或修改文档与问答。</span>
+          <span>{{ $t('m1661') }} {{ selectedKb?.isSystem ? $t('m0498') : (selectedKb?.ownerUsername || $t('m1662')) }}{{ $t('m1663') }}</span>
         </div>
       </div>
 
@@ -502,7 +502,7 @@
           @click="activeSubTab = 'documents'"
         >
           <i class="fa-solid fa-folder-open"></i>
-          <span>文件文档库 ({{ selectedKb?.documentCount || 0 }})</span>
+          <span>{{ $t('m1664') }}{{ selectedKb?.documentCount || 0 }})</span>
         </button>
         <button
           class="kb-subtab-btn"
@@ -510,27 +510,27 @@
           @click="activeSubTab = 'faqs'"
         >
           <i class="fa-solid fa-comments-question-check"></i>
-          <span>业务问答与 FAQ ({{ selectedKb?.faqCount || 0 }})</span>
+          <span>{{ $t('m1665') }}{{ selectedKb?.faqCount || 0 }})</span>
         </button>
         <button
           v-if="selectedKb?.provider === 'SPRING_AI' && !isDifyPage"
           class="kb-subtab-btn"
           :class="{ active: activeSubTab === 'images' }"
-          title="直接上传图片，每张图是一条独立知识"
+          :title="$t('m1666')"
           @click="activeSubTab = 'images'"
         >
           <i class="fa-regular fa-images"></i>
-          <span>图片库</span>
+          <span>{{ $t('m1667') }}</span>
         </button>
         <button
           v-if="selectedKb?.provider === 'SPRING_AI' && !isDifyPage"
           class="kb-subtab-btn"
           :class="{ active: activeSubTab === 'entities' }"
-          title="文档里固定格式的记录整理成的条目，用于「有哪些」「多少家」这类问题"
+          :title="$t('m1668')"
           @click="activeSubTab = 'entities'"
         >
           <i class="fa-solid fa-table-list"></i>
-          <span>结构化条目</span>
+          <span>{{ $t('m1669') }}</span>
         </button>
         <button
           class="kb-subtab-btn"
@@ -538,7 +538,7 @@
           @click="openRetrievalTestTab"
         >
           <i class="fa-solid fa-crosshairs"></i>
-          <span>召回测试与调试</span>
+          <span>{{ $t('m1670') }}</span>
         </button>
         <button
           v-if="!isDifyPage"
@@ -547,7 +547,7 @@
           @click="activeSubTab = 'qa-review'"
         >
           <i class="fa-solid fa-list-check"></i>
-          <span>问答对审核</span>
+          <span>{{ $t('m1671') }}</span>
           <span v-if="qaPendingCount > 0" class="qa-pending-badge">{{ qaPendingCount }}</span>
         </button>
         <button
@@ -557,7 +557,7 @@
           @click="activeSubTab = 'alias-review'"
         >
           <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <span>知识审核</span>
+          <span>{{ $t('m1672') }}</span>
           <span v-if="aliasPendingCount + indexPendingCount + correctionPendingCount > 0" class="qa-pending-badge">{{ aliasPendingCount + indexPendingCount + correctionPendingCount }}</span>
         </button>
         <button
@@ -567,7 +567,7 @@
           @click="activeSubTab = 'evaluation'"
         >
           <i class="fa-solid fa-clipboard-check"></i>
-          <span>检索评测</span>
+          <span>{{ $t('m1673') }}</span>
         </button>
         <button
           v-if="!isDifyPage"
@@ -576,7 +576,7 @@
           @click="activeSubTab = 'ops'"
         >
           <i class="fa-solid fa-chart-line"></i>
-          <span>运营分析</span>
+          <span>{{ $t('m1674') }}</span>
         </button>
         <button
           v-if="!isDifyPage"
@@ -585,7 +585,7 @@
           @click="openCostGovernanceTab"
         >
           <i class="fa-solid fa-chart-line"></i>
-          <span>成本看板与治理</span>
+          <span>{{ $t('m1675') }}</span>
           <span class="badge-subtab-p3">P3</span>
         </button>
       </div>
@@ -616,17 +616,17 @@
         <div v-if="canManageKb(selectedKb)" class="kb-upload-card">
           <div class="upload-guide-header">
             <div>
-              <h4 class="upload-guide-title"><i class="fa-solid fa-cloud-arrow-up text-blue"></i> 上传文档入库</h4>
+              <h4 class="upload-guide-title"><i class="fa-solid fa-cloud-arrow-up text-blue"></i> {{ $t('m1676') }}</h4>
               <p class="upload-guide-sub">
-                支持 <strong>MARKDOWN、PDF、VTT、PROPERTIES、CSV、HTML、HTM、XLSX、XLS、MDX、DOCX、TXT、MD</strong><template v-if="selectedKb?.provider === 'SPRING_AI'">、<strong>PPTX</strong>，以及 Markdown / HTML 和图片打成的 <strong>ZIP</strong> 包</template> 等格式；单批最多 <strong>5</strong> 个文件，单个文件不超过 <strong>{{ selectedKb?.provider === 'SPRING_AI' ? 50 : 15 }} MB</strong>。
+                {{ $t('m1677') }} <strong>MARKDOWN、PDF、VTT、PROPERTIES、CSV、HTML、HTM、XLSX、XLS、MDX、DOCX、TXT、MD</strong><template v-if="selectedKb?.provider === 'SPRING_AI'">、<strong>PPTX</strong>{{ $t('m1678') }} <strong>ZIP</strong> {{ $t('m1679') }}</template> {{ $t('m1680') }} <strong>5</strong> {{ $t('m1681') }} <strong>{{ selectedKb?.provider === 'SPRING_AI' ? 50 : 15 }} MB</strong>。
               </p>
             </div>
             <div class="upload-steps-indicator">
-              <span class="step-badge active"><i class="fa-solid fa-1"></i> 选择文件</span>
+              <span class="step-badge active"><i class="fa-solid fa-1"></i> {{ $t('m1682') }}</span>
               <span class="step-arrow">→</span>
-              <span class="step-badge active"><i class="fa-solid fa-2"></i> {{ isDifyPage ? 'Dify 自动清洗与切片' : '解析与分块（可预览）' }}</span>
+              <span class="step-badge active"><i class="fa-solid fa-2"></i> {{ isDifyPage ? $t('m1683') : $t('m1684') }}</span>
               <span class="step-arrow">→</span>
-              <span class="step-badge active"><i class="fa-solid fa-3"></i> 向量构建就绪</span>
+              <span class="step-badge active"><i class="fa-solid fa-3"></i> {{ $t('m1685') }}</span>
             </div>
           </div>
 
@@ -635,7 +635,7 @@
             class="kb-dropzone"
             tabindex="0"
             role="button"
-            aria-label="选择要上传的文档"
+            :aria-label="$t('m1686')"
             @keydown.enter.prevent="triggerFileInput"
             @keydown.space.prevent="triggerFileInput"
             :class="{ dragging: isDragging }"
@@ -660,16 +660,16 @@
                 <div class="dropzone-primary">
                   <template v-if="uploading">
                     {{ uploadTransferPercent < 100
-                      ? `正在上传文件… ${uploadTransferPercent}%`
-                      : (isDifyPage ? '文件已传完，等待 Dify 接收…' : '文件已传完，正在提交后台解析与建索引…') }}
+                      ? $t('m1687', { p0: uploadTransferPercent })
+                      : (isDifyPage ? $t('m1688') : $t('m1689')) }}
                   </template>
-                  <template v-else>拖拽文档到此处，或点击浏览本地文件</template>
+                  <template v-else>{{ $t('m1690') }}</template>
                 </div>
                 <div v-if="uploading" class="upload-transfer-bar" role="progressbar" :aria-valuenow="uploadTransferPercent" aria-valuemin="0" aria-valuemax="100">
                   <span :style="{ width: Math.max(4, uploadTransferPercent) + '%' }"></span>
                 </div>
                 <div class="dropzone-hint">
-                  {{ isDifyPage ? '上传后由 Dify 处理和索引文档' : '上传后自动转入后台解析、切片并建立向量索引，可在下方查看实时百分比进度' }}
+                  {{ isDifyPage ? $t('m1691') : $t('m1692') }}
                 </div>
               </div>
             </div>
@@ -678,8 +678,8 @@
           <!-- 待上传文件队列展示 (如有) -->
           <div v-if="pendingFiles.length > 0" class="pending-upload-list">
             <div class="pending-list-header">
-              <span>待上传队列 ({{ pendingFiles.length }}/5):</span>
-              <button class="btn-text-danger" @click="pendingFiles = []">清空</button>
+              <span>{{ $t('m1693') }}{{ pendingFiles.length }}/5):</span>
+              <button class="btn-text-danger" @click="pendingFiles = []">{{ $t('m1694') }}</button>
             </div>
             <div class="pending-tags-row">
               <span v-for="(f, i) in pendingFiles" :key="i" class="pending-file-pill">
@@ -693,62 +693,62 @@
             </div>
             <div v-if="!isDifyPage" class="chunk-settings-box">
               <div class="chunk-settings-head">
-                <span class="chunk-settings-title">分块设置</span>
-                <label class="chunk-radio"><input v-model="chunkForm.custom" type="radio" :value="false"> 默认</label>
-                <label class="chunk-radio"><input v-model="chunkForm.custom" type="radio" :value="true"> 自定义</label>
-                <span class="chunk-settings-hint">{{ chunkForm.custom ? '只对本批文件生效，重建索引时沿用' : '父子分块：子块 350 字检索，父块 1200 字交给模型；原文不超过 450 字整篇一块' }}</span>
+                <span class="chunk-settings-title">{{ $t('m1695') }}</span>
+                <label class="chunk-radio"><input v-model="chunkForm.custom" type="radio" :value="false"> {{ $t('m1075') }}</label>
+                <label class="chunk-radio"><input v-model="chunkForm.custom" type="radio" :value="true"> {{ $t('m1352') }}</label>
+                <span class="chunk-settings-hint">{{ chunkForm.custom ? $t('m1696') : $t('m1697') }}</span>
               </div>
               <div v-if="chunkForm.custom" class="chunk-settings-grid">
                 <label>
-                  <span>分块方式</span>
+                  <span>{{ $t('m1698') }}</span>
                   <select v-model="chunkForm.mode">
-                    <option value="PARENT_CHILD">父子分块（推荐）</option>
-                    <option value="FLAT">普通分块</option>
+                    <option value="PARENT_CHILD">{{ $t('m1699') }}</option>
+                    <option value="FLAT">{{ $t('m1700') }}</option>
                   </select>
                 </label>
                 <label>
-                  <span>原文长度大于多少才分块</span>
+                  <span>{{ $t('m1701') }}</span>
                   <input v-model.number="chunkForm.splitThreshold" type="number" min="0" max="5000">
                 </label>
                 <label>
-                  <span>{{ chunkForm.mode === 'FLAT' ? '分块大小（字）' : '子块大小（字）' }}</span>
+                  <span>{{ chunkForm.mode === 'FLAT' ? $t('m1702') : $t('m1703') }}</span>
                   <input v-model.number="chunkForm.childSize" type="number" min="100" max="2000">
                 </label>
                 <label>
-                  <span>{{ chunkForm.mode === 'FLAT' ? '重叠长度（字）' : '子块重叠（字）' }}</span>
+                  <span>{{ chunkForm.mode === 'FLAT' ? $t('m1704') : $t('m1705') }}</span>
                   <input v-model.number="chunkForm.childOverlap" type="number" min="0">
                 </label>
                 <template v-if="chunkForm.mode !== 'FLAT'">
                   <label>
-                    <span>父块大小（字）</span>
+                    <span>{{ $t('m1706') }}</span>
                     <input v-model.number="chunkForm.parentSize" type="number" min="300" max="6000">
                   </label>
                   <label>
-                    <span>父块重叠（字）</span>
+                    <span>{{ $t('m1707') }}</span>
                     <input v-model.number="chunkForm.parentOverlap" type="number" min="0">
                   </label>
                 </template>
               </div>
               <p v-if="chunkForm.custom" class="chunk-settings-hint">
-                子块越小检索越准、给模型的上下文越碎；问答类、条目类资料建议普通分块并按条目长度设大小。设置不确定时先点「预览分块」看效果。
+                {{ $t('m1708') }}
               </p>
               <label v-if="pendingHasPdf" class="chunk-radio chunk-qa-auto">
                 <input v-model="pdfOcr" type="checkbox">
-                PDF 强制 OCR（每页转成图片再识别文字，不读 PDF 自带的文字层。适合扫描件、复制出来是乱码或排版很乱的 PDF；比直接读文字慢，每页要调一次 OCR，最多 100 页）
+                {{ $t('m1709') }}
               </label>
               <label class="chunk-radio chunk-qa-auto">
                 <input v-model="autoExtractQa" type="checkbox">
-                上传后自动提取问答对（用模型网关里「后台生成」的默认模型在后台运行，没设置时用 AI 助手通道；结果进「问答对审核」，确认后才写入 FAQ；会产生模型调用费用）
+                {{ $t('m1710') }}
               </label>
             </div>
             <div class="pending-submit-row">
               <button v-if="!isDifyPage" class="btn-secondary" :disabled="uploading || previewLoading" @click="openChunkPreview(pendingFiles[0])">
                 <i :class="previewLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-eye'"></i>
-                <span>预览分块{{ pendingFiles.length > 1 ? '（第 1 个文件）' : '' }}</span>
+                <span>{{ $t('m1711') }}{{ pendingFiles.length > 1 ? $t('m1712') : '' }}</span>
               </button>
               <button class="btn-create-agent" :disabled="uploading" @click="executeUpload">
                 <i :class="uploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-arrow-up-from-bracket'"></i>
-                <span>{{ uploading ? (uploadTransferPercent < 100 ? `上传中 ${uploadTransferPercent}%` : '提交处理中...') : '立即确认上传' }}</span>
+                <span>{{ uploading ? (uploadTransferPercent < 100 ? $t('m1713', { p0: uploadTransferPercent }) : $t('m1714')) : $t('m1715') }}</span>
               </button>
             </div>
           </div>
@@ -761,17 +761,17 @@
               <i class="fa-solid fa-magnifying-glass"></i>
               <input
                 v-model="docSearchKeyword"
-                placeholder="搜索文档名称..."
+                :placeholder="$t('m1716')"
                 @input="debounceDocSearch"
               >
             </div>
             <div class="doc-status-filter">
               <select v-model="docStatusFilter" class="status-select" @change="loadDocuments">
-                <option value="">全部状态</option>
-                <option value="completed">已就绪</option>
-                <option value="indexing">索引中 (Indexing)</option>
-                <option value="waiting">排队中 (Waiting)</option>
-                <option value="error">异常失败 (Error)</option>
+                <option value="">{{ $t('m1717') }}</option>
+                <option value="completed">{{ $t('m0063') }}</option>
+                <option value="indexing">{{ $t('m1718') }}</option>
+                <option value="waiting">{{ $t('m1719') }}</option>
+                <option value="error">{{ $t('m1720') }}</option>
               </select>
             </div>
           </div>
@@ -790,45 +790,45 @@
           <div v-if="figureProgress.busy" class="kb-figure-progress" role="status" aria-live="polite">
             <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
             <span>
-              图片处理中：<template v-if="figureProgress.extracting">{{ figureProgress.extracting }} 个文档在提取图片<template v-if="figureProgress.pending">；</template></template><template v-if="figureProgress.pending">识别还剩 {{ figureProgress.pending }} 张（共 {{ figureProgress.total }} 张）</template>。在后台进行，可以离开页面。
+              {{ $t('m1721') }}<template v-if="figureProgress.extracting">{{ figureProgress.extracting }} {{ $t('m1722') }}<template v-if="figureProgress.pending">；</template></template><template v-if="figureProgress.pending">{{ $t('m1723') }} {{ figureProgress.pending }} {{ $t('m1724') }} {{ figureProgress.total }} {{ $t('m1725') }}</template>{{ $t('m1726') }}
             </span>
             <span class="kb-figure-progress-bar" aria-hidden="true"><span :style="{ width: (figureProgress.total ? Math.round((figureProgress.total - figureProgress.pending) / figureProgress.total * 100) : 5) + '%' }"></span></span>
             <button v-if="canManageKb(selectedKb)" type="button" class="kb-figure-cancel" :disabled="cancellingFigures" @click="cancelFigureTasks">
-              {{ cancellingFigures ? '取消中…' : '取消' }}
+              {{ cancellingFigures ? $t('m1727') : $t('m0175') }}
             </button>
           </div>
 
           <table class="agent-table">
             <thead>
               <tr>
-                <th>文档名称</th>
-                <th>格式</th>
-                <th>文件大小</th>
-                <th>字数统计</th>
-                <th title="切片数量；有停用切片时显示 启用 / 全部">分块数</th>
-                <th>状态</th>
-                <th>入库时间</th>
-                <th style="text-align: right;">操作</th>
+                <th>{{ $t('m1728') }}</th>
+                <th>{{ $t('m1729') }}</th>
+                <th>{{ $t('m1730') }}</th>
+                <th>{{ $t('m1731') }}</th>
+                <th :title="$t('m1732')">{{ $t('m1733') }}</th>
+                <th>{{ $t('m0045') }}</th>
+                <th>{{ $t('m1734') }}</th>
+                <th style="text-align: right;">{{ $t('m1475') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="loadingDocs">
                 <td colspan="8" style="text-align:center; padding: 30px;">
-                  <i class="fa-solid fa-spinner fa-spin"></i> 正在加载文档数据...
+                  <i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m1735') }}
                 </td>
               </tr>
               <tr v-else-if="docList.length === 0">
                 <td colspan="8" style="text-align:center; padding: 40px; color: var(--text-muted);">
-                  知识库中暂无文档，请在上方上传文档
+                  {{ $t('m1736') }}
                 </td>
               </tr>
               <tr v-for="doc in docList" :key="doc.id">
                 <td>
                   <div class="doc-name-cell">
                     <i :class="getFileIconClass(doc.extension)"></i>
-                    <a v-if="!isDifyPage" href="#" class="doc-filename doc-filename-link" :title="'查看分块与元数据：' + doc.name" @click.prevent="openDocDetail(doc)">{{ doc.name }}</a>
+                    <a v-if="!isDifyPage" href="#" class="doc-filename doc-filename-link" :title="$t('m1737') + doc.name" @click.prevent="openDocDetail(doc)">{{ doc.name }}</a>
                     <span v-else class="doc-filename" :title="doc.name">{{ doc.name }}</span>
-                    <span v-if="doc.chunkSettings" class="chunk-doc-tag" :title="'上传时使用自定义分块，重建索引沿用'">
+                    <span v-if="doc.chunkSettings" class="chunk-doc-tag" :title="$t('m1738')">
                       <i class="fa-solid fa-scissors"></i> {{ chunkSettingsLabel(doc.chunkSettings) }}
                     </span>
                     <button
@@ -836,13 +836,13 @@
                       type="button"
                       class="doc-figure-tag"
                       :class="{ busy: figureSummary[doc.id].pending > 0 || figureSummary[doc.id].extracting > 0, review: !figureSummary[doc.id].pending && !figureSummary[doc.id].extracting && figureSummary[doc.id].review > 0 }"
-                      :title="figureSummary[doc.id].extracting ? '正在从文档里取出图片' : `图片 ${figureSummary[doc.id].total} 张，已关联 ${figureSummary[doc.id].linked} 张` + (figureSummary[doc.id].pending ? `，${figureSummary[doc.id].pending} 张识别中` : '') + (figureSummary[doc.id].review ? `，${figureSummary[doc.id].review} 张位置不确定，待确认` : '') + '。点击查看'"
+                      :title="figureSummary[doc.id].extracting ? $t('m1739') : $t('m1740', { p0: figureSummary[doc.id].total, p1: figureSummary[doc.id].linked }) + (figureSummary[doc.id].pending ? $t('m1741', { p0: figureSummary[doc.id].pending }) : '') + (figureSummary[doc.id].review ? $t('m1742', { p0: figureSummary[doc.id].review }) : '') + $t('m1743')"
                       @click="openDocDetail(doc)"
                     >
                       <i :class="figureSummary[doc.id].pending || figureSummary[doc.id].extracting ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-image'"></i>
-                      <template v-if="figureSummary[doc.id].extracting">提取图片中</template>
-                      <template v-else-if="figureSummary[doc.id].pending">识别中 {{ figureSummary[doc.id].total - figureSummary[doc.id].pending }}/{{ figureSummary[doc.id].total }}</template>
-                      <template v-else>图 {{ figureSummary[doc.id].linked }}/{{ figureSummary[doc.id].total }}<template v-if="figureSummary[doc.id].review"> · 待确认 {{ figureSummary[doc.id].review }}</template></template>
+                      <template v-if="figureSummary[doc.id].extracting">{{ $t('m1744') }}</template>
+                      <template v-else-if="figureSummary[doc.id].pending">{{ $t('m1745') }} {{ figureSummary[doc.id].total - figureSummary[doc.id].pending }}/{{ figureSummary[doc.id].total }}</template>
+                      <template v-else>{{ $t('m0355') }} {{ figureSummary[doc.id].linked }}/{{ figureSummary[doc.id].total }}<template v-if="figureSummary[doc.id].review"> {{ $t('m1746') }} {{ figureSummary[doc.id].review }}</template></template>
                     </button>
                   </div>
                 </td>
@@ -883,7 +883,7 @@
                     <button
                       type="button"
                       class="btn-card-action btn-action-icon"
-                      title="刷新最新索引状态"
+                      :title="$t('m1747')"
                       @click="refreshDocStatus(doc)"
                     >
                       <i class="fa-solid fa-rotate"></i>
@@ -892,7 +892,7 @@
                       v-if="canManageKb(selectedKb)"
                       type="button"
                       class="btn-card-action btn-action-icon btn-action-danger"
-                      title="删除文档"
+                      :title="$t('m1748')"
                       @click="confirmDeleteDoc(doc)"
                     >
                       <i class="fa-regular fa-trash-can"></i>
@@ -906,16 +906,16 @@
           <!-- 文档分页 -->
           <section v-if="docTotalCount > 0" class="pagination-container">
             <div class="page-summary">
-              共 {{ docTotalCount }} 篇知识文档 · 第 {{ docPage }} / {{ docTotalPages }} 页
+              {{ $t('m0038') }} {{ docTotalCount }} {{ $t('m1749') }} {{ docPage }} / {{ docTotalPages }} {{ $t('m0244') }}
               <select
                 v-model.number="docPageSize"
                 class="status-select"
                 style="margin-left: 12px; padding: 4px 8px; font-size: 12px;"
                 @change="onDocPageSizeChange"
               >
-                <option :value="10">10 条/页</option>
-                <option :value="20">20 条/页</option>
-                <option :value="50">50 条/页</option>
+                <option :value="10">{{ $t('m0239') }}</option>
+                <option :value="20">{{ $t('m0240') }}</option>
+                <option :value="50">{{ $t('m0241') }}</option>
               </select>
             </div>
             <div class="pagination-controls">
@@ -923,7 +923,7 @@
                 type="button"
                 class="btn-page"
                 :disabled="docPage <= 1"
-                title="上一页"
+                :title="$t('m0242')"
                 @click="changeDocPage(-1)"
               >
                 <i class="fa-solid fa-chevron-left"></i>
@@ -942,7 +942,7 @@
                 type="button"
                 class="btn-page"
                 :disabled="docPage >= docTotalPages"
-                title="下一页"
+                :title="$t('m0245')"
                 @click="changeDocPage(1)"
               >
                 <i class="fa-solid fa-chevron-right"></i>
@@ -964,12 +964,12 @@
               :class="{ active: selectedFaqCategory === cat }"
               @click="selectFaqCategory(cat)"
             >
-              {{ cat }}
+              {{ $tr(cat) }}
             </button>
           </div>
           <div class="faq-toolbar-right">
             <div class="faq-search-group">
-              <div class="faq-scope-switch" role="group" aria-label="搜索范围">
+              <div class="faq-scope-switch" role="group" :aria-label="$t('m1750')">
                 <button
                   v-for="opt in FAQ_SEARCH_SCOPES"
                   :key="opt.value"
@@ -984,52 +984,52 @@
                 <input
                   v-model="faqSearchKeyword"
                   :placeholder="faqSearchPlaceholder"
-                  title="多个关键词用空格隔开，需同时包含；不区分大小写和全角半角"
+                  :title="$t('m1751')"
                   @input="debounceFaqSearch"
                   @keydown.enter.prevent="searchFaqsNow"
                   @keydown.esc="clearFaqSearch"
                 >
-                <button v-if="faqSearchKeyword" type="button" class="faq-search-clear" title="清空搜索" @click="clearFaqSearch">
+                <button v-if="faqSearchKeyword" type="button" class="faq-search-clear" :title="$t('m1150')" @click="clearFaqSearch">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </div>
             </div>
             <template v-if="faqBatchEnabled">
-              <button type="button" class="btn-secondary faq-tool-btn" title="从 Excel / CSV 批量导入" @click="faqImportOpen = true">
-                <i class="fa-solid fa-file-import"></i> <span>批量导入</span>
+              <button type="button" class="btn-secondary faq-tool-btn" :title="$t('m1752')" @click="faqImportOpen = true">
+                <i class="fa-solid fa-file-import"></i> <span>{{ $t('m1753') }}</span>
               </button>
-              <button type="button" class="btn-secondary faq-tool-btn" title="按当前分类和搜索条件导出为 Excel" :disabled="exportingFaqs" @click="exportFaqs()">
-                <i :class="exportingFaqs ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-export'"></i> <span>导出</span>
+              <button type="button" class="btn-secondary faq-tool-btn" :title="$t('m1754')" :disabled="exportingFaqs" @click="exportFaqs()">
+                <i :class="exportingFaqs ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-export'"></i> <span>{{ $t('m0304') }}</span>
               </button>
             </template>
             <button v-if="canManageKb(selectedKb) && !isDifyPage" type="button" class="btn-secondary faq-tool-btn"
-                    title="让 AI 给 FAQ 生成相似问法，审核后才生效" @click="aliasGenOpen = true">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> <span>AI 生成相似问法</span>
+                    :title="$t('m1755')" @click="aliasGenOpen = true">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> <span>{{ $t('m0559') }}</span>
             </button>
             <button v-if="canManageKb(selectedKb)" class="btn-create-agent" @click="openCreateFaq">
-              <i class="fa-solid fa-plus"></i> <span>新增问答 (FAQ)</span>
+              <i class="fa-solid fa-plus"></i> <span>{{ $t('m1756') }}</span>
             </button>
           </div>
         </div>
 
         <div v-if="faqSearchTerms.length && !loadingFaqs" class="faq-search-summary">
           <i class="fa-solid fa-filter"></i>
-          在<strong>{{ faqSearchScopeLabel }}</strong>中搜索「{{ faqSearchKeyword.trim() }}」<template v-if="selectedFaqCategory && selectedFaqCategory !== '全部'">（分类：{{ selectedFaqCategory }}）</template>，找到 <strong>{{ faqTotalCount }}</strong> 条<template v-if="faqSearchScope === 'all' && faqTotalCount"> · 问题命中的排在前面</template>
-          <button type="button" class="faq-banner-btn" @click="clearFaqSearch">清空</button>
+          {{ $t('m1757') }}<strong>{{ faqSearchScopeLabel }}</strong>{{ $t('m1758') }}{{ faqSearchKeyword.trim() }}」<template v-if="selectedFaqCategory && selectedFaqCategory !== '全部'">{{ $t('m1759') }}{{ selectedFaqCategory }}）</template>{{ $t('m1760') }} <strong>{{ faqTotalCount }}</strong> {{ $t('m0562') }}<template v-if="faqSearchScope === 'all' && faqTotalCount"> {{ $t('m1761') }}</template>
+          <button type="button" class="faq-banner-btn" @click="clearFaqSearch">{{ $t('m1694') }}</button>
         </div>
 
         <div v-if="faqIndexStatus && (faqIndexStatus.pending > 0 || faqIndexStatus.failed > 0)" class="faq-index-banner" :class="{ failed: faqIndexStatus.pending === 0 }">
           <template v-if="faqIndexStatus.pending > 0">
             <i class="fa-solid fa-spinner fa-spin"></i>
-            <span>正在后台建索引：还有 {{ faqIndexStatus.pending }} 条，建好后才能被检索到</span>
+            <span>{{ $t('m1762') }} {{ faqIndexStatus.pending }} {{ $t('m1763') }}</span>
             <span class="faq-index-progress"><span :style="{ width: faqIndexPercent + '%' }"></span></span>
           </template>
           <template v-if="faqIndexStatus.failed > 0">
             <i class="fa-solid fa-triangle-exclamation"></i>
-            <span>{{ faqIndexStatus.failed }} 条建索引失败</span>
+            <span>{{ faqIndexStatus.failed }} {{ $t('m1764') }}</span>
             <template v-if="faqBatchEnabled">
-              <button type="button" class="faq-banner-btn" @click="retryFailedFaqs">重试失败的</button>
-              <button type="button" class="faq-banner-btn" @click="exportFaqs('FAILED')">导出失败的（含原因）</button>
+              <button type="button" class="faq-banner-btn" @click="retryFailedFaqs">{{ $t('m1765') }}</button>
+              <button type="button" class="faq-banner-btn" @click="exportFaqs('FAILED')">{{ $t('m1766') }}</button>
             </template>
           </template>
         </div>
@@ -1037,51 +1037,51 @@
         <div v-if="faqDirectStatusVisible" class="faq-index-banner" :class="{ failed: faqDirectStatus.overLimit }">
           <template v-if="faqDirectStatus.overLimit">
             <i class="fa-solid fa-triangle-exclamation"></i>
-            <span>FAQ 直答：问法共 {{ faqDirectStatus.questionCount }} 条，超过向量匹配上限 {{ faqDirectStatus.maxVectorQuestions }}，只做精确匹配</span>
+            <span>{{ $t('m1767') }} {{ faqDirectStatus.questionCount }} {{ $t('m1768') }} {{ faqDirectStatus.maxVectorQuestions }}{{ $t('m1769') }}</span>
           </template>
           <template v-else>
             <i class="fa-solid fa-spinner" :class="{ 'fa-spin': faqDirectStatus.warming }"></i>
             <span>
-              FAQ 直答问题向量已就绪 {{ faqDirectStatus.vectorReady }} / {{ faqDirectStatus.questionCount }}
-              （含相似问法 {{ faqDirectStatus.aliasCount }} 条），算完前只做精确匹配
+              {{ $t('m1770') }} {{ faqDirectStatus.vectorReady }} / {{ faqDirectStatus.questionCount }}
+              {{ $t('m1771') }} {{ faqDirectStatus.aliasCount }} {{ $t('m1772') }}
             </span>
           </template>
         </div>
 
         <div v-if="faqBatchEnabled && faqSelected.length > 0" class="faq-batch-bar">
-          <span>已选 <strong>{{ faqSelected.length }}</strong> 条</span>
-          <button type="button" class="faq-banner-btn" @click="selectAllFaqPage">{{ allFaqPageSelected ? '取消全选本页' : '全选本页' }}</button>
+          <span>{{ $t('m0561') }} <strong>{{ faqSelected.length }}</strong> {{ $t('m0562') }}</span>
+          <button type="button" class="faq-banner-btn" @click="selectAllFaqPage">{{ allFaqPageSelected ? $t('m1773') : $t('m1774') }}</button>
           <span class="faq-batch-sep"></span>
-          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="runFaqBatch('enable')">启用</button>
-          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="runFaqBatch('disable')">停用</button>
-          <input v-model="faqBatchCategory" class="faq-batch-input" list="faqBatchCategoryOptions" maxlength="64" placeholder="新分类">
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="runFaqBatch('enable')">{{ $t('m0187') }}</button>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="runFaqBatch('disable')">{{ $t('m1373') }}</button>
+          <input v-model="faqBatchCategory" class="faq-batch-input" list="faqBatchCategoryOptions" maxlength="64" :placeholder="$t('m1775')">
           <datalist id="faqBatchCategoryOptions">
             <option v-for="c in faqCategories.filter(c => c !== '全部')" :key="c" :value="c"></option>
           </datalist>
-          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy || !faqBatchCategory.trim()" @click="runFaqBatch('set-category')">改分类</button>
-          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="retrySelectedFaqs">重建索引</button>
-          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="aliasGenOpen = true">生成相似问法</button>
-          <button type="button" class="faq-banner-btn danger" :disabled="faqBatchBusy" @click="runFaqBatch('delete')">删除</button>
-          <button type="button" class="faq-banner-btn" @click="faqSelected = []">取消</button>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy || !faqBatchCategory.trim()" @click="runFaqBatch('set-category')">{{ $t('m1776') }}</button>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="retrySelectedFaqs">{{ $t('m1654') }}</button>
+          <button type="button" class="faq-banner-btn" :disabled="faqBatchBusy" @click="aliasGenOpen = true">{{ $t('m1777') }}</button>
+          <button type="button" class="faq-banner-btn danger" :disabled="faqBatchBusy" @click="runFaqBatch('delete')">{{ $t('m0327') }}</button>
+          <button type="button" class="faq-banner-btn" @click="faqSelected = []">{{ $t('m0175') }}</button>
         </div>
 
         <div v-if="loadingFaqs" class="kb-loading-state">
           <i class="fa-solid fa-spinner fa-spin"></i>
-          <span>正在加载问答对...</span>
+          <span>{{ $t('m1778') }}</span>
         </div>
 
         <div v-else-if="faqList.length === 0" class="kb-empty-state" style="padding: 40px;">
           <div class="empty-icon-wrap"><i class="fa-solid fa-comments"></i></div>
           <template v-if="faqSearchTerms.length">
-            <h3>没有找到匹配的问答</h3>
-            <p>在{{ faqSearchScopeLabel }}中没有同时包含这些关键词的 FAQ。<template v-if="faqSearchScope !== 'all'">可以切换到「综合」，或</template>减少关键词再试。</p>
+            <h3>{{ $t('m1779') }}</h3>
+            <p>{{ $t('m1757') }}{{ faqSearchScopeLabel }}{{ $t('m1780') }}<template v-if="faqSearchScope !== 'all'">{{ $t('m1781') }}</template>{{ $t('m1782') }}</p>
           </template>
           <template v-else>
-            <h3>暂无相关问答 (FAQ)</h3>
-            <p>录入高频业务问答对，系统会自动完成向量化并写入知识库引擎，提升智能体回答的准确度。</p>
+            <h3>{{ $t('m1783') }}</h3>
+            <p>{{ $t('m1784') }}</p>
           </template>
           <button v-if="canManageKb(selectedKb) && !faqSearchTerms.length" class="btn-create-agent" @click="openCreateFaq">
-            <i class="fa-solid fa-plus"></i><span>立即添加第一条问答</span>
+            <i class="fa-solid fa-plus"></i><span>{{ $t('m1785') }}</span>
           </button>
         </div>
 
@@ -1094,14 +1094,14 @@
                   type="checkbox"
                   class="faq-select-box"
                   :checked="faqSelected.includes(faq.id)"
-                  :title="faqSelected.includes(faq.id) ? '取消选择' : '选择，用于批量操作'"
+                  :title="faqSelected.includes(faq.id) ? $t('m1786') : $t('m1787')"
                   @change="toggleFaqSelect(faq.id)"
                 >
-                <span class="badge-q">问</span>
+                <span class="badge-q">{{ $t('m1556') }}</span>
                 <h4 class="faq-q-text" v-html="highlightFaq(faq.question, faqSearchScope !== 'answer')"></h4>
               </div>
               <div v-if="faq.aliases && faq.aliases.length" class="faq-alias-line" :title="faq.aliases.join('\n')">
-                <span class="faq-alias-label">相似问法 {{ faq.aliases.length }}</span>
+                <span class="faq-alias-label">{{ $t('m0984') }} {{ faq.aliases.length }}</span>
                 <span
                   v-for="(a, ai) in faq.aliases"
                   :key="ai"
@@ -1110,37 +1110,37 @@
                 ></span>
               </div>
               <div class="faq-meta-badges">
-                <span class="faq-category-pill">{{ faq.category || '通用问答' }}</span>
-                <span v-if="faq.directStrict" class="faq-category-pill" title="只有标准问和相似问法原样命中才直答">仅审核问法直答</span>
-                <span v-if="faq.enabled === false" class="faq-category-pill" title="已停用，不参与检索">已停用</span>
+                <span class="faq-category-pill">{{ faq.category || $t('m1788') }}</span>
+                <span v-if="faq.directStrict" class="faq-category-pill" :title="$t('m1789')">{{ $t('m1790') }}</span>
+                <span v-if="faq.enabled === false" class="faq-category-pill" :title="$t('m1791')">{{ $t('m0185') }}</span>
                 <span
                   v-if="faq.indexStatus === 'PENDING'"
                   class="faq-sync-pill faq-sync-pending"
-                  title="批量导入或修改后正在后台建索引，建好后才能被检索到"
+                  :title="$t('m1792')"
                 >
-                  <i class="fa-solid fa-spinner fa-spin"></i> 索引中
+                  <i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m1793') }}
                 </span>
                 <span
                   v-else-if="faq.indexStatus === 'FAILED'"
                   class="faq-sync-pill faq-sync-failed"
-                  :title="`建索引失败：${faq.indexError || '未知原因'}。可在上方重试`"
+                  :title="$t('m1794', { p0: faq.indexError || $t('m0625') })"
                 >
-                  <i class="fa-solid fa-circle-exclamation"></i> 索引失败
+                  <i class="fa-solid fa-circle-exclamation"></i> {{ $t('m1795') }}
                 </span>
                 <span
                   v-else
                   class="faq-sync-pill"
                   :class="{ 'faq-sync-pending': !faq.externalDocId }"
-                  :title="faq.externalDocId ? '已向量化，可以被检索到' : '还没有向量化，暂时检索不到。编辑后保存一次可以重试'"
+                  :title="faq.externalDocId ? $t('m1796') : $t('m1797')"
                 >
                   <i :class="faq.externalDocId ? 'fa-solid fa-check-double' : 'fa-solid fa-triangle-exclamation'"></i>
-                  {{ faq.externalDocId ? '向量就绪' : '未向量化' }}
+                  {{ faq.externalDocId ? $t('m1798') : $t('m1799') }}
                 </span>
               </div>
             </div>
 
             <div class="faq-answer-block">
-              <span class="badge-a">答</span>
+              <span class="badge-a">{{ $t('m1800') }}</span>
               <div class="faq-answer-content">
                 <div class="faq-text-body" v-html="highlightFaq(faq.answer, faqSearchScope !== 'question')"></div>
                 <!-- 图片预览区 -->
@@ -1151,7 +1151,7 @@
                     class="faq-image-thumbnail"
                     @click="previewImage(img)"
                   >
-                    <img :src="img" alt="FAQ 附件" referrerpolicy="no-referrer">
+                    <img :src="img" :alt="$t('m1801')" referrerpolicy="no-referrer">
                     <span class="img-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
                   </div>
                 </div>
@@ -1162,13 +1162,13 @@
                     :key="vidIdx"
                     type="button"
                     class="faq-video-card-chip"
-                    :title="`点击播放：${vid}`"
+                    :title="$t('m1802', { p0: vid })"
                     @click="previewVideo(vid)"
                   >
                     <span class="faq-video-play-icon"><i class="fa-solid fa-play"></i></span>
                     <span class="faq-video-card-meta">
                       <span class="faq-video-card-name">{{ formatVideoLabel(vid, vidIdx) }}</span>
-                      <span class="faq-video-card-source">{{ isExternalUrl(vid) ? '外部链接' : '站内视频' }}</span>
+                      <span class="faq-video-card-source">{{ isExternalUrl(vid) ? $t('m1803') : $t('m1804') }}</span>
                     </span>
                   </button>
                 </div>
@@ -1176,12 +1176,12 @@
             </div>
 
             <div class="faq-card-footer">
-              <span class="faq-time"><i class="fa-regular fa-clock"></i> 创建于 {{ formatTime(faq.createdAt) }}</span>
+              <span class="faq-time"><i class="fa-regular fa-clock"></i> {{ $t('m1805') }} {{ formatTime(faq.createdAt) }}</span>
               <div v-if="canManageKb(selectedKb)" class="agent-actions" style="justify-content: flex-end; flex-wrap: nowrap;">
                 <button
                   type="button"
                   class="btn-card-action btn-action-icon"
-                  title="编辑问答"
+                  :title="$t('m1806')"
                   @click="openEditFaq(faq)"
                 >
                   <i class="fa-regular fa-pen-to-square"></i>
@@ -1189,7 +1189,7 @@
                 <button
                   type="button"
                   class="btn-card-action btn-action-icon btn-action-danger"
-                  title="删除问答"
+                  :title="$t('m1807')"
                   @click="confirmDeleteFaq(faq)"
                 >
                   <i class="fa-regular fa-trash-can"></i>
@@ -1202,16 +1202,16 @@
         <!-- FAQ 分页 -->
         <section v-if="faqTotalCount > 0" class="pagination-container">
           <div class="page-summary">
-            共 {{ faqTotalCount }} 条问答 FAQ · 第 {{ faqPage }} / {{ faqTotalPages }} 页
+            {{ $t('m0038') }} {{ faqTotalCount }} {{ $t('m1808') }} {{ faqPage }} / {{ faqTotalPages }} {{ $t('m0244') }}
             <select
               v-model.number="faqPageSize"
               class="status-select"
               style="margin-left: 12px; padding: 4px 8px; font-size: 12px;"
               @change="onFaqPageSizeChange"
             >
-              <option :value="10">10 条/页</option>
-              <option :value="20">20 条/页</option>
-              <option :value="50">50 条/页</option>
+              <option :value="10">{{ $t('m0239') }}</option>
+              <option :value="20">{{ $t('m0240') }}</option>
+              <option :value="50">{{ $t('m0241') }}</option>
             </select>
           </div>
           <div class="pagination-controls">
@@ -1219,7 +1219,7 @@
               type="button"
               class="btn-page"
               :disabled="faqPage <= 1"
-              title="上一页"
+              :title="$t('m0242')"
               @click="changeFaqPage(-1)"
             >
               <i class="fa-solid fa-chevron-left"></i>
@@ -1238,7 +1238,7 @@
               type="button"
               class="btn-page"
               :disabled="faqPage >= faqTotalPages"
-              title="下一页"
+              :title="$t('m0245')"
               @click="changeFaqPage(1)"
             >
               <i class="fa-solid fa-chevron-right"></i>
@@ -1253,24 +1253,24 @@
         <div class="retrieval-test-header-card">
           <div class="retrieval-header-info">
             <div class="retrieval-title-row">
-              <span class="badge-recall-test"><i class="fa-solid fa-crosshairs"></i> 召回调试控制台</span>
+              <span class="badge-recall-test"><i class="fa-solid fa-crosshairs"></i> {{ $t('m1809') }}</span>
               <span class="badge-recall-engine">
-                <i class="fa-solid fa-cube"></i> 检索引擎: <strong>{{ isDifyPage ? 'Dify' : '平台内置' }}</strong>
+                <i class="fa-solid fa-cube"></i> {{ $t('m1810') }} <strong>{{ isDifyPage ? 'Dify' : $t('m1811') }}</strong>
               </span>
               <span v-if="activeIndexVersion" class="badge-recall-version">
-                <i class="fa-solid fa-code-branch"></i> 索引快照: <strong>V{{ activeIndexVersion.versionNo }} ({{ activeIndexVersion.status }})</strong>
+                <i class="fa-solid fa-code-branch"></i> {{ $t('m1812') }} <strong>V{{ activeIndexVersion.versionNo }} ({{ activeIndexVersion.status }})</strong>
               </span>
-              <button v-if="!isDifyPage" type="button" class="badge-recall-version btn-offline-badge" title="查看 100% 私有化离线闭环自检报告" @click="openOfflineReadinessModal()">
-                <i class="fa-solid fa-shield-halved"></i> 离线闭环: <strong style="color: #34d399;">就绪</strong>
+              <button v-if="!isDifyPage" type="button" class="badge-recall-version btn-offline-badge" :title="$t('m1813')" @click="openOfflineReadinessModal()">
+                <i class="fa-solid fa-shield-halved"></i> {{ $t('m1814') }} <strong style="color: #34d399;">{{ $t('m1088') }}</strong>
               </button>
             </div>
             <p class="retrieval-header-desc">
-              在不修改知识库线上持久配置的前提下，快速输入业务提问，验证切片召回质量、相似度得分分布、多路重排效果与端到端检索延迟。
+              {{ $t('m1815') }}
             </p>
           </div>
           <button type="button" class="btn-toggle-params" @click="showParamDrawer = !showParamDrawer">
             <i class="fa-solid fa-sliders"></i>
-            <span>{{ showParamDrawer ? '收起调试参数' : '展开调试参数' }}</span>
+            <span>{{ showParamDrawer ? $t('m1816') : $t('m1817') }}</span>
             <i class="fa-solid" :class="showParamDrawer ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
           </button>
         </div>
@@ -1279,12 +1279,12 @@
         <div v-show="showParamDrawer" class="retrieval-params-card">
           <div class="params-card-title">
             <i class="fa-solid fa-flask-vial text-blue"></i>
-            <span>本次测试临时覆盖参数（仅对本次调试生效，不写入知识库配置）</span>
+            <span>{{ $t('m1818') }}</span>
           </div>
           <div class="params-grid">
             <!-- 检索方式 -->
             <div class="param-item">
-              <label class="param-label">检索策略 (Search Method)</label>
+              <label class="param-label">{{ $t('m1819') }}</label>
               <div class="method-pills">
                 <button
                   type="button"
@@ -1292,7 +1292,7 @@
                   :class="{ active: testParams.searchMethod === 'hybrid_search' }"
                   @click="testParams.searchMethod = 'hybrid_search'"
                 >
-                  <i class="fa-solid fa-layer-group"></i> 混合检索
+                  <i class="fa-solid fa-layer-group"></i> {{ $t('m1820') }}
                 </button>
                 <button
                   type="button"
@@ -1300,7 +1300,7 @@
                   :class="{ active: testParams.searchMethod === 'semantic_search' }"
                   @click="testParams.searchMethod = 'semantic_search'"
                 >
-                  <i class="fa-solid fa-brain"></i> 向量检索
+                  <i class="fa-solid fa-brain"></i> {{ $t('m1821') }}
                 </button>
                 <button
                   type="button"
@@ -1308,7 +1308,7 @@
                   :class="{ active: testParams.searchMethod === 'full_text_search' }"
                   @click="testParams.searchMethod = 'full_text_search'"
                 >
-                  <i class="fa-solid fa-font"></i> 全文检索
+                  <i class="fa-solid fa-font"></i> {{ $t('m1822') }}
                 </button>
               </div>
             </div>
@@ -1316,8 +1316,8 @@
             <!-- Top K -->
             <div class="param-item">
               <div class="param-label-row">
-                <label class="param-label">Top K 召回条数</label>
-                <span class="param-val-badge">{{ testParams.topK }} 条</span>
+                <label class="param-label">{{ $t('m1823') }}</label>
+                <span class="param-val-badge">{{ testParams.topK }} {{ $t('m0562') }}</span>
               </div>
               <input
                 type="range"
@@ -1332,7 +1332,7 @@
             <!-- 相似度阈值 Score Threshold -->
             <div class="param-item">
               <div class="param-label-row">
-                <label class="param-label">相似度得分阈值 (Score Threshold)</label>
+                <label class="param-label">{{ $t('m1824') }}</label>
                 <span class="param-val-badge">{{ Number(testParams.scoreThreshold).toFixed(2) }}</span>
               </div>
               <input
@@ -1343,15 +1343,15 @@
                 step="0.05"
                 class="form-range-styled"
               >
-              <div class="param-hint">低于该得分的切片将被过滤（设为 0.0 表示不过滤）</div>
+              <div class="param-hint">{{ $t('m1825') }}</div>
             </div>
 
             <!-- Rerank 开关 -->
             <div class="param-item">
               <div class="param-label-row">
-                <label class="param-label">Rerank 二次重排</label>
+                <label class="param-label">{{ $t('m1826') }}</label>
                 <span class="param-val-badge" :style="{ color: testParams.rerankEnabled ? '#10b981' : '#94a3b8' }">
-                  {{ testRerankLocked ? '未配置' : (testParams.rerankEnabled ? '已启用' : '已关闭') }}
+                  {{ testRerankLocked ? $t('m1264') : (testParams.rerankEnabled ? $t('m1827') : $t('m1828')) }}
                 </span>
               </div>
               <div class="rerank-toggle-row">
@@ -1364,15 +1364,15 @@
                 >
                   <span class="switch-ball"></span>
                 </button>
-                <span class="toggle-switch-text">{{ testRerankLocked ? '需要先在模型网关配置并生效 Rerank 模型' : (testParams.rerankEnabled ? ('调用 ' + (isDifyPage ? 'Rerank 模型' : activeRerank.modelName) + ' 对候选切片重新排序') : '仅使用融合排序') }}</span>
+                <span class="toggle-switch-text">{{ testRerankLocked ? $t('m1829') : (testParams.rerankEnabled ? ($t('m1830') + (isDifyPage ? $t('m1831') : activeRerank.modelName) + $t('m1832')) : $t('m1833')) }}</span>
               </div>
             </div>
 
             <!-- 权重配置（仅在混合检索时显示） -->
             <div v-if="testParams.searchMethod === 'hybrid_search'" class="param-item param-item-span2">
               <div class="param-label-row">
-                <label class="param-label">混合检索双路权重配比</label>
-                <span class="param-val-badge">语义 {{ Math.round(testParams.vectorWeight * 100) }}% : 关键词 {{ Math.round(testParams.keywordWeight * 100) }}%</span>
+                <label class="param-label">{{ $t('m1834') }}</label>
+                <span class="param-val-badge">{{ $t('m1835') }} {{ Math.round(testParams.vectorWeight * 100) }}{{ $t('m1836') }} {{ Math.round(testParams.keywordWeight * 100) }}%</span>
               </div>
               <div class="weights-slider-box">
                 <input
@@ -1385,9 +1385,9 @@
                   @input="onWeightSliderChange($event.target.value)"
                 >
                 <div class="weights-scale-labels">
-                  <span>偏向语义意图 (0.9 : 0.1)</span>
-                  <span>5:5 均衡</span>
-                  <span>偏向精准关键词 (0.1 : 0.9)</span>
+                  <span>{{ $t('m1837') }}</span>
+                  <span>{{ $t('m1838') }}</span>
+                  <span>{{ $t('m1839') }}</span>
                 </div>
               </div>
             </div>
@@ -1395,9 +1395,9 @@
             <!-- 父子分块展开 (P2 增强) -->
             <div v-if="!isDifyPage" class="param-item">
               <div class="param-label-row">
-                <label class="param-label">父子分块展开 (Parent-Child)</label>
+                <label class="param-label">{{ $t('m1840') }}</label>
                 <span class="param-val-badge" :style="{ color: testParams.expandParent ? '#c084fc' : '#94a3b8' }">
-                  {{ testParams.expandParent ? '已开启 (推荐)' : '已关闭' }}
+                  {{ testParams.expandParent ? $t('m1841') : $t('m1828') }}
                 </span>
               </div>
               <div class="rerank-toggle-row">
@@ -1409,16 +1409,16 @@
                 >
                   <span class="switch-ball"></span>
                 </button>
-                <span class="toggle-switch-text">{{ testParams.expandParent ? '命中子块后自动回溯展开父块大段落并跨段去重' : '仅返回命中的原始子切片' }}</span>
+                <span class="toggle-switch-text">{{ testParams.expandParent ? $t('m1842') : $t('m1843') }}</span>
               </div>
             </div>
 
             <!-- Query 智能改写与降噪 (P2 增强) -->
             <div v-if="!isDifyPage" class="param-item">
               <div class="param-label-row">
-                <label class="param-label">Query 意图改写与降噪</label>
+                <label class="param-label">{{ $t('m1844') }}</label>
                 <span class="param-val-badge" :style="{ color: testParams.rewriteEnabled ? '#60a5fa' : '#94a3b8' }">
-                  {{ testParams.rewriteEnabled ? '已开启' : '已关闭' }}
+                  {{ testParams.rewriteEnabled ? $t('m1657') : $t('m1828') }}
                 </span>
               </div>
               <div class="rerank-toggle-row">
@@ -1430,14 +1430,14 @@
                 >
                   <span class="switch-ball"></span>
                 </button>
-                <span class="toggle-switch-text">{{ testParams.rewriteEnabled ? '自动滤除前缀客套词与杂质标点，提炼核心主干' : '使用原始输入直接检索' }}</span>
+                <span class="toggle-switch-text">{{ testParams.rewriteEnabled ? $t('m1845') : $t('m1846') }}</span>
               </div>
             </div>
 
             <!-- Token 上下文预算上限 (P2 增强 - 修复 F4 缺陷) -->
             <div v-if="!isDifyPage" class="param-item">
               <div class="param-label-row">
-                <label class="param-label">上下文 Token 预算上限 (Budget Pruning)</label>
+                <label class="param-label">{{ $t('m1847') }}</label>
                 <span class="param-val-badge">{{ testParams.maxContextTokens }} Tokens</span>
               </div>
               <input
@@ -1448,15 +1448,15 @@
                 step="200"
                 class="form-range-styled"
               >
-              <div class="param-hint">动态计算并按大模型上下文窗口精准装填，废除硬编码截断</div>
+              <div class="param-hint">{{ $t('m1848') }}</div>
             </div>
 
             <!-- P4 语义缓存 (Semantic Cache) -->
             <div v-if="!isDifyPage" class="param-item">
               <div class="param-label-row">
-                <label class="param-label">语义缓存加速 (Semantic Cache)</label>
+                <label class="param-label">{{ $t('m1849') }}</label>
                 <span class="param-val-badge" :style="{ color: testParams.cacheEnabled ? '#10b981' : '#94a3b8' }">
-                  {{ testParams.cacheEnabled ? '已启用 (< 5ms 响应)' : '已旁路' }}
+                  {{ testParams.cacheEnabled ? $t('m1850') : $t('m1851') }}
                 </span>
               </div>
               <div class="rerank-toggle-row">
@@ -1468,16 +1468,16 @@
                 >
                   <span class="switch-ball"></span>
                 </button>
-                <span class="toggle-switch-text">{{ testParams.cacheEnabled ? '余弦相似度 ≥ 0.95 判定同语义复用结果' : '强制穿透缓存发起完整检索与重排' }}</span>
+                <span class="toggle-switch-text">{{ testParams.cacheEnabled ? $t('m1852') : $t('m1853') }}</span>
                 <button
                   type="button"
                   class="btn-clear-cache-small"
-                  title="清空当前知识库已缓存的所有检索结果"
+                  :title="$t('m1854')"
                   :disabled="clearingCache"
                   @click="clearSemanticCache()"
                 >
                   <i :class="clearingCache ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-trash-can'"></i>
-                  <span>清空缓存</span>
+                  <span>{{ $t('m1855') }}</span>
                 </button>
               </div>
             </div>
@@ -1485,9 +1485,9 @@
             <!-- P4 图文跨模态多模态检索 (Chapter 18) -->
             <div v-if="!isDifyPage" class="param-item">
               <div class="param-label-row">
-                <label class="param-label">图文跨模态检索 (Multimodal RAG)</label>
+                <label class="param-label">{{ $t('m1856') }}</label>
                 <span class="param-val-badge">
-                  {{ testParams.queryType === 'IMAGE' ? '以图搜图' : '以文搜图 / 混合检索' }}
+                  {{ testParams.queryType === 'IMAGE' ? $t('m1857') : $t('m1858') }}
                 </span>
               </div>
               <div class="method-pills" style="margin-bottom: 8px;">
@@ -1497,7 +1497,7 @@
                   :class="{ active: testParams.queryType === 'TEXT' }"
                   @click="testParams.queryType = 'TEXT'"
                 >
-                  <i class="fa-solid fa-font"></i> 以文搜图 / 文本
+                  <i class="fa-solid fa-font"></i> {{ $t('m1859') }}
                 </button>
                 <button
                   type="button"
@@ -1505,7 +1505,7 @@
                   :class="{ active: testParams.queryType === 'IMAGE' }"
                   @click="testParams.queryType = 'IMAGE'"
                 >
-                  <i class="fa-solid fa-image"></i> 以图搜图
+                  <i class="fa-solid fa-image"></i> {{ $t('m1857') }}
                 </button>
               </div>
               <div v-if="testParams.queryType === 'IMAGE'" class="image-query-box" style="margin-bottom: 8px;">
@@ -1513,7 +1513,7 @@
                   type="text"
                   v-model="testParams.queryImageUrl"
                   class="form-control-styled"
-                  placeholder="输入检索目标图片的 URL 或受控地址..."
+                  :placeholder="$t('m1860')"
                 />
               </div>
               <div class="rerank-toggle-row">
@@ -1525,16 +1525,16 @@
                 >
                   <span class="switch-ball"></span>
                 </button>
-                <span class="toggle-switch-text">{{ testParams.injectImagesToLlm ? '原图注入 LLM 上下文（消耗图片 Token）' : '默认仅返回引用卡片（第 18 章节约 67% Token）' }}</span>
+                <span class="toggle-switch-text">{{ testParams.injectImagesToLlm ? $t('m1861') : $t('m1862') }}</span>
                 <button
                   type="button"
                   class="btn-clear-cache-small"
-                  title="重新计算历史所有图片的 1024 维多模态视觉向量"
+                  :title="$t('m1863')"
                   :disabled="reembedding"
                   @click="reembedImages()"
                 >
                   <i :class="reembedding ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-arrows-rotate'"></i>
-                  <span>图片向量回填</span>
+                  <span>{{ $t('m1864') }}</span>
                 </button>
               </div>
             </div>
@@ -1542,9 +1542,9 @@
             <!-- P4 GraphRAG 实体多跳图谱检索 (Pilot) -->
             <div v-if="!isDifyPage" class="param-item">
               <div class="param-label-row">
-                <label class="param-label">GraphRAG 实体多跳图谱检索 (Pilot)</label>
+                <label class="param-label">{{ $t('m1865') }}</label>
                 <span class="param-val-badge" :style="{ color: testParams.graphSearchEnabled ? '#06b6d4' : '#94a3b8' }">
-                  {{ testParams.graphSearchEnabled ? '已开启' : '已关闭' }}
+                  {{ testParams.graphSearchEnabled ? $t('m1657') : $t('m1828') }}
                 </span>
               </div>
               <div class="rerank-toggle-row">
@@ -1556,16 +1556,16 @@
                 >
                   <span class="switch-ball"></span>
                 </button>
-                <span class="toggle-switch-text">{{ testParams.graphSearchEnabled ? '提取 Query 核心实体并沿知识图谱 1-hop / 2-hop 关系拓扑推导' : '仅使用常规分块检索' }}</span>
+                <span class="toggle-switch-text">{{ testParams.graphSearchEnabled ? $t('m1866') : $t('m1867') }}</span>
                 <button
                   type="button"
                   class="btn-clear-cache-small"
                   style="border-color: rgba(6, 182, 212, 0.4); color: #06b6d4;"
-                  title="查看知识库已构建的实体拓扑关系网络"
+                  :title="$t('m1868')"
                   @click="openKnowledgeGraphModal()"
                 >
                   <i class="fa-solid fa-circle-nodes"></i>
-                  <span>查看知识图谱</span>
+                  <span>{{ $t('m1869') }}</span>
                 </button>
               </div>
             </div>
@@ -1580,14 +1580,14 @@
               type="text"
               v-model="retrievalQuery"
               class="query-input"
-              placeholder="输入用于召回测试的查询语句，按回车或点击“执行检索”..."
+              :placeholder="$t('m1870')"
               @keyup.enter="executeRetrievalTest()"
             >
             <button
               v-if="retrievalQuery"
               type="button"
               class="btn-clear-query"
-              title="清空输入"
+              :title="$t('m1871')"
               @click="retrievalQuery = ''"
             >
               <i class="fa-solid fa-xmark"></i>
@@ -1599,13 +1599,13 @@
               @click="executeRetrievalTest()"
             >
               <i :class="testingRetrieval ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-paper-plane'"></i>
-              <span>{{ testingRetrieval ? '正在检索...' : '执行检索' }}</span>
+              <span>{{ testingRetrieval ? $t('m1872') : $t('m1873') }}</span>
             </button>
           </div>
 
           <!-- 推荐提问 Chips -->
           <div class="sample-queries-row">
-            <span class="sample-label"><i class="fa-regular fa-lightbulb"></i> 快速测试建议：</span>
+            <span class="sample-label"><i class="fa-regular fa-lightbulb"></i> {{ $t('m1874') }}</span>
             <button
               v-for="(q, idx) in sampleQueries"
               :key="idx"
@@ -1624,20 +1624,20 @@
             <div class="result-banner-left">
               <span class="result-stat-chip hit-count">
                 <i class="fa-solid fa-bullseye"></i>
-                命中 <strong>{{ retrievalResult.chunks?.length || 0 }}</strong> 个分块
+                {{ $t('m0352') }} <strong>{{ retrievalResult.chunks?.length || 0 }}</strong> {{ $t('m1875') }}
               </span>
               <span class="result-stat-chip latency">
                 <i class="fa-solid fa-bolt"></i>
-                端到端耗时: <strong>{{ retrievalResult.latencyMs }} ms</strong>
+                {{ $t('m1876') }} <strong>{{ retrievalResult.latencyMs }} ms</strong>
               </span>
               <span class="result-stat-chip engine">
                 <i class="fa-solid fa-microchip"></i>
-                生效引擎: <strong>{{ formatEngine(retrievalResult.engineResolution?.effectiveEngine) }}</strong>
+                {{ $t('m1877') }} <strong>{{ formatEngine(retrievalResult.engineResolution?.effectiveEngine) }}</strong>
                 <span class="engine-src-tag">({{ formatEngineSource(retrievalResult.engineResolution?.source) }})</span>
               </span>
               <span v-if="retrievalResult.metrics?.totalTokens" class="result-stat-chip" style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3);">
                 <i class="fa-solid fa-coins"></i>
-                Token 消耗: <strong>{{ retrievalResult.metrics.totalTokens }}</strong> / {{ retrievalResult.metrics.maxContextTokens || 3000 }}
+                {{ $t('m1878') }} <strong>{{ retrievalResult.metrics.totalTokens }}</strong> / {{ retrievalResult.metrics.maxContextTokens || 3000 }}
               </span>
               <span
                 v-if="retrievalResult.metrics?.budgetSummary"
@@ -1645,28 +1645,28 @@
                 :style="retrievalResult.metrics.budget?.droppedByBudget > 0
                   ? 'background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.35);'
                   : 'background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25);'"
-                title="Top K 是最多取几条；命中的子片段会展开成整段（父片段），超出 Token 预算的片段不会交给模型"
+                :title="$t('m1879')"
               >
                 <i class="fa-solid fa-filter"></i>
                 {{ retrievalResult.metrics.budgetSummary }}
               </span>
               <span v-if="retrievalResult.metrics?.rewrittenQuery && retrievalResult.metrics.rewrittenQuery !== retrievalResult.query" class="result-stat-chip" style="background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3);">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                改写后 Query: <strong>"{{ retrievalResult.metrics.rewrittenQuery }}"</strong>
+                {{ $t('m1880') }} <strong>"{{ retrievalResult.metrics.rewrittenQuery }}"</strong>
               </span>
               <span v-if="retrievalResult.metrics?.rerankApplied" class="result-stat-chip" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3);">
                 <i class="fa-solid fa-arrows-spin"></i>
-                已使用 Rerank 模型排序
+                {{ $t('m1881') }}
               </span>
               <span v-if="retrievalResult.metrics?.rerankFallback" class="result-stat-chip" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.35);">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                Rerank 未生效，已退回融合排序（请检查模型网关的 Rerank 配置）
+                {{ $t('m1882') }}
               </span>
               <span v-if="retrievalResult.metrics?.semanticCacheHit" class="result-stat-chip cache-hit-chip">
                 <i class="fa-solid fa-bolt text-emerald"></i>
-                ⚡ 命中语义缓存 (响应 <strong>{{ retrievalResult.latencyMs }} ms</strong>, 节省 100% 检索与重排)
+                {{ $t('m1883') }} <strong>{{ retrievalResult.latencyMs }} ms</strong>{{ $t('m1884') }}
                 <span v-if="retrievalResult.metrics?.cacheSimilarity" style="opacity: 0.85; font-size: 11px;">
-                  (相似度: {{ (retrievalResult.metrics.cacheSimilarity * 100).toFixed(1) }}%)
+                  {{ $t('m1885') }} {{ (retrievalResult.metrics.cacheSimilarity * 100).toFixed(1) }}%)
                 </span>
               </span>
             </div>
@@ -1678,10 +1678,10 @@
           </div>
 
           <!-- 图文知识库：整次回答最终会带的图（和逐条分块预览分开） -->
-          <section v-if="retrievalFinal" class="retrieval-final-figures" aria-label="回答最终会带的图片">
+          <section v-if="retrievalFinal" class="retrieval-final-figures" :aria-label="$t('m1886')">
             <div class="rff-head">
               <i class="fa-regular fa-images" aria-hidden="true"></i>
-              <b>回答最终会带的图片</b>
+              <b>{{ $t('m1886') }}</b>
               <span class="rff-note">{{ finalSelectionText(retrievalFinal.report) }}</span>
             </div>
             <ReferenceFigures
@@ -1706,27 +1706,27 @@
                   <span class="chunk-rank-badge" :class="'rank-' + Math.min(cIdx + 1, 3)">#{{ cIdx + 1 }}</span>
                   <span class="chunk-doc-name" :title="chunk.sourceName">
                     <i :class="chunk.chunkType === 'GRAPH' ? 'fa-solid fa-circle-nodes text-cyan' : ((chunk.imageUrl || chunk.metadata?.isImage || chunk.chunkType === 'IMAGE') ? 'fa-solid fa-image text-purple' : 'fa-solid fa-file-lines')"></i>
-                    {{ chunk.sourceName || '未命名文档' }}
+                    {{ chunk.sourceName || $t('m1887') }}
                   </span>
                   <span v-if="chunk.metadata?.parentExpanded" class="tag-parent-expanded" style="background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); font-size: 11px; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-                    <i class="fa-solid fa-diagram-project"></i> 已展开父块
+                    <i class="fa-solid fa-diagram-project"></i> {{ $t('m1888') }}
                   </span>
                   <span v-if="chunk.metadata?.semanticCacheHit" class="tag-cache-hit">
-                    <i class="fa-solid fa-bolt"></i> 缓存命中
+                    <i class="fa-solid fa-bolt"></i> {{ $t('m1889') }}
                   </span>
                   <span v-if="chunk.matchedBy" class="badge-matched-by" :class="'matched-' + chunk.matchedBy.toLowerCase()">
                     <i class="fa-solid" :class="chunk.matchedBy === 'IMAGE_VECTOR' ? 'fa-image' : (chunk.matchedBy === 'CAPTION' ? 'fa-quote-left' : (chunk.matchedBy === 'INDEX_ITEM' ? 'fa-layer-group' : 'fa-font'))"></i>
-                    {{ chunk.matchedBy === 'IMAGE_VECTOR' ? '视觉向量命中' : (chunk.matchedBy === 'CAPTION' ? '描述文本命中' : (chunk.matchedBy === 'INDEX_ITEM' ? '经由索引项命中' : '文本命中')) }}
+                    {{ chunk.matchedBy === 'IMAGE_VECTOR' ? $t('m1890') : (chunk.matchedBy === 'CAPTION' ? $t('m1891') : (chunk.matchedBy === 'INDEX_ITEM' ? $t('m1892') : $t('m1893'))) }}
                   </span>
                   <span v-if="chunk.matchedBy === 'INDEX_ITEM' && chunk.metadata?.indexQuestion" class="chunk-seg-index"
-                        :title="'命中的补充索引问题：' + chunk.metadata.indexQuestion">
-                    索引项：{{ chunk.metadata.indexQuestion }}
+                        :title="$t('m1894') + chunk.metadata.indexQuestion">
+                    {{ $t('m1895') }}{{ chunk.metadata.indexQuestion }}
                   </span>
                   <span v-if="chunk.chunkType === 'GRAPH'" class="tag-graph-hit">
                     <i class="fa-solid fa-circle-nodes"></i> GraphRAG
                   </span>
                   <span v-if="chunk.segmentIndex !== null && chunk.segmentIndex !== undefined" class="chunk-seg-index">
-                    分段 #{{ chunk.segmentIndex }}
+                    {{ $t('m1896') }}{{ chunk.segmentIndex }}
                   </span>
                   <span v-if="chunk.tokenCount" class="chunk-tokens">
                     {{ chunk.tokenCount }} Tokens
@@ -1734,16 +1734,16 @@
                 </div>
                 <div class="chunk-score-group">
                   <span class="chunk-score-pill score-fused" :class="getScoreClass(chunk.score)">
-                    <i class="fa-solid fa-chart-simple"></i> 得分: {{ formatScore(chunk.score) }}
+                    <i class="fa-solid fa-chart-simple"></i> {{ $t('m1897') }} {{ formatScore(chunk.score) }}
                   </span>
                   <span v-if="chunk.vectorScore" class="chunk-score-pill score-sub">
-                    向量: {{ formatScore(chunk.vectorScore) }}
+                    {{ $t('m1898') }} {{ formatScore(chunk.vectorScore) }}
                   </span>
                   <span v-if="chunk.keywordScore" class="chunk-score-pill score-sub">
-                    关键词: {{ formatScore(chunk.keywordScore) }}
+                    {{ $t('m1899') }} {{ formatScore(chunk.keywordScore) }}
                   </span>
                   <span v-if="chunk.rerankScore" class="chunk-score-pill score-sub score-rerank">
-                    重排: {{ formatScore(chunk.rerankScore) }}
+                    {{ $t('m1900') }} {{ formatScore(chunk.rerankScore) }}
                   </span>
                 </div>
               </div>
@@ -1753,14 +1753,14 @@
                 <!-- P4 多模态图片预览卡片 (Chapter 18) -->
                 <div v-if="chunk.imageUrl || chunk.metadata?.isImage || chunk.chunkType === 'IMAGE'" class="chunk-image-card">
                   <div class="image-thumb-wrap" @click="previewImgUrl = chunk.imageUrl">
-                    <img :src="chunk.imageUrl" alt="切片图片" class="chunk-img-thumb" @error="$event.target.style.display='none'" />
-                    <div class="thumb-zoom-overlay"><i class="fa-solid fa-magnifying-glass-plus"></i> 点击放大</div>
+                    <img :src="chunk.imageUrl" :alt="$t('m1901')" class="chunk-img-thumb" @error="$event.target.style.display='none'" />
+                    <div class="thumb-zoom-overlay"><i class="fa-solid fa-magnifying-glass-plus"></i> {{ $t('m1902') }}</div>
                   </div>
                   <div class="image-meta-info">
                     <div class="image-matched-row">
                       <span class="badge-matched-by" :class="chunk.matchedBy === 'IMAGE_VECTOR' ? 'match-vector' : 'match-caption'">
                         <i class="fa-solid fa-image"></i>
-                        {{ chunk.matchedBy === 'IMAGE_VECTOR' ? '多模态视觉向量命中' : (chunk.matchedBy === 'CAPTION' ? 'VLM 描述文本命中' : '图文关联命中') }}
+                        {{ chunk.matchedBy === 'IMAGE_VECTOR' ? $t('m1903') : (chunk.matchedBy === 'CAPTION' ? $t('m1904') : $t('m1905')) }}
                       </span>
                       <span v-if="chunk.imageUrl" class="image-url-link" :title="chunk.imageUrl">
                         <i class="fa-solid fa-link"></i> {{ chunk.imageUrl }}
@@ -1781,7 +1781,7 @@
                 <div v-if="chunk.metadata?.parentExpanded && chunk.metadata?.originalChildContent" class="original-child-expand-box" style="margin-top: 8px;">
                   <button type="button" class="btn-toggle-orig-child" @click="toggleOriginalChild(cIdx)">
                     <i :class="showOriginalChildMap.has(cIdx) ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
-                    <span>{{ showOriginalChildMap.has(cIdx) ? '收起高精度命中子切片' : '查看高精度命中子切片（展开前原文）' }}</span>
+                    <span>{{ showOriginalChildMap.has(cIdx) ? $t('m1906') : $t('m1907') }}</span>
                   </button>
                   <div v-if="showOriginalChildMap.has(cIdx)" class="orig-child-text">
                     {{ chunk.metadata.originalChildContent }}
@@ -1793,7 +1793,7 @@
                   class="btn-expand-chunk"
                   @click="toggleChunkExpand(cIdx)"
                 >
-                  <span>{{ expandedChunks.has(cIdx) ? '收起内容' : '展开全文' }}</span>
+                  <span>{{ expandedChunks.has(cIdx) ? $t('m1908') : $t('m1909') }}</span>
                   <i class="fa-solid" :class="expandedChunks.has(cIdx) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </button>
               </div>
@@ -1801,8 +1801,8 @@
               <ReferenceFigures
                 v-if="retrievalFigures[chunk.chunkId]"
                 :attachments="retrievalFigures[chunk.chunkId]"
-                title="会带出的图片"
-                subtitle="回答用到这个分块时附上"
+                :title="$t('m1910')"
+                :subtitle="$t('e008')"
                 show-relation
               />
 
@@ -1814,10 +1814,10 @@
                 <button
                   type="button"
                   class="btn-copy-chunk"
-                  title="复制此切片文本"
+                  :title="$t('m1911')"
                   @click="copyChunkText(chunk.content)"
                 >
-                  <i class="fa-regular fa-clone"></i> <span>复制内容</span>
+                  <i class="fa-regular fa-clone"></i> <span>{{ $t('m1912') }}</span>
                 </button>
               </div>
             </div>
@@ -1831,24 +1831,24 @@
             <div class="empty-icon-wrap diagnostic-icon">
               <i class="fa-solid fa-triangle-exclamation"></i>
             </div>
-            <h3>未召回任何匹配分块</h3>
+            <h3>{{ $t('m1913') }}</h3>
             <div class="diagnostic-box">
               <div class="diagnostic-reason">
                 <i class="fa-solid fa-stethoscope"></i>
                 <span>
-                  <strong>诊断分析：</strong>当前相似度阈值设置为 <strong>{{ Number(testParams.scoreThreshold).toFixed(2) }}</strong>，
-                  {{ testParams.scoreThreshold >= 0.6 ? '阈值设置偏高，导致相关性稍弱的候选分块被严格过滤；' : '库内文档中可能缺少与该查询语义相近的段落内容；' }}
-                  检索策略当前为 <strong>{{ getSearchMethodLabel(testParams.searchMethod) }}</strong>。
+                  <strong>{{ $t('m1914') }}</strong>{{ $t('m1915') }} <strong>{{ Number(testParams.scoreThreshold).toFixed(2) }}</strong>，
+                  {{ testParams.scoreThreshold >= 0.6 ? $t('m1916') : $t('m1917') }}
+                  {{ $t('m1918') }} <strong>{{ getSearchMethodLabel(testParams.searchMethod) }}</strong>。
                 </span>
               </div>
               <div class="diagnostic-actions">
                 <button type="button" class="btn-diag-action" @click="retryWithLowerThreshold">
                   <i class="fa-solid fa-wand-magic-sparkles"></i>
-                  <span>一键调优：阈值降至 0.3 并采用混合检索重试</span>
+                  <span>{{ $t('m1919') }}</span>
                 </button>
                 <button type="button" class="btn-diag-action secondary" @click="retryWithZeroThreshold">
                   <i class="fa-solid fa-filter-circle-xmark"></i>
-                  <span>解除阈值过滤 (0.0) 查看原始候选段落</span>
+                  <span>{{ $t('m1920') }}</span>
                 </button>
               </div>
             </div>
@@ -1860,8 +1860,8 @@
           <div class="placeholder-icon">
             <i class="fa-solid fa-radar"></i>
           </div>
-          <h3>准备就绪，输入问题开始召回测试</h3>
-          <p>输入您关心的业务问题，点击“执行检索”即可实时查看分块召回效果、得分详情与耗时指标。</p>
+          <h3>{{ $t('m1921') }}</h3>
+          <p>{{ $t('m1922') }}</p>
         </div>
       </div>
 
@@ -1878,13 +1878,13 @@
       <div v-if="activeSubTab === 'alias-review' && selectedKb" class="kb-tab-content">
         <div class="gen-review-switch">
           <button type="button" :class="{ active: genReviewKind === 'alias' }" @click="genReviewKind = 'alias'">
-            FAQ 相似问法<span v-if="aliasPendingCount > 0" class="gen-review-count">{{ aliasPendingCount }}</span>
+            {{ $t('m1923') }}<span v-if="aliasPendingCount > 0" class="gen-review-count">{{ aliasPendingCount }}</span>
           </button>
           <button type="button" :class="{ active: genReviewKind === 'index' }" @click="genReviewKind = 'index'">
-            文档补充索引<span v-if="indexPendingCount > 0" class="gen-review-count">{{ indexPendingCount }}</span>
+            {{ $t('m1924') }}<span v-if="indexPendingCount > 0" class="gen-review-count">{{ indexPendingCount }}</span>
           </button>
           <button type="button" :class="{ active: genReviewKind === 'correction' }" @click="genReviewKind = 'correction'">
-            日志纠错<span v-if="correctionPendingCount > 0" class="gen-review-count">{{ correctionPendingCount }}</span>
+            {{ $t('m0410') }}<span v-if="correctionPendingCount > 0" class="gen-review-count">{{ correctionPendingCount }}</span>
           </button>
         </div>
         <KnowledgeAliasReview
@@ -1945,14 +1945,14 @@
       <div v-if="!isDifyPage" v-show="activeSubTab === 'cost-governance'" class="kb-tab-content cost-governance-tab">
         <div class="cost-header-banner">
           <div class="cost-banner-info">
-            <h3><i class="fa-solid fa-coins text-amber"></i> 知识库成本看板与多格式治理模型</h3>
+            <h3><i class="fa-solid fa-coins text-amber"></i> {{ $t('m1925') }}</h3>
             <p>
-              计费参考：向量嵌入按 ￥0.5 / 1M Tokens 计量，重新排序按 ￥0.003 / 次计量。动态 Token 预算制有效阻断超长上下文对大模型造成的冗余开销。
+              {{ $t('m1926') }}
             </p>
           </div>
-          <button type="button" class="btn-cost-refresh" :disabled="loadingCostStats" title="刷新成本与治理指标" @click="loadCostStats">
+          <button type="button" class="btn-cost-refresh" :disabled="loadingCostStats" :title="$t('m1927')" @click="loadCostStats">
             <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loadingCostStats }"></i>
-            <span>刷新指标</span>
+            <span>{{ $t('m1928') }}</span>
           </button>
         </div>
 
@@ -1961,36 +1961,36 @@
           <div class="cost-card card-blue">
             <div class="cost-card-icon"><i class="fa-solid fa-layer-group"></i></div>
             <div class="cost-card-content">
-              <span class="cost-label">累计入库 Embedding Tokens</span>
+              <span class="cost-label">{{ $t('m1929') }}</span>
               <span class="cost-val">{{ (costStats.embeddingTokens || 0).toLocaleString() }}</span>
-              <span class="cost-sub">预估嵌入费用: ￥{{ (costStats.embeddingCostYuan || 0).toFixed(4) }} 元</span>
+              <span class="cost-sub">{{ $t('m1930') }}{{ (costStats.embeddingCostYuan || 0).toFixed(4) }} {{ $t('m1931') }}</span>
             </div>
           </div>
           <!-- 卡片 2: 检索消耗与节省 -->
           <div class="cost-card card-emerald">
             <div class="cost-card-icon"><i class="fa-solid fa-bolt"></i></div>
             <div class="cost-card-content">
-              <span class="cost-label">累计检索 Retrieval Tokens</span>
+              <span class="cost-label">{{ $t('m1932') }}</span>
               <span class="cost-val">{{ (costStats.retrievalTokens || 0).toLocaleString() }}</span>
-              <span class="cost-sub text-emerald">预算机制预估已节省 ~{{ (costStats.budgetSavedTokens || 0).toLocaleString() }} Tokens</span>
+              <span class="cost-sub text-emerald">{{ $t('m1933') }}{{ (costStats.budgetSavedTokens || 0).toLocaleString() }} Tokens</span>
             </div>
           </div>
           <!-- 卡片 3: 重排调用 -->
           <div class="cost-card card-purple">
             <div class="cost-card-icon"><i class="fa-solid fa-arrows-split-up-and-left"></i></div>
             <div class="cost-card-content">
-              <span class="cost-label">累计 Rerank 重新排序调用</span>
-              <span class="cost-val">{{ (costStats.rerankCalls || 0).toLocaleString() }} <small>次</small></span>
-              <span class="cost-sub">{{ (costStats.rerankTokens || 0).toLocaleString() }} Tokens · 约 ￥{{ (costStats.rerankCostYuan || 0).toFixed(4) }} 元</span>
+              <span class="cost-label">{{ $t('m1934') }}</span>
+              <span class="cost-val">{{ (costStats.rerankCalls || 0).toLocaleString() }} <small>{{ $t('m0273') }}</small></span>
+              <span class="cost-sub">{{ (costStats.rerankTokens || 0).toLocaleString() }} {{ $t('m1935') }}{{ (costStats.rerankCostYuan || 0).toFixed(4) }} {{ $t('m1931') }}</span>
             </div>
           </div>
           <!-- 卡片 4: 综合治理预估费用 -->
           <div class="cost-card card-amber">
             <div class="cost-card-icon"><i class="fa-solid fa-receipt"></i></div>
             <div class="cost-card-content">
-              <span class="cost-label">知识库累计治理总费用</span>
-              <span class="cost-val text-amber">￥{{ (costStats.estimatedCostYuan || 0).toFixed(4) }} <small>元</small></span>
-              <span class="cost-sub">嵌入 + 重排序综合账单</span>
+              <span class="cost-label">{{ $t('m1936') }}</span>
+              <span class="cost-val text-amber">￥{{ (costStats.estimatedCostYuan || 0).toFixed(4) }} <small>{{ $t('m1931') }}</small></span>
+              <span class="cost-sub">{{ $t('m1937') }}</span>
             </div>
           </div>
         </div>
@@ -2000,18 +2000,18 @@
           <div class="gov-card">
             <div class="gov-card-header">
               <i class="fa-solid fa-file-shield text-blue"></i>
-              <h4>多格式文档解析与结构化提取能力 (Phase P3)</h4>
+              <h4>{{ $t('m1938') }}</h4>
             </div>
             <div class="gov-card-body">
               <div class="format-chips-list">
-                <span class="format-chip active"><i class="fa-solid fa-table"></i> CSV / TSV 表头自动透传</span>
-                <span class="format-chip active"><i class="fa-solid fa-file-word"></i> Word DOCX (OOXML 结构化解析)</span>
-                <span class="format-chip active"><i class="fa-solid fa-file-pdf"></i> PDF (原生字符流提取 + 扫描件判定)</span>
-                <span class="format-chip active"><i class="fa-solid fa-code"></i> JSON / TXT / Markdown (智能编码探测)</span>
+                <span class="format-chip active"><i class="fa-solid fa-table"></i> {{ $t('m1939') }}</span>
+                <span class="format-chip active"><i class="fa-solid fa-file-word"></i> {{ $t('m1940') }}</span>
+                <span class="format-chip active"><i class="fa-solid fa-file-pdf"></i> {{ $t('m1941') }}</span>
+                <span class="format-chip active"><i class="fa-solid fa-code"></i> {{ $t('m1942') }}</span>
               </div>
               <p class="gov-card-tip">
                 <i class="fa-solid fa-circle-check text-emerald"></i>
-                表格表头透传算法确保每一行切片均包含完整列头语义，杜绝传统分块后数据行上下文丢失的缺陷。
+                {{ $t('m1943') }}
               </p>
             </div>
           </div>
@@ -2019,19 +2019,19 @@
           <div class="gov-card">
             <div class="gov-card-header">
               <i class="fa-solid fa-eye text-purple"></i>
-              <h4>可插拔 OCR 引擎适配状态 (本地部署 PaddleOCR / 在线云端 API 双模)</h4>
+              <h4>{{ $t('m1944') }}</h4>
             </div>
             <div class="gov-card-body">
               <div class="ocr-status-row">
                 <span class="ocr-status-badge" :class="costStats?.ocrStatus?.enabled ? 'enabled' : 'disabled'">
                   <i :class="costStats?.ocrStatus?.enabled ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-pause'"></i>
-                  {{ costStats?.ocrStatus?.enabled ? 'OCR 服务就绪 (' + (costStats?.ocrStatus?.provider || 'LOCAL_PADDLE') + ')' : 'OCR 插件处于休眠/降级模式' }}
+                  {{ costStats?.ocrStatus?.enabled ? $t('m1945') + (costStats?.ocrStatus?.provider || 'LOCAL_PADDLE') + ')' : $t('m1946') }}
                 </span>
-                <span class="ocr-feature-tag">双模灵活选择：本地部署 PaddleOCR (数据不出网) / 在线云端 API (零运维)</span>
-                <span class="ocr-feature-tag">扫描件自动判定 (页均字符 &lt; 50)</span>
+                <span class="ocr-feature-tag">{{ $t('m1947') }}</span>
+                <span class="ocr-feature-tag">{{ $t('m1948') }}</span>
               </div>
               <p class="gov-card-tip">
-                支持【选项 1：本地部署 PaddleOCR 容器】（100% 离线内网）与【选项 2：在线云端 API / 通义千问-VL】（开箱即用免安装环境）双模自由配置。当检测到影印扫描件 PDF 或图片时智能路由执行文字转写；未启用时自动平滑降级并保留原始元数据。
+                {{ $t('m1949') }}
               </p>
             </div>
           </div>
@@ -2044,33 +2044,33 @@
     <div class="modal-backdrop" :class="{ open: !!chunkPreview }" @click.self="chunkPreview = null">
       <div class="modal-dialog" style="max-width: 860px;">
         <div class="modal-header">
-          <h3>分块预览 - {{ chunkPreview?.fileName }}</h3>
+          <h3>{{ $t('m1950') }} {{ chunkPreview?.fileName }}</h3>
           <button class="btn-modal-close" @click="chunkPreview = null"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div v-if="chunkPreview" class="modal-body chunk-preview-body">
           <div class="chunk-preview-stats">
-            <span>{{ chunkPreview.customized ? '自定义分块' : '默认分块' }}</span>
-            <span>原文 {{ chunkPreview.textChars }} 字</span>
-            <span>共 <strong>{{ chunkPreview.chunkCount }}</strong> 块</span>
-            <span v-if="chunkPreview.parentCount">父块 {{ chunkPreview.parentCount }} 个</span>
-            <span>平均 {{ chunkPreview.avgChars }} 字，最长 {{ chunkPreview.maxChars }} 字</span>
-            <span v-if="chunkPreview.scanned">扫描件，已走 OCR</span>
+            <span>{{ chunkPreview.customized ? $t('m1951') : $t('m1952') }}</span>
+            <span>{{ $t('m1953') }} {{ chunkPreview.textChars }} {{ $t('m1954') }}</span>
+            <span>{{ $t('m0038') }} <strong>{{ chunkPreview.chunkCount }}</strong> {{ $t('m1955') }}</span>
+            <span v-if="chunkPreview.parentCount">{{ $t('m1956') }} {{ chunkPreview.parentCount }} {{ $t('m0566') }}</span>
+            <span>{{ $t('m1957') }} {{ chunkPreview.avgChars }} {{ $t('m1958') }} {{ chunkPreview.maxChars }} {{ $t('m1954') }}</span>
+            <span v-if="chunkPreview.scanned">{{ $t('m1959') }}</span>
           </div>
-          <p class="chunk-settings-hint">只解析和切片，没有入库。{{ chunkPreview.truncated ? `下面显示前 ${chunkPreview.chunks.length} 块。` : '' }}检索时用「上下文标题 + 内容」，父子分块命中后把整个父块交给模型。</p>
+          <p class="chunk-settings-hint">{{ $t('m1960') }}{{ chunkPreview.truncated ? $t('m1961', { p0: chunkPreview.chunks.length }) : '' }}{{ $t('m1962') }}</p>
           <div v-for="c in chunkPreview.chunks" :key="c.index" class="chunk-preview-item">
             <div class="chunk-preview-meta">
               <span>#{{ c.index }}</span>
-              <span>{{ c.charCount }} 字</span>
-              <span v-if="c.parentNo">父块 {{ c.parentNo }}（{{ c.parentCharCount }} 字）</span>
+              <span>{{ c.charCount }} {{ $t('m1954') }}</span>
+              <span v-if="c.parentNo">{{ $t('m1956') }} {{ c.parentNo }}（{{ c.parentCharCount }} {{ $t('m1963') }}</span>
               <span v-if="c.contextTitle" class="chunk-preview-title">{{ c.contextTitle }}</span>
             </div>
             <pre class="chunk-preview-content">{{ c.content }}</pre>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="chunkPreview = null">关闭</button>
+          <button type="button" class="btn-secondary" @click="chunkPreview = null">{{ $t('m0381') }}</button>
           <button type="button" class="btn-create-agent" :disabled="uploading" @click="chunkPreview = null; executeUpload()">
-            <i class="fa-solid fa-arrow-up-from-bracket"></i> <span>按这个设置上传</span>
+            <i class="fa-solid fa-arrow-up-from-bracket"></i> <span>{{ $t('m1964') }}</span>
           </button>
         </div>
       </div>
@@ -2079,7 +2079,7 @@
     <div class="modal-backdrop" :class="{ open: kbModalOpen }">
       <div class="modal-dialog kb-form-dialog">
         <div class="modal-header">
-          <h3>{{ kbForm.id ? '编辑知识库配置' : (kbForm.provider === 'SPRING_AI' ? '新建通用知识库' : '新建 Dify 知识库') }}</h3>
+          <h3>{{ kbForm.id ? $t('m1965') : (kbForm.provider === 'SPRING_AI' ? $t('m1966') : $t('m1967')) }}</h3>
           <button class="btn-modal-close" @click="kbModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveKnowledgeBase">
@@ -2087,33 +2087,33 @@
             <!-- 左栏：基本信息 -->
             <div class="kb-form-col">
             <div class="form-group">
-              <label class="form-label">知识库名称 *</label>
-              <input v-model="kbForm.name" class="form-control-styled" placeholder="例如：产品知识库、售后排障手册..." required>
+              <label class="form-label">{{ $t('m1968') }}</label>
+              <input v-model="kbForm.name" class="form-control-styled" :placeholder="$t('m1969')" required>
             </div>
 
             <!-- Embedding 向量模型 -->
             <div class="form-group">
-              <label class="form-label">向量模型</label>
+              <label class="form-label">{{ $t('m1595') }}</label>
               <div class="embedding-model-box">
                 <!-- 内置引擎展示当前生效的向量模型 -->
                 <div v-if="kbForm.provider === 'SPRING_AI'" class="embedding-model-item">
                   <template v-if="activeEmbedding.configured">
                     <div class="model-info-row">
-                      <span class="model-name"><i class="fa-solid fa-cube"></i> {{ activeEmbedding.modelName }}（{{ activeEmbedding.dimension }} 维）</span>
-                      <span class="tag-recommend">当前生效</span>
+                      <span class="model-name"><i class="fa-solid fa-cube"></i> {{ activeEmbedding.modelName }}（{{ activeEmbedding.dimension }} {{ $t('m1970') }}</span>
+                      <span class="tag-recommend">{{ $t('m0964') }}</span>
                     </div>
                     <div class="model-desc">
-                      使用模型网关中已激活的向量模型「{{ activeEmbedding.name }}」。内置引擎的知识库统一使用该模型，如需更换请到「模型网关 → 向量模型」切换激活配置。
+                      {{ $t('m1971') }}{{ activeEmbedding.name }}{{ $t('m1972') }}
                     </div>
                   </template>
                   <template v-else>
                     <div class="model-info-row">
-                      <span class="model-name"><i class="fa-solid fa-cube"></i> 未配置向量模型</span>
-                      <span class="tag-recommend">需配置</span>
+                      <span class="model-name"><i class="fa-solid fa-cube"></i> {{ $t('m1973') }}</span>
+                      <span class="tag-recommend">{{ $t('m1974') }}</span>
                     </div>
                     <div class="model-desc">
-                      尚未在「模型网关 → 向量模型」中激活任何配置，文档将无法生成语义向量。请先配置并激活一个向量模型。
-                      <router-link v-if="isSuperAdmin" to="/dashboard?tab=gateway-embedding" class="kb-gateway-link" @click="kbModalOpen = false">去配置向量模型 →</router-link>
+                      {{ $t('m1975') }}
+                      <router-link v-if="isSuperAdmin" to="/dashboard?tab=gateway-embedding" class="kb-gateway-link" @click="kbModalOpen = false">{{ $t('m1976') }}</router-link>
                     </div>
                   </template>
                 </div>
@@ -2122,26 +2122,26 @@
                 <div v-else class="embedding-model-item">
                   <div class="model-info-row">
                     <span class="model-name"><i class="fa-solid fa-cube text-blue"></i> text-embedding-v3</span>
-                    <span class="tag-recommend">Dify 官方推荐</span>
+                    <span class="tag-recommend">{{ $t('m1977') }}</span>
                   </div>
                   <div class="model-desc">
-                    通义千问高质量向量模型 (Provider: 通义千问)，适配 Dify 高精度语义切片与向量索引。
+                    {{ $t('m1978') }}
                   </div>
                 </div>
 
                 <div v-if="kbForm.id" class="input-hint text-amber" style="margin-top: 6px;">
-                  <i class="fa-solid fa-circle-info"></i> {{ kbForm.provider === 'SPRING_AI' ? '提示：在模型网关切换向量模型后，已入库文档需要重新索引才能按新模型检索' : 'Dify 规则：已建立知识库的 Embedding 模型在初始化后不可变更' }}
+                  <i class="fa-solid fa-circle-info"></i> {{ kbForm.provider === 'SPRING_AI' ? $t('m1979') : $t('m1980') }}
                 </div>
               </div>
             </div>
 
             <div class="form-group">
-              <label class="form-label">业务功能与描述</label>
+              <label class="form-label">{{ $t('m1981') }}</label>
               <textarea
                 v-model="kbForm.description"
                 class="form-control-styled"
                 rows="5"
-                placeholder="详细说明此知识库包含的资料范围及使用场景..."
+                :placeholder="$t('m1982')"
               ></textarea>
             </div>
             </div>
@@ -2150,7 +2150,7 @@
             <div class="kb-form-col">
             <!-- 检索设置 (混合检索 / 向量检索 / 全文检索) -->
             <div class="form-group">
-              <label class="form-label">检索方式 *</label>
+              <label class="form-label">{{ $t('m1983') }}</label>
               <div class="retrieval-method-grid">
                 <div
                   class="retrieval-card"
@@ -2159,10 +2159,10 @@
                 >
                   <div class="retrieval-card-top">
                     <i class="fa-solid fa-layer-group"></i>
-                    <span class="retrieval-card-title">混合检索 (Hybrid)</span>
-                    <span class="tag-recommend">推荐</span>
+                    <span class="retrieval-card-title">{{ $t('m1984') }}</span>
+                    <span class="tag-recommend">{{ $t('m1985') }}</span>
                   </div>
-                  <p class="retrieval-card-desc">结合向量检索与全文检索双路召回并融合排序，精度与泛化能力最佳</p>
+                  <p class="retrieval-card-desc">{{ $t('m1986') }}</p>
                 </div>
                 <div
                   class="retrieval-card"
@@ -2171,9 +2171,9 @@
                 >
                   <div class="retrieval-card-top">
                     <i class="fa-solid fa-brain"></i>
-                    <span class="retrieval-card-title">向量检索 (Semantic)</span>
+                    <span class="retrieval-card-title">{{ $t('m1987') }}</span>
                   </div>
-                  <p class="retrieval-card-desc">生成查询向量并搜索最相似文本分段，擅长理解语义、意图和近义表达</p>
+                  <p class="retrieval-card-desc">{{ $t('m1988') }}</p>
                 </div>
                 <div
                   class="retrieval-card"
@@ -2182,9 +2182,9 @@
                 >
                   <div class="retrieval-card-top">
                     <i class="fa-solid fa-font"></i>
-                    <span class="retrieval-card-title">全文检索 (Full-text)</span>
+                    <span class="retrieval-card-title">{{ $t('m1989') }}</span>
                   </div>
-                  <p class="retrieval-card-desc">基于传统分词与倒排索引，擅长精准匹配专有名词、产品型号与特定编号</p>
+                  <p class="retrieval-card-desc">{{ $t('m1990') }}</p>
                 </div>
               </div>
             </div>
@@ -2192,7 +2192,7 @@
             <!-- 检索参数微调 -->
             <div class="form-row-2">
               <div class="form-group">
-                <label class="form-label">Top K 召回条数: <strong>{{ kbForm.topK }}</strong> 条</label>
+                <label class="form-label">{{ $t('m1991') }} <strong>{{ kbForm.topK }}</strong> {{ $t('m0562') }}</label>
                 <div class="slider-control-row">
                   <input
                     type="range"
@@ -2204,7 +2204,7 @@
                   >
                   <span class="slider-num-pill">{{ kbForm.topK }}</span>
                 </div>
-                <div class="input-hint">向智能体对话上下文注入的最佳匹配段落数（建议 3~5）</div>
+                <div class="input-hint">{{ $t('m1992') }}</div>
               </div>
 
             </div>
@@ -2213,7 +2213,7 @@
             <div v-if="kbForm.searchMethod === 'hybrid_search'" class="hybrid-rerank-container">
               <div class="rerank-mode-header">
                 <label class="form-label" style="margin-bottom: 0;">
-                  <i class="fa-solid fa-sliders text-blue"></i> 混合检索重排机制 (Reranking)
+                  <i class="fa-solid fa-sliders text-blue"></i> {{ $t('m1993') }}
                 </label>
                 <div class="rerank-mode-tabs">
                   <button
@@ -2222,36 +2222,36 @@
                     :class="{ active: kbForm.rerankMode === 'weighted_score' }"
                     @click="kbForm.rerankMode = 'weighted_score'"
                   >
-                    <i class="fa-solid fa-scale-balanced"></i> 权重设置 (推荐)
+                    <i class="fa-solid fa-scale-balanced"></i> {{ $t('m1994') }}
                   </button>
                   <button
                     type="button"
                     class="mode-tab-btn"
                     :class="{ active: kbForm.rerankMode === 'reranking_model' }"
                     :disabled="formRerankLocked"
-                    :title="formRerankLocked ? '请先在模型网关配置并生效 Rerank 模型' : ''"
+                    :title="formRerankLocked ? $t('m1995') : ''"
                     @click="kbForm.rerankMode = 'reranking_model'"
                   >
-                    <i class="fa-solid fa-arrows-spin"></i> Rerank 模型
+                    <i class="fa-solid fa-arrows-spin"></i> {{ $t('m1831') }}
                   </button>
                 </div>
               </div>
 
               <p v-if="formRerankLocked" class="rerank-locked-hint">
                 <i class="fa-solid fa-circle-info"></i>
-                尚未配置 Rerank 模型，暂时不能选择「Rerank 模型」。{{ isSuperAdmin ? '' : '请联系超级管理员在模型网关中配置。' }}
-                <router-link v-if="isSuperAdmin" to="/dashboard?tab=gateway-rerank" class="kb-gateway-link" @click="kbModalOpen = false">去配置 Rerank 模型 →</router-link>
+                {{ $t('m1996') }}{{ isSuperAdmin ? '' : $t('m1997') }}
+                <router-link v-if="isSuperAdmin" to="/dashboard?tab=gateway-rerank" class="kb-gateway-link" @click="kbModalOpen = false">{{ $t('m1998') }}</router-link>
               </p>
 
               <!-- 方案 1: 权重设置 (Weighted score) -->
               <div v-if="kbForm.rerankMode === 'weighted_score'" class="weights-control-card">
                 <div class="weights-labels-row">
                   <div class="weight-label-item">
-                    <span class="weight-title"><i class="fa-solid fa-brain"></i> 语义检索权重 (Vector)</span>
+                    <span class="weight-title"><i class="fa-solid fa-brain"></i> {{ $t('m1999') }}</span>
                     <span class="weight-value">{{ Math.round((kbForm.vectorWeight || 0.5) * 100) }}% ({{ kbForm.vectorWeight || 0.5 }})</span>
                   </div>
                   <div class="weight-label-item" style="text-align: right;">
-                    <span class="weight-title"><i class="fa-solid fa-font"></i> 关键字检索权重 (Keyword)</span>
+                    <span class="weight-title"><i class="fa-solid fa-font"></i> {{ $t('m2000') }}</span>
                     <span class="weight-value" style="color: #10b981;">{{ Math.round((kbForm.keywordWeight || 0.5) * 100) }}% ({{ kbForm.keywordWeight || 0.5 }})</span>
                   </div>
                 </div>
@@ -2270,15 +2270,15 @@
 
                 <div class="weights-ratio-bar">
                   <div class="ratio-segment vector-segment" :style="{ width: ((kbForm.vectorWeight || 0.5) * 100) + '%' }">
-                    语义 {{ Math.round((kbForm.vectorWeight || 0.5) * 100) }}%
+                    {{ $t('m1835') }} {{ Math.round((kbForm.vectorWeight || 0.5) * 100) }}%
                   </div>
                   <div class="ratio-segment keyword-segment" :style="{ width: ((kbForm.keywordWeight || 0.5) * 100) + '%' }">
-                    关键词 {{ Math.round((kbForm.keywordWeight || 0.5) * 100) }}%
+                    {{ $t('m2001') }} {{ Math.round((kbForm.keywordWeight || 0.5) * 100) }}%
                   </div>
                 </div>
 
                 <div class="input-hint">
-                  <i class="fa-solid fa-circle-info"></i> 默认 5:5：语义检索保障换一种说法也能找到，关键词检索保障专有名词、参数、文件名精确命中。产品手册、FAQ 这类术语多的知识库可调高关键词权重。
+                  <i class="fa-solid fa-circle-info"></i> {{ $t('m2002') }}
                 </div>
               </div>
 
@@ -2287,25 +2287,25 @@
                 <template v-if="kbForm.provider !== 'SPRING_AI'">
                   <div class="model-info-row">
                     <span class="model-name"><i class="fa-solid fa-arrows-spin"></i> {{ kbForm.rerankModel || 'qwen3-rerank' }}</span>
-                    <span class="tag-recommend">Dify 配置</span>
+                    <span class="tag-recommend">{{ $t('m2003') }}</span>
                   </div>
-                  <div class="model-desc">由 Dify 调用这个模型重新排序，需要先在 Dify 中配置好该模型。</div>
+                  <div class="model-desc">{{ $t('m2004') }}</div>
                 </template>
                 <template v-else-if="activeRerank.configured">
                   <div class="model-info-row">
                     <span class="model-name"><i class="fa-solid fa-arrows-spin"></i> {{ activeRerank.modelName }}</span>
-                    <span class="tag-recommend">当前生效</span>
+                    <span class="tag-recommend">{{ $t('m0964') }}</span>
                   </div>
                   <div class="model-desc">
-                    使用模型网关中生效的 Rerank 配置「{{ activeRerank.name }}」对候选切片重新排序，按用量计费。调用失败时自动退回融合排序。
+                    {{ $t('m2005') }}{{ activeRerank.name }}{{ $t('m2006') }}
                   </div>
                 </template>
                 <template v-else>
                   <div class="model-info-row">
-                    <span class="model-name"><i class="fa-solid fa-arrows-spin"></i> 未配置 Rerank 模型</span>
-                    <span class="tag-recommend">需配置</span>
+                    <span class="model-name"><i class="fa-solid fa-arrows-spin"></i> {{ $t('m2007') }}</span>
+                    <span class="tag-recommend">{{ $t('m1974') }}</span>
                   </div>
-                  <div class="model-desc">当前生效的配置已不存在，检索会退回融合排序。请重新配置 Rerank 模型，或改用权重设置。</div>
+                  <div class="model-desc">{{ $t('m2008') }}</div>
                 </template>
               </div>
             </div>
@@ -2313,11 +2313,11 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="kbModalOpen = false">取消</button>
+            <button type="button" class="btn-secondary" @click="kbModalOpen = false">{{ $t('m0175') }}</button>
 
             <button type="submit" class="btn-create-agent" :disabled="savingKb">
               <i :class="savingKb ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
-              <span>{{ savingKb ? '正在提交 Dify 同步...' : (kbForm.id ? '保存配置修改' : '立即创建知识库') }}</span>
+              <span>{{ savingKb ? $t('m2009') : (kbForm.id ? $t('m2010') : $t('m1620')) }}</span>
             </button>
           </div>
         </form>
@@ -2344,64 +2344,64 @@
     <div class="modal-backdrop" :class="{ open: faqModalOpen }">
       <div class="modal-dialog faq-modal">
         <div class="modal-header">
-          <h3>{{ faqForm.id ? '编辑问答 (FAQ)' : '新增问答 (FAQ)' }}</h3>
+          <h3>{{ faqForm.id ? $t('m2011') : $t('m1756') }}</h3>
           <button class="btn-modal-close" :disabled="savingFaq" @click="closeFaqModal"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveFaq">
           <div class="modal-body faq-modal-body">
-            <p v-if="faqPreview" class="section-hint">AI 助手已填入草稿，可以修改，确认后才会保存。</p>
+            <p v-if="faqPreview" class="section-hint">{{ $t('m2012') }}</p>
             <p v-if="faqPreview && typeof faqPreview.formData?.enabled === 'boolean'" class="section-hint">
-              问答状态将改为{{ faqPreview.formData.enabled ? '启用' : '停用' }}
+              {{ $t('m2013') }}{{ faqPreview.formData.enabled ? $t('m0187') : $t('m1373') }}
             </p>
             <p v-if="faqPreviewError" role="alert">{{ faqPreviewError }}</p>
 
             <div class="faq-modal-cols">
               <!-- 左栏：怎么问 -->
               <section class="faq-col">
-                <div class="faq-col-title"><span class="badge-q">问</span> 顾客怎么问</div>
+                <div class="faq-col-title"><span class="badge-q">{{ $t('m1556') }}</span> {{ $t('m2014') }}</div>
 
                 <div class="form-group">
-                  <label class="form-label">标准问题 *</label>
+                  <label class="form-label">{{ $t('m2015') }}</label>
                   <input
                     v-model="faqForm.question"
                     ref="faqQuestionInput"
                     class="form-control-styled"
-                    placeholder="例如：1 层有什么店？"
+                    :placeholder="$t('m2016')"
                     required
                   >
                 </div>
 
                 <div v-if="!faqPreview" class="form-group">
                   <div class="faq-alias-label-row">
-                    <label class="form-label">相似问法 <span class="faq-alias-count">{{ faqAliasLines().length }} / {{ MAX_FAQ_ALIASES }}</span></label>
+                    <label class="form-label">{{ $t('m0984') }} <span class="faq-alias-count">{{ faqAliasLines().length }} / {{ MAX_FAQ_ALIASES }}</span></label>
                     <button type="button" class="faq-alias-ai" :disabled="suggestingAlias || !faqForm.question.trim() || faqAliasLines().length >= MAX_FAQ_ALIASES"
-                            title="用后台生成模型想几个问法，填进下面，保存时才生效" @click="suggestAliases">
-                      <i :class="suggestingAlias ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"></i> AI 帮我想
+                            :title="$t('m2017')" @click="suggestAliases">
+                      <i :class="suggestingAlias ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"></i> {{ $t('m2018') }}
                     </button>
                   </div>
                   <div class="faq-alias-list">
                     <div v-for="(a, i) in faqForm.aliasList" :key="i" class="faq-alias-item">
                       <span class="faq-alias-no">{{ i + 1 }}</span>
-                      <input v-model="faqForm.aliasList[i]" class="faq-alias-input" maxlength="200" placeholder="另一种问法">
-                      <button type="button" class="faq-alias-del" title="删除这个问法" @click="faqForm.aliasList.splice(i, 1)">
+                      <input v-model="faqForm.aliasList[i]" class="faq-alias-input" maxlength="200" :placeholder="$t('m2019')">
+                      <button type="button" class="faq-alias-del" :title="$t('m2020')" @click="faqForm.aliasList.splice(i, 1)">
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
                     <button v-if="faqForm.aliasList.length < MAX_FAQ_ALIASES" type="button" class="faq-alias-add" @click="addAliasRow">
-                      <i class="fa-solid fa-plus"></i> 添加问法
+                      <i class="fa-solid fa-plus"></i> {{ $t('m2021') }}
                     </button>
                   </div>
-                  <p class="faq-field-tip">换个说法问也能直接命中这条答案。数字、型号要和标准问题一致。</p>
+                  <p class="faq-field-tip">{{ $t('m2022') }}</p>
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label">分类 *</label>
+                  <label class="form-label">{{ $t('m2023') }}</label>
                   <input
                     v-model="faqForm.category"
                     class="form-control-styled"
                     list="faqFormCategoryOptions"
                     maxlength="64"
-                    placeholder="选一个已有分类，或直接输入新分类"
+                    :placeholder="$t('m2024')"
                     required
                   >
                   <datalist id="faqFormCategoryOptions">
@@ -2411,8 +2411,8 @@
 
                 <label v-if="!faqPreview" class="faq-strict-row">
                   <span class="faq-strict-text">
-                    <strong>仅按审核问法直答</strong>
-                    <span>只有标准问题和相似问法原样命中才直答，适合资格、期限、否定这类不能猜的条目</span>
+                    <strong>{{ $t('m2025') }}</strong>
+                    <span>{{ $t('m2026') }}</span>
                   </span>
                   <span class="switch switch-sm">
                     <input v-model="faqForm.directStrict" type="checkbox">
@@ -2423,15 +2423,15 @@
 
               <!-- 右栏：怎么答 -->
               <section class="faq-col">
-                <div class="faq-col-title"><span class="badge-a">答</span> 标准回答</div>
+                <div class="faq-col-title"><span class="badge-a">{{ $t('m1800') }}</span> {{ $t('m2027') }}</div>
 
                 <div class="form-group">
-                  <label class="form-label">回答内容 *</label>
+                  <label class="form-label">{{ $t('m2028') }}</label>
                   <textarea
                     v-model="faqForm.answer"
                     class="form-control-styled faq-answer-input"
                     rows="7"
-                    placeholder="直接给结论，保留数字、单位和条件；支持换行和 Markdown"
+                    :placeholder="$t('m2029')"
                     required
                   ></textarea>
                 </div>
@@ -2439,13 +2439,13 @@
                 <!-- FAQ 图片附件上传与联网图片支持 -->
                 <div class="form-group">
                   <div class="faq-upload-label-row">
-                    <label class="form-label">图片 <span class="faq-alias-count">{{ faqForm.imageUrls.length }} / {{ MAX_FAQ_IMAGES }}</span></label>
+                    <label class="form-label">{{ $t('m1064') }} <span class="faq-alias-count">{{ faqForm.imageUrls.length }} / {{ MAX_FAQ_IMAGES }}</span></label>
                     <label
                       class="btn-upload-faq-img"
                       :class="{ disabled: uploadingFaqImg || faqForm.imageUrls.length >= MAX_FAQ_IMAGES }"
                     >
                       <i :class="uploadingFaqImg ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-image'"></i>
-                      <span>{{ uploadingFaqImg ? '上传中...' : '上传' }}</span>
+                      <span>{{ uploadingFaqImg ? $t('m2030') : $t('m2031') }}</span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp,image/gif"
@@ -2462,7 +2462,7 @@
                       v-model="externalImageUrlInput"
                       type="url"
                       class="form-control-styled faq-video-url-input"
-                      placeholder="或粘贴图片链接 https://…"
+                      :placeholder="$t('m2032')"
                       :disabled="faqForm.imageUrls.length >= MAX_FAQ_IMAGES"
                       @keydown.enter.prevent="addExternalFaqImage"
                     >
@@ -2472,15 +2472,15 @@
                       :disabled="!externalImageUrlInput.trim() || faqForm.imageUrls.length >= MAX_FAQ_IMAGES"
                       @click="addExternalFaqImage"
                     >
-                      <i class="fa-solid fa-link"></i> 添加
+                      <i class="fa-solid fa-link"></i> {{ $t('m1520') }}
                     </button>
                   </div>
 
                   <div v-if="faqForm.imageUrls && faqForm.imageUrls.length > 0" class="faq-form-imgs-preview">
                     <div v-for="(imgUrl, idx) in faqForm.imageUrls" :key="imgUrl + idx" class="faq-form-img-chip">
-                      <img :src="imgUrl" alt="预览" referrerpolicy="no-referrer" @click="previewImage(imgUrl)">
-                      <span v-if="isExternalUrl(imgUrl)" class="faq-img-ext-badge" title="联网图片链接">外链</span>
-                      <button type="button" class="btn-del-chip" title="删除图片" @click="removeFaqImage(idx)">
+                      <img :src="imgUrl" :alt="$t('m2033')" referrerpolicy="no-referrer" @click="previewImage(imgUrl)">
+                      <span v-if="isExternalUrl(imgUrl)" class="faq-img-ext-badge" :title="$t('m2034')">{{ $t('m2035') }}</span>
+                      <button type="button" class="btn-del-chip" :title="$t('m2036')" @click="removeFaqImage(idx)">
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
@@ -2490,13 +2490,13 @@
                 <!-- FAQ 视频附件上传 / 外部链接 -->
                 <div class="form-group">
                   <div class="faq-upload-label-row">
-                    <label class="form-label">视频 <span class="faq-alias-count">{{ faqForm.videoUrls.length }} / {{ MAX_FAQ_VIDEOS }}</span> <span class="faq-field-tip">单个 ≤ {{ MAX_FAQ_VIDEO_MB }}MB</span></label>
+                    <label class="form-label">{{ $t('m0356') }} <span class="faq-alias-count">{{ faqForm.videoUrls.length }} / {{ MAX_FAQ_VIDEOS }}</span> <span class="faq-field-tip">{{ $t('m2037') }} {{ MAX_FAQ_VIDEO_MB }}MB</span></label>
                     <label
                       class="btn-upload-faq-img btn-upload-faq-video"
                       :class="{ disabled: uploadingFaqVideo || faqForm.videoUrls.length >= MAX_FAQ_VIDEOS }"
                     >
                       <i :class="uploadingFaqVideo ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-film'"></i>
-                      <span>{{ uploadingFaqVideo ? `上传中 ${faqVideoUploadProgress}%` : '上传' }}</span>
+                      <span>{{ uploadingFaqVideo ? $t('m1713', { p0: faqVideoUploadProgress }) : $t('m2031') }}</span>
                       <input
                         type="file"
                         accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
@@ -2521,7 +2521,7 @@
                       v-model="externalVideoUrlInput"
                       type="url"
                       class="form-control-styled faq-video-url-input"
-                      placeholder="或粘贴视频链接 https://…"
+                      :placeholder="$t('m2038')"
                       :disabled="faqForm.videoUrls.length >= MAX_FAQ_VIDEOS"
                       @keydown.enter.prevent="addExternalFaqVideo"
                     >
@@ -2531,7 +2531,7 @@
                       :disabled="!externalVideoUrlInput.trim() || faqForm.videoUrls.length >= MAX_FAQ_VIDEOS"
                       @click="addExternalFaqVideo"
                     >
-                      <i class="fa-solid fa-link"></i> 添加
+                      <i class="fa-solid fa-link"></i> {{ $t('m1520') }}
                     </button>
                   </div>
 
@@ -2540,7 +2540,7 @@
                       <button
                         type="button"
                         class="faq-form-video-thumb"
-                        title="点击试播视频"
+                        :title="$t('m2039')"
                         @click="previewVideo(vidUrl)"
                       >
                         <video :src="vidUrl" muted preload="metadata"></video>
@@ -2549,17 +2549,17 @@
                       <div class="faq-form-video-info">
                         <span class="faq-form-video-name" :title="vidUrl">{{ formatVideoLabel(vidUrl, idx) }}</span>
                         <span class="faq-form-video-tag" :class="{ external: isExternalUrl(vidUrl) }">
-                          {{ isExternalUrl(vidUrl) ? '外部链接' : '本地上传' }}
+                          {{ isExternalUrl(vidUrl) ? $t('m1803') : $t('m2040') }}
                         </span>
                       </div>
-                      <button type="button" class="btn-del-chip" title="删除视频" @click="removeFaqVideo(idx)">
+                      <button type="button" class="btn-del-chip" :title="$t('m2041')" @click="removeFaqVideo(idx)">
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </div>
                   </div>
 
                   <p class="faq-media-hint">
-                    图片和视频不参与检索，命中这条 FAQ 时随回答一起展示（多图轮播、多视频连播）。视频支持 MP4 / WEBM / MOV。
+                    {{ $t('m2042') }}
                   </p>
                 </div>
               </section>
@@ -2567,10 +2567,10 @@
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" :disabled="savingFaq" @click="closeFaqModal">{{ faqPreview ? '返回卡片' : '取消' }}</button>
+            <button type="button" class="btn-secondary" :disabled="savingFaq" @click="closeFaqModal">{{ faqPreview ? $t('m2043') : $t('m0175') }}</button>
             <button type="submit" class="btn-create-agent" :disabled="savingFaq">
               <i :class="savingFaq ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
-              <span>{{ savingFaq ? '保存并同步中...' : (faqPreview ? '确认并保存' : (faqForm.id ? '保存修改' : '保存并向量化')) }}</span>
+              <span>{{ savingFaq ? $t('m2044') : (faqPreview ? $t('m2045') : (faqForm.id ? $t('m0525') : $t('m2046'))) }}</span>
             </button>
           </div>
         </form>
@@ -2581,20 +2581,20 @@
     <div class="modal-backdrop" :class="{ open: deleteModalOpen }">
       <div class="modal-dialog" style="max-width: 420px;">
         <div class="modal-header">
-          <h3>删除确认</h3>
+          <h3>{{ $t('m2047') }}</h3>
           <button class="btn-modal-close" @click="deleteModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body" style="padding: 20px 24px;">
           <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.6;">
-            确定要彻底删除 <strong>{{ pendingDeleteTitle }}</strong> 吗？
+            {{ $t('m2048') }} <strong>{{ pendingDeleteTitle }}</strong> {{ $t('m0529') }}
             <br>
-            <span style="color: var(--accent-rose); font-size: 12.5px;">此操作将同步清理 Dify 对应的外部数据集/文档切片，不可撤销！</span>
+            <span style="color: var(--accent-rose); font-size: 12.5px;">{{ $t('m2049') }}</span>
           </p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="deleteModalOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="deleteModalOpen = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-danger-confirm" :disabled="deleting" @click="executeDelete">
-            {{ deleting ? '删除中...' : '确认彻底删除' }}
+            {{ deleting ? $t('m2050') : $t('m2051') }}
           </button>
         </div>
       </div>
@@ -2603,7 +2603,7 @@
     <!-- 图片大图灯箱预览 -->
     <div v-if="previewImgUrl" class="image-lightbox-overlay" @click="previewImgUrl = null">
       <div class="image-lightbox-box" @click.stop>
-        <img :src="previewImgUrl" alt="大图预览" referrerpolicy="no-referrer">
+        <img :src="previewImgUrl" :alt="$t('m2052')" referrerpolicy="no-referrer">
         <button class="btn-lightbox-close" @click="previewImgUrl = null">
           <i class="fa-solid fa-xmark"></i>
         </button>
@@ -2617,7 +2617,7 @@
         <div class="video-lightbox-bar">
           <span class="video-lightbox-url" :title="previewVideoUrl">{{ previewVideoUrl }}</span>
           <a :href="previewVideoUrl" target="_blank" rel="noopener" class="video-lightbox-ext">
-            <i class="fa-solid fa-up-right-from-square"></i> 新窗口打开
+            <i class="fa-solid fa-up-right-from-square"></i> {{ $t('m1035') }}
           </a>
         </div>
         <button class="btn-lightbox-close" @click="previewVideoUrl = null">
@@ -2633,8 +2633,8 @@
           <div class="graph-modal-title">
             <i class="fa-solid fa-circle-nodes text-cyan"></i>
             <div>
-              <h3>GraphRAG 实体关系拓扑网络</h3>
-              <span class="graph-modal-subtitle">从知识库分块自动抽取的实体-谓词-实体三元组 (Subject-Predicate-Object)</span>
+              <h3>{{ $t('m2053') }}</h3>
+              <span class="graph-modal-subtitle">{{ $t('m2054') }}</span>
             </div>
           </div>
           <button class="btn-modal-close" @click="showGraphModal = false"><i class="fa-solid fa-xmark"></i></button>
@@ -2642,7 +2642,7 @@
         <div class="modal-body graph-modal-body">
           <div v-if="loadingGraph" class="graph-loading-state">
             <i class="fa-solid fa-spinner fa-spin fa-2x text-cyan"></i>
-            <p>正在装载实体关系拓扑与图谱索引...</p>
+            <p>{{ $t('m2055') }}</p>
           </div>
           <div v-else class="graph-content-layout">
             <!-- 统计指标条与搜索过滤 -->
@@ -2650,11 +2650,11 @@
               <div class="graph-stats-pills">
                 <span class="graph-stat-pill">
                   <i class="fa-solid fa-dice-d20 text-cyan"></i>
-                  实体节点 (Entities): <strong>{{ (knowledgeGraphData.entityCount || 0).toLocaleString() }}</strong>
+                  {{ $t('m2056') }} <strong>{{ (knowledgeGraphData.entityCount || 0).toLocaleString() }}</strong>
                 </span>
                 <span class="graph-stat-pill">
                   <i class="fa-solid fa-share-nodes text-purple"></i>
-                  关系三元组 (Triplets): <strong>{{ (knowledgeGraphData.totalTriplets || 0).toLocaleString() }}</strong>
+                  {{ $t('m2057') }} <strong>{{ (knowledgeGraphData.totalTriplets || 0).toLocaleString() }}</strong>
                 </span>
               </div>
               <div class="graph-search-wrap">
@@ -2664,7 +2664,7 @@
                   v-model="graphSearchQuery"
                   class="form-control-styled graph-search-input"
                   @input="searchGraphLater"
-                  placeholder="搜索实体或关系，如：智能体、模型、PostgreSQL..."
+                  :placeholder="$t('m2058')"
                 />
                 <button v-if="graphSearchQuery" class="btn-clear-graph-search" @click="graphSearchQuery = ''; graphPage = 1; loadGraphPage()">
                   <i class="fa-solid fa-xmark"></i>
@@ -2676,7 +2676,7 @@
             <div class="triplets-list-scroll" :class="{ 'is-loading': graphPageLoading }">
               <div v-if="filteredGraphEdges.length === 0" class="graph-empty-state">
                 <i class="fa-solid fa-circle-nodes fa-2x" style="opacity: 0.3; margin-bottom: 8px;"></i>
-                <p>{{ (knowledgeGraphData.totalTriplets || 0) === 0 ? '当前知识库暂无抽取的实体三元组。文档切片入库时将自动提取实体与语义关系。' : '未找到匹配的实体或关系' }}</p>
+                <p>{{ (knowledgeGraphData.totalTriplets || 0) === 0 ? $t('m2059') : $t('m2060') }}</p>
               </div>
               <div
                 v-for="(edge, eIdx) in filteredGraphEdges"
@@ -2706,21 +2706,21 @@
         </div>
         <div v-if="!loadingGraph && graphTotal" class="logs-pager graph-pager">
           <div class="logs-pager-info">
-            <span>共 {{ graphTotal.toLocaleString() }} 条{{ graphSearchQuery.trim() ? '（搜索结果）' : '' }}</span>
+            <span>{{ $t('m0038') }} {{ graphTotal.toLocaleString() }} {{ $t('m0562') }}{{ graphSearchQuery.trim() ? $t('m2061') : '' }}</span>
             <select v-model.number="graphPageSize" class="logs-size-select" @change="graphPage = 1; loadGraphPage()">
-              <option :value="10">10 条/页</option>
-              <option :value="20">20 条/页</option>
-              <option :value="50">50 条/页</option>
+              <option :value="10">{{ $t('m0239') }}</option>
+              <option :value="20">{{ $t('m0240') }}</option>
+              <option :value="50">{{ $t('m0241') }}</option>
             </select>
           </div>
           <div class="logs-pager-controls">
-            <button type="button" :disabled="graphPage <= 1 || graphPageLoading" @click="graphPage--; loadGraphPage()"><i class="fa-solid fa-chevron-left"></i> 上一页</button>
-            <span class="logs-page-indicator">第 {{ graphPage }} / {{ graphTotalPages }} 页</span>
-            <button type="button" :disabled="graphPage >= graphTotalPages || graphPageLoading" @click="graphPage++; loadGraphPage()">下一页 <i class="fa-solid fa-chevron-right"></i></button>
+            <button type="button" :disabled="graphPage <= 1 || graphPageLoading" @click="graphPage--; loadGraphPage()"><i class="fa-solid fa-chevron-left"></i> {{ $t('m0242') }}</button>
+            <span class="logs-page-indicator">{{ $t('m0243') }} {{ graphPage }} / {{ graphTotalPages }} {{ $t('m0244') }}</span>
+            <button type="button" :disabled="graphPage >= graphTotalPages || graphPageLoading" @click="graphPage++; loadGraphPage()">{{ $t('m0245') }} <i class="fa-solid fa-chevron-right"></i></button>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="showGraphModal = false">关闭</button>
+          <button type="button" class="btn-secondary" @click="showGraphModal = false">{{ $t('m0381') }}</button>
         </div>
       </div>
     </div>
@@ -2732,8 +2732,8 @@
           <div class="offline-modal-title">
             <i class="fa-solid fa-shield-halved text-emerald"></i>
             <div>
-              <h3>100% 私有化全离线闭环模式自检报告</h3>
-              <span class="offline-modal-subtitle">验证所有检索、向量化、重排与解析算子完全运行于本地局域网，无任何外部公网依赖</span>
+              <h3>{{ $t('m2062') }}</h3>
+              <span class="offline-modal-subtitle">{{ $t('m2063') }}</span>
             </div>
           </div>
           <button class="btn-modal-close" @click="showOfflineModal = false"><i class="fa-solid fa-xmark"></i></button>
@@ -2741,7 +2741,7 @@
         <div class="modal-body offline-modal-body">
           <div v-if="loadingOfflineReport" class="graph-loading-state">
             <i class="fa-solid fa-spinner fa-spin fa-2x text-emerald"></i>
-            <p>正在诊断本地向量库、算子与离线服务状态...</p>
+            <p>{{ $t('m2064') }}</p>
           </div>
           <div v-else-if="offlineReport" class="offline-content-layout">
             <!-- 总览卡片 -->
@@ -2749,18 +2749,18 @@
               <div class="overview-left">
                 <i class="fa-solid" :class="offlineReport.airGappedReady ? 'fa-circle-check text-emerald fa-2x' : 'fa-triangle-exclamation text-amber fa-2x'"></i>
                 <div>
-                  <h4>{{ offlineReport.airGappedReady ? '全链路离线就绪 (100% Air-Gapped Ready)' : '离线配置待优化' }}</h4>
+                  <h4>{{ offlineReport.airGappedReady ? $t('m2065') : $t('m2066') }}</h4>
                   <p>{{ offlineReport.summary }}</p>
                 </div>
               </div>
               <div class="overview-badges">
                 <span class="badge-air-gapped">
                   <i class="fa-solid fa-network-wired"></i>
-                  局域网/内网纯净
+                  {{ $t('m2067') }}
                 </span>
                 <span class="badge-air-gapped">
                   <i class="fa-solid fa-lock"></i>
-                  数据零出境
+                  {{ $t('m2068') }}
                 </span>
               </div>
             </div>
@@ -2779,7 +2779,7 @@
                     <strong class="comp-name">{{ comp.componentName }}</strong>
                   </div>
                   <span class="comp-tag" :class="comp.ready ? 'tag-local' : 'tag-warn'">
-                    {{ comp.ready ? '本地就绪' : '检查警告' }}
+                    {{ comp.ready ? $t('m2069') : $t('m2070') }}
                   </span>
                 </div>
                 <div class="comp-type-label">
@@ -2790,11 +2790,11 @@
             </div>
           </div>
           <div v-else class="graph-empty-state">
-            <p>暂无离线自检数据</p>
+            <p>{{ $t('m2071') }}</p>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="showOfflineModal = false">关闭报告</button>
+          <button type="button" class="btn-secondary" @click="showOfflineModal = false">{{ $t('m2072') }}</button>
         </div>
       </div>
     </div>
@@ -2802,6 +2802,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { clearAssistantResource, setAssistantResource } from '../composables/useAssistantContext'
@@ -2864,7 +2865,7 @@ const props = defineProps({
 const { showToast } = useToast()
 
 const isDifyPage = computed(() => props.provider === 'DIFY')
-const pageTitle = computed(() => (isDifyPage.value ? 'Dify 知识库' : '通用知识库'))
+const pageTitle = computed(() => (isDifyPage.value ? t('m2073') : t('m2074')))
 
 const effectiveUser = computed(() => {
   if (props.user && Object.keys(props.user).length > 0) return props.user
@@ -2944,11 +2945,11 @@ const knowledgeEvalPanel = ref(null)
 
 async function prepareKnowledgeAction(effect) {
   if (kbModalOpen.value || faqModalOpen.value || deleteModalOpen.value) {
-    showToast('请先完成或关闭当前知识库表单', 'warning')
+    showToast(t('m2075'), 'warning')
     return false
   }
   if (!effect.kbId || uploading.value || (selectedKb.value?.id !== effect.kbId && pendingFiles.value.length)) {
-    showToast('请先处理当前知识库待上传的文件', 'warning')
+    showToast(t('m2076'), 'warning')
     return false
   }
   if (selectedKb.value?.id !== effect.kbId) {
@@ -2964,14 +2965,14 @@ async function prepareKnowledgeAction(effect) {
     if (Number.isInteger(topK) && topK >= 1 && topK <= 10) testParams.topK = topK
     await nextTick()
     spotlightElement('.retrieval-test-tab', { durationMs: 2400, variant: 'pulse' })
-    finishCopilotHud('召回测试已准备，请核对后执行')
+    finishCopilotHud(t('m2077'))
     return true
   }
   if (effect.operation === 'kb_eval') {
     activeSubTab.value = 'evaluation'
     await nextTick()
     spotlightElement('.re-page', { durationMs: 2400, variant: 'pulse' })
-    finishCopilotHud('已打开检索评测，可核对配置并启动')
+    finishCopilotHud(t('m2078'))
     return true
   }
   activeSubTab.value = 'documents'
@@ -2980,14 +2981,14 @@ async function prepareKnowledgeAction(effect) {
     const dropzone = document.querySelector('.kb-dropzone')
     dropzone?.focus({ preventScroll: true })
     spotlightElement(dropzone, { durationMs: 2400, variant: 'pulse' })
-    finishCopilotHud('请选择文件，再确认上传')
+    finishCopilotHud(t('m2079'))
     return Boolean(dropzone)
   }
   if (effect.operation === 'kb_rebuild') {
     await pollRebuild(effect.kbId, true)
     if (selectedKb.value?.id !== effect.kbId) return false
     spotlightElement('.kb-detail-header', { durationMs: 2400, variant: 'pulse' })
-    finishCopilotHud(rebuildRunning.value ? '已显示索引重建进度' : '已定位重建索引入口')
+    finishCopilotHud(rebuildRunning.value ? t('m2080') : t('m2081'))
     return true
   }
   return false
@@ -3011,14 +3012,14 @@ async function applyAssistantUiEffect(effect) {
           await loadKnowledgeBases()
           await nextTick()
           spotlightElement('.kb-card, .kb-table tbody tr', { durationMs: 2200, variant: 'flash' })
-          finishCopilotHud(`已在知识库中搜索「${effect.keyword}」`)
+          finishCopilotHud(t('m2082', { p0: effect.keyword }))
         }
       })
       return
     }
     searchKeyword.value = ''
     await loadKnowledgeBases()
-    finishCopilotHud('已刷新知识库列表')
+    finishCopilotHud(t('m2083'))
     return
   }
 
@@ -3028,7 +3029,7 @@ async function applyAssistantUiEffect(effect) {
     selectedKb.value = null
     clearAssistantResource()
     await nextTick()
-    showCopilotHud('AI 助手正在点击「新建知识库」…', 'running', 12000)
+    showCopilotHud(t('m2084'), 'running', 12000)
     await pressElement('.kb-list-view .btn-create-agent, .btn-create-agent', 340)
     Object.assign(kbForm, {
       id: '',
@@ -3048,14 +3049,14 @@ async function applyAssistantUiEffect(effect) {
     try {
       const dlg = '.modal-backdrop.open .modal-dialog'
       if (fd.name) {
-        showCopilotHud(`AI 助手正在填写知识库名称「${fd.name}」…`, 'running', 12000)
+        showCopilotHud(t('m2085', { p0: fd.name }), 'running', 12000)
         await animateFieldType('kb-name', (v) => { kbForm.name = v }, document.querySelector(`${dlg} input[required]`), fd.name, 420)
       }
       if (fd.description) {
-        showCopilotHud('AI 助手正在填写知识库描述…', 'running', 12000)
+        showCopilotHud(t('m2086'), 'running', 12000)
         await animateFieldType('kb-desc', (v) => { kbForm.description = v }, document.querySelector(`${dlg} textarea`), fd.description, 420)
       }
-      showCopilotHud('AI 助手正在点击「立即创建知识库」…', 'running', 10000)
+      showCopilotHud(t('m2087'), 'running', 10000)
       await pressElement(`${dlg} button[type="submit"]`, 400)
     } finally {
       kbModalOpen.value = false
@@ -3065,7 +3066,7 @@ async function applyAssistantUiEffect(effect) {
     await loadKnowledgeBases()
     await nextTick()
     spotlightElement('.kb-card, .kb-table tbody tr', { durationMs: 2400, variant: 'flash' })
-    finishCopilotHud(fd.name ? `已新建知识库「${fd.name}」` : '知识库已创建并刷新列表')
+    finishCopilotHud(fd.name ? t('m2088', { p0: fd.name }) : t('m2089'))
     return
   }
 
@@ -3076,19 +3077,19 @@ async function applyAssistantUiEffect(effect) {
     await nextTick()
     const fd = effect.formData || {}
     if (selectedKb.value) {
-      showCopilotHud('AI 助手正在打开「编辑知识库配置」弹窗…', 'running', 12000)
-      await pressElement('button[title="编辑知识库信息"]', 320)
+      showCopilotHud(t('m2090'), 'running', 12000)
+      await pressElement(t('m2091'), 320)
       openEditKb(selectedKb.value)
       await nextTick()
       await sleep(240)
       try {
         const dlg = '.modal-backdrop.open .modal-dialog'
         if (fd.searchMethod) {
-          showCopilotHud(`AI 助手正在切换检索方式…`, 'running', 10000)
+          showCopilotHud(t('m2092'), 'running', 10000)
           await highlightFieldStep(`${dlg} .search-method-cards, ${dlg} .modal-body`, () => { kbForm.searchMethod = fd.searchMethod })
         }
         if (fd.topK != null) {
-          showCopilotHud(`AI 助手正在调整 Top K → ${fd.topK}…`, 'running', 10000)
+          showCopilotHud(t('m2093', { p0: fd.topK }), 'running', 10000)
           await highlightFieldStep(`${dlg} input[type="range"]`, () => { kbForm.topK = Number(fd.topK) })
         }
         if (fd.vectorWeight != null) {
@@ -3100,7 +3101,7 @@ async function applyAssistantUiEffect(effect) {
         if (fd.rerankMode) {
           await highlightFieldStep(`${dlg} .hybrid-rerank-container`, () => { kbForm.rerankMode = fd.rerankMode })
         }
-        showCopilotHud('AI 助手正在保存知识库配置…', 'running', 10000)
+        showCopilotHud(t('m2094'), 'running', 10000)
         await pressElement(`${dlg} button[type="submit"]`, 400)
       } finally {
         kbModalOpen.value = false
@@ -3109,7 +3110,7 @@ async function applyAssistantUiEffect(effect) {
     } else {
       await loadKnowledgeBases()
     }
-    finishCopilotHud('知识库检索参数已更新保存')
+    finishCopilotHud(t('m2095'))
     return
   }
 
@@ -3121,7 +3122,7 @@ async function applyAssistantUiEffect(effect) {
     if (selectedKb.value?.id !== effect.kbId) return false
     await nextTick()
     spotlightElement('.kb-detail-header', { durationMs: 2200, variant: 'flash' })
-    finishCopilotHud('已刷新知识库索引重建进度')
+    finishCopilotHud(t('m2096'))
     return true
   }
 
@@ -3131,18 +3132,18 @@ async function applyAssistantUiEffect(effect) {
     activeSubTab.value = 'evaluation'
     await nextTick()
     if (effect.runId && !(await knowledgeEvalPanel.value?.focusRun(effect.runId))) {
-      showCopilotHud('评测已启动，暂未加载到对应记录', 'error', 3800)
+      showCopilotHud(t('m2097'), 'error', 3800)
       return false
     }
     spotlightElement('.re-page', { durationMs: 2200, variant: 'flash' })
-    finishCopilotHud('已打开检索评测运行记录')
+    finishCopilotHud(t('m2098'))
     return true
   }
 
   if (effect.kind === 'faq_preview' || effect.kind === 'faq_mutated') {
     if (!effect.kbId) return false
     if (effect.kind === 'faq_preview' && (faqModalOpen.value || assistantPreview.actionId !== effect.actionId)) {
-      showToast('请先完成或关闭当前的 FAQ 表单', 'warning')
+      showToast(t('m2099'), 'warning')
       return false
     }
     if (selectedKb.value?.id !== effect.kbId) {
@@ -3169,7 +3170,7 @@ async function applyAssistantUiEffect(effect) {
               await loadFaqs()
               await nextTick()
               spotlightElement('.faq-item, .faq-card, .kb-tab-content tbody tr', { durationMs: 2200, variant: 'flash' })
-              finishCopilotHud(`已在 FAQ 中搜索「${effect.keyword}」`)
+              finishCopilotHud(t('m2100', { p0: effect.keyword }))
             }
           })
           return
@@ -3178,7 +3179,7 @@ async function applyAssistantUiEffect(effect) {
         await loadFaqs()
         await nextTick()
         spotlightElement('.faq-item, .faq-card, .kb-tab-content tbody tr', { durationMs: 2200, variant: 'flash' })
-        finishCopilotHud(effect.label || 'FAQ 列表已刷新')
+        finishCopilotHud(effect.label || t('m2101'))
         return
       }
       if (effect.subTab === 'documents') {
@@ -3192,14 +3193,14 @@ async function applyAssistantUiEffect(effect) {
               await loadDocuments()
               await nextTick()
               spotlightElement('.doc-item, .kb-tab-content tbody tr', { durationMs: 2200, variant: 'flash' })
-              finishCopilotHud(`已在文档中搜索「${effect.keyword}」`)
+              finishCopilotHud(t('m2102', { p0: effect.keyword }))
             }
           })
           return
         }
         docPage.value = 1
         await loadDocuments()
-        finishCopilotHud(effect.label || '文档列表已刷新')
+        finishCopilotHud(effect.label || t('m2103'))
         return
       }
     }
@@ -3216,7 +3217,7 @@ async function applyAssistantUiEffect(effect) {
     await nextTick()
     spotlightElement('.kb-card, .kb-table tbody tr', { durationMs: 2200, variant: 'flash' })
   }
-  finishCopilotHud(effect.label || '知识库已同步更新')
+  finishCopilotHud(effect.label || t('m2104'))
 }
 
 defineExpose({
@@ -3236,13 +3237,13 @@ async function startRebuildIndex() {
   const kb = selectedKb.value
   if (!kb?.id || rebuildRunning.value) return
   const ok = await confirmDialog(
-    `重建「${kb.name}」的索引？\n\n将重新解析 ${kb.documentCount || 0} 个文件文档，并为文件和 ${kb.faqCount || 0} 条 FAQ 重新生成向量。\n\n` +
-    '任务在后台执行。全部重建成功后，知识库会更新索引使用的模型名称。'
+    t('m2105', { p0: kb.name, p1: kb.documentCount || 0, p2: kb.faqCount || 0 }) +
+    t('m2106')
   )
   if (!ok) return
   const res = await http.post(`/api/knowledge-bases/${kb.id}/rebuild-index`)
   if (!res.success) {
-    showToast(res.message || '重建索引失败', 'error')
+    showToast(res.message || t('m2107'), 'error')
     return
   }
   rebuildStatus.value = res.data
@@ -3259,7 +3260,7 @@ async function pollRebuild(kbId, quiet = false) {
   if (selectedKb.value?.id !== kbId) return
   if (!res.success || !res.data) {
     if (rebuildRunning.value && rebuildPollFailures++ < 2) watchRebuild(kbId)
-    else if (!quiet) showToast('索引状态暂未更新，请刷新查看', 'warning')
+    else if (!quiet) showToast(t('m2108'), 'warning')
     return
   }
   rebuildPollFailures = 0
@@ -3274,9 +3275,9 @@ async function pollRebuild(kbId, quiet = false) {
     await refreshRebuiltEmbedding(kbId)
   }
   if (quiet || before !== 'RUNNING') return
-  const extra = (s.skipped ? `，跳过 ${s.skipped} 项` : '') + (s.failed ? `，失败 ${s.failed} 项` : '')
-  const outcome = s.state === 'FAILED' ? '索引重建失败' : '索引重建完成'
-  showToast(`${outcome}：${s.rebuilt} 个文档（${s.chunks} 个切片）、${s.rebuiltFaqs ?? 0} 条 FAQ${extra}`,
+  const extra = (s.skipped ? t('m2109', { p0: s.skipped }) : '') + (s.failed ? t('m2110', { p0: s.failed }) : '')
+  const outcome = s.state === 'FAILED' ? t('m2111') : t('m2112')
+  showToast(t('m2113', { p0: outcome, p1: s.rebuilt, p2: s.chunks, p3: s.rebuiltFaqs ?? 0, p4: extra }),
     s.state === 'FAILED' || s.failed || s.skipped ? 'warning' : 'success', 5000)
   if (s.errors?.length) {
     console.warn('重建索引提示：', s.errors)
@@ -3329,21 +3330,21 @@ async function loadRetrievalFigures(chunks) {
   if (fin.success) retrievalFinal.value = fin.data || null
 }
 const FIGURE_SKIP_TEXT = {
-  DISABLED: '已停用', NOT_RELEVANT: '和问题没有相同的词', SAME_IMAGE: '同一张图已带', LIMIT: '超过每次最多 3 张',
-  SIBLING_ONLY: '只是同一父块的其他段落', TEXT_ONLY_KB: '纯文字知识库', DOC_DISABLED: '文档已停用'
+  get DISABLED() { return t('m0185') }, get NOT_RELEVANT() { return t('m0887') }, get SAME_IMAGE() { return t('m0888') }, get LIMIT() { return t('m0889') },
+  get SIBLING_ONLY() { return t('m0890') }, get TEXT_ONLY_KB() { return t('m2114') }, get DOC_DISABLED() { return t('m0892') }
 }
 function finalSelectionText(r) {
   if (!r) return ''
-  if (r.result === 'NO_CHUNKS') return '没有可配图的分块'
-  const parts = [`看排名前 ${r.chunks ?? 0} 段`]
-  if (r.droppedChunks) parts.push(`其余 ${r.droppedChunks} 段排名靠后或分数不到第一名的 70%，不配图`)
-  if (r.result === 'NO_LINKS') parts.push('这几段都没有关联图片')
-  else parts.push(`带 ${(r.picked || []).length} 张`)
+  if (r.result === 'NO_CHUNKS') return t('m2115')
+  const parts = [t('m2116', { p0: r.chunks ?? 0 })]
+  if (r.droppedChunks) parts.push(t('m2117', { p0: r.droppedChunks }))
+  if (r.result === 'NO_LINKS') parts.push(t('m2118'))
+  else parts.push(t('m2119', { p0: (r.picked || []).length }))
   const skipped = r.skipped || []
   if (skipped.length) {
     const byReason = {}
     for (const s of skipped) byReason[s.reason] = (byReason[s.reason] || 0) + 1
-    parts.push('没带：' + Object.entries(byReason).map(([k, n]) => `${FIGURE_SKIP_TEXT[k] || k} ${n} 张`).join('、'))
+    parts.push(t('m0900') + Object.entries(byReason).map(([k, n]) => t('m0901', { p0: FIGURE_SKIP_TEXT[k] || k, p1: n })).join('、'))
   }
   return parts.join('；')
 }
@@ -3382,7 +3383,7 @@ async function loadGraphPage() {
     })
     if (selectedKb.value?.id !== kbId) return
     if (res.success && res.data) knowledgeGraphData.value = res.data
-    else showToast(res.message || '加载图谱失败', 'error')
+    else showToast(res.message || t('m2120'), 'error')
   } finally {
     graphPageLoading.value = false
   }
@@ -3422,11 +3423,11 @@ function toggleOriginalChild(cIdx) {
 }
 
 const sampleQueries = [
-  '退款流程是怎样的？',
-  '支持哪些文档格式上传？',
-  '系统配置参数说明',
-  '故障排查与应急指南',
-  '服务协议与违约条款'
+  t('m2121'),
+  t('m2122'),
+  t('m2123'),
+  t('m2124'),
+  t('m2125')
 ]
 
 // 知识库列表状态
@@ -3441,9 +3442,9 @@ const difyEngineConfigured = ref(false)
 const difyEngineReady = ref(false)
 const difyEngineProbeStatus = ref('UNCONFIGURED')
 const difyUnavailableReason = computed(() => {
-  if (!difyEngineConfigured.value) return '未配置 Dify 引擎，请先在「模型网关 → Dify 知识引擎」中配置'
-  if (difyEngineProbeStatus.value === 'FAILED') return 'Dify 引擎连通性测试失败，请在「模型网关 → Dify 知识引擎」中检查配置'
-  return 'Dify 引擎尚未通过连通性测试，请先在「模型网关 → Dify 知识引擎」中测试连接'
+  if (!difyEngineConfigured.value) return t('m2126')
+  if (difyEngineProbeStatus.value === 'FAILED') return t('m2127')
+  return t('m2128')
 })
 const kbPage = ref(1)
 const kbPageSize = ref(12)
@@ -3589,23 +3590,23 @@ const fileInputRef = ref(null)
 // FAQ 列表状态
 const faqList = ref([])
 const loadingFaqs = ref(false)
-const faqCategories = ref(['全部'])
+const faqCategories = ref([t('m0223')])
 const selectedFaqCategory = ref('全部')
 const faqSearchKeyword = ref('')
 // FAQ 搜索范围：综合（问题和答案）/ 只搜问题 / 只搜答案，记住上次的选择
 const FAQ_SEARCH_SCOPES = [
-  { value: 'all', label: '综合', tip: '问题和答案都搜，问题里命中的排在前面' },
-  { value: 'question', label: '问题', tip: '只在问题里搜' },
-  { value: 'answer', label: '答案', tip: '只在答案里搜' }
+  { value: 'all', get label() { return t('m0777') }, get tip() { return t('m2129') } },
+  { value: 'question', get label() { return t('m0293') }, get tip() { return t('m2130') } },
+  { value: 'answer', get label() { return t('m0990') }, get tip() { return t('m2131') } }
 ]
 const FAQ_SCOPE_KEY = 'kb.faqSearchScope'
 const faqSearchScope = ref(['all', 'question', 'answer'].includes(localStorage.getItem(FAQ_SCOPE_KEY))
   ? localStorage.getItem(FAQ_SCOPE_KEY) : 'all')
-const faqSearchScopeLabel = computed(() => ({ all: '问题和答案', question: '问题', answer: '答案' })[faqSearchScope.value])
+const faqSearchScopeLabel = computed(() => ({ all: t('m2132'), question: t('m0293'), answer: t('m0990') })[faqSearchScope.value])
 const faqSearchPlaceholder = computed(() => ({
-  all: '搜索问题或答案，多个词用空格隔开',
-  question: '只搜问题，多个词用空格隔开',
-  answer: '只搜答案，多个词用空格隔开'
+  all: t('m2133'),
+  question: t('m2134'),
+  answer: t('m2135')
 })[faqSearchScope.value])
 // 与后端一致：按空白拆词，最多 10 个
 const faqSearchTerms = computed(() => (faqSearchKeyword.value || '').trim().split(/\s+/).filter(Boolean).slice(0, 10))
@@ -3735,16 +3736,16 @@ async function suggestAliases() {
   })
   suggestingAlias.value = false
   if (!res.success) {
-    showToast(res.message || '生成失败', 'error', 6000)
+    showToast(res.message || t('m0437'), 'error', 6000)
     return
   }
   const add = (res.data || []).filter(s => !lines.includes(s))
   if (!add.length) {
-    showToast('没有想出新的问法', 'info')
+    showToast(t('m2136'), 'info')
     return
   }
   faqForm.aliasList = [...lines, ...add].slice(0, MAX_FAQ_ALIASES)
-  showToast(`填入了 ${Math.min(add.length, MAX_FAQ_ALIASES - lines.length)} 个问法，请核对后保存`, 'success')
+  showToast(t('m2137', { p0: Math.min(add.length, MAX_FAQ_ALIASES - lines.length) }), 'success')
 }
 
 function addAliasRow() {
@@ -3754,7 +3755,7 @@ function addAliasRow() {
 // 分类下拉：已有分类在前，再补几个常用的
 const faqCategoryOptions = computed(() => {
   const set = new Set(faqCategories.value.filter(c => c && c !== '全部'))
-  for (const c of ['通用问答', '产品功能', '售后技术', '业务咨询', '账号合规', '常见故障']) set.add(c)
+  for (const c of [t('m1788'), t('m2138'), t('m2139'), t('m2140'), t('m2141'), t('m2142')]) set.add(c)
   return [...set]
 })
 
@@ -3789,12 +3790,12 @@ async function loadEngineInfo() {
     difyEngineConfigured.value = !!res.data.configured
     difyEngineReady.value = !!res.data.ready
     difyEngineProbeStatus.value = res.data.probeStatus || (res.data.configured ? 'UNTESTED' : 'UNCONFIGURED')
-    difyEngineHost.value = res.data.host || res.data.baseUrl || '未配置'
+    difyEngineHost.value = res.data.host || res.data.baseUrl || t('m1264')
   } else {
     difyEngineConfigured.value = false
     difyEngineReady.value = false
     difyEngineProbeStatus.value = 'UNCONFIGURED'
-    difyEngineHost.value = '未配置'
+    difyEngineHost.value = t('m1264')
   }
 }
 
@@ -3887,17 +3888,17 @@ async function syncFromDify() {
       .join('、')
     if (staleCount > 0) {
       showToast(
-        `已同步当前 Dify（${res.data?.engineHost || difyEngineHost.value}）：导入 ${importedKb} 个知识库、${importedDocs} 篇文档。另有 ${staleCount} 个本地知识库在当前引擎上已失效${staleNames ? '（' + staleNames + (staleCount > 3 ? ' 等' : '') + '）' : ''}，对话检索不会命中，请解绑智能体后删除或重新导入。`,
+        t('m2143', { p0: res.data?.engineHost || difyEngineHost.value, p1: importedKb, p2: importedDocs, p3: staleCount, p4: staleNames ? '（' + staleNames + (staleCount > 3 ? t('m2144') : '') + '）' : '' }),
         'warning',
         6500
       )
     } else {
-      showToast(`Dify 知识库同步成功: 导入 ${importedKb} 个知识库, ${importedDocs} 篇文档`, 'success')
+      showToast(t('m2145', { p0: importedKb, p1: importedDocs }), 'success')
     }
     await loadEngineInfo()
     loadKnowledgeBases()
   } else {
-    showToast(res.message || '从 Dify 同步失败', 'error')
+    showToast(res.message || t('m2146'), 'error')
   }
 }
 
@@ -3905,20 +3906,20 @@ function getSearchMethodLabel(method, kb) {
   switch (method) {
     case 'hybrid_search':
       if (kb && kb.rerankMode === 'reranking_model') {
-        return '混合检索 (Rerank)'
+        return t('m2147')
       }
       if (kb && (kb.vectorWeight != null || kb.keywordWeight != null)) {
         const vw = Math.round((kb.vectorWeight ?? 0.5) * 10)
         const kw = Math.round((kb.keywordWeight ?? 0.5) * 10)
-        return `混合检索 (权重 ${vw}:${kw})`
+        return t('m2148', { p0: vw, p1: kw })
       }
-      return '混合检索 (权重 5:5)'
+      return t('m2149')
     case 'semantic_search':
-      return '向量检索'
+      return t('m1821')
     case 'full_text_search':
-      return '全文检索'
+      return t('m1822')
     default:
-      return '混合检索'
+      return t('m1820')
   }
 }
 
@@ -3941,10 +3942,10 @@ function onVectorWeightChange() {
 }
 
 function getEmbeddingModelLabel(kb) {
-  if (!kb) return '内置向量模型'
+  if (!kb) return t('m2150')
   if (kb.provider === 'SPRING_AI') {
     if (!kb.embeddingModel || kb.embeddingModel === 'text-embedding-v3' || kb.embeddingModel === 'spring-ai-native-1024') {
-      return '内置向量模型'
+      return t('m2150')
     }
     return kb.embeddingModel
   }
@@ -4000,7 +4001,7 @@ function openEditKb(kb) {
 
 async function saveKnowledgeBase() {
   if (!kbForm.name.trim()) {
-    showToast('请输入知识库名称', 'warning')
+    showToast(t('m2151'), 'warning')
     return
   }
   savingKb.value = true
@@ -4041,8 +4042,8 @@ async function saveKnowledgeBase() {
 
   if (res.success) {
     const successMsg = kbForm.id
-      ? '知识库信息更新成功'
-      : (kbForm.provider === 'SPRING_AI' ? '知识库创建成功' : '知识库创建成功，已同步至 Dify')
+      ? t('m2152')
+      : (kbForm.provider === 'SPRING_AI' ? t('m2153') : t('m2154'))
     showToast(successMsg, 'success')
     kbModalOpen.value = false
     loadKnowledgeBases()
@@ -4060,7 +4061,7 @@ async function saveKnowledgeBase() {
       selectedKb.value.keywordWeight = kbForm.keywordWeight
     }
   } else {
-    showToast(res.message || '保存知识库失败', 'error')
+    showToast(res.message || t('m2155'), 'error')
   }
 }
 
@@ -4125,7 +4126,7 @@ async function loadCostStats() {
   if (res.success && res.data) {
     costStats.value = res.data
   } else {
-    showToast(res.message || '获取成本与治理指标失败', 'error')
+    showToast(res.message || t('m2156'), 'error')
   }
 }
 
@@ -4150,7 +4151,7 @@ function onWeightSliderChange(val) {
 async function executeRetrievalTest(queryText) {
   const q = (queryText !== undefined && queryText !== null ? queryText : retrievalQuery.value || '').trim()
   if (!q) {
-    showToast('请输入查询语句', 'warning')
+    showToast(t('m2157'), 'warning')
     return
   }
   retrievalQuery.value = q
@@ -4187,10 +4188,10 @@ async function executeRetrievalTest(queryText) {
     loadRetrievalFigures(res.data.chunks || [])
     const hitCount = res.data.chunks?.length || 0
     if (hitCount > 0) {
-      showToast(`检索完成：成功召回 ${hitCount} 个匹配分块（耗时 ${res.data.latencyMs} ms）`, 'success')
+      showToast(t('m2158', { p0: hitCount, p1: res.data.latencyMs }), 'success')
     }
   } else {
-    showToast(res.message || '召回测试失败', 'error')
+    showToast(res.message || t('m2159'), 'error')
   }
 }
 
@@ -4200,12 +4201,12 @@ async function clearSemanticCache() {
   try {
     const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/cache/clear`)
     if (res.success) {
-      showToast('语义缓存已成功清空', 'success')
+      showToast(t('m2160'), 'success')
     } else {
-      showToast(res.message || '清空缓存失败', 'error')
+      showToast(res.message || t('m2161'), 'error')
     }
   } catch (err) {
-    showToast('清空缓存请求出错', 'error')
+    showToast(t('m2162'), 'error')
   } finally {
     clearingCache.value = false
   }
@@ -4218,12 +4219,12 @@ async function reembedImages() {
     const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/images/reembed`)
     if (res.success) {
       const updatedCount = res.data?.updatedCount || 0
-      showToast(`图片向量重算回填完成，共处理 ${updatedCount} 个图片切片`, 'success')
+      showToast(t('m2163', { p0: updatedCount }), 'success')
     } else {
-      showToast(res.message || '图片重算失败', 'error')
+      showToast(res.message || t('m2164'), 'error')
     }
   } catch (err) {
-    showToast('图片重算请求出错', 'error')
+    showToast(t('m2165'), 'error')
   } finally {
     reembedding.value = false
   }
@@ -4287,9 +4288,9 @@ function copyChunkText(content) {
   if (!content) return
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(content).then(() => {
-      showToast('分块内容已复制到剪贴板', 'success')
+      showToast(t('m2166'), 'success')
     }).catch(() => {
-      showToast('复制失败，请手动选择文字复制', 'error')
+      showToast(t('m2167'), 'error')
     })
   } else {
     const el = document.createElement('textarea')
@@ -4298,7 +4299,7 @@ function copyChunkText(content) {
     el.select()
     document.execCommand('copy')
     document.body.removeChild(el)
-    showToast('分块内容已复制到剪贴板', 'success')
+    showToast(t('m2166'), 'success')
   }
 }
 
@@ -4318,14 +4319,14 @@ function getScoreClass(score) {
 function formatEngine(engine) {
   const e = String(engine || '').toUpperCase()
   if (e === 'DIFY') return 'Dify'
-  if (!e || e === 'SPRING_AI') return '平台自研'
+  if (!e || e === 'SPRING_AI') return t('m2168')
   return engine
 }
 function formatEngineSource(source) {
-  if (!source) return '默认'
-  if (source === 'L1_SYSTEM_DEFAULT') return '系统默认'
-  if (source === 'L2_KB_BINDING') return '知识库设置'
-  if (source === 'L3_DEBUG_OVERRIDE') return '本次测试指定'
+  if (!source) return t('m1075')
+  if (source === 'L1_SYSTEM_DEFAULT') return t('m2169')
+  if (source === 'L2_KB_BINDING') return t('m2170')
+  if (source === 'L3_DEBUG_OVERRIDE') return t('m2171')
   return source
 }
 
@@ -4364,12 +4365,12 @@ const cancellingFigures = ref(false)
 async function cancelFigureTasks() {
   const kb = selectedKb.value
   if (!kb) return
-  if (!(await confirmDialog({ title: '取消图片处理？', message: '排队中的取图和识别都不再做，已经处理好的保留。正在识别的那一张会做完。之后可以再点「补处理图片」。', confirmText: '取消处理' }))) return
+  if (!(await confirmDialog({ title: t('m2172'), message: t('m2173'), confirmText: t('m2174') }))) return
   cancellingFigures.value = true
   try {
     const res = await http.post(`/api/knowledge-bases/${encodeURIComponent(kb.id)}/figures/cancel`, {})
-    if (res.success) showToast(`已取消：${res.data?.extract || 0} 个文档不再取图，${res.data?.recognize || 0} 张图不再识别`, 'success')
-    else showToast(res.message || '取消失败', 'error')
+    if (res.success) showToast(t('m2175', { p0: res.data?.extract || 0, p1: res.data?.recognize || 0 }), 'success')
+    else showToast(res.message || t('m0944'), 'error')
     loadFigureSummary()
   } finally {
     cancellingFigures.value = false
@@ -4442,18 +4443,18 @@ function addFilesToPending(files) {
   const allowed = ['markdown', 'pdf', 'vtt', 'properties', 'csv', 'html', 'htm', 'xlsx', 'xls', 'mdx', 'docx', 'txt', 'md']
   for (const file of files) {
     if (pendingFiles.value.length >= 5) {
-      showToast('单批最多只能添加 5 个文件', 'warning')
+      showToast(t('m2176'), 'warning')
       break
     }
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (!allowed.includes(ext)) {
-      showToast(`文件「${file.name}」格式不受支持，已跳过`, 'error')
+      showToast(t('m2177', { p0: file.name }), 'error')
       continue
     }
     // 自研知识库 50 MB（后端 app.knowledge.max-file-mb），Dify 知识库 15 MB
     const limitMb = selectedKb.value?.provider === 'SPRING_AI' ? 50 : 15
     if (file.size > limitMb * 1024 * 1024) {
-      showToast(`文件「${file.name}」超过 ${limitMb}MB 限制，已跳过`, 'error')
+      showToast(t('m2178', { p0: file.name, p1: limitMb }), 'error')
       continue
     }
     pendingFiles.value.push(file)
@@ -4491,7 +4492,7 @@ async function openChunkPreview(file) {
   try {
     const res = await http.upload('/api/knowledge-bases/' + encodeURIComponent(targetId) + '/documents/preview', formData)
     if (!res.success) {
-      showToast(res.message || '预览失败', 'error', 5000)
+      showToast(res.message || t('m2179'), 'error', 5000)
       return
     }
     chunkPreview.value = res.data
@@ -4505,10 +4506,10 @@ function chunkSettingsLabel(json) {
     const s = JSON.parse(json)
     const custom = ['mode', 'splitThreshold', 'childSize', 'childOverlap', 'parentSize', 'parentOverlap']
       .some(k => s[k] != null && s[k] !== CHUNK_DEFAULTS[k])
-    const chunk = !custom ? '' : s.mode === 'FLAT' ? `普通分块 ${s.childSize} 字` : `父子分块 子块 ${s.childSize} / 父块 ${s.parentSize} 字`
-    return [s.pdfOcr ? '强制 OCR' : '', chunk].filter(Boolean).join(' · ') || '默认分块'
+    const chunk = !custom ? '' : s.mode === 'FLAT' ? t('m2180', { p0: s.childSize }) : t('m2181', { p0: s.childSize, p1: s.parentSize })
+    return [s.pdfOcr ? t('m2182') : '', chunk].filter(Boolean).join(' · ') || t('m1952')
   } catch {
-    return '自定义分块'
+    return t('m1951')
   }
 }
 
@@ -4539,12 +4540,12 @@ const indexingBannerSummary = computed(() => {
   if (items.length === 1) {
     return {
       percent: Number(current.percent) || 0,
-      text: `正在建立向量索引：${current.documentName} · ${detail}（后台处理中，可离开页面）`
+      text: t('m2183', { p0: current.documentName, p1: detail })
     }
   }
   return {
     percent: avgPercent,
-    text: `正在建立向量索引（剩余 ${items.length} 篇）：当前「${current.documentName}」· ${detail}（后台处理中，可离开页面）`
+    text: t('m2184', { p0: items.length, p1: current.documentName, p2: detail })
   }
 })
 
@@ -4572,13 +4573,13 @@ function getDocLiveProgress(doc) {
 }
 
 function formatIndexingStageDetail(item) {
-  if (!item) return '处理中'
-  const label = item.stageLabel || '处理中'
+  if (!item) return t('m0961')
+  const label = item.stageLabel || t('m0961')
   if (item.stage === 'EMBEDDING' && item.total > 0) {
-    return `${label} ${item.done}/${item.total} 个分块`
+    return t('m2185', { p0: label, p1: item.done, p2: item.total })
   }
   if (item.stage === 'OCR' && item.total > 0) {
-    return `${label} ${item.done}/${item.total} 页`
+    return t('m2186', { p0: label, p1: item.done, p2: item.total })
   }
   return label
 }
@@ -4698,15 +4699,15 @@ async function executeUpload() {
       (percent) => { uploadTransferPercent.value = percent }
     )
     if (!res.success) {
-      showToast(res.message || '文档上传失败', 'error', 6000)
+      showToast(res.message || t('m2187'), 'error', 6000)
       return
     }
     const docs = Array.isArray(res.data) ? res.data : []
     if (useAsync) {
-      const qaTip = wantAutoQa ? '，索引完成后将自动提取问答对' : ''
-      showToast(`已接收 ${docs.length} 个文档，正在后台建立向量索引（可在下方查看实时百分比进度${qaTip}）`, 'success', 5000)
+      const qaTip = wantAutoQa ? t('m2188') : ''
+      showToast(t('m2189', { p0: docs.length, p1: qaTip }), 'success', 5000)
     } else {
-      showToast('文件已提交，可在文档列表查看索引状态', 'success')
+      showToast(t('m2190'), 'success')
     }
     if (selectedKb.value?.id === targetId) {
       pendingFiles.value = []
@@ -4733,10 +4734,10 @@ async function refreshDocStatus(doc) {
   if (!selectedKb.value || !doc) return
   const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/documents/${doc.id}/refresh`)
   if (res.success) {
-    showToast(`文档「${doc.name}」状态刷新成功`, 'info')
+    showToast(t('m2191', { p0: doc.name }), 'info')
     loadDocuments()
   } else {
-    showToast(res.message || '刷新状态失败', 'error')
+    showToast(res.message || t('m2192'), 'error')
   }
 }
 
@@ -4831,8 +4832,8 @@ async function loadFaqIndexStatus() {
     faqIndexTimer = setTimeout(loadFaqIndexStatus, 5000)
   } else if (wasPending) {
     loadFaqs()
-    if (res.data.failed > 0) showToast(`后台建索引完成，${res.data.failed} 条失败，可以重试`, 'warning', 6000)
-    else showToast('FAQ 后台建索引已完成', 'success')
+    if (res.data.failed > 0) showToast(t('m2193', { p0: res.data.failed }), 'warning', 6000)
+    else showToast(t('m2194'), 'success')
   }
 }
 
@@ -4854,10 +4855,10 @@ async function exportFaqs(indexStatus) {
   if (selectedFaqCategory.value && selectedFaqCategory.value !== '全部') params.set('category', selectedFaqCategory.value)
   if (indexStatus) params.set('indexStatus', indexStatus)
   const qs = params.toString()
-  const name = `${selectedKb.value.name || 'FAQ'}-${indexStatus === 'FAILED' ? '建索引失败' : 'FAQ导出'}.xlsx`
+  const name = `${selectedKb.value.name || 'FAQ'}-${indexStatus === 'FAILED' ? t('m2195') : t('m2196')}.xlsx`
   const ok = await downloadFile(`/api/knowledge-bases/${selectedKb.value.id}/faqs/export${qs ? '?' + qs : ''}`, name)
   exportingFaqs.value = false
-  if (!ok) showToast('导出失败', 'error')
+  if (!ok) showToast(t('m2197'), 'error')
 }
 
 function toggleFaqSelect(id) {
@@ -4878,7 +4879,7 @@ function selectAllFaqPage() {
 async function runFaqBatch(action) {
   const n = faqSelected.value.length
   if (!n) return
-  if (action === 'delete' && !await confirmDialog(`删除选中的 ${n} 条 FAQ？删除后检索不到，无法恢复。`)) return
+  if (action === 'delete' && !await confirmDialog(t('m2198', { p0: n }))) return
   faqBatchBusy.value = true
   const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/faqs/batch`, {
     action,
@@ -4887,11 +4888,11 @@ async function runFaqBatch(action) {
   })
   faqBatchBusy.value = false
   if (!res.success) {
-    showToast(res.message || '批量操作失败', 'error')
+    showToast(res.message || t('m2199'), 'error')
     return
   }
-  const label = { enable: '已启用', disable: '已停用', delete: '已删除', 'set-category': '已修改分类' }[action] || '已完成'
-  showToast(`${label} ${res.data.affected} 条`, 'success')
+  const label = { enable: t('m1827'), disable: t('m0185'), delete: t('m2200'), 'set-category': t('m2201') }[action] || t('m0302')
+  showToast(t('m2202', { p0: label, p1: res.data.affected }), 'success')
   faqSelected.value = []
   faqBatchCategory.value = ''
   if (action === 'delete' || action === 'set-category') loadFaqCategories()
@@ -4902,10 +4903,10 @@ async function runFaqBatch(action) {
 async function postFaqReindex(ids) {
   const res = await http.post(`/api/knowledge-bases/${selectedKb.value.id}/faqs/reindex`, { ids })
   if (!res.success) {
-    showToast(res.message || '重试失败', 'error')
+    showToast(res.message || t('m2203'), 'error')
     return false
   }
-  showToast(res.message || '已重新排队建索引', 'success')
+  showToast(res.message || t('m2204'), 'success')
   await loadFaqs()
   loadFaqIndexStatus()
   return true
@@ -4991,7 +4992,7 @@ function openCreateFaq() {
     id: '',
     question: '',
     answer: '',
-    category: selectedFaqCategory.value !== '全部' ? selectedFaqCategory.value : '通用问答',
+    category: selectedFaqCategory.value !== '全部' ? selectedFaqCategory.value : t('m1788'),
     contentType: 'TEXT',
     imageUrls: [],
     videoUrls: [],
@@ -5028,7 +5029,7 @@ function openEditFaq(faq) {
     id: faq.id,
     question: faq.question,
     answer: faq.answer,
-    category: faq.category || '通用问答',
+    category: faq.category || t('m1788'),
     contentType: faq.contentType || 'TEXT',
     imageUrls: Array.isArray(imgs) ? [...imgs] : [],
     videoUrls: Array.isArray(vids) ? [...vids] : [],
@@ -5044,7 +5045,7 @@ async function handleFaqImageUpload(e) {
   const file = e.target.files?.[0]
   if (!file) return
   if (faqForm.imageUrls.length >= MAX_FAQ_IMAGES) {
-    showToast(`单条 FAQ 最多关联 ${MAX_FAQ_IMAGES} 张图片`, 'warning')
+    showToast(t('m2205', { p0: MAX_FAQ_IMAGES }), 'warning')
     e.target.value = ''
     return
   }
@@ -5058,9 +5059,9 @@ async function handleFaqImageUpload(e) {
 
   if (res.success && res.data?.url) {
     faqForm.imageUrls.push(res.data.url)
-    showToast('图片上传成功', 'success')
+    showToast(t('m2206'), 'success')
   } else {
-    showToast(res.message || '图片上传失败', 'error')
+    showToast(res.message || t('m2207'), 'error')
   }
 }
 
@@ -5072,38 +5073,38 @@ function addExternalFaqImage() {
   const raw = externalImageUrlInput.value.trim()
   if (!raw) return
   if (faqForm.imageUrls.length >= MAX_FAQ_IMAGES) {
-    showToast(`单条 FAQ 最多关联 ${MAX_FAQ_IMAGES} 张图片（含本地与联网图片）`, 'warning')
+    showToast(t('m2208', { p0: MAX_FAQ_IMAGES }), 'warning')
     return
   }
   if (!/^https?:\/\/\S+$/i.test(raw)) {
-    showToast('请输入以 http:// 或 https:// 开头的有效图片链接', 'warning')
+    showToast(t('m2209'), 'warning')
     return
   }
   if (faqForm.imageUrls.includes(raw)) {
-    showToast('该图片链接已添加', 'warning')
+    showToast(t('m2210'), 'warning')
     return
   }
   faqForm.imageUrls.push(raw)
   externalImageUrlInput.value = ''
-  showToast('已添加联网图片链接', 'success')
+  showToast(t('m2211'), 'success')
 }
 
 async function handleFaqVideoUpload(e) {
   const file = e.target.files?.[0]
   if (!file) return
   if (faqForm.videoUrls.length >= MAX_FAQ_VIDEOS) {
-    showToast(`单条 FAQ 最多关联 ${MAX_FAQ_VIDEOS} 个视频`, 'warning')
+    showToast(t('m2212', { p0: MAX_FAQ_VIDEOS }), 'warning')
     e.target.value = ''
     return
   }
   if (file.size > MAX_FAQ_VIDEO_MB * 1024 * 1024) {
-    showToast(`单个视频大小不能超过 ${MAX_FAQ_VIDEO_MB}MB，大视频建议使用外部视频链接`, 'warning')
+    showToast(t('m2213', { p0: MAX_FAQ_VIDEO_MB }), 'warning')
     e.target.value = ''
     return
   }
   const ext = (file.name.split('.').pop() || '').toLowerCase()
   if (!['mp4', 'webm', 'mov'].includes(ext)) {
-    showToast('仅支持 MP4、WEBM、MOV 格式视频', 'warning')
+    showToast(t('m2214'), 'warning')
     e.target.value = ''
     return
   }
@@ -5121,9 +5122,9 @@ async function handleFaqVideoUpload(e) {
 
   if (res.success && res.data?.url) {
     faqForm.videoUrls.push(res.data.url)
-    showToast('视频上传成功', 'success')
+    showToast(t('m2215'), 'success')
   } else {
-    showToast(res.message || '视频上传失败', 'error')
+    showToast(res.message || t('m2216'), 'error')
   }
 }
 
@@ -5131,20 +5132,20 @@ function addExternalFaqVideo() {
   const raw = externalVideoUrlInput.value.trim()
   if (!raw) return
   if (faqForm.videoUrls.length >= MAX_FAQ_VIDEOS) {
-    showToast(`单条 FAQ 最多关联 ${MAX_FAQ_VIDEOS} 个视频`, 'warning')
+    showToast(t('m2212', { p0: MAX_FAQ_VIDEOS }), 'warning')
     return
   }
   if (!/^https?:\/\/\S+$/i.test(raw)) {
-    showToast('请输入以 http:// 或 https:// 开头的有效视频链接', 'warning')
+    showToast(t('m2217'), 'warning')
     return
   }
   if (faqForm.videoUrls.includes(raw)) {
-    showToast('该视频链接已添加', 'warning')
+    showToast(t('m2218'), 'warning')
     return
   }
   faqForm.videoUrls.push(raw)
   externalVideoUrlInput.value = ''
-  showToast('已添加外部视频链接', 'success')
+  showToast(t('m2219'), 'success')
 }
 
 function removeFaqVideo(idx) {
@@ -5175,13 +5176,13 @@ function isExternalUrl(url) {
 }
 
 function formatVideoLabel(url, idx) {
-  if (!url) return `视频 ${idx + 1}`
+  if (!url) return t('m1048', { p0: idx + 1 })
   try {
     const clean = String(url).split('?')[0].split('#')[0]
     const name = decodeURIComponent(clean.substring(clean.lastIndexOf('/') + 1))
     if (name) return name.length > 26 ? name.slice(0, 23) + '...' : name
   } catch { /* ignore */ }
-  return `视频 ${idx + 1}`
+  return t('m1048', { p0: idx + 1 })
 }
 
 function previewImage(url) {
@@ -5196,7 +5197,7 @@ function faqFormValues() {
   return {
     question: faqForm.question.trim(),
     answer: faqForm.answer.trim(),
-    category: faqForm.category.trim() || '通用问答',
+    category: faqForm.category.trim() || t('m1788'),
     imageUrls: [...faqForm.imageUrls],
     videoUrls: [...faqForm.videoUrls]
   }
@@ -5235,7 +5236,7 @@ async function openFaqAssistantPreview(effect) {
   faqPreviewValues = faqFormValues()
   await nextTick()
   faqQuestionInput.value?.focus({ preventScroll: true })
-  finishCopilotHud('FAQ 草稿已填入，请核对后保存')
+  finishCopilotHud(t('m2220'))
   return true
 }
 
@@ -5248,11 +5249,11 @@ async function refreshFaqAssistantResult(effect) {
     if (selectedKb.value?.id !== effect.kbId) return false
   }
   faqSearchKeyword.value = keyword
-  selectedFaqCategory.value = '全部'
+  selectedFaqCategory.value = t('m0223')
   faqPage.value = 1
   const loaded = await loadFaqs()
   if (!loaded) {
-    showCopilotHud('FAQ 已保存，列表刷新失败，请重试刷新', 'error', 3800)
+    showCopilotHud(t('m2221'), 'error', 3800)
     return false
   }
   await nextTick()
@@ -5260,17 +5261,17 @@ async function refreshFaqAssistantResult(effect) {
     const row = document.querySelector('[data-copilot-faq="' + CSS.escape(effect.faqId) + '"]')
     if (row) spotlightElement(row, { durationMs: 2400, variant: 'flash' })
   }
-  finishCopilotHud('FAQ 已保存并刷新列表')
+  finishCopilotHud(t('m2222'))
   return true
 }
 
 async function saveFaq() {
   if (!faqForm.question.trim() || !faqForm.answer.trim()) {
-    showToast('请完整填写 FAQ 问题与回答内容', 'warning')
+    showToast(t('m2223'), 'warning')
     return
   }
   if (uploadingFaqImg.value || uploadingFaqVideo.value) {
-    showToast('附件正在上传中，请稍候再保存', 'warning')
+    showToast(t('m2224'), 'warning')
     return
   }
   if (!selectedKb.value) return
@@ -5293,14 +5294,14 @@ async function saveFaq() {
 
   let aliases = faqAliasLines()
   if (aliases.length > MAX_FAQ_ALIASES) {
-    showToast(`每条 FAQ 最多 ${MAX_FAQ_ALIASES} 个相似问法，现在有 ${aliases.length} 个`, 'warning')
+    showToast(t('m2225', { p0: MAX_FAQ_ALIASES, p1: aliases.length }), 'warning')
     return
   }
   // 改了标准问且已有相似问法：明确确认保留还是撤销
   if (faqForm.id && faqForm.originalAliases.length && faqForm.question.trim() !== faqForm.originalQuestion
       && sameAliasList(aliases, faqForm.originalAliases)) {
-    const keep = await confirmDialog(`标准问已修改，这条 FAQ 有 ${aliases.length} 个相似问法：\n\n${aliases.join('\n')}\n\n`
-      + '「确定」保留这些问法，「取消」全部撤销。')
+    const keep = await confirmDialog(t('m2226', { p0: aliases.length, p1: aliases.join('\n') })
+      + t('m2227'))
     if (!keep) aliases = []
   }
 
@@ -5310,7 +5311,7 @@ async function saveFaq() {
   const payload = {
     question: faqForm.question.trim(),
     answer: faqForm.answer.trim(),
-    category: faqForm.category.trim() || '通用问答',
+    category: faqForm.category.trim() || t('m1788'),
     contentType: hasMedia ? 'MIXED' : 'TEXT',
     imageUrls: faqForm.imageUrls,
     videoUrls: faqForm.videoUrls,
@@ -5328,16 +5329,16 @@ async function saveFaq() {
   if (res.success) {
     const warnings = res.data?.aliasWarnings || []
     if (warnings.length) {
-      showToast('已保存。' + warnings.join('；'), 'warning')
+      showToast(t('m2228') + warnings.join('；'), 'warning')
     } else {
-      showToast(faqForm.id ? 'FAQ 问答更新成功' : 'FAQ 问答添加成功并已同步向量化', 'success')
+      showToast(faqForm.id ? t('m2229') : t('m2230'), 'success')
     }
     faqModalOpen.value = false
     loadFaqs()
     loadFaqCategories()
     if (aliases.length || faqForm.originalAliases.length) setTimeout(loadFaqDirectStatus, 800)
   } else {
-    showToast(res.message || '保存 FAQ 失败', 'error')
+    showToast(res.message || t('m2231'), 'error')
   }
 }
 
@@ -5346,21 +5347,21 @@ async function saveFaq() {
 function confirmDeleteKb(kb) {
   pendingDeleteType.value = 'kb'
   pendingDeleteItem.value = kb
-  pendingDeleteTitle.value = `知识库「${kb.name}」`
+  pendingDeleteTitle.value = t('m2232', { p0: kb.name })
   deleteModalOpen.value = true
 }
 
 function confirmDeleteDoc(doc) {
   pendingDeleteType.value = 'doc'
   pendingDeleteItem.value = doc
-  pendingDeleteTitle.value = `文档「${doc.name}」`
+  pendingDeleteTitle.value = t('m2233', { p0: doc.name })
   deleteModalOpen.value = true
 }
 
 function confirmDeleteFaq(faq) {
   pendingDeleteType.value = 'faq'
   pendingDeleteItem.value = faq
-  pendingDeleteTitle.value = `问答「${faq.question}」`
+  pendingDeleteTitle.value = t('m2234', { p0: faq.question })
   deleteModalOpen.value = true
 }
 
@@ -5372,32 +5373,32 @@ async function executeDelete() {
     res = await http.del(`/api/knowledge-bases/${pendingDeleteItem.value.id}`)
     deleting.value = false
     if (res.success) {
-      showToast('知识库已彻底删除', 'success')
+      showToast(t('m2235'), 'success')
       deleteModalOpen.value = false
       loadKnowledgeBases()
     } else {
-      showToast(res.message || '删除失败', 'error')
+      showToast(res.message || t('m0433'), 'error')
     }
   } else if (pendingDeleteType.value === 'doc') {
     res = await http.del(`/api/knowledge-bases/${selectedKb.value.id}/documents/${pendingDeleteItem.value.id}`)
     deleting.value = false
     if (res.success) {
-      showToast('文档已成功删除', 'success')
+      showToast(t('m2236'), 'success')
       deleteModalOpen.value = false
       loadDocuments()
     } else {
-      showToast(res.message || '删除失败', 'error')
+      showToast(res.message || t('m0433'), 'error')
     }
   } else if (pendingDeleteType.value === 'faq') {
     res = await http.del(`/api/knowledge-bases/${selectedKb.value.id}/faqs/${pendingDeleteItem.value.id}`)
     deleting.value = false
     if (res.success) {
-      showToast('FAQ 问答已删除', 'success')
+      showToast(t('m2237'), 'success')
       deleteModalOpen.value = false
       loadFaqs()
       loadFaqCategories()
     } else {
-      showToast(res.message || '删除失败', 'error')
+      showToast(res.message || t('m0433'), 'error')
     }
   }
 }
@@ -5406,9 +5407,9 @@ async function executeDelete() {
 
 function formatWordCount(val) {
   const n = Number(val || 0)
-  if (n >= 10000) return (n / 10000).toFixed(1) + ' 万字'
-  if (n >= 1000) return (n / 1000).toFixed(1) + ' 千字'
-  return n + ' 字'
+  if (n >= 10000) return (n / 10000).toFixed(1) + t('m2238')
+  if (n >= 1000) return (n / 1000).toFixed(1) + t('m2239')
+  return n + t('m2240')
 }
 
 function formatFileSize(bytes) {
@@ -5451,11 +5452,11 @@ function getDocStatusBadge(status) {
 
 function getDocStatusLabel(status) {
   const s = (status || '').toLowerCase()
-  if (s === 'completed') return '已就绪'
-  if (s === 'indexing') return '正在切片'
-  if (s === 'waiting' || s === 'queuing') return '排队中'
-  if (s === 'paused') return '已暂停'
-  return '处理异常'
+  if (s === 'completed') return t('m0063')
+  if (s === 'indexing') return t('m2241')
+  if (s === 'waiting' || s === 'queuing') return t('m0411')
+  if (s === 'paused') return t('m2242')
+  return t('m2243')
 }
 
 async function loadViewLayoutPreference() {

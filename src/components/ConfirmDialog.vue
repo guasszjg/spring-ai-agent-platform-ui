@@ -11,7 +11,7 @@
           <div v-if="state.running" class="cfm-progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
             <div class="cfm-bar" :class="{ indeterminate: !state.progressTotal }"><span :style="{ width: state.progressTotal ? percent + '%' : '' }"></span></div>
             <div class="cfm-progress-meta">
-              <span>{{ state.progressText || '处理中…' }}</span>
+              <span>{{ state.progressText || $t('m0958') }}</span>
               <span v-if="state.progressTotal" class="cfm-num">{{ state.progressDone }} / {{ state.progressTotal }}</span>
             </div>
           </div>
@@ -28,13 +28,13 @@
         </div>
         <div class="cfm-foot">
           <template v-if="state.finished">
-            <button ref="okRef" type="button" class="cfm-btn cfm-ok" @click="close(state.result)">知道了</button>
+            <button ref="okRef" type="button" class="cfm-btn cfm-ok" @click="close(state.result)">{{ $t('m0959') }}</button>
           </template>
           <template v-else-if="state.running">
             <button type="button" class="cfm-btn cfm-cancel" :disabled="state.stopRequested" @click="stop">
-              {{ state.stopRequested ? '正在停止…' : '停止' }}
+              {{ state.stopRequested ? $t('m0960') : $t('m0325') }}
             </button>
-            <button type="button" class="cfm-btn cfm-ok" disabled><i class="fa-solid fa-spinner fa-spin"></i> 处理中</button>
+            <button type="button" class="cfm-btn cfm-ok" disabled><i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m0961') }}</button>
           </template>
           <template v-else>
             <button ref="cancelRef" type="button" class="cfm-btn cfm-cancel" @click="cancel">{{ state.cancelText }}</button>
@@ -47,12 +47,13 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useConfirmState } from '../composables/useConfirm'
 
 const { state, close, confirm, stop } = useConfirmState()
 const percent = computed(() => state.progressTotal ? Math.min(100, Math.round(state.progressDone * 100 / state.progressTotal)) : 0)
-const doneTitle = computed(() => ({ success: '已完成', warning: '已完成，有部分没处理', error: '没有完成' }[state.resultTone] || '已完成'))
+const doneTitle = computed(() => ({ success: t('m0302'), warning: t('m0962'), error: t('m0963') }[state.resultTone] || t('m0302')))
 const resultClass = computed(() => state.finished ? 'is-' + state.resultTone : '')
 const inputRef = ref(null)
 const okRef = ref(null)

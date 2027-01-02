@@ -1,8 +1,8 @@
 <template>
   <div class="wh">
-    <label class="wh-field">请求地址
+    <label class="wh-field">{{ $t('m4948') }}
       <div class="wh-url">
-        <select :value="config.method || 'GET'" aria-label="请求方法" @change="config.method = $event.target.value">
+        <select :value="config.method || 'GET'" :aria-label="$t('m4641')" @change="config.method = $event.target.value">
           <option v-for="m in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']" :key="m">{{ m }}</option>
         </select>
         <input v-model.trim="config.url" type="text" maxlength="2000" autocomplete="off" placeholder="https://api.example.com/...">
@@ -10,23 +10,23 @@
     </label>
 
     <fieldset class="wh-group">
-      <legend>请求头</legend>
+      <legend>{{ $t('m3067') }}</legend>
       <div v-for="(h, i) in config.headers || []" :key="i" class="wh-header">
-        <input v-model.trim="h.name" type="text" placeholder="名称" aria-label="请求头名称" autocomplete="off">
-        <input v-model="h.value" type="text" placeholder="值" aria-label="请求头的值" autocomplete="off">
-        <button type="button" aria-label="移除请求头" @click="config.headers.splice(i, 1)"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <input v-model.trim="h.name" type="text" :placeholder="$t('m0042')" :aria-label="$t('m4949')" autocomplete="off">
+        <input v-model="h.value" type="text" :placeholder="$t('m1203')" :aria-label="$t('m4950')" autocomplete="off">
+        <button type="button" :aria-label="$t('m4951')" @click="config.headers.splice(i, 1)"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
-      <button type="button" class="wh-add" @click="addHeader">＋ 请求头</button>
+      <button type="button" class="wh-add" @click="addHeader">{{ $t('m4952') }}</button>
     </fieldset>
 
-    <label v-if="(config.method || 'GET') !== 'GET'" class="wh-field">请求体
+    <label v-if="(config.method || 'GET') !== 'GET'" class="wh-field">{{ $t('m4889') }}
       <textarea v-model="config.body" rows="4" maxlength="4000" spellcheck="false" placeholder='{"q": "{{start.message}}"}'></textarea>
     </label>
 
-    <label class="wh-field">最长等几秒（1～30）
+    <label class="wh-field">{{ $t('m4953') }}
       <input :value="config.timeout ?? 10" type="number" min="1" max="30" inputmode="numeric" @change="config.timeout = Number($event.target.value) || 10">
     </label>
-    <p class="wh-hint">用 <code v-pre>{{env.名字}}</code> 放地址前缀和密钥。密钥只在这里能用，响应里回显会打码。不能访问本机和内网地址。</p>
+    <p class="wh-hint">{{ $t('m4954') }} <code v-pre>{{ $t('m4900') }}</code> {{ $t('m4955') }}</p>
   </div>
 </template>
 

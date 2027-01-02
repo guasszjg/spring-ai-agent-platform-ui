@@ -1,26 +1,26 @@
 <template>
   <button type="button" class="tpk-field" :aria-label="label" aria-haspopup="dialog" @click="open">
     <span v-if="current" class="tpk-value">
-      <span v-if="byKind" class="tpk-kind" :class="{ mcp: current.kind === 'mcp' }">{{ current.kind === 'mcp' ? 'MCP' : '平台' }}</span>
+      <span v-if="byKind" class="tpk-kind" :class="{ mcp: current.kind === 'mcp' }">{{ current.kind === 'mcp' ? 'MCP' : $t('m5175') }}</span>
       <span class="tpk-name">{{ current.label }}</span>
     </span>
-    <span v-else class="tpk-value tpk-none">{{ modelValue ? modelValue + '（已不可用）' : '请选择' + noun }}</span>
+    <span v-else class="tpk-value tpk-none">{{ modelValue ? modelValue + $t('m5176') : $t('m2952') + noun }}</span>
     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
   </button>
 
   <Teleport to="body">
     <dialog ref="dialog" class="tpk" :aria-labelledby="titleId" closedby="any">
       <header class="tpk-head">
-        <h2 :id="titleId">选择{{ noun }}</h2>
-        <button type="button" class="tpk-x" aria-label="关闭" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
+        <h2 :id="titleId">{{ $t('m2805') }}{{ noun }}</h2>
+        <button type="button" class="tpk-x" :aria-label="$t('m0381')" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
       </header>
       <div class="tpk-bar">
-        <div v-if="byKind" class="tpk-tabs" role="tablist" aria-label="工具类型">
+        <div v-if="byKind" class="tpk-tabs" role="tablist" :aria-label="$t('m5177')">
           <button v-for="t in tabs" :key="t.key" type="button" role="tab" :aria-selected="tab === t.key" :class="{ active: tab === t.key }" @click="tab = t.key">{{ t.label }} <em>{{ t.count }}</em></button>
         </div>
         <label class="tpk-search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <input v-model="query" type="search" autocomplete="off" autofocus :placeholder="byKind ? '搜名称、说明、服务' : '搜名称、说明'" :aria-label="'搜索' + noun" @keydown.enter.prevent>
+          <input v-model="query" type="search" autocomplete="off" autofocus :placeholder="byKind ? $t('m5178') : $t('m5179')" :aria-label="$t('m0224') + noun" @keydown.enter.prevent>
         </label>
       </div>
       <ul class="tpk-list">
@@ -34,28 +34,29 @@
             <i v-if="t.name === modelValue" class="fa-solid fa-check tpk-check" aria-hidden="true"></i>
           </button>
         </li>
-        <li v-if="!filtered.length" class="tpk-empty">{{ tools.length ? '没有匹配的' + noun : empty }}</li>
+        <li v-if="!filtered.length" class="tpk-empty">{{ tools.length ? $t('m5180') + noun : empty }}</li>
       </ul>
       <footer class="tpk-pager">
-        <span>共 {{ filtered.length }} 个</span>
-        <button type="button" class="tpk-btn" :disabled="page <= 1" @click="page--">上一页</button>
+        <span>{{ $t('m0038') }} {{ filtered.length }} {{ $t('m0566') }}</span>
+        <button type="button" class="tpk-btn" :disabled="page <= 1" @click="page--">{{ $t('m0242') }}</button>
         <span>{{ page }} / {{ pages }}</span>
-        <button type="button" class="tpk-btn" :disabled="page >= pages" @click="page++">下一页</button>
+        <button type="button" class="tpk-btn" :disabled="page >= pages" @click="page++">{{ $t('m0245') }}</button>
       </footer>
     </dialog>
   </Teleport>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref, useId, watch } from 'vue'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
   tools: { type: Array, default: () => [] },
-  label: { type: String, default: '调用哪个工具' },
-  noun: { type: String, default: '工具' },
+  label: { type: String, get default() { return t('m5181') } },
+  noun: { type: String, get default() { return t('m0796') } },
   icon: { type: String, default: 'fa-screwdriver-wrench' },
-  empty: { type: String, default: '还没有可用的工具，先去「工具」页添加' },
+  empty: { type: String, get default() { return t('m5182') } },
   // 按平台 / MCP 分页签，只有选工具时需要
   byKind: { type: Boolean, default: true }
 })
@@ -70,8 +71,8 @@ const page = ref(1)
 
 const current = computed(() => props.tools.find(t => t.name === props.modelValue))
 const tabs = computed(() => [
-  { key: 'all', label: '全部', count: props.tools.length },
-  { key: 'platform', label: '平台工具', count: props.tools.filter(t => t.kind !== 'mcp').length },
+  { key: 'all', label: t('m0223'), count: props.tools.length },
+  { key: 'platform', label: t('m4599'), count: props.tools.filter(t => t.kind !== 'mcp').length },
   { key: 'mcp', label: 'MCP', count: props.tools.filter(t => t.kind === 'mcp').length }
 ])
 const filtered = computed(() => {

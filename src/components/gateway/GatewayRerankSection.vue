@@ -2,41 +2,41 @@
   <div class="gateway-section-content">
     <GatewayActiveCard
       icon="fa-solid fa-arrows-spin"
-      primary-label="生效中"
+      :primary-label="$t('e001')"
       :primary="activeConfig ? { name: activeConfig.name, model: activeConfig.modelName, meta: [activeConfig.baseUrl] } : null"
       :fallback="fallbackConfig ? { name: fallbackConfig.name, model: fallbackConfig.modelName } : null"
-      empty-text="未设置（通用知识库只能用权重排序）"
+      :empty-text="$t('m1427')"
       :busy="fallbackBusy"
       @clear-fallback="clearFallback"
     >
-      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+      <button type="button" class="btn-refresh" :disabled="loading" :title="$t('m0006')" @click="refresh">
         <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
       </button>
       <button class="btn-create-agent" @click="openCreate">
-        <i class="fa-solid fa-plus"></i><span>添加 Rerank 模型</span>
+        <i class="fa-solid fa-plus"></i><span>{{ $t('m1428') }}</span>
       </button>
     </GatewayActiveCard>
 
     <div class="gw-list-toolbar">
-      <div class="gw-list-title">Rerank 模型列表 <span class="gw-list-badge">{{ configs.length }}</span></div>
+      <div class="gw-list-title">{{ $t('m1429') }} <span class="gw-list-badge">{{ configs.length }}</span></div>
     </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>
           <tr>
-            <th style="min-width: 200px;">配置名称</th>
-            <th style="min-width: 240px;">接口地址</th>
-            <th style="min-width: 150px;">模型 (Model)</th>
-            <th style="min-width: 100px;">连通状态</th>
-            <th style="min-width: 120px;">当前生效状态</th>
-            <th style="min-width: 180px; text-align:right;">操作管理</th>
+            <th style="min-width: 200px;">{{ $t('m1430') }}</th>
+            <th style="min-width: 240px;">{{ $t('m1387') }}</th>
+            <th style="min-width: 150px;">{{ $t('m1431') }}</th>
+            <th style="min-width: 100px;">{{ $t('m1084') }}</th>
+            <th style="min-width: 120px;">{{ $t('m1085') }}</th>
+            <th style="min-width: 180px; text-align:right;">{{ $t('m0495') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="!configs.length">
             <td colspan="6" style="text-align:center; padding: 40px; color: var(--text-muted);">
               <i class="fa-solid fa-arrows-spin" style="font-size: 28px; margin-bottom: 8px; display:block; opacity:0.4;"></i>
-              暂无 Rerank 模型配置，点击上方“添加 Rerank 模型”录入
+              {{ $t('m1432') }}
             </td>
           </tr>
           <tr v-for="c in pagedConfigs" :key="c.id">
@@ -56,16 +56,16 @@
             <td>
               <div class="badge-status" :class="c.lastProbeStatus === 'SUCCESS' ? 'badge-success' : (c.lastProbeStatus === 'FAILED' ? 'badge-danger' : 'badge-warning')">
                 <span class="status-dot"></span>
-                <span>{{ c.lastProbeStatus === 'SUCCESS' ? '就绪' : (c.lastProbeStatus === 'FAILED' ? '异常' : '未测试') }}</span>
+                <span>{{ c.lastProbeStatus === 'SUCCESS' ? $t('m1088') : (c.lastProbeStatus === 'FAILED' ? $t('m0323') : $t('m1089')) }}</span>
               </div>
             </td>
             <td>
-              <span v-if="c.isActive" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 当前生效中</span>
-              <span v-else-if="c.isFallback" class="active-badge-tag gw-fallback-tag"><i class="fa-solid fa-life-ring"></i> 备用</span>
+              <span v-if="c.isActive" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> {{ $t('m1090') }}</span>
+              <span v-else-if="c.isFallback" class="active-badge-tag gw-fallback-tag"><i class="fa-solid fa-life-ring"></i> {{ $t('m1076') }}</span>
               <button v-if="!c.isActive && !c.isFallback && c.lastProbeStatus === 'SUCCESS' && activeConfig" class="gw-fallback-link"
-                      :disabled="fallbackBusy" title="生效的模型调用失败时改用它" @click="setFallback(c)">设为备用</button>
-              <button v-if="!c.isActive" class="btn-activate-action" title="设为当前生效的 Rerank 模型" @click="activate(c)">
-                <i class="fa-solid fa-bolt"></i> 设为生效
+                      :disabled="fallbackBusy" :title="$t('m1433')" @click="setFallback(c)">{{ $t('m1390') }}</button>
+              <button v-if="!c.isActive" class="btn-activate-action" :title="$t('m1434')" @click="activate(c)">
+                <i class="fa-solid fa-bolt"></i> {{ $t('m1092') }}
               </button>
             </td>
             <td style="text-align:right;">
@@ -73,16 +73,16 @@
                 <button
                   class="btn-card-action btn-action-icon"
                   :class="{ 'probe-btn-success': c.lastProbeStatus === 'SUCCESS', 'probe-btn-fail': c.lastProbeStatus === 'FAILED' }"
-                  :title="c.lastProbeMessage || '测试接口连通性'"
+                  :title="c.lastProbeMessage || $t('m1159')"
                   :disabled="probing === c.id"
                   @click="probe(c)"
                 >
                   <i :class="probing === c.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-plug-circle-check'"></i>
                 </button>
-                <button class="btn-card-action btn-action-icon" title="编辑配置" @click="openEdit(c)">
+                <button class="btn-card-action btn-action-icon" :title="$t('m1094')" @click="openEdit(c)">
                   <i class="fa-regular fa-pen-to-square"></i>
                 </button>
-                <button class="btn-card-action btn-action-icon btn-action-danger" title="删除配置" @click="remove(c)">
+                <button class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m1160')" @click="remove(c)">
                   <i class="fa-regular fa-trash-can"></i>
                 </button>
               </div>
@@ -98,90 +98,89 @@
       :total="rerankTotal"
       :total-pages="rerankTotalPages"
       :size-options="rerankSizeOptions"
-      unit="个 Rerank 模型"
+      :unit="$t('m1435')"
     />
 
     <div class="modal-backdrop" :class="{ open: modalOpen }">
       <div class="modal-dialog gw-modal gw-modal-md">
         <div class="modal-header">
-          <h3>{{ form.id ? '编辑 Rerank 模型' : '添加 Rerank 模型' }}</h3>
+          <h3>{{ form.id ? $t('m1436') : $t('m1428') }}</h3>
           <button class="btn-modal-close" @click="modalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="save">
           <div class="modal-body gw-modal-body">
             <div class="gw-cols">
             <section class="gw-col">
-            <div class="gw-col-title">基本信息</div>
+            <div class="gw-col-title">{{ $t('m1099') }}</div>
             <div class="form-group">
-              <label class="form-label">常用厂商快速预设（可选）</label>
+              <label class="form-label">{{ $t('m1437') }}</label>
               <div class="preset-pill-group">
                 <button v-for="p in PRESETS" :key="p.modelName" type="button" class="preset-pill" @click="applyPreset(p)">{{ p.label }}</button>
               </div>
-              <p class="gateway-field-hint">预设只是帮你填好下面的内容，也可以直接填写其他模型。</p>
+              <p class="gateway-field-hint">{{ $t('m1438') }}</p>
             </div>
 
             <div class="form-group">
-              <label class="form-label">配置名称 *</label>
-              <input v-model="form.name" class="form-control-styled" placeholder="如 通义千问 qwen3-rerank" required>
+              <label class="form-label">{{ $t('m1171') }}</label>
+              <input v-model="form.name" class="form-control-styled" :placeholder="$t('m1439')" required>
             </div>
 
             <div class="form-group">
-              <label class="form-label">模型名称 (Model Identifier) *</label>
-              <input v-model="form.modelName" class="form-control-styled" placeholder="填写接口要求的模型名称" required @input="testResult = null">
+              <label class="form-label">{{ $t('m1440') }}</label>
+              <input v-model="form.modelName" class="form-control-styled" :placeholder="$t('m1441')" required @input="testResult = null">
             </div>
 
             <label class="gateway-enable-row">
               <input v-model="form.isActive" type="checkbox">
-              <span>保存后直接设为系统全局生效的 Rerank 模型</span>
+              <span>{{ $t('m1442') }}</span>
             </label>
             </section>
 
             <section class="gw-col">
-            <div class="gw-col-title">连接与鉴权</div>
+            <div class="gw-col-title">{{ $t('m1105') }}</div>
             <div class="form-group">
-              <label class="form-label">接口地址 *</label>
-              <input v-model="form.baseUrl" class="form-control-styled" placeholder="如 https://api.example.com/v1" required @input="testResult = null">
+              <label class="form-label">{{ $t('m1404') }}</label>
+              <input v-model="form.baseUrl" class="form-control-styled" :placeholder="$t('m1443')" required @input="testResult = null">
               <p class="gateway-field-hint">
-                地址最后一段以 <code>rerank</code> 或 <code>reranks</code> 结尾时原样调用，否则自动拼接 <code>/rerank</code>。
-                实际调用：<code>{{ endpointPreview }}</code>
+                {{ $t('m1444') }} <code>rerank</code> {{ $t('m1445') }} <code>reranks</code> {{ $t('m1446') }} <code>/rerank</code>{{ $t('m1447') }}<code>{{ endpointPreview }}</code>
               </p>
             </div>
 
             <div class="form-group">
-              <label class="form-label">API Key (密文安全存储)</label>
+              <label class="form-label">{{ $t('m1196') }}</label>
               <div v-if="form.apiKeyMasked" class="gateway-saved-key">
-                <span>已保存密钥</span>
+                <span>{{ $t('m1110') }}</span>
                 <code>{{ form.apiKeyMasked }}</code>
-                <em>已加密，留空则保持不变</em>
+                <em>{{ $t('m1197') }}</em>
               </div>
               <input
                 v-model="form.apiKey"
                 type="password"
                 class="form-control-styled"
                 autocomplete="new-password"
-                :placeholder="form.apiKeyMasked ? '若无需修改密钥，此处留空' : 'sk-...（无需密钥的服务可不填）'"
+                :placeholder="form.apiKeyMasked ? $t('m1198') : $t('m1448')"
                 @input="testResult = null"
               >
             </div>
 
             <div class="form-group">
-              <label class="form-label">自定义请求头 (可选，加密存储)</label>
+              <label class="form-label">{{ $t('m1200') }}</label>
               <div v-for="(h, i) in form.headers" :key="i" class="emb-header-row">
-                <input v-model="h.name" class="form-control-styled" placeholder="名称，如 app_id" autocomplete="off" @input="testResult = null">
+                <input v-model="h.name" class="form-control-styled" :placeholder="$t('m1201')" autocomplete="off" @input="testResult = null">
                 <input
                   v-model="h.value"
                   type="password"
                   class="form-control-styled"
                   autocomplete="new-password"
-                  :placeholder="h.saved ? '已加密保存，留空不改' : '值'"
+                  :placeholder="h.saved ? $t('m1202') : $t('m1203')"
                   @input="testResult = null"
                 >
-                <button type="button" class="btn-icon-plain" title="删除" @click="form.headers.splice(i, 1)">
+                <button type="button" class="btn-icon-plain" :title="$t('m0327')" @click="form.headers.splice(i, 1)">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </div>
               <button type="button" class="btn-link-add" :disabled="form.headers.length >= 10" @click="form.headers.push({ name: '', value: '', saved: false })">
-                <i class="fa-solid fa-plus"></i> 添加请求头
+                <i class="fa-solid fa-plus"></i> {{ $t('m1204') }}
               </button>
             </div>
             </section>
@@ -192,8 +191,8 @@
               <i :class="testResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
               <span>{{ testResult.message }}</span>
             </div>
-            <span v-else class="gw-test-status gw-test-idle">保存前建议先测试连通性</span>
-            <button type="button" class="btn-secondary" @click="modalOpen = false">取消</button>
+            <span v-else class="gw-test-status gw-test-idle">{{ $t('m1115') }}</span>
+            <button type="button" class="btn-secondary" @click="modalOpen = false">{{ $t('m0175') }}</button>
             <button
               type="button"
               class="btn-secondary gateway-test-btn"
@@ -202,9 +201,9 @@
               @click="testInModal"
             >
               <i :class="testing ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-plug-circle-check'"></i>
-              <span>{{ testing ? '测试中...' : (testResult ? (testResult.success ? '测试通过' : '测试失败') : '测试连通性') }}</span>
+              <span>{{ testing ? $t('m1116') : (testResult ? (testResult.success ? $t('m1117') : $t('m1118')) : $t('m1119')) }}</span>
             </button>
-            <button type="submit" class="btn-create-agent" :disabled="saving">{{ saving ? '保存中...' : '保存配置' }}</button>
+            <button type="submit" class="btn-create-agent" :disabled="saving">{{ saving ? $t('m0524') : $t('m1209') }}</button>
           </div>
         </form>
       </div>
@@ -213,6 +212,7 @@
 </template>
 
 <script setup>
+import { t } from '../../i18n'
 import { confirmDialog } from '../../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../../composables/useAssistantUiBridge'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -226,9 +226,9 @@ const emit = defineEmits(['status'])
 const { showToast } = useToast()
 
 const PRESETS = [
-  { label: '通义百炼 qwen3-rerank', name: '通义百炼 qwen3-rerank', baseUrl: 'https://dashscope.aliyuncs.com/compatible-api/v1/reranks', modelName: 'qwen3-rerank' },
-  { label: '硅基流动 bge-reranker-v2-m3', name: '硅基流动 bge-reranker-v2-m3', baseUrl: 'https://api.siliconflow.cn/v1/rerank', modelName: 'BAAI/bge-reranker-v2-m3' },
-  { label: '智谱 rerank', name: '智谱 rerank', baseUrl: 'https://open.bigmodel.cn/api/paas/v4/rerank', modelName: 'rerank' },
+  { get label() { return t('m1449') }, get name() { return t('m1449') }, baseUrl: 'https://dashscope.aliyuncs.com/compatible-api/v1/reranks', modelName: 'qwen3-rerank' },
+  { get label() { return t('m1450') }, get name() { return t('m1450') }, baseUrl: 'https://api.siliconflow.cn/v1/rerank', modelName: 'BAAI/bge-reranker-v2-m3' },
+  { get label() { return t('m1451') }, get name() { return t('m1451') }, baseUrl: 'https://open.bigmodel.cn/api/paas/v4/rerank', modelName: 'rerank' },
   { label: 'Jina reranker', name: 'Jina reranker-v2', baseUrl: 'https://api.jina.ai/v1/rerank', modelName: 'jina-reranker-v2-base-multilingual' }
 ]
 
@@ -257,7 +257,7 @@ async function setFallback(item) {
   fallbackBusy.value = true
   const res = await http.post(`/api/model-gateway/reranks/${item.id}/fallback`)
   fallbackBusy.value = false
-  showToast(res.success ? `已把【${item.name}】设为备用` : (res.message || '设置失败'), res.success ? 'success' : 'error')
+  showToast(res.success ? t('m1409', { p0: item.name }) : (res.message || t('m1221')), res.success ? 'success' : 'error')
   if (res.success) await load()
 }
 
@@ -265,14 +265,14 @@ async function clearFallback() {
   fallbackBusy.value = true
   const res = await http.delete('/api/model-gateway/reranks/fallback')
   fallbackBusy.value = false
-  showToast(res.success ? '已取消备用' : (res.message || '操作失败'), res.success ? 'success' : 'error')
+  showToast(res.success ? t('m1410') : (res.message || t('m0946')), res.success ? 'success' : 'error')
   if (res.success) await load()
 }
 
 // 与后端 RerankConfigService.resolveEndpoint 一致
 const endpointPreview = computed(() => {
   const url = (form.baseUrl || '').trim().replace(/\/+$/, '')
-  if (!url) return '（请先填写接口地址）'
+  if (!url) return t('m1452')
   const path = url.split('?')[0]
   const last = path.substring(path.lastIndexOf('/') + 1).toLowerCase()
   return last.endsWith('rerank') || last.endsWith('reranks') ? url : url + '/rerank'
@@ -314,7 +314,7 @@ function openEdit(item) {
 
 async function testInModal() {
   if (!form.baseUrl.trim() || !form.modelName.trim()) {
-    showToast('请先填写接口地址和模型名称', 'error')
+    showToast(t('m1453'), 'error')
     return
   }
   testing.value = true
@@ -327,7 +327,7 @@ async function testInModal() {
     customHeaders: headersPayload()
   })
   testing.value = false
-  testResult.value = { success: !!res.success, message: res.message || (res.success ? '连通正常' : '连通失败') }
+  testResult.value = { success: !!res.success, message: res.message || (res.success ? t('m1124') : t('m1125')) }
 }
 
 async function save() {
@@ -346,33 +346,33 @@ async function save() {
     : await http.post('/api/model-gateway/reranks', payload)
   saving.value = false
   if (res.success) {
-    showToast(res.message || 'Rerank 配置已保存', 'success')
+    showToast(res.message || t('m1454'), 'success')
     modalOpen.value = false
     await load()
   } else {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
   }
 }
 
 async function activate(item) {
   const res = await http.post(`/api/model-gateway/reranks/${item.id}/activate`)
   if (res.success) {
-    showToast(`已将【${item.name}】设为当前生效的 Rerank 模型`, 'success')
+    showToast(t('m1455', { p0: item.name }), 'success')
     await load()
   } else {
-    showToast(res.message || '设置失败', 'error')
+    showToast(res.message || t('m1221'), 'error')
   }
 }
 
 async function remove(item) {
-  const warning = item.isActive ? '这是当前生效的模型，删除后使用 Rerank 模式的通用知识库会退回融合排序。\n' : ''
-  if (!await confirmDialog(`${warning}确定删除 Rerank 配置【${item.name}】吗？`)) return
+  const warning = item.isActive ? t('m1456') : ''
+  if (!await confirmDialog(t('m1457', { p0: warning, p1: item.name }))) return
   const res = await http.delete(`/api/model-gateway/reranks/${item.id}`)
   if (res.success) {
-    showToast('配置已删除', 'success')
+    showToast(t('m1225'), 'success')
     await load()
   } else {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
   }
 }
 
@@ -380,7 +380,7 @@ async function probe(item) {
   probing.value = item.id
   const res = await http.post(`/api/model-gateway/reranks/${item.id}/probe`)
   probing.value = ''
-  showToast(res.message || (res.success ? '连通正常' : '连通失败'), res.success ? 'success' : 'error')
+  showToast(res.message || (res.success ? t('m1124') : t('m1125')), res.success ? 'success' : 'error')
   await load()
 }
 
@@ -404,9 +404,9 @@ async function refresh() {
 
 const status = computed(() => {
   const a = activeConfig.value
-  if (!a) return { state: 'idle', text: '未配置（可选）' }
-  if (a.lastProbeStatus === 'FAILED') return { state: 'warn', text: a.modelName + ' 连通异常' }
-  return { state: 'ok', text: '生效中：' + a.modelName }
+  if (!a) return { state: 'idle', text: t('m1458') }
+  if (a.lastProbeStatus === 'FAILED') return { state: 'warn', text: a.modelName + t('m1135') }
+  return { state: 'ok', text: t('m1227') + a.modelName }
 })
 
 watch(status, (value) => emit('status', value), { immediate: true })

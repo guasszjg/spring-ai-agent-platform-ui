@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 
@@ -45,7 +46,7 @@ marked.use({
   ],
   renderer: {
     image({ href, text }) {
-      return `<a href="${encodeURI(href || '')}">${escapeText(text) || '查看图片'}</a>`
+      return `<a href="${encodeURI(href || '')}">${escapeText(text) || t('m0910')}</a>`
     }
   }
 })

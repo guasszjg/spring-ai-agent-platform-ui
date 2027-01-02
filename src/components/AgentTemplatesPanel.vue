@@ -8,16 +8,16 @@
             <i class="fa-solid fa-shapes"></i>
           </div>
           <div>
-            <h2 class="hero-title">行业场景模板中心</h2>
+            <h2 class="hero-title">{{ $t('m0460') }}</h2>
             <p class="hero-desc">
-              开箱即用的行业专家智能体预设。支持自定义增删改查；设置好的模板在「注册新智能体」时可直接一键选择并自动填充。
+              {{ $t('m0461') }}
             </p>
           </div>
         </div>
       </div>
       <button type="button" class="btn-primary-create" @click="openCreateModal">
         <i class="fa-solid fa-plus"></i>
-        <span>新建场景模板</span>
+        <span>{{ $t('m0462') }}</span>
       </button>
     </div>
 
@@ -44,7 +44,7 @@
             type="search"
             autocomplete="off"
             class="template-search-input"
-            placeholder="搜索模板名称、账号、场景描述或标签..."
+            :placeholder="$t('m0463')"
             @input="debounceSearch"
           >
           <button
@@ -61,7 +61,7 @@
             type="button"
             class="btn-view-mode"
             :class="{ active: viewMode === 'card' }"
-            title="卡片视图"
+            :title="$t('m0464')"
             @click="viewMode = 'card'"
           >
             <i class="fa-solid fa-table-cells-large"></i>
@@ -70,13 +70,13 @@
             type="button"
             class="btn-view-mode"
             :class="{ active: viewMode === 'list' }"
-            title="列表表格视图"
+            :title="$t('m0465')"
             @click="viewMode = 'list'"
           >
             <i class="fa-solid fa-list-ul"></i>
           </button>
         </div>
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新模板列表" @click="loadTemplates">
+        <button type="button" class="btn-refresh" :disabled="loading" :title="$t('m0466')" @click="loadTemplates">
           <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
       </div>
@@ -85,21 +85,21 @@
     <!-- Templates Cards Grid -->
     <div v-if="loading" class="templates-loading">
       <i class="fa-solid fa-circle-notch fa-spin"></i>
-      <span>正在加载行业场景模板...</span>
+      <span>{{ $t('m0467') }}</span>
     </div>
 
     <div v-else-if="!templates.length" class="templates-empty">
       <div class="empty-icon"><i class="fa-solid fa-shapes"></i></div>
-      <h3>{{ searchKeyword || currentCategory !== '全部' ? '未找到符合条件的场景模板' : '暂无行业场景模板' }}</h3>
-      <p>{{ searchKeyword || currentCategory !== '全部' ? '没有找到符合当前分类或搜索关键词的模板，您可以清空筛选或新建专属场景模板' : '没有找到模板，您可以新建一个自定义专属场景模板' }}</p>
+      <h3>{{ searchKeyword || currentCategory !== '全部' ? $t('m0468') : $t('m0469') }}</h3>
+      <p>{{ searchKeyword || currentCategory !== '全部' ? $t('m0470') : $t('m0471') }}</p>
       <div class="empty-actions" style="display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap;">
         <button v-if="searchKeyword || currentCategory !== '全部'" type="button" class="btn-secondary" @click="resetTemplates(true)">
           <i class="fa-solid fa-filter-circle-xmark"></i>
-          <span>清空筛选条件并查看全部</span>
+          <span>{{ $t('m0472') }}</span>
         </button>
         <button type="button" class="btn-primary-create" @click="openCreateModal">
           <i class="fa-solid fa-plus"></i>
-          <span>新建场景模板</span>
+          <span>{{ $t('m0462') }}</span>
         </button>
       </div>
     </div>
@@ -116,18 +116,18 @@
             <div class="tpl-title-row">
               <h3 class="tpl-name" :title="tpl.name">{{ tpl.name }}</h3>
               <span v-if="tpl.isBuiltin" class="tpl-badge builtin-badge">
-                <i class="fa-solid fa-sparkles"></i> 系统预设
+                <i class="fa-solid fa-sparkles"></i> {{ $t('m0473') }}
               </span>
               <span v-else class="tpl-badge custom-badge">
                 {{ accountLabel(tpl) }}
               </span>
             </div>
-            <span class="tpl-category-tag">{{ tpl.category || '通用智能' }}</span>
+            <span class="tpl-category-tag">{{ tpl.category || $t('m0474') }}</span>
           </div>
         </div>
 
         <p class="tpl-desc" :title="tpl.description">
-          {{ tpl.description || '暂无场景功能描述' }}
+          {{ tpl.description || $t('m0475') }}
         </p>
 
         <!-- System Prompt Box -->
@@ -135,14 +135,14 @@
           <div class="tpl-prompt-bar">
             <div class="prompt-bar-left">
               <i class="fa-solid fa-terminal"></i>
-              <span>系统提示词设定</span>
-              <span class="prompt-len">({{ (tpl.systemPrompt || '').length }} 字)</span>
+              <span>{{ $t('m0476') }}</span>
+              <span class="prompt-len">({{ (tpl.systemPrompt || '').length }} {{ $t('m0477') }}</span>
             </div>
             <button
               type="button"
               class="btn-copy-prompt"
-              title="复制提示词"
-              @click.stop="copyText(tpl.systemPrompt, '提示词已复制到剪贴板')"
+              :title="$t('m0478')"
+              @click.stop="copyText(tpl.systemPrompt, $t('m0479'))"
             >
               <i class="fa-regular fa-copy"></i>
             </button>
@@ -159,7 +159,7 @@
             class="tpl-prompt-toggle"
             @click="togglePromptExpand(tpl.id)"
           >
-            <span>{{ expandedPrompts[tpl.id] ? '收起提示词' : '展开查看全部' }}</span>
+            <span>{{ expandedPrompts[tpl.id] ? $t('m0480') : $t('m0481') }}</span>
             <i :class="expandedPrompts[tpl.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
           </div>
         </div>
@@ -178,9 +178,9 @@
         <!-- Card Footer -->
         <div class="tpl-card-footer">
           <div class="tpl-meta-info">
-            <span class="meta-temp" :title="`采样温度: ${tpl.temperature != null ? tpl.temperature : 0.7}`">
+            <span class="meta-temp" :title="$t('m0482', { p0: tpl.temperature != null ? tpl.temperature : 0.7 })">
               <i class="fa-solid fa-temperature-half"></i>
-              温度: {{ tpl.temperature != null ? tpl.temperature : 0.7 }}
+              {{ $t('m0483') }} {{ tpl.temperature != null ? tpl.temperature : 0.7 }}
             </span>
           </div>
 
@@ -188,7 +188,7 @@
             <button
               type="button"
               class="btn-action-icon"
-              title="编辑模板"
+              :title="$t('m0484')"
               @click.stop="openEditModal(tpl)"
             >
               <i class="fa-regular fa-pen-to-square"></i>
@@ -196,7 +196,7 @@
             <button
               type="button"
               class="btn-action-icon btn-action-danger"
-              title="删除模板"
+              :title="$t('m0485')"
               @click.stop="openDeleteModal(tpl)"
             >
               <i class="fa-regular fa-trash-can"></i>
@@ -204,11 +204,11 @@
             <button
               type="button"
               class="btn-use-tpl"
-              title="基于此模板快速注册智能体"
+              :title="$t('m0486')"
               @click="useTemplateToCreate(tpl)"
             >
               <i class="fa-solid fa-wand-magic-sparkles"></i>
-              <span>以此注册</span>
+              <span>{{ $t('m0487') }}</span>
             </button>
           </div>
         </div>
@@ -220,14 +220,14 @@
       <table class="agent-table template-table">
         <thead>
           <tr>
-            <th style="min-width: 190px;">模板信息</th>
-            <th style="min-width: 110px;">所属账号</th>
-            <th style="min-width: 110px;">业务分类</th>
-            <th style="min-width: 170px;">场景功能描述</th>
-            <th style="min-width: 200px;">系统提示词</th>
-            <th style="min-width: 95px;">建议温度</th>
-            <th style="min-width: 170px;">业务标签</th>
-            <th style="min-width: 210px; text-align: right;">操作管理</th>
+            <th style="min-width: 190px;">{{ $t('m0488') }}</th>
+            <th style="min-width: 110px;">{{ $t('m0489') }}</th>
+            <th style="min-width: 110px;">{{ $t('m0490') }}</th>
+            <th style="min-width: 170px;">{{ $t('m0491') }}</th>
+            <th style="min-width: 200px;">{{ $t('m0492') }}</th>
+            <th style="min-width: 95px;">{{ $t('m0493') }}</th>
+            <th style="min-width: 170px;">{{ $t('m0494') }}</th>
+            <th style="min-width: 210px; text-align: right;">{{ $t('m0495') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -238,25 +238,25 @@
                 <div>
                   <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                     <span class="table-agent-title">{{ tpl.name }}</span>
-                    <span v-if="tpl.isBuiltin" class="tpl-badge builtin-badge" style="font-size: 10px; padding: 1px 6px; white-space: nowrap;">预设</span>
+                    <span v-if="tpl.isBuiltin" class="tpl-badge builtin-badge" style="font-size: 10px; padding: 1px 6px; white-space: nowrap;">{{ $t('m0496') }}</span>
                     <span v-else class="tpl-badge custom-badge" style="font-size: 10px; padding: 1px 6px; white-space: nowrap;">{{ accountLabel(tpl) }}</span>
                   </div>
-                  <div class="table-agent-code">排序权重: {{ tpl.sortOrder || 0 }}</div>
+                  <div class="table-agent-code">{{ $t('m0497') }} {{ tpl.sortOrder || 0 }}</div>
                 </div>
               </div>
             </td>
-            <td>{{ tpl.isBuiltin ? '系统公共' : accountLabel(tpl) }}</td>
+            <td>{{ tpl.isBuiltin ? $t('m0498') : accountLabel(tpl) }}</td>
             <td class="col-category">
-              <span class="spec-badge"><i class="fa-solid fa-tag"></i> {{ tpl.category || '通用智能' }}</span>
+              <span class="spec-badge"><i class="fa-solid fa-tag"></i> {{ tpl.category || $t('m0474') }}</span>
             </td>
             <td class="col-desc">
               <div class="table-desc-cell" :title="tpl.description">
-                {{ tpl.description || '暂无场景功能描述' }}
+                {{ tpl.description || $t('m0475') }}
               </div>
             </td>
             <td class="col-prompt">
               <div class="table-prompt-cell" :title="tpl.systemPrompt">
-                {{ tpl.systemPrompt || '暂未设定 System Prompt' }}
+                {{ tpl.systemPrompt || $t('m0499') }}
               </div>
             </td>
             <td class="col-temp">
@@ -276,18 +276,18 @@
                 <button
                   type="button"
                   class="btn-card-action btn-chat-primary btn-use-tpl-table"
-                  title="基于此模板快速注册智能体"
+                  :title="$t('m0486')"
                   @click="useTemplateToCreate(tpl)"
                 >
                   <i class="fa-solid fa-wand-magic-sparkles"></i>
-                  <span>以此注册</span>
+                  <span>{{ $t('m0487') }}</span>
                 </button>
                 <button
                   type="button"
                   class="btn-card-action btn-action-icon"
                   style="flex-shrink: 0;"
-                  title="复制系统提示词"
-                  @click.stop="copyText(tpl.systemPrompt, '提示词已复制到剪贴板')"
+                  :title="$t('m0500')"
+                  @click.stop="copyText(tpl.systemPrompt, $t('m0479'))"
                 >
                   <i class="fa-regular fa-copy"></i>
                 </button>
@@ -295,7 +295,7 @@
                   type="button"
                   class="btn-card-action btn-action-icon"
                   style="flex-shrink: 0;"
-                  title="编辑模板"
+                  :title="$t('m0484')"
                   @click.stop="openEditModal(tpl)"
                 >
                   <i class="fa-regular fa-pen-to-square"></i>
@@ -304,7 +304,7 @@
                   type="button"
                   class="btn-card-action btn-action-icon btn-action-danger"
                   style="flex-shrink: 0;"
-                  title="删除模板"
+                  :title="$t('m0485')"
                   @click.stop="openDeleteModal(tpl)"
                 >
                   <i class="fa-regular fa-trash-can"></i>
@@ -319,11 +319,11 @@
     <!-- Pagination Section -->
     <section v-if="total > 0" class="pagination-container">
       <div class="page-summary">
-        共 {{ total }} 个场景模板 · 第 {{ page }} / {{ totalPages }} 页
+        {{ $t('m0038') }} {{ total }} {{ $t('m0501') }} {{ page }} / {{ totalPages }} {{ $t('m0244') }}
         <select v-model.number="pageSize" class="status-select" style="margin-left: 12px; padding: 4px 8px; font-size: 12px;" @change="onPageSizeChange">
-          <option :value="6">6 条/页</option>
-          <option :value="12">12 条/页</option>
-          <option :value="24">24 条/页</option>
+          <option :value="6">{{ $t('m0502') }}</option>
+          <option :value="12">{{ $t('m0503') }}</option>
+          <option :value="24">{{ $t('m0504') }}</option>
         </select>
       </div>
       <div class="pagination-controls">
@@ -331,7 +331,7 @@
           type="button"
           class="btn-page"
           :disabled="page <= 1"
-          title="上一页"
+          :title="$t('m0242')"
           @click="changePage(-1)"
         >
           <i class="fa-solid fa-chevron-left"></i>
@@ -350,7 +350,7 @@
           type="button"
           class="btn-page"
           :disabled="page >= totalPages"
-          title="下一页"
+          :title="$t('m0245')"
           @click="changePage(1)"
         >
           <i class="fa-solid fa-chevron-right"></i>
@@ -364,7 +364,7 @@
         <div class="modal-header">
           <h3>
             <i :class="editingId ? 'fa-regular fa-pen-to-square' : 'fa-solid fa-shapes'" style="color: var(--accent-blue);"></i>
-            <span>{{ editingId ? '编辑行业场景模板' : '新建行业场景模板' }}</span>
+            <span>{{ editingId ? $t('m0505') : $t('m0506') }}</span>
           </h3>
           <button type="button" class="btn-modal-close" @click="closeModal">
             <i class="fa-solid fa-xmark"></i>
@@ -374,19 +374,19 @@
           <div class="modal-body">
             <div class="form-row-2">
               <div class="form-group">
-                <label class="form-label">模板名称 <span class="required-star">*</span></label>
+                <label class="form-label">{{ $t('m0507') }} <span class="required-star">*</span></label>
                 <input
                   v-model="form.name"
                   type="text"
                   class="form-control-styled"
-                  placeholder="如: 代码审计专家、电商客服等"
+                  :placeholder="$t('m0508')"
                   required
                 >
               </div>
               <div class="form-group">
-                <label class="form-label">行业分类 <span class="required-star">*</span></label>
+                <label class="form-label">{{ $t('m0509') }} <span class="required-star">*</span></label>
                 <select v-model="form.category" class="form-control-styled category-select" required>
-                  <option disabled value="">请选择行业分类</option>
+                  <option disabled value="">{{ $t('m0510') }}</option>
                   <option v-for="cat in industryCategories" :key="cat" :value="cat">{{ cat }}</option>
                   <option
                     v-if="form.category && !industryCategories.includes(form.category)"
@@ -397,7 +397,7 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label">业务头像 / Emoji 图标</label>
+              <label class="form-label">{{ $t('m0511') }}</label>
               <div class="emoji-selector-list">
                 <button
                   v-for="e in emojiCatalog"
@@ -414,9 +414,9 @@
 
             <div class="form-group">
               <label class="form-label">
-                <span>推荐采样温度 (Temperature)</span>
+                <span>{{ $t('m0512') }}</span>
                 <span class="temp-hint">
-                  {{ form.temperature <= 0.3 ? '严谨精准' : form.temperature >= 0.8 ? '创意发散' : '均衡稳定' }}
+                  {{ form.temperature <= 0.3 ? $t('m0513') : form.temperature >= 0.8 ? $t('m0514') : $t('m0515') }}
                 </span>
               </label>
               <div class="slider-wrapper">
@@ -433,63 +433,63 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label">场景功能描述</label>
+              <label class="form-label">{{ $t('m0491') }}</label>
               <textarea
                 v-model="form.description"
                 class="form-control-styled"
                 rows="2"
-                placeholder="简明扼要地介绍该智能体适用的行业业务场景与核心价值..."
+                :placeholder="$t('m0516')"
               ></textarea>
             </div>
 
             <div class="form-group">
               <div class="label-with-action">
-                <label class="form-label">预设系统提示词 (System Prompt) <span class="required-star">*</span></label>
+                <label class="form-label">{{ $t('m0517') }} <span class="required-star">*</span></label>
                 <button
                   type="button"
                   class="btn-text-action"
                   @click="insertPromptTemplate"
                 >
-                  <i class="fa-solid fa-wand-magic-sparkles"></i> 填充标准人设骨架
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> {{ $t('m0518') }}
                 </button>
               </div>
               <textarea
                 v-model="form.systemPrompt"
                 class="form-control-styled prompt-input-area"
                 rows="6"
-                placeholder="设定智能体的角色定位、职责边界、工作流程与输出规范..."
+                :placeholder="$t('m0519')"
                 required
               ></textarea>
             </div>
 
             <div class="form-row-2">
               <div class="form-group">
-                <label class="form-label">业务标签 (逗号分隔)</label>
+                <label class="form-label">{{ $t('m0520') }}</label>
                 <input
                   v-model="form.tagsText"
                   type="text"
                   class="form-control-styled"
-                  placeholder="如: 代码审计, 漏洞挖掘, 最佳实践"
+                  :placeholder="$t('m0521')"
                 >
               </div>
               <div class="form-group">
-                <label class="form-label">排序权重 (越小越靠前)</label>
+                <label class="form-label">{{ $t('m0522') }}</label>
                 <input
                   v-model.number="form.sortOrder"
                   type="number"
                   class="form-control-styled"
-                  placeholder="如: 1, 2, 3"
+                  :placeholder="$t('m0523')"
                 >
               </div>
             </div>
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="closeModal">取消</button>
+            <button type="button" class="btn-secondary" @click="closeModal">{{ $t('m0175') }}</button>
             <button type="submit" class="btn-create-agent" :disabled="saving">
               <i v-if="saving" class="fa-solid fa-spinner fa-spin"></i>
               <i v-else :class="editingId ? 'fa-solid fa-floppy-disk' : 'fa-solid fa-check'"></i>
-              <span>{{ saving ? '保存中...' : (editingId ? '保存修改' : '立即创建') }}</span>
+              <span>{{ saving ? $t('m0524') : (editingId ? $t('m0525') : $t('m0526')) }}</span>
             </button>
           </div>
         </form>
@@ -502,7 +502,7 @@
         <div class="modal-header">
           <h3 style="color: var(--accent-rose);">
             <i class="fa-solid fa-triangle-exclamation"></i>
-            <span>确认删除场景模板？</span>
+            <span>{{ $t('m0527') }}</span>
           </h3>
           <button type="button" class="btn-modal-close" @click="deleteModalOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -510,14 +510,14 @@
         </div>
         <div class="modal-body" style="padding: 20px 24px;">
           <p style="font-size: 14px; line-height: 1.6; color: var(--text-secondary);">
-            确定要彻底删除场景模板 <strong>{{ pendingDelete?.name }}</strong> 吗？
+            {{ $t('m0528') }} <strong>{{ pendingDelete?.name }}</strong> {{ $t('m0529') }}
           </p>
           <p v-if="pendingDelete?.isBuiltin" style="margin-top: 8px; font-size: 12px; color: var(--accent-amber);">
-            提示：该模板为系统预设模板，删除后在“注册新智能体”的下拉列表中将不再显示。
+            {{ $t('m0530') }}
           </p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="deleteModalOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="deleteModalOpen = false">{{ $t('m0175') }}</button>
           <button
             type="button"
             class="btn-danger-confirm"
@@ -525,7 +525,7 @@
             @click="confirmDelete"
           >
             <i v-if="deleting" class="fa-solid fa-circle-notch fa-spin"></i>
-            <span v-else>确认删除</span>
+            <span v-else>{{ $t('m0531') }}</span>
           </button>
         </div>
       </div>
@@ -534,6 +534,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
@@ -557,8 +558,8 @@ const props = defineProps({
 const emit = defineEmits(['use-template', 'templates-updated'])
 const { showToast } = useToast()
 
-const industryCategories = ['代码研发', '内容创作', '数据分析', '客户服务', '金融风控', '通用智能', '行政法务', '教育培训']
-const categoryList = ['全部', ...industryCategories]
+const industryCategories = [t('m0532'), t('m0533'), t('m0534'), t('m0535'), t('m0536'), t('m0474'), t('m0537'), t('m0538')]
+const categoryList = [t('m0223'), ...industryCategories]
 const emojiCatalog = ['💻', '📚', '📊', '🎧', '⚖️', '🚀', '🤖', '🎯', '💡', '🛡️', '🔍', '📝', '🎨', '💼', '🔬', '🌐']
 
 const currentCategory = ref('全部')
@@ -652,7 +653,7 @@ function togglePromptExpand(id) {
 function copyText(text, msg) {
   if (!text) return
   navigator.clipboard.writeText(text).then(() => {
-    showToast(msg || '复制成功', 'success')
+    showToast(msg || t('m0539'), 'success')
   }).catch(() => {
     const ta = document.createElement('textarea')
     ta.value = text
@@ -660,7 +661,7 @@ function copyText(text, msg) {
     ta.select()
     document.execCommand('copy')
     document.body.removeChild(ta)
-    showToast(msg || '复制成功', 'success')
+    showToast(msg || t('m0539'), 'success')
   })
 }
 
@@ -696,7 +697,7 @@ async function loadTemplates() {
       totalPages.value = 1
     }
   } catch (err) {
-    showToast('加载场景模板失败: ' + (err.message || '网络错误'), 'error')
+    showToast(t('m0540') + (err.message || t('m0541')), 'error')
   } finally {
     loading.value = false
   }
@@ -706,7 +707,7 @@ function resetForm() {
   editingId.value = null
   Object.assign(form, {
     name: '',
-    category: currentCategory.value !== '全部' ? currentCategory.value : '通用智能',
+    category: currentCategory.value !== '全部' ? currentCategory.value : t('m0474'),
     avatar: '🤖',
     description: '',
     systemPrompt: '',
@@ -725,7 +726,7 @@ function openEditModal(tpl) {
   editingId.value = tpl.id
   Object.assign(form, {
     name: tpl.name || '',
-    category: tpl.category || '通用智能',
+    category: tpl.category || t('m0474'),
     avatar: tpl.avatar || '🤖',
     description: tpl.description || '',
     systemPrompt: tpl.systemPrompt || '',
@@ -741,23 +742,13 @@ function closeModal() {
 }
 
 function insertPromptTemplate() {
-  form.systemPrompt = `### 角色定位
-你是一名专业的【${form.name || '行业智能助手'}】，专注于为用户解决【${form.category || '业务'}】领域的核心问题。
-
-### 核心能力与工作流程
-1. 深入分析用户输入的问题与上下文背景；
-2. 给出逻辑严谨、条理清晰且易于落地的专业建议与回答；
-3. 如遇到模糊不明确的需求，主动提问澄清关键参数。
-
-### 输出规范
-- 格式规范，优先使用 Markdown 标题、加粗与列表呈现；
-- 语言态度保持专业、严谨、客观与积极。`
+  form.systemPrompt = t('m0542', { p0: form.name || t('m0543'), p1: form.category || t('m0544') })
 }
 
 async function saveTemplate() {
   if (saving.value) return
   if (!form.name.trim() || !form.systemPrompt.trim()) {
-    showToast('模板名称与系统提示词为必填项', 'warning')
+    showToast(t('m0545'), 'warning')
     return
   }
 
@@ -783,7 +774,7 @@ async function saveTemplate() {
     }
 
     if (res.success) {
-      showToast(editingId.value ? '场景模板已成功更新' : '场景模板创建成功', 'success')
+      showToast(editingId.value ? t('m0546') : t('m0547'), 'success')
       closeModal()
       if (!editingId.value) {
         page.value = 1
@@ -791,10 +782,10 @@ async function saveTemplate() {
       await loadTemplates()
       emit('templates-updated')
     } else {
-      showToast(res.message || '保存模板失败', 'error')
+      showToast(res.message || t('m0548'), 'error')
     }
   } catch (err) {
-    showToast('保存异常: ' + err.message, 'error')
+    showToast(t('m0549') + err.message, 'error')
   } finally {
     saving.value = false
   }
@@ -811,7 +802,7 @@ async function confirmDelete() {
   try {
     const res = await http.del(`/api/agent-templates/${pendingDelete.value.id}`)
     if (res.success) {
-      showToast('场景模板已成功删除', 'success')
+      showToast(t('m0550'), 'success')
       deleteModalOpen.value = false
       if (templates.value.length === 1 && page.value > 1) {
         page.value -= 1
@@ -819,10 +810,10 @@ async function confirmDelete() {
       await loadTemplates()
       emit('templates-updated')
     } else {
-      showToast(res.message || '删除失败', 'error')
+      showToast(res.message || t('m0433'), 'error')
     }
   } catch (err) {
-    showToast('删除请求失败: ' + err.message, 'error')
+    showToast(t('m0551') + err.message, 'error')
   } finally {
     deleting.value = false
   }
@@ -834,7 +825,7 @@ function useTemplateToCreate(tpl) {
 
 function resetTemplates(forceReload = true) {
   searchKeyword.value = ''
-  currentCategory.value = '全部'
+  currentCategory.value = t('m0223')
   page.value = 1
   if (forceReload) {
     loadTemplates()
@@ -853,7 +844,7 @@ async function applyAssistantUiEffect(effect) {
       const template = response?.success ? response.data : null
       if (!template) return false
       if (operation === 'template_focus') {
-        currentCategory.value = '全部'
+        currentCategory.value = t('m0223')
         searchKeyword.value = template.name
         page.value = 1
         await loadTemplates()
@@ -869,7 +860,7 @@ async function applyAssistantUiEffect(effect) {
     return true
   }
   if (effect.kind === 'search') {
-    currentCategory.value = '全部'
+    currentCategory.value = t('m0223')
     page.value = 1
     spotlightElement('.templates-view-container .search-box-wrapper, .templates-view-container input[type="search"], .templates-view-container input', { durationMs: 1800, scroll: false, variant: 'pulse' })
     if (effect.keyword) {
@@ -879,7 +870,7 @@ async function applyAssistantUiEffect(effect) {
           await loadTemplates()
           await nextTick()
           spotlightElement('.templates-view-container .template-card, .templates-view-container tbody tr', { durationMs: 2200, variant: 'flash' })
-          finishCopilotHud(`已在场景模板中定位「${effect.keyword}」`)
+          finishCopilotHud(t('m0552', { p0: effect.keyword }))
         }
       })
       return
@@ -887,12 +878,12 @@ async function applyAssistantUiEffect(effect) {
     searchKeyword.value = ''
     await loadTemplates()
     await nextTick()
-    finishCopilotHud('已刷新场景模板列表')
+    finishCopilotHud(t('m0553'))
     return
   }
   if (effect.kind === 'resource_created' && effect.formData) {
     const fd = effect.formData
-    showCopilotHud('AI 助手正在打开「新建场景模板」弹窗…', 'running', 12000)
+    showCopilotHud(t('m0554'), 'running', 12000)
     await pressElement('.templates-view-container .btn-create-agent', 320)
     editingId.value = null
     Object.assign(form, {
@@ -904,7 +895,7 @@ async function applyAssistantUiEffect(effect) {
     try {
       const dlg = '.templates-view-container .modal-backdrop.open .modal-dialog'
       if (fd.name) {
-        showCopilotHud(`AI 助手正在填写模板名称「${fd.name}」…`, 'running', 12000)
+        showCopilotHud(t('m0555', { p0: fd.name }), 'running', 12000)
         await animateFieldType('tpl-name', (v) => { form.name = v }, document.querySelector(`${dlg} input[required]`), fd.name, 400)
       }
       if (fd.category) {
@@ -915,10 +906,10 @@ async function applyAssistantUiEffect(effect) {
         await animateFieldType('tpl-desc', (v) => { form.description = v }, inputs[1], fd.description, 360)
       }
       if (fd.systemPrompt) {
-        showCopilotHud('AI 助手正在写入模板系统提示词…', 'running', 12000)
+        showCopilotHud(t('m0556'), 'running', 12000)
         await animateFieldType('tpl-prompt', (v) => { form.systemPrompt = v }, document.querySelector(`${dlg} textarea`), fd.systemPrompt, 600)
       }
-      showCopilotHud('AI 助手正在保存场景模板…', 'running', 10000)
+      showCopilotHud(t('m0557'), 'running', 10000)
       await pressElement(`${dlg} button[type="submit"]`, 400)
     } finally {
       modalOpen.value = false
@@ -927,7 +918,7 @@ async function applyAssistantUiEffect(effect) {
   await loadTemplates()
   await nextTick()
   spotlightElement('.templates-view-container .template-card, .templates-view-container tbody tr', { durationMs: 2200, variant: 'flash' })
-  finishCopilotHud(effect.label || '场景模板列表已同步')
+  finishCopilotHud(effect.label || t('m0558'))
 }
 
 defineExpose({

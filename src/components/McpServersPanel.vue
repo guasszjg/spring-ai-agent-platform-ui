@@ -2,27 +2,27 @@
   <div class="mcp-panel">
     <div class="mcp-intro">
       <div class="mcp-intro-text">
-        <b>MCP 服务</b>
-        <span>填一个 MCP 服务地址，平台拉取它提供的工具。工具默认不启用，逐个审核启用后，智能体才能在调试页选用。</span>
+        <b>{{ $t('m2996') }}</b>
+        <span>{{ $t('m2997') }}</span>
       </div>
       <div class="mcp-intro-actions">
-        <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="load">
+        <button type="button" class="btn-refresh" :disabled="loading" :title="$t('m0006')" @click="load">
           <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
         <button type="button" class="btn-create-agent btn-tool-add" @click="openCreate">
           <i class="fa-solid fa-plus"></i>
-          <span>添加 MCP 服务</span>
+          <span>{{ $t('m2998') }}</span>
         </button>
       </div>
     </div>
 
     <div v-if="loading && !servers.length" class="tools-mgmt-empty">
       <i class="fa-solid fa-circle-notch fa-spin"></i>
-      <span>正在加载 MCP 服务…</span>
+      <span>{{ $t('m2999') }}</span>
     </div>
     <div v-else-if="!servers.length" class="tools-mgmt-empty">
       <i class="fa-solid fa-plug"></i>
-      <span>还没有 MCP 服务。只支持远程地址（Streamable HTTP 或 SSE），不支持本地命令方式。</span>
+      <span>{{ $t('m3000') }}</span>
     </div>
 
     <article v-for="server in pagedServers" :data-mcp-id="server.id" :key="server.id" class="mcp-server" :class="{ disabled: !server.enabled }">
@@ -33,64 +33,64 @@
             <h4>{{ server.name }}</h4>
             <span class="tools-prefix-badge">{{ server.slug }}</span>
             <span class="tools-cat-tag" :class="statusClass(server)">{{ statusLabel(server) }}</span>
-            <span v-if="server.pendingToolCount" class="tools-cat-tag warn">{{ server.pendingToolCount }} 个待审核</span>
-            <span v-if="server.allowPrivateAddress" class="tools-cat-tag muted" title="已对这个服务放行内网地址">内网</span>
+            <span v-if="server.pendingToolCount" class="tools-cat-tag warn">{{ server.pendingToolCount }} {{ $t('m3001') }}</span>
+            <span v-if="server.allowPrivateAddress" class="tools-cat-tag muted" :title="$t('m3002')">{{ $t('m3003') }}</span>
           </div>
           <div class="mcp-server-sub">
             <code>{{ server.url }}</code>
             <span>{{ server.transport === 'SSE' ? 'SSE' : 'Streamable HTTP' }}</span>
-            <span>已启用 {{ server.enabledToolCount }} / {{ server.toolCount }} 个工具</span>
+            <span>{{ $t('m1827') }} {{ server.enabledToolCount }} / {{ server.toolCount }} {{ $t('m3004') }}</span>
           </div>
           <div v-if="server.lastMessage" class="mcp-server-msg" :class="{ fail: server.lastStatus === 'FAILED' }">
             {{ server.lastMessage }}<template v-if="server.lastCheckedAt"> · {{ formatTime(server.lastCheckedAt) }}</template>
           </div>
         </div>
         <div class="mcp-server-actions" @click.stop>
-          <button type="button" class="mcp-btn" :disabled="busy === server.id" title="连接服务并同步工具列表" @click="refresh(server)">
+          <button type="button" class="mcp-btn" :disabled="busy === server.id" :title="$t('m3005')" @click="refresh(server)">
             <i class="fa-solid fa-arrows-rotate" :class="{ 'fa-spin': busy === server.id }"></i>
-            <span>拉取工具</span>
+            <span>{{ $t('m3006') }}</span>
           </button>
           <button type="button" class="mcp-btn" :disabled="busy === server.id" @click="openEdit(server)">
             <i class="fa-solid fa-pen"></i>
-            <span>编辑</span>
+            <span>{{ $t('m1484') }}</span>
           </button>
-          <label class="switch" :title="server.enabled ? '停用后它的全部工具都不可用' : '启用服务'">
+          <label class="switch" :title="server.enabled ? $t('m3007') : $t('m3008')">
             <input type="checkbox" :checked="server.enabled" :disabled="busy === server.id" @change="toggleServer(server, $event.target.checked)">
             <span class="slider-toggle"></span>
           </label>
-          <button type="button" class="btn-tool-icon-danger" :disabled="busy === server.id" title="删除服务" @click="removeServer(server)">
+          <button type="button" class="btn-tool-icon-danger" :disabled="busy === server.id" :title="$t('m3009')" @click="removeServer(server)">
             <i class="fa-regular fa-trash-can"></i>
           </button>
         </div>
       </header>
 
       <div v-if="expanded[server.id]" class="mcp-tools">
-        <p v-if="!server.tools.length" class="mcp-tools-empty">还没有工具，点「拉取工具」从服务同步。</p>
+        <p v-if="!server.tools.length" class="mcp-tools-empty">{{ $t('m3010') }}</p>
         <div v-for="tool in server.tools" :key="tool.id" class="mcp-tool" :class="{ off: !tool.enabled }">
           <div class="mcp-tool-main">
             <div class="mcp-tool-title">
               <b>{{ tool.title || tool.toolName }}</b>
               <code>{{ tool.functionName }}</code>
               <span class="tools-cat-tag" :class="reviewClass(tool)">{{ reviewLabel(tool) }}</span>
-              <span v-if="tool.writeOperation" class="tools-cat-tag warn" title="会创建、修改或删除数据，启用前需要单独确认">写操作</span>
+              <span v-if="tool.writeOperation" class="tools-cat-tag warn" :title="$t('m3011')">{{ $t('m3012') }}</span>
             </div>
-            <p class="mcp-tool-desc">{{ tool.description || '（服务没有提供说明）' }}</p>
+            <p class="mcp-tool-desc">{{ tool.description || $t('m3013') }}</p>
             <div class="mcp-tool-meta">
-              <span v-if="paramNames(tool).length">参数：{{ paramNames(tool).join('、') }}</span>
-              <span v-else>无参数</span>
-              <span v-if="tool.totalCalls">本月 {{ tool.monthCalls }} 次 · 累计 {{ tool.totalCalls }} 次<template v-if="tool.monthSuccessRate != null"> · 成功率 {{ Math.round(tool.monthSuccessRate * 100) }}%</template></span>
-              <button type="button" class="mcp-link" @click="schemaTool = tool">查看参数格式</button>
+              <span v-if="paramNames(tool).length">{{ $t('m3014') }}{{ paramNames(tool).join('、') }}</span>
+              <span v-else>{{ $t('m3015') }}</span>
+              <span v-if="tool.totalCalls">{{ $t('m3016') }} {{ tool.monthCalls }} {{ $t('m3017') }} {{ tool.totalCalls }} {{ $t('m0273') }}<template v-if="tool.monthSuccessRate != null"> {{ $t('m3018') }} {{ Math.round(tool.monthSuccessRate * 100) }}%</template></span>
+              <button type="button" class="mcp-link" @click="schemaTool = tool">{{ $t('m3019') }}</button>
             </div>
             <div v-if="tool.similarTools?.length" class="mcp-tool-warn">
               <i class="fa-solid fa-triangle-exclamation"></i>
-              同类工具已启用：{{ tool.similarTools.join('、') }}。同一个智能体里同类工具建议只选一个，否则模型选择不稳定、可能重复计费。
+              {{ $t('m3020') }}{{ tool.similarTools.join('、') }}{{ $t('m3021') }}
             </div>
           </div>
           <div class="mcp-tool-side">
-            <select class="tool-form-select mcp-cat-select" :value="tool.category || 'OTHER'" :disabled="busyTool === tool.id" title="工具类别，用于提示同类重复" @change="updateTool(server, tool, { category: $event.target.value })">
+            <select class="tool-form-select mcp-cat-select" :value="tool.category || 'OTHER'" :disabled="busyTool === tool.id" :title="$t('m3022')" @change="updateTool(server, tool, { category: $event.target.value })">
               <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.label }}</option>
             </select>
-            <label class="switch" :title="tool.reviewStatus === 'REMOVED' ? '服务里已经没有这个工具' : (tool.enabled ? '停用' : '审核通过并启用')">
+            <label class="switch" :title="tool.reviewStatus === 'REMOVED' ? $t('m3023') : (tool.enabled ? $t('m1373') : $t('m3024'))">
               <input type="checkbox" :checked="tool.enabled" :disabled="busyTool === tool.id || tool.reviewStatus === 'REMOVED'" @change="toggleTool(server, tool, $event)">
               <span class="slider-toggle"></span>
             </label>
@@ -104,7 +104,7 @@
       :total="serverTotal"
       :total-pages="serverTotalPages"
       :size-options="serverSizeOptions"
-      unit="个服务"
+      :unit="$t('m3025')"
     />
 
     <div v-if="editorOpen" class="tool-modal-backdrop" @click.self="editorOpen = false">
@@ -112,7 +112,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i class="fa-solid fa-plug mcp-title-icon"></i>
-            <span>{{ form.id ? `编辑 MCP 服务 · ${form.name}` : '添加 MCP 服务' }}</span>
+            <span>{{ form.id ? $t('m3026', { p0: form.name }) : $t('m2998') }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="editorOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -120,56 +120,56 @@
         </div>
         <div class="tool-modal-body">
           <div class="tool-form-group">
-            <label class="tool-form-label"><span>服务名称</span></label>
-            <input v-model="form.name" class="tool-form-input" maxlength="60" placeholder="例如：高德地图">
+            <label class="tool-form-label"><span>{{ $t('m3027') }}</span></label>
+            <input v-model="form.name" class="tool-form-input" maxlength="60" :placeholder="$t('m3028')">
           </div>
           <div class="tool-form-group">
             <label class="tool-form-label">
-              <span>标识</span>
-              <span class="label-sub">工具名前缀，如 amap → mcp_amap__maps_weather；创建后不能改</span>
+              <span>{{ $t('m3029') }}</span>
+              <span class="label-sub">{{ $t('m3030') }}</span>
             </label>
-            <input v-model="form.slug" class="tool-form-input" maxlength="16" :disabled="!!form.id" placeholder="小写字母和数字，2–16 位；不填按名称生成">
+            <input v-model="form.slug" class="tool-form-input" maxlength="16" :disabled="!!form.id" :placeholder="$t('m3031')">
           </div>
           <div class="tool-form-group">
             <label class="tool-form-label">
-              <span>服务地址</span>
-              <span v-if="form.id" class="label-sub">地址里的 Key 已打码；不改就保持原样</span>
+              <span>{{ $t('m3032') }}</span>
+              <span v-if="form.id" class="label-sub">{{ $t('m3033') }}</span>
             </label>
             <input v-model="form.url" class="tool-form-input" placeholder="https://mcp.example.com/mcp">
           </div>
           <div class="tool-form-group">
-            <label class="tool-form-label"><span>传输方式</span></label>
+            <label class="tool-form-label"><span>{{ $t('m3034') }}</span></label>
             <select v-model="form.transport" class="tool-form-select">
-              <option value="STREAMABLE_HTTP">Streamable HTTP（主流，地址通常以 /mcp 结尾）</option>
-              <option value="SSE">SSE（旧服务，地址通常以 /sse 结尾）</option>
+              <option value="STREAMABLE_HTTP">{{ $t('m3035') }}</option>
+              <option value="SSE">{{ $t('m3036') }}</option>
             </select>
           </div>
           <div class="tool-form-group">
-            <label class="tool-form-label"><span>鉴权方式</span></label>
+            <label class="tool-form-label"><span>{{ $t('m3037') }}</span></label>
             <select v-model="form.authType" class="tool-form-select">
-              <option value="NONE">无（或 Key 已写在地址里）</option>
+              <option value="NONE">{{ $t('m3038') }}</option>
               <option value="BEARER">Bearer Token</option>
-              <option value="HEADERS">自定义请求头</option>
+              <option value="HEADERS">{{ $t('m3039') }}</option>
             </select>
           </div>
           <div v-if="form.authType === 'BEARER'" class="tool-form-group">
             <label class="tool-form-label">
               <span>Token</span>
-              <span v-if="canReuseAuth" class="label-sub">已密文保存，明文不回显；留空表示不改</span>
+              <span v-if="canReuseAuth" class="label-sub">{{ $t('m3040') }}</span>
             </label>
-            <input v-model="form.authSecret" class="tool-form-input" type="password" autocomplete="new-password" :placeholder="canReuseAuth ? '如需更换，在此输入新 Token' : '服务提供的访问 Token'">
+            <input v-model="form.authSecret" class="tool-form-input" type="password" autocomplete="new-password" :placeholder="canReuseAuth ? $t('m3041') : $t('m3042')">
           </div>
           <div v-if="form.authType === 'HEADERS'" class="tool-form-group">
             <label class="tool-form-label">
-              <span>请求头 (JSON)</span>
-              <span v-if="canReuseAuth" class="label-sub">已密文保存，明文不回显；留空表示不改</span>
+              <span>{{ $t('m3043') }}</span>
+              <span v-if="canReuseAuth" class="label-sub">{{ $t('m3040') }}</span>
             </label>
             <textarea v-model="form.authSecret" class="tool-form-input mcp-headers" rows="3" placeholder='{"X-Api-Key": "..."}'></textarea>
           </div>
           <div class="tool-form-group">
             <label class="tool-form-label">
-              <span>单次调用超时</span>
-              <span class="label-sub">({{ form.timeoutSeconds }} 秒)</span>
+              <span>{{ $t('m3044') }}</span>
+              <span class="label-sub">({{ form.timeoutSeconds }} {{ $t('m3045') }}</span>
             </label>
             <div class="tool-range-row">
               <input v-model.number="form.timeoutSeconds" type="range" min="3" max="120" class="tool-range-slider">
@@ -178,26 +178,26 @@
           </div>
           <label class="mcp-check">
             <input v-model="form.allowPrivateAddress" type="checkbox">
-            <span>允许这个服务使用内网地址</span>
+            <span>{{ $t('m3046') }}</span>
           </label>
-          <p class="mcp-check-hint">默认不允许连接本机或内网地址。只有确认是自己部署的内部服务时才勾选。</p>
+          <p class="mcp-check-hint">{{ $t('m3047') }}</p>
 
           <CredentialTestSelector v-if="form.authType !== 'NONE'" v-model="testSource"
             :active="activeAuth" :choices="testChoices" :testing="testing" @test="testDraft"
-            :hint="form.authSecret.trim() ? '点击保存会写入新凭证。' : ''" />
-          <div v-else-if="form.id" class="label-sub">当前生效：{{ activeAuth }}</div>
+            :hint="form.authSecret.trim() ? $t('m3048') : ''" />
+          <div v-else-if="form.id" class="label-sub">{{ $t('m3049') }}{{ activeAuth }}</div>
           <div v-if="testResult" class="mcp-test-result" :class="testResult.success ? 'ok' : 'fail'">
             <i :class="testResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
             <span>{{ testResult.message }}</span>
           </div>
         </div>
         <div class="tool-modal-footer">
-          <button type="button" class="btn-modal-cancel" @click="editorOpen = false">取消</button>
+          <button type="button" class="btn-modal-cancel" @click="editorOpen = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-modal-cancel" v-if="form.authType === 'NONE'" :disabled="testing" @click="testDraft">
-            {{ testing ? '测试中…' : '测试连接' }}
+            {{ testing ? $t('m0967') : $t('m0968') }}
           </button>
           <button type="button" class="btn-modal-save" :disabled="saving" @click="save">
-            {{ saving ? '保存中…' : '保存' }}
+            {{ saving ? $t('m3050') : $t('m0382') }}
           </button>
         </div>
       </div>
@@ -208,7 +208,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i class="fa-solid fa-code mcp-title-icon"></i>
-            <span>参数格式 · {{ schemaTool.toolName }}</span>
+            <span>{{ $t('m3051') }} {{ schemaTool.toolName }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="schemaTool = null">
             <i class="fa-solid fa-xmark"></i>
@@ -224,6 +224,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
@@ -248,11 +249,11 @@ const emit = defineEmits(['changed'])
 const { showToast } = useToast()
 
 const categories = [
-  { id: 'SEARCH', label: '联网检索' },
-  { id: 'MAP', label: '地图天气' },
-  { id: 'DATABASE', label: '数据库' },
-  { id: 'FILE', label: '文件' },
-  { id: 'OTHER', label: '其它' }
+  { id: 'SEARCH', get label() { return t('m3052') } },
+  { id: 'MAP', get label() { return t('m3053') } },
+  { id: 'DATABASE', get label() { return t('m3054') } },
+  { id: 'FILE', get label() { return t('m3055') } },
+  { id: 'OTHER', get label() { return t('m3056') } }
 ]
 
 const servers = ref([])
@@ -295,7 +296,7 @@ async function load() {
     servers.value = res.data || []
     emit('changed', servers.value)
   } else {
-    showToast(res.message || 'MCP 服务加载失败', 'error')
+    showToast(res.message || t('m3057'), 'error')
   }
 }
 
@@ -315,10 +316,10 @@ function toggleExpand(id) {
 }
 
 function statusLabel(server) {
-  if (!server.enabled) return '已停用'
-  if (server.lastStatus === 'OK') return '连接正常'
-  if (server.lastStatus === 'FAILED') return '连接失败'
-  return '未测试'
+  if (!server.enabled) return t('m0185')
+  if (server.lastStatus === 'OK') return t('m3058')
+  if (server.lastStatus === 'FAILED') return t('m3059')
+  return t('m1089')
 }
 
 function statusClass(server) {
@@ -329,10 +330,10 @@ function statusClass(server) {
 }
 
 function reviewLabel(tool) {
-  if (tool.reviewStatus === 'APPROVED') return tool.enabled ? '已启用' : '已审核 · 未启用'
-  if (tool.reviewStatus === 'CHANGED') return '上游有变化，需重新审核'
-  if (tool.reviewStatus === 'REMOVED') return '服务已删除'
-  return '待审核'
+  if (tool.reviewStatus === 'APPROVED') return tool.enabled ? t('m1827') : t('m3060')
+  if (tool.reviewStatus === 'CHANGED') return t('m3061')
+  if (tool.reviewStatus === 'REMOVED') return t('m3062')
+  return t('m1563')
 }
 
 function reviewClass(tool) {
@@ -380,15 +381,15 @@ function payload() {
 
 const canReuseAuth = computed(() => form.authType === form.savedAuthType)
 const activeAuth = computed(() => {
-  if (!form.id) return '尚未保存'
-  if (!form.savedAuthType) return '无额外鉴权'
-  return form.savedAuthType === 'BEARER' ? '已保存的 Token' : '已保存的请求头'
+  if (!form.id) return t('m3063')
+  if (!form.savedAuthType) return t('m3064')
+  return form.savedAuthType === 'BEARER' ? t('m3065') : t('m3066')
 })
 const testChoices = computed(() => {
-  const type = form.authType === 'BEARER' ? 'Token' : '请求头'
+  const type = form.authType === 'BEARER' ? 'Token' : t('m3067')
   return [
-    { id: 'SAVED', label: '已保存的 ' + type, available: canReuseAuth.value, reason: '未保存' },
-    { id: 'DRAFT', label: '新输入的 ' + type, available: !!form.authSecret.trim(), reason: '未输入' }
+    { id: 'SAVED', label: t('m3068') + type, available: canReuseAuth.value, reason: t('m2338') },
+    { id: 'DRAFT', label: t('m3069') + type, available: !!form.authSecret.trim(), reason: t('m3070') }
   ]
 })
 const testSource = useTestSource(editorOpen, () => form.authType, testChoices)
@@ -407,7 +408,7 @@ function testDraft() {
 async function save() {
   if (saving.value) return
   if (!form.name.trim()) {
-    showToast('请填写服务名称', 'warning')
+    showToast(t('m3071'), 'warning')
     return
   }
   saving.value = true
@@ -416,7 +417,7 @@ async function save() {
     : await http.post('/api/mcp-servers', payload())
   saving.value = false
   if (!res.success) {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
     return
   }
   const created = !form.id
@@ -426,7 +427,7 @@ async function save() {
     expanded[res.data.id] = true
     await refresh(res.data)
   } else {
-    showToast(res.message || '已保存', 'success', 1800)
+    showToast(res.message || t('m1528'), 'success', 1800)
   }
 }
 
@@ -437,9 +438,9 @@ async function refresh(server) {
   if (res.success && res.data) {
     replaceServer(res.data)
     expanded[server.id] = true
-    showToast(res.message || '工具列表已同步', 'success', 2500)
+    showToast(res.message || t('m3072'), 'success', 2500)
   } else {
-    showToast(res.message || '拉取工具失败', 'error', 4000)
+    showToast(res.message || t('m3073'), 'error', 4000)
     await load()
   }
 }
@@ -450,24 +451,24 @@ async function toggleServer(server, enabled) {
   busy.value = ''
   if (res.success && res.data) {
     replaceServer(res.data)
-    showToast(res.message || '已更新', 'success', 1800)
+    showToast(res.message || t('m3074'), 'success', 1800)
   } else {
-    showToast(res.message || '操作失败', 'error')
+    showToast(res.message || t('m0946'), 'error')
     await load()
   }
   return res.success
 }
 
 async function removeServer(server) {
-  if (!await confirmDialog(`确定删除 MCP 服务「${server.name}」？它的 ${server.toolCount} 个工具会一起删除，智能体里已选用的将失效。`)) return
+  if (!await confirmDialog(t('m3075', { p0: server.name, p1: server.toolCount }))) return
   busy.value = server.id
   const res = await http.del(`/api/mcp-servers/${server.id}`)
   busy.value = ''
   if (res.success) {
-    showToast(res.message || '已删除', 'success', 1800)
+    showToast(res.message || t('m2200'), 'success', 1800)
     await load()
   } else {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
   }
 }
 
@@ -475,7 +476,7 @@ async function toggleTool(server, tool, event) {
   const enabled = event.target.checked
   const body = { enabled }
   if (enabled && tool.writeOperation) {
-    const ok = await confirmDialog(`「${tool.title || tool.toolName}」是写操作类工具，可能创建、修改或删除数据。\n启用后，选用它的智能体可以在对话中直接执行，不会再逐次确认。确定启用？`)
+    const ok = await confirmDialog(t('m3076', { p0: tool.title || tool.toolName }))
     if (!ok) {
       event.target.checked = false
       return
@@ -491,7 +492,7 @@ async function updateTool(server, tool, body) {
   const res = await http.patch(`/api/mcp-servers/${server.id}/tools/${tool.id}`, body)
   busyTool.value = ''
   if (!res.success) {
-    showToast(res.message || '保存失败', 'error', 4000)
+    showToast(res.message || t('m0181'), 'error', 4000)
     return false
   }
   // 启用状态和类别会影响其它工具的「同类已启用」提示，整个服务重新取一次
@@ -518,7 +519,7 @@ async function applyAssistantUiEffect(effect) {
       if (operation === 'mcp_enable' || operation === 'mcp_disable') {
         const enabled = operation === 'mcp_enable'
         if (!!server.enabled === enabled) return false
-        if (!await confirmDialog(`确认${enabled ? '启用' : '停用'}「${server.name}」？`)) return true
+        if (!await confirmDialog(t('m3077', { p0: enabled ? t('m0187') : t('m1373'), p1: server.name }))) return true
         return toggleServer(server, enabled)
       }
       if (operation !== 'mcp_edit') return false
@@ -529,7 +530,7 @@ async function applyAssistantUiEffect(effect) {
   }
   if (effect.kind === 'resource_created' && effect.formData) {
     const fd = effect.formData
-    showCopilotHud('AI 助手正在打开「新增 MCP 服务」弹窗…', 'running', 12000)
+    showCopilotHud(t('m3078'), 'running', 12000)
     await pressElement('.mcp-intro .btn-create-agent, .btn-create-agent', 320)
     Object.assign(form, emptyForm())
     editorOpen.value = true
@@ -539,17 +540,17 @@ async function applyAssistantUiEffect(effect) {
       const dlg = '.tool-modal-dialog'
       const inputs = document.querySelectorAll(`${dlg} input[type="text"], ${dlg} input[type="url"], ${dlg} input:not([type])`)
       if (fd.name) {
-        showCopilotHud(`AI 助手正在填写 MCP 服务名称「${fd.name}」…`, 'running', 12000)
+        showCopilotHud(t('m3079', { p0: fd.name }), 'running', 12000)
         await animateFieldType('mcp-name', (v) => { form.name = v }, inputs[0], fd.name, 400)
       }
       if (fd.url) {
-        showCopilotHud('AI 助手正在填写 MCP 服务地址…', 'running', 12000)
+        showCopilotHud(t('m3080'), 'running', 12000)
         await animateFieldType('mcp-url', (v) => { form.url = v }, inputs[1], fd.url, 440)
       }
       if (fd.transport) {
         await highlightFieldStep(`${dlg} select`, () => { form.transport = fd.transport })
       }
-      showCopilotHud('AI 助手正在保存 MCP 服务…', 'running', 10000)
+      showCopilotHud(t('m3081'), 'running', 10000)
       await pressElement(`${dlg} .btn-modal-save`, 400)
     } finally {
       editorOpen.value = false
@@ -558,7 +559,7 @@ async function applyAssistantUiEffect(effect) {
   await load()
   await nextTick()
   spotlightElement('.mcp-server-card, .mcp-panel', { durationMs: 2200, variant: 'flash' })
-  finishCopilotHud(effect.label || 'MCP 服务列表已同步')
+  finishCopilotHud(effect.label || t('m3082'))
 }
 
 onMounted(load)

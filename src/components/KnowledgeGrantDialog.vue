@@ -2,54 +2,54 @@
   <div class="modal-backdrop" :class="{ open }" @click.self="$emit('close')">
     <div class="modal-dialog" style="max-width: 620px;">
       <div class="modal-header">
-        <h3>授权 - {{ kb?.name }}</h3>
+        <h3>{{ $t('m2754') }} {{ kb?.name }}</h3>
         <button class="btn-modal-close" @click="$emit('close')"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <p class="kg-hint">
-          「可使用」：对方可以把这个知识库绑到自己的智能体，并在对话中检索；「只可查看」：只能浏览内容。
-          对方的智能体绑了这个库却没有「可使用」授权时，调用会被拒绝。撤销授权后立即生效。
+          {{ $t('m2755') }}
         </p>
 
         <div class="kg-add">
-          <input v-model="keyword" class="form-control-styled" placeholder="搜索用户名或昵称" @input="searchLater">
+          <input v-model="keyword" class="form-control-styled" :placeholder="$t('m2756')" @input="searchLater">
           <select v-model="newLevel" class="form-control-styled kg-level">
-            <option value="USE">可使用</option>
-            <option value="VIEW">只可查看</option>
+            <option value="USE">{{ $t('m2757') }}</option>
+            <option value="VIEW">{{ $t('m2758') }}</option>
           </select>
         </div>
         <div v-if="keyword.trim()" class="kg-candidates">
-          <div v-if="searching" class="kg-empty"><i class="fa-solid fa-spinner fa-spin"></i> 搜索中…</div>
-          <div v-else-if="!candidateRows.length" class="kg-empty">没有找到可授权的用户</div>
+          <div v-if="searching" class="kg-empty"><i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m2759') }}</div>
+          <div v-else-if="!candidateRows.length" class="kg-empty">{{ $t('m2760') }}</div>
           <div v-for="u in candidateRows" :key="u.id" class="kg-row">
             <span class="kg-user">{{ u.nickname || u.username }} <span class="kg-sub">{{ u.username }} · {{ roleLabel(u.role) }}</span></span>
-            <button class="btn-create-agent kg-btn" :disabled="busy === u.id" @click="grant(u.id, newLevel)">授权</button>
+            <button class="btn-create-agent kg-btn" :disabled="busy === u.id" @click="grant(u.id, newLevel)">{{ $t('m1659') }}</button>
           </div>
         </div>
 
-        <div class="kg-title">已授权（{{ grants.length }}）</div>
-        <div v-if="loading" class="kg-empty"><i class="fa-solid fa-spinner fa-spin"></i> 加载中…</div>
-        <div v-else-if="!grants.length" class="kg-empty">还没有授权给任何人</div>
+        <div class="kg-title">{{ $t('m2761') }}{{ grants.length }}）</div>
+        <div v-if="loading" class="kg-empty"><i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m0597') }}</div>
+        <div v-else-if="!grants.length" class="kg-empty">{{ $t('m2762') }}</div>
         <div v-for="g in grants" :key="g.granteeUserId" class="kg-row">
           <span class="kg-user">{{ g.granteeUsername || g.granteeUserId }}
-            <span class="kg-sub">{{ g.grantedBy ? '由 ' + g.grantedBy + ' 授权' : '' }}{{ g.createdAt ? ' · ' + formatTime(g.createdAt) : '' }}</span>
+            <span class="kg-sub">{{ g.grantedBy ? $t('m2763') + g.grantedBy + $t('m2764') : '' }}{{ g.createdAt ? ' · ' + formatTime(g.createdAt) : '' }}</span>
           </span>
           <select :value="g.level" class="form-control-styled kg-level" :disabled="busy === g.granteeUserId"
                   @change="grant(g.granteeUserId, $event.target.value)">
-            <option value="USE">可使用</option>
-            <option value="VIEW">只可查看</option>
+            <option value="USE">{{ $t('m2757') }}</option>
+            <option value="VIEW">{{ $t('m2758') }}</option>
           </select>
-          <button class="btn-secondary kg-btn" :disabled="busy === g.granteeUserId" @click="revoke(g)">撤销</button>
+          <button class="btn-secondary kg-btn" :disabled="busy === g.granteeUserId" @click="revoke(g)">{{ $t('m1241') }}</button>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" @click="$emit('close')">关闭</button>
+        <button type="button" class="btn-secondary" @click="$emit('close')">{{ $t('m0381') }}</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { computed, ref, watch } from 'vue'
 import { http } from '../api/http'
@@ -90,7 +90,7 @@ async function load() {
   try {
     const res = await http.get(base.value)
     if (res.success) grants.value = res.data || []
-    else showToast(res.message || '加载授权失败', 'error')
+    else showToast(res.message || t('m2765'), 'error')
   } finally {
     loading.value = false
   }
@@ -117,8 +117,8 @@ async function grant(userId, level) {
   busy.value = userId
   try {
     const res = await http.put(`${base.value}/${encodeURIComponent(userId)}`, { level })
-    if (!res.success) { showToast(res.message || '授权失败', 'error'); return }
-    showToast(level === 'USE' ? '已授权「可使用」' : '已授权「只可查看」', 'success')
+    if (!res.success) { showToast(res.message || t('m2766'), 'error'); return }
+    showToast(level === 'USE' ? t('m2767') : t('m2768'), 'success')
     await load()
     emit('changed')
   } finally {
@@ -127,12 +127,12 @@ async function grant(userId, level) {
 }
 
 async function revoke(g) {
-  if (!await confirmDialog(`撤销 ${g.granteeUsername || g.granteeUserId} 的授权？对方绑了这个库的智能体会立即无法调用。`)) return
+  if (!await confirmDialog(t('m2769', { p0: g.granteeUsername || g.granteeUserId }))) return
   busy.value = g.granteeUserId
   try {
     const res = await http.delete(`${base.value}/${encodeURIComponent(g.granteeUserId)}`)
-    if (!res.success) { showToast(res.message || '撤销失败', 'error'); return }
-    showToast('已撤销授权', 'success')
+    if (!res.success) { showToast(res.message || t('m2259'), 'error'); return }
+    showToast(t('m2770'), 'success')
     await load()
     emit('changed')
   } finally {
@@ -141,7 +141,7 @@ async function revoke(g) {
 }
 
 function roleLabel(role) {
-  return role === 'VIEWER' ? '只读成员' : role === 'SUPER_ADMIN' ? '超级管理员' : '开发者'
+  return role === 'VIEWER' ? t('m2771') : role === 'SUPER_ADMIN' ? t('m2772') : t('m0754')
 }
 
 function formatTime(t) {

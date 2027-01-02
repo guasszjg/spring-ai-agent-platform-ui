@@ -81,23 +81,57 @@
   color: #b0c5e6;
 }
 
-.lg-theme {
+.lg-top-actions {
   position: absolute;
   top: 22px;
   right: 3vw;
-  width: 40px;
-  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 5;
+}
+
+.lg-theme {
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
-  border: none;
-  background: transparent;
-  color: inherit;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.46));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px -8px rgba(41, 95, 228, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #3c5680;
   cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+}
+
+.lg-theme:hover {
+  border-color: rgba(41, 95, 228, 0.42);
+  color: #295fe4;
+  box-shadow: 0 6px 20px -6px rgba(41, 95, 228, 0.34);
+}
+
+.lg-theme:active {
+  transform: scale(0.95);
 }
 
 .lg-theme svg {
-  width: 24px;
-  height: 24px;
+  width: 17px;
+  height: 17px;
+}
+
+[data-theme="dark"] .lg-theme {
+  border-color: rgba(148, 184, 255, 0.24);
+  background: linear-gradient(135deg, rgba(30, 46, 82, 0.72), rgba(16, 28, 54, 0.56));
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #a9c3ec;
+}
+
+[data-theme="dark"] .lg-theme:hover {
+  border-color: rgba(128, 172, 255, 0.48);
+  color: #ffffff;
 }
 
 .lg-form-wrap {

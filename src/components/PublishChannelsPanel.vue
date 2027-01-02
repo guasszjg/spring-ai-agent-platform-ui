@@ -8,8 +8,8 @@
         </div>
         <div class="pcp-head-copy">
           <div class="pcp-title-row">
-            <h3 class="pcp-title">发布到{{ meta.name }}</h3>
-            <span class="pcp-count-pill">{{ channels.length }} 个实例</span>
+            <h3 class="pcp-title">{{ $t('m3711') }}{{ meta.name }}</h3>
+            <span class="pcp-count-pill">{{ channels.length }} {{ $t('m3712') }}</span>
           </div>
           <p class="pcp-desc">{{ meta.subtitle }}</p>
           <div class="pcp-cap-row">
@@ -22,17 +22,17 @@
       <div class="pcp-head-actions">
         <button type="button" class="pcp-btn" @click="guideOpen = !guideOpen">
           <i class="fa-solid fa-book-open"></i>
-          <span>{{ guideOpen ? '收起指引' : '接入指引' }}</span>
+          <span>{{ guideOpen ? $t('m3713') : $t('m3714') }}</span>
         </button>
         <button
           type="button"
           class="pcp-btn pcp-btn-primary"
           :disabled="!canManage"
-          :title="canManage ? '' : '当前账号仅可查看，无权新建渠道'"
+          :title="canManage ? '' : $t('m3715')"
           @click="openCreate"
         >
           <i class="fa-solid fa-plus"></i>
-          <span>新增{{ meta.shortName }}</span>
+          <span>{{ $t('m0351') }}{{ meta.shortName }}</span>
         </button>
       </div>
     </div>
@@ -41,7 +41,7 @@
     <div v-if="guideOpen" class="pcp-guide-box">
       <div class="pcp-guide-title">
         <i class="fa-solid fa-compass"></i>
-        <span>{{ meta.name }} 快速接入步骤</span>
+        <span>{{ meta.name }} {{ $t('m3716') }}</span>
       </div>
       <ol class="pcp-guide-steps">
         <li v-for="(step, idx) in meta.steps" :key="idx">{{ step }}</li>
@@ -51,30 +51,30 @@
     <!-- Agent Draft / Status Notice -->
     <div v-if="agent && agent.status !== 'RUNNING'" class="pcp-notice pcp-notice-warn">
       <i class="fa-solid fa-triangle-exclamation"></i>
-      <span v-if="isWorkflow">工作流还没上线。可以先配好渠道，上线后才会回复消息。</span>
-      <span v-else>当前智能体尚未处于运行状态（{{ agent.status }}）。可先配置并保存渠道，发布智能体上线后外部消息即可正常回复。</span>
+      <span v-if="isWorkflow">{{ $t('m3717') }}</span>
+      <span v-else>{{ $t('m3718') }}{{ agent.status }}{{ $t('m3719') }}</span>
     </div>
 
     <!-- List Area -->
     <div v-if="loadError" class="pcp-empty">{{ loadError }}</div>
     <div v-else-if="loading && !channels.length" class="pcp-empty">
-      <i class="fa-solid fa-circle-notch fa-spin"></i> 加载渠道列表…
+      <i class="fa-solid fa-circle-notch fa-spin"></i> {{ $t('m3720') }}
     </div>
     <div v-else-if="!channels.length" class="pcp-empty-grid">
       <div class="pcp-empty pcp-empty-card">
         <div class="pcp-empty-logo-wrap">
           <img :src="meta.icon" :alt="meta.name" class="pcp-empty-logo">
         </div>
-        <h4>尚未配置{{ meta.name }}</h4>
-        <p>点击下方按钮完成参数绑定，即可获得专属回调地址、实时健康诊断与一键连通性测试。</p>
+        <h4>{{ $t('m3721') }}{{ meta.name }}</h4>
+        <p>{{ $t('m3722') }}</p>
         <button v-if="canManage" type="button" class="pcp-btn pcp-btn-primary" @click="openCreate">
-          <i class="fa-solid fa-plus"></i> 立即创建{{ meta.shortName }}
+          <i class="fa-solid fa-plus"></i> {{ $t('m0526') }}{{ meta.shortName }}
         </button>
       </div>
       <div class="pcp-onboard-card">
         <div class="pcp-onboard-head">
           <i class="fa-solid fa-compass"></i>
-          <span>{{ meta.name }} · 快速接入流程</span>
+          <span>{{ meta.name }} {{ $t('m3723') }}</span>
         </div>
         <ol class="pcp-onboard-steps">
           <li v-for="(step, idx) in meta.steps" :key="idx">
@@ -83,20 +83,20 @@
           </li>
         </ol>
         <div class="pcp-onboard-foot">
-          <span><i class="fa-solid fa-shield-halved"></i> 复用安全护栏</span>
-          <span><i class="fa-solid fa-database"></i> 复用知识库与 FAQ</span>
-          <span><i class="fa-solid fa-chart-line"></i> 自动统计 Token 与日志</span>
+          <span><i class="fa-solid fa-shield-halved"></i> {{ $t('m3724') }}</span>
+          <span><i class="fa-solid fa-database"></i> {{ $t('m3725') }}</span>
+          <span><i class="fa-solid fa-chart-line"></i> {{ $t('m3726') }}</span>
         </div>
       </div>
     </div>
 
     <div v-else class="pcp-list">
       <div class="pcp-row pcp-row-head" aria-hidden="true">
-        <span>渠道名称 / 策略</span>
-        <span>回调地址</span>
-        <span>用量与限额</span>
-        <span>最近活跃 / 诊断</span>
-        <span class="pcp-col-actions">操作</span>
+        <span>{{ $t('m3727') }}</span>
+        <span>{{ $t('m3728') }}</span>
+        <span>{{ $t('m3729') }}</span>
+        <span>{{ $t('m3730') }}</span>
+        <span class="pcp-col-actions">{{ $t('m1475') }}</span>
       </div>
       <article
         v-for="ch in channels"
@@ -113,7 +113,7 @@
             <span class="pcp-badge" :class="stateClass(ch.state)">{{ stateLabel(ch.state) }}</span>
             <span v-if="meta.supportsGroupTrigger" class="pcp-badge pcp-badge-plain">{{ triggerLabel(ch.triggerMode) }}</span>
             <span v-if="Object.keys(ch.fixedInputs || {}).length" class="pcp-badge pcp-badge-accent" :title="describeInputs(ch.fixedInputs)">
-              <i class="fa-solid fa-thumbtack"></i> {{ Object.keys(ch.fixedInputs).length }} 个固定变量
+              <i class="fa-solid fa-thumbtack"></i> {{ Object.keys(ch.fixedInputs).length }} {{ $t('m3731') }}
             </span>
           </div>
         </div>
@@ -125,26 +125,26 @@
 
         <!-- Col 3: Usage & Limits -->
         <div class="pcp-col-stats">
-          <span title="累计处理消息数">
-            <i class="fa-regular fa-comment-dots"></i> {{ formatNum(ch.messageCount) }} 条
+          <span :title="$t('m3732')">
+            <i class="fa-regular fa-comment-dots"></i> {{ formatNum(ch.messageCount) }} {{ $t('m0562') }}
           </span>
-          <span title="累计消耗 Token / 总上限">
+          <span :title="$t('m3733')">
             <i class="fa-solid fa-coins"></i> {{ formatNum(ch.tokenCount) }}{{ ch.maxTokens ? ' / ' + formatNum(ch.maxTokens) : '' }} T
           </span>
-          <span v-if="ch.dailyTokenQuota" title="今日已用 Token / 每日上限">
-            <i class="fa-regular fa-calendar"></i> 今日 {{ formatNum(ch.todayTokenUsed) }} / {{ formatNum(ch.dailyTokenQuota) }}
+          <span v-if="ch.dailyTokenQuota" :title="$t('m3734')">
+            <i class="fa-regular fa-calendar"></i> {{ $t('m3735') }} {{ formatNum(ch.todayTokenUsed) }} / {{ formatNum(ch.dailyTokenQuota) }}
           </span>
-          <span v-if="ch.rpmLimit" title="每分钟并发限流">
+          <span v-if="ch.rpmLimit" :title="$t('m3736')">
             <i class="fa-solid fa-gauge-high"></i> {{ ch.rpmLimit }} RPM
           </span>
         </div>
 
         <!-- Col 4: Activity & Health -->
         <div class="pcp-col-health">
-          <span :title="ch.expiresAt ? '到期时间' : '永不过期'">
-            <i class="fa-regular fa-clock"></i> {{ ch.expiresAt ? formatTime(ch.expiresAt) : '永不过期' }}
+          <span :title="ch.expiresAt ? $t('m3737') : $t('m3738')">
+            <i class="fa-regular fa-clock"></i> {{ ch.expiresAt ? formatTime(ch.expiresAt) : $t('m3738') }}
           </span>
-          <span v-if="ch.lastUsedAt" title="最近收到回调并成功回复">
+          <span v-if="ch.lastUsedAt" :title="$t('m3739')">
             <i class="fa-solid fa-bolt"></i> {{ formatTime(ch.lastUsedAt) }}
           </span>
           <span v-if="ch.lastError" class="pcp-error-tag" :title="`${ch.lastErrorAt ? formatTime(ch.lastErrorAt) + ' · ' : ''}${ch.lastError}`">
@@ -154,13 +154,13 @@
 
         <!-- Col 5: Actions -->
         <div class="pcp-actions pcp-col-actions">
-          <button type="button" class="pcp-icon" title="复制回调地址" @click="copyText(ch.callbackUrl, '回调地址已复制')">
+          <button type="button" class="pcp-icon" :title="$t('m3740')" @click="copyText(ch.callbackUrl, $t('m3741'))">
             <i class="fa-regular fa-copy"></i>
           </button>
           <button
             type="button"
             class="pcp-icon"
-            title="配置回调地址与接入指引"
+            :title="$t('m3742')"
             @click="openSetup(ch)"
           >
             <i class="fa-solid fa-plug-circle-check"></i>
@@ -168,19 +168,19 @@
           <button
             type="button"
             class="pcp-icon"
-            title="测试平台连通性"
+            :title="$t('m3743')"
             :disabled="!canManage || testingId === ch.id"
             @click="runTest(ch)"
           >
             <i :class="testingId === ch.id ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-stethoscope'"></i>
           </button>
-          <button type="button" class="pcp-icon" title="编辑配置" :disabled="!canManage" @click="openEdit(ch)">
+          <button type="button" class="pcp-icon" :title="$t('m1094')" :disabled="!canManage" @click="openEdit(ch)">
             <i class="fa-regular fa-pen-to-square"></i>
           </button>
           <button
             type="button"
             class="pcp-icon"
-            :title="ch.status === 'ACTIVE' ? '停用渠道' : '启用渠道'"
+            :title="ch.status === 'ACTIVE' ? $t('m3744') : $t('m3745')"
             :disabled="!canManage || busyId === ch.id"
             @click="toggleStatus(ch)"
           >
@@ -189,7 +189,7 @@
           <button
             type="button"
             class="pcp-icon"
-            title="重置回调地址（旧地址立即失效）"
+            :title="$t('m3746')"
             :disabled="!canManage || busyId === ch.id"
             @click="resetCode(ch)"
           >
@@ -198,7 +198,7 @@
           <button
             type="button"
             class="pcp-icon pcp-icon-danger"
-            title="删除渠道"
+            :title="$t('m3747')"
             :disabled="!canManage || busyId === ch.id"
             @click="remove(ch)"
           >
@@ -218,11 +218,11 @@
           </div>
           <div class="pcp-step-pills">
             <span class="pcp-step-pill" :class="{ active: modal.step === 1, done: modal.step === 2 }">
-              <i>1</i> 配置参数
+              <i>1</i> {{ $t('m3748') }}
             </span>
             <span class="pcp-step-sep"></span>
             <span class="pcp-step-pill" :class="{ active: modal.step === 2 }">
-              <i>2</i> 回调地址与联调
+              <i>2</i> {{ $t('m3749') }}
             </span>
           </div>
           <button type="button" class="pcp-icon" @click="closeModal"><i class="fa-solid fa-xmark"></i></button>
@@ -232,73 +232,73 @@
         <div v-if="modal.step === 1" class="pcp-modal-body pcp-two-col">
           <!-- Left Column: AgentMatrix Native Controls -->
           <div class="pcp-col">
-            <div class="pcp-section-label">基本信息与平台管控</div>
+            <div class="pcp-section-label">{{ $t('m3750') }}</div>
 
             <label class="pcp-field">
-              <span class="pcp-label">渠道名称 <em>*</em></span>
-              <input v-model="form.name" class="pcp-input" maxlength="100" :placeholder="`例如：华南客服部-${meta.shortName}`">
+              <span class="pcp-label">{{ $t('m3751') }} <em>*</em></span>
+              <input v-model="form.name" class="pcp-input" maxlength="100" :placeholder="$t('m3752', { p0: meta.shortName })">
             </label>
 
             <div class="pcp-grid-2">
               <label class="pcp-field">
-                <span class="pcp-label">每分钟限流 (RPM)</span>
-                <input v-model.number="form.rpmLimit" type="number" min="0" max="1000" class="pcp-input" placeholder="默认 60，0 不限">
+                <span class="pcp-label">{{ $t('m3753') }}</span>
+                <input v-model.number="form.rpmLimit" type="number" min="0" max="1000" class="pcp-input" :placeholder="$t('m3754')">
               </label>
               <label class="pcp-field">
-                <span class="pcp-label">过期时间</span>
+                <span class="pcp-label">{{ $t('m3755') }}</span>
                 <input v-model="form.expiresAt" type="datetime-local" class="pcp-input">
               </label>
             </div>
 
             <div class="pcp-grid-2">
               <label class="pcp-field">
-                <span class="pcp-label">每日 Token 配额</span>
-                <input v-model.number="form.dailyTokenQuota" type="number" min="0" class="pcp-input" placeholder="留空或 0 不限">
+                <span class="pcp-label">{{ $t('m3756') }}</span>
+                <input v-model.number="form.dailyTokenQuota" type="number" min="0" class="pcp-input" :placeholder="$t('m3757')">
               </label>
               <label class="pcp-field">
-                <span class="pcp-label">累计 Token 上限</span>
-                <input v-model.number="form.maxTokens" type="number" min="0" class="pcp-input" placeholder="留空或 0 不限">
+                <span class="pcp-label">{{ $t('m3758') }}</span>
+                <input v-model.number="form.maxTokens" type="number" min="0" class="pcp-input" :placeholder="$t('m3757')">
               </label>
             </div>
 
             <div v-if="meta.supportsGroupTrigger" class="pcp-field">
-              <span class="pcp-label">群聊触发策略</span>
+              <span class="pcp-label">{{ $t('m3759') }}</span>
               <div class="pcp-seg">
-                <button type="button" :class="{ active: form.triggerMode === 'AT_ONLY' }" @click="form.triggerMode = 'AT_ONLY'">仅 @机器人</button>
-                <button type="button" :class="{ active: form.triggerMode === 'KEYWORD' }" @click="form.triggerMode = 'KEYWORD'">关键词 / @触发</button>
-                <button type="button" :class="{ active: form.triggerMode === 'ALL' }" @click="form.triggerMode = 'ALL'">全部消息回复</button>
+                <button type="button" :class="{ active: form.triggerMode === 'AT_ONLY' }" @click="form.triggerMode = 'AT_ONLY'">{{ $t('m3760') }}</button>
+                <button type="button" :class="{ active: form.triggerMode === 'KEYWORD' }" @click="form.triggerMode = 'KEYWORD'">{{ $t('m3761') }}</button>
+                <button type="button" :class="{ active: form.triggerMode === 'ALL' }" @click="form.triggerMode = 'ALL'">{{ $t('m3762') }}</button>
               </div>
               <input
                 v-if="form.triggerMode === 'KEYWORD'"
                 v-model="form.triggerKeywordsText"
                 class="pcp-input"
                 style="margin-top: 6px;"
-                placeholder="多个关键词用逗号分隔，例如：请问, 售后, 查订单"
+                :placeholder="$t('m3763')"
               >
             </div>
 
             <label class="pcp-field">
-              <span class="pcp-label">{{ channelType === 'WECHAT_MP' ? '关注欢迎语（可选）' : '空消息欢迎语（可选）' }}</span>
-              <textarea v-model="form.welcomeMessage" rows="2" class="pcp-textarea" placeholder="用户关注或仅 @机器人未提问时的自动回复"></textarea>
+              <span class="pcp-label">{{ channelType === 'WECHAT_MP' ? $t('m3764') : $t('m3765') }}</span>
+              <textarea v-model="form.welcomeMessage" rows="2" class="pcp-textarea" :placeholder="$t('m3766')"></textarea>
             </label>
 
             <label class="pcp-field">
-              <span class="pcp-label">异常 / 超限兜底回复（可选）</span>
-              <input v-model="form.fallbackMessage" class="pcp-input" maxlength="200" placeholder="例如：当前咨询繁忙，请稍后再试或联系人工客服">
+              <span class="pcp-label">{{ $t('m3767') }}</span>
+              <input v-model="form.fallbackMessage" class="pcp-input" maxlength="200" :placeholder="$t('m3768')">
             </label>
 
             <!-- Fixed Agent Variables (AgentMatrix Specialty) -->
             <div v-if="promptVariables.length" class="pcp-field pcp-vars-box">
-              <span class="pcp-label">{{ isWorkflow ? '固定工作流变量（可选）' : '固定智能体变量（可选）' }}</span>
-              <span class="pcp-hint">为该渠道固定提示词变量值（例如绑定指定门店或渠道标识），外部用户不可篡改。</span>
+              <span class="pcp-label">{{ isWorkflow ? $t('m3769') : $t('m3770') }}</span>
+              <span class="pcp-hint">{{ $t('m3771') }}</span>
               <div class="pcp-vars-grid">
                 <label v-for="v in promptVariables" :key="v.key" class="pcp-var-item">
                   <span class="pcp-var-name">{{ v.label || v.key }}</span>
                   <select v-if="v.type === 'select' && v.options?.length" v-model="form.fixedInputs[v.key]" class="pcp-input">
-                    <option value="">不固定</option>
+                    <option value="">{{ $t('m3772') }}</option>
                     <option v-for="opt in v.options" :key="opt" :value="opt">{{ opt }}</option>
                   </select>
-                  <input v-else v-model="form.fixedInputs[v.key]" class="pcp-input" :placeholder="`输入 ${v.key} 的固定值`">
+                  <input v-else v-model="form.fixedInputs[v.key]" class="pcp-input" :placeholder="$t('m3773', { p0: v.key })">
                 </label>
               </div>
             </div>
@@ -306,7 +306,7 @@
 
           <!-- Right Column: Platform Credentials -->
           <div class="pcp-col pcp-col-right">
-            <div class="pcp-section-label">{{ meta.name }} 接入参数</div>
+            <div class="pcp-section-label">{{ meta.name }} {{ $t('m3774') }}</div>
 
             <label v-for="f in meta.configFields" :key="f.key" class="pcp-field">
               <span class="pcp-label">{{ f.label }} <em v-if="f.required">*</em></span>
@@ -318,7 +318,7 @@
               <div class="pcp-label-row">
                 <span class="pcp-label">{{ f.label }} <em v-if="f.required && !modal.editingId">*</em></span>
                 <span v-if="modal.editingId && form.configuredSecrets[f.key]" class="pcp-saved-tag">
-                  <i class="fa-solid fa-lock"></i> 已加密保存
+                  <i class="fa-solid fa-lock"></i> {{ $t('m3775') }}
                 </span>
               </div>
               <div class="pcp-secret-wrap">
@@ -326,7 +326,7 @@
                   v-model="form.secrets[f.key]"
                   :type="visibleSecrets[f.key] ? 'text' : 'password'"
                   class="pcp-input"
-                  :placeholder="modal.editingId && form.configuredSecrets[f.key] ? '留空表示保持原有密钥不变' : f.placeholder"
+                  :placeholder="modal.editingId && form.configuredSecrets[f.key] ? $t('m3776') : f.placeholder"
                   autocomplete="new-password"
                 >
                 <button type="button" class="pcp-eye-btn" @click="visibleSecrets[f.key] = !visibleSecrets[f.key]">
@@ -339,8 +339,8 @@
             <div class="pcp-security-note">
               <i class="fa-solid fa-shield-halved"></i>
               <div>
-                <strong>AgentMatrix 安全托管</strong>
-                <p>所有密钥均使用 AES-GCM 加密落库；每条外部消息自动绑定托管凭证并走平台安全护栏、知识库检索与审计日志。</p>
+                <strong>{{ $t('m3777') }}</strong>
+                <p>{{ $t('m3778') }}</p>
               </div>
             </div>
           </div>
@@ -349,22 +349,22 @@
         <!-- Step 2: Callback Setup & Live Test -->
         <div v-else class="pcp-modal-body pcp-setup-body">
           <div class="pcp-setup-card">
-            <div class="pcp-setup-label">专属回调地址（Webhook URL）</div>
+            <div class="pcp-setup-label">{{ $t('m3779') }}</div>
             <div class="pcp-copy-bar">
               <code class="pcp-copy-code">{{ activeChannel?.callbackUrl }}</code>
-              <button type="button" class="pcp-btn pcp-btn-primary" @click="copyText(activeChannel?.callbackUrl, '回调地址已复制')">
-                <i class="fa-regular fa-copy"></i> 复制地址
+              <button type="button" class="pcp-btn pcp-btn-primary" @click="copyText(activeChannel?.callbackUrl, $t('m3741'))">
+                <i class="fa-regular fa-copy"></i> {{ $t('m3780') }}
               </button>
             </div>
-            <span class="pcp-hint">请确保该地址可被公网（或您的内部桥接服务）访问；如需使用域名，请在后端配置 <code>app.public-base-url</code>。</span>
+            <span class="pcp-hint">{{ $t('m3781') }} <code>app.public-base-url</code>。</span>
           </div>
 
           <!-- WeChat Personal Bridge Secret & Payload Example -->
           <div v-if="channelType === 'WECHAT_PERSONAL'" class="pcp-setup-card">
             <div class="pcp-setup-label-row">
-              <span class="pcp-setup-label">桥接鉴权密钥（Header: <code>X-Channel-Secret</code>）</span>
+              <span class="pcp-setup-label">{{ $t('m3782') }} <code>X-Channel-Secret</code>）</span>
               <button v-if="!revealedBridgeSecret" type="button" class="pcp-link-btn" @click="loadBridgeSecret(activeChannel)">
-                <i class="fa-regular fa-eye"></i> 查看密钥
+                <i class="fa-regular fa-eye"></i> {{ $t('m3783') }}
               </button>
             </div>
             <div class="pcp-copy-bar">
@@ -373,22 +373,22 @@
                 type="button"
                 class="pcp-btn"
                 :disabled="!revealedBridgeSecret"
-                @click="copyText(revealedBridgeSecret, '桥接密钥已复制')"
+                @click="copyText(revealedBridgeSecret, $t('m3784'))"
               >
-                <i class="fa-regular fa-copy"></i> 复制密钥
+                <i class="fa-regular fa-copy"></i> {{ $t('m3785') }}
               </button>
             </div>
             <div class="pcp-code-sample">
               <div class="pcp-sample-head">
-                <span>桥接端请求示例（JSON）</span>
-                <button type="button" class="pcp-link-btn" @click="copyText(bridgeCurlSample, 'curl 示例已复制')">复制 curl</button>
+                <span>{{ $t('m3786') }}</span>
+                <button type="button" class="pcp-link-btn" @click="copyText(bridgeCurlSample, $t('m3787'))">{{ $t('m3788') }}</button>
               </div>
               <pre><code>{{ bridgeCurlSample }}</code></pre>
             </div>
           </div>
 
           <div class="pcp-setup-card">
-            <div class="pcp-setup-label">{{ meta.name }} 后台配置步骤</div>
+            <div class="pcp-setup-label">{{ meta.name }} {{ $t('m3789') }}</div>
             <ol class="pcp-guide-steps">
               <li v-for="(step, idx) in meta.steps" :key="idx">{{ step }}</li>
             </ol>
@@ -403,10 +403,10 @@
 
         <div class="pcp-modal-foot">
           <template v-if="modal.step === 1">
-            <button type="button" class="pcp-btn" :disabled="saving" @click="closeModal">取消</button>
+            <button type="button" class="pcp-btn" :disabled="saving" @click="closeModal">{{ $t('m0175') }}</button>
             <button type="button" class="pcp-btn pcp-btn-primary" :disabled="saving" @click="submitForm">
               <i :class="saving ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-check'"></i>
-              <span>{{ saving ? '保存中…' : (modal.editingId ? '保存修改' : '确认创建并获取回调地址') }}</span>
+              <span>{{ saving ? $t('m3050') : (modal.editingId ? $t('m0525') : $t('m3790')) }}</span>
             </button>
           </template>
           <template v-else>
@@ -418,9 +418,9 @@
               @click="runTest(activeChannel, true)"
             >
               <i :class="testingId === activeChannel.id ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-stethoscope'"></i>
-              <span>{{ testingId === activeChannel.id ? '测试中…' : '一键测试连通性' }}</span>
+              <span>{{ testingId === activeChannel.id ? $t('m0967') : $t('m3791') }}</span>
             </button>
-            <button type="button" class="pcp-btn pcp-btn-primary" @click="closeModal">完成</button>
+            <button type="button" class="pcp-btn pcp-btn-primary" @click="closeModal">{{ $t('m1009') }}</button>
           </template>
         </div>
       </div>
@@ -429,6 +429,7 @@
 </template>
 
 <script setup>
+import {t, getCurrentLocale } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { computed, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
@@ -448,7 +449,7 @@ const emit = defineEmits(['changed'])
 // 工作流用同一套渠道说明，只把称呼换掉
 const meta = computed(() => {
   const m = getChannelMeta(props.channelType)
-  return props.agent?.id?.startsWith('wf:') && m.subtitle ? { ...m, subtitle: m.subtitle.replaceAll('智能体', '工作流') } : m
+  return props.agent?.id?.startsWith('wf:') && m.subtitle ? { ...m, subtitle: m.subtitle.replaceAll(t('m0251'), t('m3792')) } : m
 })
 const isWorkflow = computed(() => !!props.agent?.id?.startsWith('wf:'))
 const promptVariables = computed(() => Array.isArray(props.agent?.promptVariables) ? props.agent.promptVariables : [])
@@ -484,14 +485,14 @@ const form = reactive({
 })
 
 const modalTitle = computed(() => {
-  if (modal.step === 2) return `${meta.value.name} · 回调地址与联调`
-  return modal.editingId ? `编辑${meta.value.name}` : `新增${meta.value.name}`
+  if (modal.step === 2) return t('m3793', { p0: meta.value.name })
+  return modal.editingId ? t('m3794', { p0: meta.value.name }) : t('m3795', { p0: meta.value.name })
 })
 
 const bridgeCurlSample = computed(() => {
-  const url = activeChannel.value?.callbackUrl || '<回调地址>'
+  const url = activeChannel.value?.callbackUrl || t('m3796')
   const secret = revealedBridgeSecret.value || '<YOUR_BRIDGE_SECRET>'
-  return `curl -X POST "${url}" \\\n  -H "Content-Type: application/json" \\\n  -H "X-Channel-Secret: ${secret}" \\\n  -d '{"senderId":"wxid_001","roomId":"","isGroup":false,"isAtBot":true,"content":"你好，帮我查一下门店营业时间"}'`
+  return t('m3797', { p0: url, p1: secret })
 })
 
 async function load() {
@@ -505,10 +506,10 @@ async function load() {
     if (res.success) {
       channels.value = Array.isArray(res.data) ? res.data : []
     } else {
-      loadError.value = res.message || '加载失败'
+      loadError.value = res.message || t('m1570')
     }
   } catch (e) {
-    loadError.value = e.message || '网络请求失败'
+    loadError.value = e.message || t('m3798')
   } finally {
     loading.value = false
   }
@@ -594,7 +595,7 @@ function numOrZero(v) {
 
 async function submitForm() {
   if (!form.name.trim()) {
-    showToast('请填写渠道名称', 'warning')
+    showToast(t('m3799'), 'warning')
     return
   }
   const keywords = form.triggerKeywordsText
@@ -626,23 +627,23 @@ async function submitForm() {
       ? await http.put(`${base}/${encodeURIComponent(modal.editingId)}`, payload)
       : await http.post(base, payload)
     if (!res.success) {
-      showToast(res.message || '保存失败', 'error')
+      showToast(res.message || t('m0181'), 'error')
       return
     }
     await load()
     emit('changed')
     if (modal.editingId) {
-      showToast('渠道配置已更新', 'success')
+      showToast(t('m3800'), 'success')
       modal.open = false
     } else {
       activeChannel.value = res.data
       revealedBridgeSecret.value = res.data?.bridgeSecret || ''
       testBanner.value = null
       modal.step = 2
-      showToast('渠道已创建，请复制回调地址完成平台配置', 'success')
+      showToast(t('m3801'), 'success')
     }
   } catch (e) {
-    showToast(e.message || '保存失败', 'error')
+    showToast(e.message || t('m0181'), 'error')
   } finally {
     saving.value = false
   }
@@ -654,11 +655,11 @@ async function toggleStatus(ch) {
     const action = ch.status === 'ACTIVE' ? 'disable' : 'enable'
     const res = await http.post(`/api/agents/${encodeURIComponent(props.agent.id)}/publish-channels/${encodeURIComponent(ch.id)}/${action}`)
     if (res.success) {
-      showToast(action === 'enable' ? '渠道已启用' : '渠道已停用', 'success')
+      showToast(action === 'enable' ? t('m3802') : t('m3803'), 'success')
       await load()
       emit('changed')
     } else {
-      showToast(res.message || '操作失败', 'error')
+      showToast(res.message || t('m0946'), 'error')
     }
   } finally {
     busyId.value = ''
@@ -667,18 +668,18 @@ async function toggleStatus(ch) {
 
 async function resetCode(ch) {
   const hint = props.channelType === 'WECHAT_PERSONAL'
-    ? '重置后将生成新的回调地址与桥接密钥，旧地址与旧密钥立即失效，确定继续吗？'
-    : '重置后将生成新的回调地址，旧地址立即失效（需同步更新第三方平台后台），确定继续吗？'
+    ? t('m3804')
+    : t('m3805')
   if (!await confirmDialog(hint)) return
   busyId.value = ch.id
   try {
     const res = await http.post(`/api/agents/${encodeURIComponent(props.agent.id)}/publish-channels/${encodeURIComponent(ch.id)}/reset-code`)
     if (res.success) {
-      showToast('回调地址已重置', 'success')
+      showToast(t('m3806'), 'success')
       await load()
       openSetup(res.data)
     } else {
-      showToast(res.message || '重置失败', 'error')
+      showToast(res.message || t('m3807'), 'error')
     }
   } finally {
     busyId.value = ''
@@ -686,16 +687,16 @@ async function resetCode(ch) {
 }
 
 async function remove(ch) {
-  if (!await confirmDialog(`确定删除发布渠道「${ch.name}」吗？删除后回调地址立即失效。`)) return
+  if (!await confirmDialog(t('m3808', { p0: ch.name }))) return
   busyId.value = ch.id
   try {
     const res = await http.del(`/api/agents/${encodeURIComponent(props.agent.id)}/publish-channels/${encodeURIComponent(ch.id)}`)
     if (res.success) {
-      showToast('发布渠道已删除', 'success')
+      showToast(t('m3809'), 'success')
       await load()
       emit('changed')
     } else {
-      showToast(res.message || '删除失败', 'error')
+      showToast(res.message || t('m0433'), 'error')
     }
   } finally {
     busyId.value = ''
@@ -711,14 +712,14 @@ async function runTest(ch, inline = false) {
     if (inline) {
       testBanner.value = {
         success: !!data.success,
-        message: data.message || res.message || '测试完成',
+        message: data.message || res.message || t('m3810'),
         latencyMs: data.latencyMs
       }
     }
-    showToast(data.message || res.message || '测试完成', data.success ? 'success' : 'error')
+    showToast(data.message || res.message || t('m3810'), data.success ? 'success' : 'error')
   } catch (e) {
-    if (inline) testBanner.value = { success: false, message: e.message || '测试请求失败' }
-    showToast(e.message || '测试失败', 'error')
+    if (inline) testBanner.value = { success: false, message: e.message || t('m3811') }
+    showToast(e.message || t('m1118'), 'error')
   } finally {
     testingId.value = ''
   }
@@ -731,10 +732,10 @@ async function loadBridgeSecret(ch) {
     if (res.success && res.data?.bridgeSecret) {
       revealedBridgeSecret.value = res.data.bridgeSecret
     } else {
-      showToast(res.message || '获取密钥失败', 'error')
+      showToast(res.message || t('m3812'), 'error')
     }
   } catch (e) {
-    showToast(e.message || '获取密钥失败', 'error')
+    showToast(e.message || t('m3812'), 'error')
   }
 }
 
@@ -742,7 +743,7 @@ async function copyText(text, okMsg) {
   if (!text) return
   try {
     await navigator.clipboard.writeText(text)
-    showToast(okMsg || '已复制', 'success')
+    showToast(okMsg || t('m0007'), 'success')
   } catch {
     const ta = document.createElement('textarea')
     ta.value = text
@@ -750,12 +751,12 @@ async function copyText(text, okMsg) {
     ta.select()
     document.execCommand('copy')
     document.body.removeChild(ta)
-    showToast(okMsg || '已复制', 'success')
+    showToast(okMsg || t('m0007'), 'success')
   }
 }
 
 function stateLabel(s) {
-  return ({ ACTIVE: '运行中', DISABLED: '已停用', EXPIRED: '已过期', QUOTA_EXCEEDED: '配额已满' })[s] || s
+  return ({ ACTIVE: t('m0192'), DISABLED: t('m0185'), EXPIRED: t('m0186'), QUOTA_EXCEEDED: t('m3813') })[s] || s
 }
 
 function stateClass(s) {
@@ -768,7 +769,7 @@ function stateClass(s) {
 }
 
 function triggerLabel(m) {
-  return ({ AT_ONLY: '仅 @机器人', KEYWORD: '关键词触发', ALL: '全部回复' })[m] || '仅 @机器人'
+  return ({ AT_ONLY: t('m3760'), KEYWORD: t('m3814'), ALL: t('m3815') })[m] || t('m3760')
 }
 
 function describeInputs(map) {
@@ -776,14 +777,14 @@ function describeInputs(map) {
 }
 
 function formatNum(n) {
-  return Number(n || 0).toLocaleString('zh-CN')
+  return Number(n || 0).toLocaleString(getCurrentLocale())
 }
 
 function formatTime(v) {
   if (!v) return '—'
   const d = new Date(v)
   if (Number.isNaN(d.getTime())) return String(v).replace('T', ' ').slice(0, 16)
-  return d.toLocaleString('zh-CN', { hour12: false }).slice(0, 16)
+  return d.toLocaleString(getCurrentLocale(), { hour12: false }).slice(0, 16)
 }
 
 function truncate(s, max) {

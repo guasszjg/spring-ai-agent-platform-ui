@@ -2,89 +2,89 @@
   <section class="slp">
     <div class="slp-head">
       <div>
-        <h3 class="slp-title">分享链接</h3>
+        <h3 class="slp-title">{{ $t('m2866') }}</h3>
         <p class="slp-desc">
-          生成一个免登录的聊天页地址，发给客户演示或请同事试用。链接默认需要访问码，到期、用完或停用后立即失效。
+          {{ $t('m4396') }}
         </p>
       </div>
       <button type="button" class="slp-btn slp-btn-primary" :disabled="!canManage || links.length >= MAX_LINKS"
-              :title="links.length >= MAX_LINKS ? `每个智能体最多 ${MAX_LINKS} 个分享链接，请先删除不用的链接` : ''" @click="openCreate">
-        <i class="fa-solid fa-plus"></i> 新建链接
+              :title="links.length >= MAX_LINKS ? $t('m4397', { p0: MAX_LINKS }) : ''" @click="openCreate">
+        <i class="fa-solid fa-plus"></i> {{ $t('m4398') }}
       </button>
     </div>
 
     <div v-if="knowledgeHint" class="slp-notice">
       <i class="fa-solid fa-circle-info"></i>
-      <span>该智能体关联了知识库。拿到链接的人可以通过提问看到知识库内容，给外部客户的链接请只关联可以公开的资料。</span>
+      <span>{{ $t('m4399') }}</span>
     </div>
 
     <div v-if="loadError" class="slp-empty">{{ loadError }}</div>
-    <div v-else-if="loading && !links.length" class="slp-empty"><i class="fa-solid fa-circle-notch fa-spin"></i> 加载中…</div>
+    <div v-else-if="loading && !links.length" class="slp-empty"><i class="fa-solid fa-circle-notch fa-spin"></i> {{ $t('m0597') }}</div>
     <div v-else-if="!links.length" class="slp-empty">
-      还没有分享链接。点「新建链接」生成第一个。
+      {{ $t('m4400') }}
     </div>
 
     <template v-else>
     <div class="slp-toolbar">
       <div class="slp-search">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input v-model="keyword" class="slp-input" placeholder="搜索名称或链接码">
+        <input v-model="keyword" class="slp-input" :placeholder="$t('m4401')">
       </div>
       <div class="slp-seg">
         <button v-for="f in FILTERS" :key="f.value" type="button" :class="{ active: filter === f.value }" @click="filter = f.value">
           {{ f.label }}<span class="slp-seg-count">{{ filterCount(f.value) }}</span>
         </button>
       </div>
-      <span class="slp-total" :class="{ 'slp-warn': links.length >= MAX_LINKS }">共 {{ links.length }} / {{ MAX_LINKS }} 个</span>
+      <span class="slp-total" :class="{ 'slp-warn': links.length >= MAX_LINKS }">{{ $t('m0038') }} {{ links.length }} / {{ MAX_LINKS }} {{ $t('m0566') }}</span>
     </div>
 
     <div class="slp-list">
       <div class="slp-row slp-row-head" aria-hidden="true">
-        <span>名称</span>
-        <span>链接地址</span>
-        <span>用量</span>
-        <span>到期 / 最近使用</span>
-        <span class="slp-col-actions">操作</span>
+        <span>{{ $t('m0042') }}</span>
+        <span>{{ $t('m4402') }}</span>
+        <span>{{ $t('m4403') }}</span>
+        <span>{{ $t('m4404') }}</span>
+        <span class="slp-col-actions">{{ $t('m1475') }}</span>
       </div>
-      <div v-if="!visibleLinks.length" class="slp-empty">没有符合条件的链接</div>
+      <div v-if="!visibleLinks.length" class="slp-empty">{{ $t('m4405') }}</div>
       <article v-for="l in pagedItems" :key="l.id" :data-copilot-share-link="l.id" class="slp-row slp-card" :class="{ 'slp-card-off': l.state !== 'ACTIVE' }">
         <div class="slp-card-name">
           <span class="slp-name" :title="l.name">{{ l.name }}</span>
           <span class="slp-badges">
             <span class="slp-badge" :class="stateClass(l.state)">{{ stateLabel(l.state) }}</span>
-            <span class="slp-badge slp-badge-plain">{{ l.accessMode === 'PUBLIC' ? '公开' : '访问码' }}</span>
-            <span v-if="l.expiringSoon" class="slp-badge slp-badge-warn" title="24 小时内到期">即将到期</span>
+            <span class="slp-badge slp-badge-plain">{{ l.accessMode === 'PUBLIC' ? $t('m4406') : $t('m4407') }}</span>
+            <span v-if="l.expiringSoon" class="slp-badge slp-badge-warn" :title="$t('m4408')">{{ $t('m4409') }}</span>
           </span>
         </div>
         <div class="slp-url-row">
           <code class="slp-url" :title="linkUrl(l)">{{ linkUrl(l) }}</code>
         </div>
         <div class="slp-stats">
-          <span title="已用对话次数 / 上限"><i class="fa-regular fa-message"></i> {{ l.messageCount }}{{ l.maxMessages ? ' / ' + l.maxMessages : '' }}</span>
-          <span title="已用 token / 上限"><i class="fa-solid fa-ticket"></i> {{ formatNum(l.tokenCount) }}{{ l.maxTokens ? ' / ' + formatNum(l.maxTokens) : '' }}</span>
-          <span title="访客数 / 上限"><i class="fa-regular fa-user"></i> {{ l.visitorCount }}{{ l.maxVisitors ? ' / ' + l.maxVisitors : '' }}</span>
-          <span v-if="Object.keys(l.fixedInputs || {}).length" title="固定变量值，访客不可改"><i class="fa-solid fa-thumbtack"></i> {{ describeInputs(l.fixedInputs) }}</span>
+          <span :title="$t('m4410')"><i class="fa-regular fa-message"></i> {{ l.messageCount }}{{ l.maxMessages ? ' / ' + l.maxMessages : '' }}</span>
+          <span :title="$t('m4411')"><i class="fa-solid fa-ticket"></i> {{ formatNum(l.tokenCount) }}{{ l.maxTokens ? ' / ' + formatNum(l.maxTokens) : '' }}</span>
+          <span :title="$t('m4412')"><i class="fa-regular fa-user"></i> {{ l.visitorCount }}{{ l.maxVisitors ? ' / ' + l.maxVisitors : '' }}</span>
+          <span v-if="Object.keys(l.fixedInputs || {}).length" :title="$t('m4413')"><i class="fa-solid fa-thumbtack"></i> {{ describeInputs(l.fixedInputs) }}</span>
         </div>
         <div class="slp-times">
-          <span :title="l.expiresAt ? '到期时间' : ''"><i class="fa-regular fa-clock"></i> {{ l.expiresAt ? formatTime(l.expiresAt) : '永不过期' }}</span>
-          <span v-if="l.lastUsedAt" title="最近使用"><i class="fa-solid fa-bolt"></i> {{ formatTime(l.lastUsedAt) }}</span>
+          <span :title="l.expiresAt ? $t('m3737') : ''"><i class="fa-regular fa-clock"></i> {{ l.expiresAt ? formatTime(l.expiresAt) : $t('m3738') }}</span>
+          <span v-if="l.lastUsedAt" :title="$t('m0046')"><i class="fa-solid fa-bolt"></i> {{ formatTime(l.lastUsedAt) }}</span>
         </div>
           <div class="slp-card-actions slp-col-actions">
-            <button type="button" class="slp-icon" title="复制链接" :disabled="l.state !== 'ACTIVE'" @click="copyLink(l)"><i class="fa-regular fa-copy"></i></button>
-            <button type="button" class="slp-icon" title="复制网页嵌入代码" aria-label="复制网页嵌入代码" :disabled="l.state !== 'ACTIVE'" @click="copy(embedCode(l.path), '嵌入代码已复制')"><i class="fa-solid fa-code"></i></button>
-            <button type="button" class="slp-icon" title="二维码" :disabled="l.state !== 'ACTIVE'" @click="showQr(l)"><i class="fa-solid fa-qrcode"></i></button>
+            <button type="button" class="slp-icon" :title="$t('m4414')" :disabled="l.state !== 'ACTIVE'" @click="copyLink(l)"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="slp-icon" :title="$t('m4415')" :aria-label="$t('m4415')" :disabled="l.state !== 'ACTIVE'" @click="copy(embedCode(l.path), $t('m4416'))"><i class="fa-solid fa-code"></i></button>
+            <button type="button" class="slp-icon" :title="$t('m4417')" :disabled="l.state !== 'ACTIVE'" @click="showQr(l)"><i class="fa-solid fa-qrcode"></i></button>
             <!-- 公开链接没有访问码：保留占位，让每行的操作按钮对齐 -->
             <span v-if="l.accessMode !== 'ACCESS_CODE'" class="slp-icon slp-icon-placeholder" aria-hidden="true"></span>
             <button v-else type="button" class="slp-icon"
-                    :title="l.accessCodeViewable ? '查看访问码' : '旧版本创建的访问码无法查看，请在编辑中重新设置'"
+                    :title="l.accessCodeViewable ? $t('m4418') : $t('m4419')"
                     :disabled="!canManage || busyId === l.id" @click="viewAccessCode(l)"><i class="fa-solid fa-key"></i></button>
-            <button type="button" class="slp-icon" title="访客记录" @click="openRecords(l)"><i class="fa-regular fa-comments"></i></button>
-            <button type="button" class="slp-icon" title="编辑" :disabled="!canManage" @click="openEdit(l)"><i class="fa-regular fa-pen-to-square"></i></button>
-            <button type="button" class="slp-icon" :title="l.status === 'ACTIVE' ? '停用' : '启用'" :disabled="!canManage || busyId === l.id" @click="toggle(l)">
+            <button type="button" class="slp-icon" :title="$t('m4420')" @click="openRecords(l)"><i class="fa-regular fa-comments"></i></button>
+            <button type="button" class="slp-icon" :title="$t('m1484')" :disabled="!canManage" @click="openEdit(l)"><i class="fa-regular fa-pen-to-square"></i></button>
+            <button type="button" class="slp-icon" :title="l.status === 'ACTIVE' ? $t('m1373') : $t('m0187')" :disabled="!canManage || busyId === l.id" @click="toggle(l)">
               <i :class="l.status === 'ACTIVE' ? 'fa-regular fa-circle-pause' : 'fa-regular fa-circle-play'"></i>
             </button>
-            <button type="button" class="slp-icon" title="重置地址（旧地址立即失效）" :disabled="!canManage || busyId === l.id" @click="reset(l)"><i class="fa-solid fa-rotate"></i></button>
-            <button type="button" class="slp-icon slp-icon-danger" title="删除" :disabled="!canManage || busyId === l.id" @click="remove(l)"><i class="fa-regular fa-trash-can"></i></button>
+            <button type="button" class="slp-icon" :title="$t('m4421')" :disabled="!canManage || busyId === l.id" @click="reset(l)"><i class="fa-solid fa-rotate"></i></button>
+            <button type="button" class="slp-icon slp-icon-danger" :title="$t('m0327')" :disabled="!canManage || busyId === l.id" @click="remove(l)"><i class="fa-regular fa-trash-can"></i></button>
           </div>
       </article>
     </div>
@@ -94,130 +94,130 @@
       :total="total"
       :total-pages="totalPages"
       :size-options="sizeOptions"
-      unit="个链接"
+      :unit="$t('m4422')"
     />
     </template>
 
     <!-- 新建 / 编辑 -->
-    <div v-if="assistantLinkAction" class="slp-backdrop" role="dialog" aria-label="确认分享链接操作">
+    <div v-if="assistantLinkAction" class="slp-backdrop" role="dialog" :aria-label="$t('m4423')">
       <div class="slp-modal">
         <div class="slp-modal-head">
-          <h3>{{ assistantLinkAction.label }}分享链接</h3>
+          <h3>{{ assistantLinkAction.label }}{{ $t('m2866') }}</h3>
         </div>
-        <p>目标链接「{{ assistantLinkAction.link.name }}」</p>
-        <p v-if="assistantLinkAction.action === 'delete'">删除后链接立即失效，访客的对话记录仍保留。</p>
-        <p v-else-if="assistantLinkAction.action === 'disable'">停用后，正在对话的访客发下一条消息时会被拒绝。</p>
-        <p v-else>启用后，仍须满足有效期、用量及访问条件。</p>
+        <p>{{ $t('m4424') }}{{ assistantLinkAction.link.name }}」</p>
+        <p v-if="assistantLinkAction.action === 'delete'">{{ $t('m4425') }}</p>
+        <p v-else-if="assistantLinkAction.action === 'disable'">{{ $t('m4426') }}</p>
+        <p v-else>{{ $t('m4427') }}</p>
         <div class="slp-modal-foot">
-          <button type="button" class="slp-btn" :disabled="!!busyId" @click="assistantLinkAction = null">取消</button>
+          <button type="button" class="slp-btn" :disabled="!!busyId" @click="assistantLinkAction = null">{{ $t('m0175') }}</button>
           <button type="button" class="slp-btn slp-btn-primary" :disabled="!!busyId" @click="confirmAssistantLinkAction">
-            {{ busyId ? '处理中…' : '确认' + assistantLinkAction.label }}
+            {{ busyId ? $t('m0958') : $t('m2561') + assistantLinkAction.label }}
           </button>
         </div>
       </div>
     </div>
 
     <div v-if="form.open" class="slp-backdrop" @click.self="form.open = false">
-      <div class="slp-modal slp-modal-form" role="dialog" :aria-label="form.id ? '编辑分享链接' : '新建分享链接'">
+      <div class="slp-modal slp-modal-form" role="dialog" :aria-label="form.id ? $t('m4428') : $t('m4429')">
         <div class="slp-modal-head">
-          <span>{{ form.id ? '编辑分享链接' : '新建分享链接' }}</span>
+          <span>{{ form.id ? $t('m4428') : $t('m4429') }}</span>
           <button type="button" class="slp-icon" @click="form.open = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="slp-modal-body slp-form-cols">
           <div class="slp-form-col">
-          <div class="slp-section">访问设置</div>
+          <div class="slp-section">{{ $t('m4430') }}</div>
           <label class="slp-field">
-            <span class="slp-label">名称 <em>*</em></span>
-            <input v-model="form.name" class="slp-input" maxlength="100" placeholder="例如：给 A 客户演示、门店试用">
+            <span class="slp-label">{{ $t('m0042') }} <em>*</em></span>
+            <input v-model="form.name" class="slp-input" maxlength="100" :placeholder="$t('m4431')">
           </label>
 
           <div class="slp-field">
-            <span class="slp-label">访问方式</span>
+            <span class="slp-label">{{ $t('m4432') }}</span>
             <div class="slp-seg">
-              <button type="button" :class="{ active: form.accessMode === 'ACCESS_CODE' }" @click="form.accessMode = 'ACCESS_CODE'">访问码</button>
-              <button type="button" :class="{ active: form.accessMode === 'PUBLIC' }" :disabled="!publicEnabled" :title="publicEnabled ? '' : '需要超级管理员在「工具」设置中允许公开链接'" @click="form.accessMode = 'PUBLIC'">公开</button>
+              <button type="button" :class="{ active: form.accessMode === 'ACCESS_CODE' }" @click="form.accessMode = 'ACCESS_CODE'">{{ $t('m4407') }}</button>
+              <button type="button" :class="{ active: form.accessMode === 'PUBLIC' }" :disabled="!publicEnabled" :title="publicEnabled ? '' : $t('m4433')" @click="form.accessMode = 'PUBLIC'">{{ $t('m4406') }}</button>
             </div>
-            <span class="slp-hint">{{ form.accessMode === 'PUBLIC' ? '拿到链接的人都能直接对话，请设置用量上限' : '访客需要输入访问码才能对话；连续输错 5 次锁定 15 分钟' }}</span>
+            <span class="slp-hint">{{ form.accessMode === 'PUBLIC' ? $t('m4434') : $t('m4435') }}</span>
           </div>
 
           <div v-if="form.accessMode === 'ACCESS_CODE'" class="slp-field">
-            <span class="slp-label">访问码</span>
+            <span class="slp-label">{{ $t('m4407') }}</span>
             <label v-if="form.id && form.hasAccessCode" class="slp-check">
-              <input v-model="form.changeCode" type="checkbox"> 重新设置访问码（旧访问码立即失效）
+              <input v-model="form.changeCode" type="checkbox"> {{ $t('m4436') }}
             </label>
             <template v-if="!form.id || !form.hasAccessCode || form.changeCode">
-              <input v-model="form.accessCode" class="slp-input" maxlength="32" placeholder="不填则自动生成 6 位数字">
-              <span class="slp-hint">4～32 位字母或数字。加密保存，之后可在链接卡片上点 <i class="fa-solid fa-key"></i> 查看</span>
+              <input v-model="form.accessCode" class="slp-input" maxlength="32" :placeholder="$t('m4437')">
+              <span class="slp-hint">{{ $t('m4438') }} <i class="fa-solid fa-key"></i> {{ $t('m4439') }}</span>
             </template>
           </div>
 
           <div class="slp-field">
-            <span class="slp-label">有效期</span>
+            <span class="slp-label">{{ $t('m4121') }}</span>
             <div class="slp-seg">
-              <button v-for="d in expiryDays" :key="d" type="button" :class="{ active: form.expiryMode === String(d) }" @click="form.expiryMode = String(d)">{{ d }} 天</button>
-              <button type="button" :class="{ active: form.expiryMode === 'custom' }" @click="form.expiryMode = 'custom'">自定义</button>
-              <button v-if="form.id" type="button" :class="{ active: form.expiryMode === 'keep' }" @click="form.expiryMode = 'keep'">不改</button>
+              <button v-for="d in expiryDays" :key="d" type="button" :class="{ active: form.expiryMode === String(d) }" @click="form.expiryMode = String(d)">{{ d }} {{ $t('m4125') }}</button>
+              <button type="button" :class="{ active: form.expiryMode === 'custom' }" @click="form.expiryMode = 'custom'">{{ $t('m1352') }}</button>
+              <button v-if="form.id" type="button" :class="{ active: form.expiryMode === 'keep' }" @click="form.expiryMode = 'keep'">{{ $t('m4440') }}</button>
             </div>
             <input v-if="form.expiryMode === 'custom'" v-model="form.expiresAt" class="slp-input" type="datetime-local">
             <span class="slp-hint">
-              <template v-if="form.expiryMode === 'keep'">保持当前到期时间：{{ form.currentExpiresAt ? formatTime(form.currentExpiresAt) : '无' }}</template>
-              <template v-else-if="form.id">从现在起重新计算，链接地址不变</template>
-              <template v-else>最长 365 天</template>
+              <template v-if="form.expiryMode === 'keep'">{{ $t('m4441') }}{{ form.currentExpiresAt ? formatTime(form.currentExpiresAt) : $t('m0740') }}</template>
+              <template v-else-if="form.id">{{ $t('m4442') }}</template>
+              <template v-else>{{ $t('m4443') }}</template>
             </span>
           </div>
 
           <div class="slp-grid">
             <label class="slp-field">
-              <span class="slp-label">对话次数上限</span>
-              <input v-model.number="form.maxMessages" class="slp-input" type="number" min="0" placeholder="0 = 不限">
+              <span class="slp-label">{{ $t('m4444') }}</span>
+              <input v-model.number="form.maxMessages" class="slp-input" type="number" min="0" :placeholder="$t('m4445')">
             </label>
             <label class="slp-field">
-              <span class="slp-label">token 总量上限</span>
-              <input v-model.number="form.maxTokens" class="slp-input" type="number" min="0" placeholder="0 = 不限">
+              <span class="slp-label">{{ $t('m4446') }}</span>
+              <input v-model.number="form.maxTokens" class="slp-input" type="number" min="0" :placeholder="$t('m4445')">
             </label>
             <label class="slp-field">
-              <span class="slp-label">访客数上限</span>
-              <input v-model.number="form.maxVisitors" class="slp-input" type="number" min="0" placeholder="0 = 不限">
+              <span class="slp-label">{{ $t('m4447') }}</span>
+              <input v-model.number="form.maxVisitors" class="slp-input" type="number" min="0" :placeholder="$t('m4445')">
             </label>
             <label class="slp-field">
-              <span class="slp-label">每个访客每分钟消息数</span>
+              <span class="slp-label">{{ $t('m4448') }}</span>
               <input v-model.number="form.visitorRpm" class="slp-input" type="number" min="1" max="120">
             </label>
           </div>
-          <span class="slp-hint">用完任意一项上限，链接自动失效。上限填 0 表示不限</span>
+          <span class="slp-hint">{{ $t('m4449') }}</span>
 
           </div>
           <div class="slp-form-col">
-          <div class="slp-section">聊天页显示</div>
+          <div class="slp-section">{{ $t('m4450') }}</div>
           <label class="slp-field">
-            <span class="slp-label">标题</span>
-            <input v-model="form.title" class="slp-input" maxlength="100" :placeholder="isWorkflow ? '不填则用工作流名称' : '不填则用智能体名称'">
+            <span class="slp-label">{{ $t('m0229') }}</span>
+            <input v-model="form.title" class="slp-input" maxlength="100" :placeholder="isWorkflow ? $t('m4451') : $t('m4452')">
           </label>
           <label class="slp-field">
-            <span class="slp-label">欢迎语</span>
-            <textarea v-model="form.welcomeMessage" class="slp-input slp-textarea" maxlength="1000" rows="2" placeholder="访客进入后看到的第一句话"></textarea>
+            <span class="slp-label">{{ $t('m4453') }}</span>
+            <textarea v-model="form.welcomeMessage" class="slp-input slp-textarea" maxlength="1000" rows="2" :placeholder="$t('m4454')"></textarea>
           </label>
           <label class="slp-field">
-            <span class="slp-label">示例问题</span>
-            <textarea v-model="form.examplesText" class="slp-input slp-textarea" rows="3" placeholder="每行一个，最多 6 个，访客点击即可发送"></textarea>
+            <span class="slp-label">{{ $t('m4455') }}</span>
+            <textarea v-model="form.examplesText" class="slp-input slp-textarea" rows="3" :placeholder="$t('m4456')"></textarea>
           </label>
           <label class="slp-check">
-            <input v-model="form.showRecordNotice" type="checkbox"> 在聊天页提示「对话会被记录」
+            <input v-model="form.showRecordNotice" type="checkbox"> {{ $t('m4457') }}
           </label>
           <div v-if="publishedVariables.length && !isWorkflow" class="slp-field">
             <label class="slp-check">
-              <input v-model="form.useDebugInputs" type="checkbox"> 按调试页当前填写的变量值固定
+              <input v-model="form.useDebugInputs" type="checkbox"> {{ $t('m4458') }}
             </label>
-            <span v-if="form.id" class="slp-hint">链接当前固定：{{ describeInputs(form.currentFixedInputs) }}</span>
-            <span v-if="form.useDebugInputs" class="slp-hint">{{ form.id ? '保存后固定为' : '固定为' }}：{{ describeInputs(debugFixedInputs) }}。访客看不到这些变量，也改不了；没填的变量仍由访客填写。要换值，先在调试页右侧「变量」里改好。</span>
-            <span v-else-if="form.id" class="slp-hint">不勾选时保持链接当前的固定值。</span>
+            <span v-if="form.id" class="slp-hint">{{ $t('m4459') }}{{ describeInputs(form.currentFixedInputs) }}</span>
+            <span v-if="form.useDebugInputs" class="slp-hint">{{ form.id ? $t('m4460') : $t('m4461') }}：{{ describeInputs(debugFixedInputs) }}{{ $t('m4462') }}</span>
+            <span v-else-if="form.id" class="slp-hint">{{ $t('m4463') }}</span>
           </div>
           </div>
         </div>
         <div class="slp-modal-foot">
-          <button type="button" class="slp-btn" @click="form.open = false">取消</button>
+          <button type="button" class="slp-btn" @click="form.open = false">{{ $t('m0175') }}</button>
           <button type="button" class="slp-btn slp-btn-primary" :disabled="saving" @click="save">
-            <i v-if="saving" class="fa-solid fa-circle-notch fa-spin"></i> {{ form.id ? '保存' : '创建' }}
+            <i v-if="saving" class="fa-solid fa-circle-notch fa-spin"></i> {{ form.id ? $t('m0382') : $t('m4464') }}
           </button>
         </div>
       </div>
@@ -225,58 +225,58 @@
 
     <!-- 创建成功 / 访问码 / 二维码 -->
     <div v-if="share.open" class="slp-backdrop" @click.self="share.open = false">
-      <div class="slp-modal slp-modal-sm" role="dialog" aria-label="分享链接">
+      <div class="slp-modal slp-modal-sm" role="dialog" :aria-label="$t('m2866')">
         <div class="slp-modal-head">
           <span>{{ share.title }}</span>
           <button type="button" class="slp-icon" @click="share.open = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="slp-modal-body slp-share-body">
-          <img v-if="share.qr" :src="share.qr" class="slp-qr" alt="链接二维码">
+          <img v-if="share.qr" :src="share.qr" class="slp-qr" :alt="$t('m4465')">
           <div class="slp-share-row">
             <code class="slp-url">{{ share.url }}</code>
-            <button type="button" class="slp-icon" title="复制链接" @click="copy(share.url, '链接已复制')"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="slp-icon" :title="$t('m4414')" @click="copy(share.url, $t('m4466'))"><i class="fa-regular fa-copy"></i></button>
           </div>
           <div v-if="share.accessCode" class="slp-code-box">
-            <span>访问码</span>
+            <span>{{ $t('m4407') }}</span>
             <strong>{{ share.accessCode }}</strong>
-            <button type="button" class="slp-icon" title="复制访问码" @click="copy(share.accessCode, '访问码已复制')"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="slp-icon" :title="$t('m4467')" @click="copy(share.accessCode, $t('m4468'))"><i class="fa-regular fa-copy"></i></button>
           </div>
-          <p v-if="share.accessCode" class="slp-hint">关闭后可在链接卡片上点 <i class="fa-solid fa-key"></i> 再次查看，每次查看都会记入审计日志。</p>
-          <button v-if="share.accessCode" type="button" class="slp-btn" @click="copy(share.url + '\n访问码：' + share.accessCode, '链接和访问码已复制')">
-            复制链接和访问码
+          <p v-if="share.accessCode" class="slp-hint">{{ $t('m4469') }} <i class="fa-solid fa-key"></i> {{ $t('m4470') }}</p>
+          <button v-if="share.accessCode" type="button" class="slp-btn" @click="copy(share.url + $t('m4471') + share.accessCode, $t('m4472'))">
+            {{ $t('m4473') }}
           </button>
           <div class="slp-share-row">
             <code class="slp-url" :title="embedCode(share.url)">{{ embedCode(share.url) }}</code>
-            <button type="button" class="slp-icon" title="复制网页嵌入代码" aria-label="复制网页嵌入代码" @click="copy(embedCode(share.url), '嵌入代码已复制')"><i class="fa-solid fa-code"></i></button>
+            <button type="button" class="slp-icon" :title="$t('m4415')" :aria-label="$t('m4415')" @click="copy(embedCode(share.url), $t('m4416'))"><i class="fa-solid fa-code"></i></button>
           </div>
-          <p class="slp-hint">把上面这行放进网页，右下角会出现聊天按钮。</p>
-          <a :href="share.url" target="_blank" rel="noopener" class="slp-link">在新窗口打开 <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+          <p class="slp-hint">{{ $t('m4474') }}</p>
+          <a :href="share.url" target="_blank" rel="noopener" class="slp-link">{{ $t('m4475') }} <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
         </div>
       </div>
     </div>
 
     <!-- 访客记录 -->
     <div v-if="records.open" class="slp-backdrop" @click.self="records.open = false">
-      <div class="slp-modal slp-modal-lg" role="dialog" aria-label="访客记录">
+      <div class="slp-modal slp-modal-lg" role="dialog" :aria-label="$t('m4420')">
         <div class="slp-modal-head">
-          <span>访客记录 · {{ records.link?.name }}</span>
+          <span>{{ $t('m4476') }} {{ records.link?.name }}</span>
           <button type="button" class="slp-icon" @click="records.open = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="slp-records">
           <div class="slp-rec-list">
             <div v-if="records.loading" class="slp-empty"><i class="fa-solid fa-circle-notch fa-spin"></i></div>
-            <div v-else-if="!records.items.length" class="slp-empty">还没有访客对话</div>
+            <div v-else-if="!records.items.length" class="slp-empty">{{ $t('m4477') }}</div>
             <button v-for="c in records.items" :key="c.id" type="button" class="slp-rec-item" :class="{ active: records.selected === c.id }" @click="openConversation(c)">
-              <span class="slp-rec-title">{{ c.title || '未命名会话' }}</span>
-              <span class="slp-rec-meta">{{ c.visitor }} · {{ c.messageCount / 2 }} 轮 · {{ formatTime(c.updatedAt) }}</span>
+              <span class="slp-rec-title">{{ c.title || $t('m0237') }}</span>
+              <span class="slp-rec-meta">{{ c.visitor }} · {{ c.messageCount / 2 }} {{ $t('m4478') }} {{ formatTime(c.updatedAt) }}</span>
             </button>
           </div>
           <div class="slp-rec-detail">
-            <div v-if="!records.selected" class="slp-empty">选择左侧会话查看内容</div>
+            <div v-if="!records.selected" class="slp-empty">{{ $t('m4479') }}</div>
             <div v-else-if="records.detailLoading" class="slp-empty"><i class="fa-solid fa-circle-notch fa-spin"></i></div>
             <template v-else>
               <div v-for="(m, i) in records.messages" :key="i" class="slp-msg" :class="m.role === 'user' ? 'slp-msg-user' : 'slp-msg-bot'">
-                <div class="slp-msg-role">{{ m.role === 'user' ? '访客' : '智能体' }} · {{ formatTime(m.createdAt) }}</div>
+                <div class="slp-msg-role">{{ m.role === 'user' ? $t('m4480') : $t('m0251') }} · {{ formatTime(m.createdAt) }}</div>
                 <div class="slp-msg-text">{{ m.content }}</div>
               </div>
             </template>
@@ -288,6 +288,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import GatewayPagination from './gateway/GatewayPagination.vue'
@@ -321,7 +322,7 @@ function variableLabel(key) {
 }
 function describeInputs(map) {
   const entries = Object.entries(map || {})
-  return entries.length ? entries.map(([k, v]) => `${variableLabel(k)}=${v}`).join('，') : '无'
+  return entries.length ? entries.map(([k, v]) => `${variableLabel(k)}=${v}`).join('，') : t('m0740')
 }
 
 const { showToast } = useToast()
@@ -335,24 +336,24 @@ const knowledgeHint = computed(() => Array.isArray(props.agent?.knowledgeBaseIds
 const base = computed(() => `/api/agents/${encodeURIComponent(props.agent.id)}/share-links`)
 
 const STATE_LABELS = {
-  ACTIVE: '可用',
-  DISABLED: '已停用',
-  EXPIRED: '已过期',
-  EXHAUSTED: '已用完',
-  PUBLIC_DISABLED: '公开链接未开放',
-  AGENT_NOT_RUNNING: '智能体未运行'
+  get ACTIVE() { return t('m4481') },
+  get DISABLED() { return t('m0185') },
+  get EXPIRED() { return t('m0186') },
+  get EXHAUSTED() { return t('m3940') },
+  get PUBLIC_DISABLED() { return t('m4482') },
+  get AGENT_NOT_RUNNING() { return t('m4483') }
 }
 // 工作流的链接记为「wf:编号」
-if (isWorkflow.value) STATE_LABELS.AGENT_NOT_RUNNING = '工作流未上线'
+if (isWorkflow.value) STATE_LABELS.AGENT_NOT_RUNNING = t('m4484')
 function stateLabel(state) { return STATE_LABELS[state] || state }
 
 // 与后端 ShareLinkService.MAX_LINKS_PER_AGENT 一致
 const MAX_LINKS = 50
 const FILTERS = [
-  { value: 'all', label: '全部' },
-  { value: 'active', label: '可用' },
-  { value: 'inactive', label: '不可用' },
-  { value: 'expiring', label: '即将到期' }
+  { value: 'all', get label() { return t('m0223') } },
+  { value: 'active', get label() { return t('m4481') } },
+  { value: 'inactive', get label() { return t('m2341') } },
+  { value: 'expiring', get label() { return t('m4409') } }
 ]
 const keyword = ref('')
 const filter = ref('all')
@@ -387,7 +388,7 @@ async function load() {
   try {
     const [res, settings] = await Promise.all([http.get(base.value), http.get('/api/platform-tools/settings')])
     if (res.success) links.value = res.data || []
-    else loadError.value = res.message || '加载分享链接失败'
+    else loadError.value = res.message || t('m4485')
     if (settings.success && settings.data) publicEnabled.value = !!settings.data.sharePublicEnabled
     return res.success === true
   } finally {
@@ -454,8 +455,8 @@ function buildRequest() {
 }
 
 async function save() {
-  if (!form.name.trim()) { showToast('请填写链接名称', 'error'); return }
-  if (form.expiryMode === 'custom' && !form.expiresAt) { showToast('请选择到期时间', 'error'); return }
+  if (!form.name.trim()) { showToast(t('m4486'), 'error'); return }
+  if (form.expiryMode === 'custom' && !form.expiresAt) { showToast(t('m4487'), 'error'); return }
   saving.value = true
   try {
     let req
@@ -466,15 +467,15 @@ async function save() {
       return
     }
     const res = form.id ? await http.put(`${base.value}/${form.id}`, req) : await http.post(base.value, req)
-    if (!res.success) { showToast(res.message || '保存失败', 'error'); return }
+    if (!res.success) { showToast(res.message || t('m0181'), 'error'); return }
     const creating = !form.id
     form.open = false
     if (await load()) await focusShareLink(res.data?.id)
-    else showToast('链接已保存，列表加载失败，请刷新确认', 'warning')
+    else showToast(t('m4488'), 'warning')
     if (creating || res.data?.accessCode) {
-      await openShare(res.data, creating ? '分享链接已创建' : '访问码已更新')
+      await openShare(res.data, creating ? t('m4489') : t('m4490'))
     } else {
-      showToast('已保存', 'success')
+      showToast(t('m1528'), 'success')
     }
   } finally {
     saving.value = false
@@ -491,24 +492,24 @@ async function openShare(l, title) {
   } catch { /* 二维码生成失败不影响复制链接 */ }
   Object.assign(share, { open: true, title, url, qr, accessCode: l.accessCode || '' })
 }
-function showQr(l) { openShare(l, '扫码打开') }
+function showQr(l) { openShare(l, t('m4491')) }
 async function viewAccessCode(l) {
   busyId.value = l.id
   try {
     const res = await http.get(`${base.value}/${l.id}/access-code`)
-    if (!res.success || !res.data?.accessCode) { showToast(res.message || '获取访问码失败', 'error'); return }
-    await openShare({ ...l, accessCode: res.data.accessCode }, '访问码')
+    if (!res.success || !res.data?.accessCode) { showToast(res.message || t('m4492'), 'error'); return }
+    await openShare({ ...l, accessCode: res.data.accessCode }, t('m4407'))
   } finally {
     busyId.value = ''
   }
 }
 function copyLink(l) {
   const url = linkUrl(l)
-  copy(l.accessMode === 'ACCESS_CODE' ? url + '\n（需要访问码）' : url, '链接已复制')
+  copy(l.accessMode === 'ACCESS_CODE' ? url + t('m4493') : url, t('m4466'))
 }
 async function copy(text, msg) {
   const ok = await copyToClipboard(text)
-  showToast(ok ? msg : '复制失败，请手动复制', ok ? 'success' : 'error')
+  showToast(ok ? msg : t('m4494'), ok ? 'success' : 'error')
 }
 
 // ==================== 停用 / 启用 / 重置 / 删除 ====================
@@ -519,12 +520,12 @@ async function run(l, action, confirmText, okText) {
     const res = action === 'delete'
       ? await http.delete(`${base.value}/${l.id}`)
       : await http.post(`${base.value}/${l.id}/${action}`)
-    if (!res.success) { showToast(res.message || '操作失败', 'error'); return null }
-    showToast(okText || res.message || '已完成', 'success')
+    if (!res.success) { showToast(res.message || t('m0946'), 'error'); return null }
+    showToast(okText || res.message || t('m0302'), 'success')
     if (await load()) {
       if (action !== 'delete') await focusShareLink(l.id)
     } else {
-      showToast('操作已保存，列表加载失败，请刷新确认', 'warning')
+      showToast(t('m4495'), 'warning')
     }
     return { data: res.data }
   } finally {
@@ -533,19 +534,19 @@ async function run(l, action, confirmText, okText) {
 }
 function toggle(l) {
   return l.status === 'ACTIVE'
-    ? run(l, 'disable', `停用「${l.name}」？正在对话的访客发下一条消息时会被拒绝。`, '链接已停用')
-    : run(l, 'enable', null, '链接已启用')
+    ? run(l, 'disable', t('m4496', { p0: l.name }), t('m4497'))
+    : run(l, 'enable', null, t('m4498'))
 }
 async function reset(l) {
-  const data = await run(l, 'reset', `重置「${l.name}」的地址？旧地址立即失效，已进入的访客需要用新地址重新进入。访问码不变。`, '已生成新地址')
-  if (data?.data) openShare(data.data, '新地址已生成')
+  const data = await run(l, 'reset', t('m4499', { p0: l.name }), t('m4500'))
+  if (data?.data) openShare(data.data, t('m4501'))
 }
 function remove(l) {
-  return run(l, 'delete', `删除「${l.name}」？链接立即失效，访客的对话记录仍保留在智能体日志里。`, '分享链接已删除')
+  return run(l, 'delete', t('m4502', { p0: l.name }), t('m4503'))
 }
 
 const assistantLinkAction = ref(null)
-const SHARE_ACTION_LABELS = { enable: '启用', disable: '停用', delete: '删除' }
+const SHARE_ACTION_LABELS = { get enable() { return t('m0187') }, get disable() { return t('m1373') }, get delete() { return t('m0327') } }
 
 async function focusShareLink(id) {
   if (!id) return
@@ -563,12 +564,12 @@ async function prepareAssistantAction(effect) {
   if (!props.canManage || form.open || assistantLinkAction.value || saving.value || busyId.value) return false
   if (!(await load()) || form.open || assistantLinkAction.value) return false
   if (effect.formData?.accessMode === 'PUBLIC' && !publicEnabled.value) {
-    showToast('平台尚未允许创建公开链接，请在工具设置中检查', 'warning')
+    showToast(t('m4504'), 'warning')
     return false
   }
   if (effect.operation === 'share_create') {
     if (links.value.length >= MAX_LINKS) {
-      showToast('分享链接数量已达上限', 'warning')
+      showToast(t('m4505'), 'warning')
       return false
     }
     openCreate()
@@ -577,7 +578,7 @@ async function prepareAssistantAction(effect) {
     if (!link) return false
     await focusShareLink(link.id)
     if (effect.operation === 'share_focus') {
-      finishCopilotHud('已定位分享链接')
+      finishCopilotHud(t('m4506'))
       return true
     }
     if (effect.operation === 'share_edit') {
@@ -586,7 +587,7 @@ async function prepareAssistantAction(effect) {
       const action = effect.operation.slice('share_'.length)
       if (!SHARE_ACTION_LABELS[action]) return false
       assistantLinkAction.value = { action, label: SHARE_ACTION_LABELS[action], link }
-      finishCopilotHud('请确认分享链接操作')
+      finishCopilotHud(t('m4507'))
       return true
     }
   }
@@ -606,14 +607,14 @@ async function prepareAssistantAction(effect) {
   if (Number.isInteger(values.expiresInDays) && values.expiresInDays >= 1 && values.expiresInDays <= 365) {
     form.expiryMode = String(values.expiresInDays)
   }
-  finishCopilotHud('分享链接表单已打开，请核对后保存')
+  finishCopilotHud(t('m4508'))
   return true
 }
 
 async function confirmAssistantLinkAction() {
   const pending = assistantLinkAction.value
   if (!pending || busyId.value) return
-  if (await run(pending.link, pending.action, null, '分享链接已' + pending.label)) {
+  if (await run(pending.link, pending.action, null, t('m4509') + pending.label)) {
     assistantLinkAction.value = null
   }
 }
@@ -625,7 +626,7 @@ async function openRecords(l) {
   const res = await http.get(`${base.value}/${l.id}/conversations`)
   records.loading = false
   if (res.success) records.items = res.data || []
-  else showToast(res.message || '加载访客记录失败', 'error')
+  else showToast(res.message || t('m4510'), 'error')
 }
 async function openConversation(c) {
   records.selected = c.id
@@ -644,7 +645,7 @@ function formatTime(value) {
 }
 function formatNum(n) {
   if (n == null) return '0'
-  return n >= 10000 ? (n / 10000).toFixed(1) + ' 万' : String(n)
+  return n >= 10000 ? (n / 10000).toFixed(1) + t('m4511') : String(n)
 }
 
 onMounted(load)

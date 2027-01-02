@@ -2,58 +2,58 @@
   <div class="kfl">
     <div class="kfl-toolbar">
       <span class="kfl-summary">
-        {{ figures.length }} 张图片 · 已关联 {{ linkedCount }}<template v-if="unlinkedCount"> · 未关联 {{ unlinkedCount }}</template><template v-if="excludedCount"> · 人工取消 {{ excludedCount }}</template><template v-if="pendingCount"> · 识别中 {{ pendingCount }}</template>
-        <button v-if="reviewCount" type="button" class="kfl-review-pill" @click="filter = 'REVIEW'; page = 1">待确认 {{ reviewCount }}</button>
-        <span v-if="skippedText" class="kfl-skipped">· 另有 {{ skippedTotal }} 张没收录：{{ skippedText }}</span>
+        {{ figures.length }} {{ $t('m2531') }} {{ linkedCount }}<template v-if="unlinkedCount"> {{ $t('m2532') }} {{ unlinkedCount }}</template><template v-if="excludedCount"> {{ $t('m2533') }} {{ excludedCount }}</template><template v-if="pendingCount"> {{ $t('m2534') }} {{ pendingCount }}</template>
+        <button v-if="reviewCount" type="button" class="kfl-review-pill" @click="filter = 'REVIEW'; page = 1">{{ $t('m2535') }} {{ reviewCount }}</button>
+        <span v-if="skippedText" class="kfl-skipped">{{ $t('m2536') }} {{ skippedTotal }} {{ $t('m2537') }}{{ skippedText }}</span>
         <span v-if="statsText" class="kfl-stats">{{ statsText }}</span>
       </span>
       <div class="kfl-tools">
-        <select v-model="filter" aria-label="按状态筛选" @change="page = 1">
-          <option value="">全部</option>
-          <option value="REVIEW">待确认</option>
-          <option value="LINKED">已关联</option>
-          <option value="UNLINKED">未关联</option>
-          <option value="OFF">已停用</option>
+        <select v-model="filter" :aria-label="$t('m2406')" @change="page = 1">
+          <option value="">{{ $t('m0223') }}</option>
+          <option value="REVIEW">{{ $t('m2535') }}</option>
+          <option value="LINKED">{{ $t('m2538') }}</option>
+          <option value="UNLINKED">{{ $t('m0920') }}</option>
+          <option value="OFF">{{ $t('m0185') }}</option>
         </select>
-        <select v-if="filter === 'REVIEW'" v-model="reason" aria-label="按待确认原因筛选" @change="page = 1">
-          <option value="">全部原因</option>
+        <select v-if="filter === 'REVIEW'" v-model="reason" :aria-label="$t('m2539')" @change="page = 1">
+          <option value="">{{ $t('m2540') }}</option>
           <option v-for="r in reasonOptions" :key="r.value" :value="r.value">{{ r.label }}（{{ r.count }}）</option>
         </select>
-        <select v-if="sectionOptions.length > 1" v-model="section" class="kfl-section" aria-label="按章节筛选" @change="page = 1">
-          <option value="">全部章节</option>
+        <select v-if="sectionOptions.length > 1" v-model="section" class="kfl-section" :aria-label="$t('m2541')" @change="page = 1">
+          <option value="">{{ $t('m2542') }}</option>
           <option v-for="s in sectionOptions" :key="s" :value="s">{{ s }}</option>
         </select>
         <span v-if="hasPages" class="kfl-pages">
-          <input v-model.number="pageFrom" type="number" min="1" inputmode="numeric" placeholder="起页" aria-label="起始页码" @change="page = 1">
+          <input v-model.number="pageFrom" type="number" min="1" inputmode="numeric" :placeholder="$t('m2543')" :aria-label="$t('m2544')" @change="page = 1">
           <span aria-hidden="true">–</span>
-          <input v-model.number="pageTo" type="number" min="1" inputmode="numeric" placeholder="止页" aria-label="结束页码" @change="page = 1">
+          <input v-model.number="pageTo" type="number" min="1" inputmode="numeric" :placeholder="$t('m2545')" :aria-label="$t('m2546')" @change="page = 1">
         </span>
         <button v-if="canManage && filter === 'REVIEW' && confirmableCount" type="button" class="btn-secondary" :disabled="busy" @click="confirmAll">
-          <i class="fa-solid fa-check-double" aria-hidden="true"></i> 全部按当前关联确认（{{ confirmableCount }}）
+          <i class="fa-solid fa-check-double" aria-hidden="true"></i> {{ $t('m2547') }}{{ confirmableCount }}）
         </button>
-        <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button>
-        <button v-if="figures.length" type="button" class="btn-secondary" :disabled="exporting" title="每张图一行：页码、位置、前后文字、当前关联、依据和候选，用 Excel 打开逐页核对" @click="exportTable">
-          <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-csv'" aria-hidden="true"></i> 导出对照表
+        <button type="button" class="btn-secondary" :disabled="loading" @click="load"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ $t('m0006') }}</button>
+        <button v-if="figures.length" type="button" class="btn-secondary" :disabled="exporting" :title="$t('m2548')" @click="exportTable">
+          <i :class="exporting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-csv'" aria-hidden="true"></i> {{ $t('m2549') }}
         </button>
-        <button v-if="canManage && reviewCount" type="button" class="btn-secondary" :disabled="busy" title="把待确认的图和候选段落交给多模态模型看图选一段" @click="vlmReview">
-          <i class="fa-solid fa-eye" aria-hidden="true"></i> 模型复核待确认的图
+        <button v-if="canManage && reviewCount" type="button" class="btn-secondary" :disabled="busy" :title="$t('m2550')" @click="vlmReview">
+          <i class="fa-solid fa-eye" aria-hidden="true"></i> {{ $t('m2551') }}
         </button>
         <button v-if="canManage && failedCount" type="button" class="btn-secondary" :disabled="busy" @click="retryFailed">
-          <i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i> 重试识别失败的（{{ failedCount }}）
+          <i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i> {{ $t('m2552') }}{{ failedCount }}）
         </button>
         <button v-if="canManage && figures.length" type="button" class="btn-secondary" :disabled="busy" @click="recognizeDoc">
-          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 识别本文档图片
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{ $t('m2553') }}
         </button>
       </div>
     </div>
 
-    <div v-if="loading && !figures.length" class="kfl-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 加载中…</div>
+    <div v-if="loading && !figures.length" class="kfl-empty"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{ $t('m0597') }}</div>
     <div v-else-if="!figures.length" class="kfl-empty">
       <i class="fa-regular fa-image" aria-hidden="true"></i>
-      <p>这个文档还没有提取图片。</p>
-      <p class="kfl-muted">知识库要先在「图文设置」切换到图文关联，再「补处理图片」或重新上传。处理 Word、文字层 PDF、PPTX 里的位图，以及 Markdown / HTML 的 zip 包里的本地图片。</p>
+      <p>{{ $t('m2554') }}</p>
+      <p class="kfl-muted">{{ $t('m2555') }}</p>
     </div>
-    <div v-else-if="!filtered.length" class="kfl-empty">没有符合条件的图片</div>
+    <div v-else-if="!filtered.length" class="kfl-empty">{{ $t('m0931') }}</div>
     <ul v-else class="kfl-grid">
       <li v-for="f in pageItems" :key="f.id">
         <button type="button" class="kfl-card" :class="{ off: !f.enabled }" @click="openDetail(f)">
@@ -64,8 +64,8 @@
           <span class="kfl-cap">{{ captionOf(f) }}</span>
           <span class="kfl-meta">
             <span class="kfl-chip" :class="linkTone(f)" :title="linkTitle(f)">{{ linkLabel(f) }}</span>
-            <span v-if="needsReview(f)" class="kfl-chip warn">待确认</span>
-            <span v-if="f.links.length" class="kfl-muted">{{ f.links.length }} 个分块</span>
+            <span v-if="needsReview(f)" class="kfl-chip warn">{{ $t('m2535') }}</span>
+            <span v-if="f.links.length" class="kfl-muted">{{ f.links.length }} {{ $t('m1875') }}</span>
           </span>
         </button>
       </li>
@@ -78,33 +78,33 @@
       :total="filtered.length"
       :total-pages="totalPages"
       :size-options="[10, 20, 50]"
-      unit="张"
+      :unit="$t('m0934')"
     />
 
     <dialog ref="dlg" class="kfl-dialog" closedby="any" aria-labelledby="kfl-title" @close="active = null">
       <template v-if="active">
         <header class="kfl-dhead">
-          <h1 id="kfl-title">图片 #{{ active.figureNo }}<span v-if="active.pageNumber"> · 第 {{ active.pageNumber }} 页</span></h1>
+          <h1 id="kfl-title">{{ $t('m2556') }}{{ active.figureNo }}<span v-if="active.pageNumber"> {{ $t('m1068') }} {{ active.pageNumber }} {{ $t('m0244') }}</span></h1>
           <span v-if="active.sectionTitle" class="kfl-muted kfl-ellipsis">{{ active.sectionTitle }}</span>
-          <form method="dialog" class="kfl-dclose"><button type="submit" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
+          <form method="dialog" class="kfl-dclose"><button type="submit" :aria-label="$t('m0381')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
         </header>
         <div class="kfl-dbody">
           <figure class="kfl-stage">
-            <div v-if="active.pageNumber && !pageBroken" class="kfl-stage-tabs" role="group" aria-label="查看方式">
-              <button type="button" :aria-pressed="!showPage" @click="showPage = false">图片</button>
-              <button type="button" :aria-pressed="showPage" @click="showPage = true">原页第 {{ active.pageNumber }} 页</button>
+            <div v-if="active.pageNumber && !pageBroken" class="kfl-stage-tabs" role="group" :aria-label="$t('m2557')">
+              <button type="button" :aria-pressed="!showPage" @click="showPage = false">{{ $t('m1064') }}</button>
+              <button type="button" :aria-pressed="showPage" @click="showPage = true">{{ $t('m2558') }} {{ active.pageNumber }} {{ $t('m0244') }}</button>
             </div>
             <img
               v-if="showPage && !pageBroken"
               :src="`${kbBase}/figures/${encodeURIComponent(active.id)}/page-preview?v=${encodeURIComponent(active.version || '')}`"
-              :alt="`第 ${active.pageNumber} 页原页，蓝框是图片位置`"
+              :alt="$t('m2559', { p0: active.pageNumber })"
               class="kfl-page"
               decoding="async"
               @error="pageBroken = true; showPage = false"
             >
             <img v-else :src="active.url" :alt="captionOf(active)" :width="active.width || undefined" :height="active.height || undefined">
             <figcaption class="kfl-muted">
-              <template v-if="showPage && !pageBroken">蓝框是图片在这一页的位置</template>
+              <template v-if="showPage && !pageBroken">{{ $t('m2560') }}</template>
               <template v-else>{{ active.width }} × {{ active.height }} · {{ sizeText(active.sizeBytes) }}</template>
             </figcaption>
           </figure>
@@ -114,15 +114,15 @@
               <span class="kfl-chip">{{ recLabel(active) }}</span>
               <label v-if="canManage" class="kfl-switch">
                 <input type="checkbox" role="switch" :checked="active.enabled" :disabled="busy" @change="toggleEnabled">
-                <span>{{ active.enabled ? '启用' : '已停用' }}</span>
+                <span>{{ active.enabled ? $t('m0187') : $t('m0185') }}</span>
               </label>
             </div>
             <p v-if="active.errorMessage" class="kfl-warn">{{ active.errorMessage }}</p>
             <!-- 原生弹窗在最上层，全局提示条和确认框会被挡住，所以结果和确认都显示在这里 -->
-            <div v-if="dlgAsk" class="kfl-ask" role="alertdialog" aria-label="确认">
+            <div v-if="dlgAsk" class="kfl-ask" role="alertdialog" :aria-label="$t('m2561')">
               <div><b>{{ dlgAsk.title }}</b><span>{{ dlgAsk.text }}</span></div>
               <div class="kfl-ask-actions">
-                <button type="button" class="btn-secondary" @click="dlgAsk = null">取消</button>
+                <button type="button" class="btn-secondary" @click="dlgAsk = null">{{ $t('m0175') }}</button>
                 <button type="button" class="btn-create-agent" :disabled="busy" @click="dlgAsk.run()">{{ dlgAsk.confirmText }}</button>
               </div>
             </div>
@@ -132,43 +132,43 @@
             </p>
 
             <label class="kfl-field">
-              <span>图注</span>
+              <span>{{ $t('m0833') }}</span>
               <div class="kfl-inline">
-                <input v-model="captionDraft" :disabled="!canManage" placeholder="例如：图 3-2 电源接线示意图" maxlength="200">
-                <button v-if="canManage" type="button" class="btn-secondary" :disabled="busy || captionDraft === (active.caption || '')" @click="saveCaption">保存</button>
+                <input v-model="captionDraft" :disabled="!canManage" :placeholder="$t('m2562')" maxlength="200">
+                <button v-if="canManage" type="button" class="btn-secondary" :disabled="busy || captionDraft === (active.caption || '')" @click="saveCaption">{{ $t('m0382') }}</button>
               </div>
-              <small class="kfl-muted">图注里有图号时，正文引用了同一图号（如「见图 3-2」）的分块也会关联。</small>
+              <small class="kfl-muted">{{ $t('m2563') }}</small>
             </label>
 
             <div class="kfl-block">
               <div class="kfl-block-title">
-                识别结果
-                <span v-if="active.recognizer" class="kfl-muted">{{ active.recognizer === 'VLM' ? '模型' : 'OCR' }} · {{ active.recognizerModel }}</span>
-                <button v-if="canManage" type="button" class="kfl-link" :disabled="busy" @click="recognizeOne">重新识别</button>
+                {{ $t('m2564') }}
+                <span v-if="active.recognizer" class="kfl-muted">{{ active.recognizer === 'VLM' ? $t('m0571') : 'OCR' }} · {{ active.recognizerModel }}</span>
+                <button v-if="canManage" type="button" class="kfl-link" :disabled="busy" @click="recognizeOne">{{ $t('m2565') }}</button>
               </div>
               <pre v-if="active.recognizedText" class="kfl-text">{{ active.recognizedText }}</pre>
-              <p v-else class="kfl-muted">{{ active.recognitionStatus === 'PENDING' ? '识别中…' : '没有识别出文字' }}</p>
-              <p v-if="active.description" class="kfl-desc"><b>画面描述</b>（模型生成，只用于召回，不交给问答模型）：{{ active.description }}</p>
+              <p v-else class="kfl-muted">{{ active.recognitionStatus === 'PENDING' ? $t('m0922') : $t('m0923') }}</p>
+              <p v-if="active.description" class="kfl-desc"><b>{{ $t('m0924') }}</b>{{ $t('m2566') }}{{ active.description }}</p>
             </div>
 
             <section v-if="active.evidence" class="kfl-evidence" :class="{ review: needsReview(active) }" aria-labelledby="kfl-ev-title">
               <div id="kfl-ev-title" class="kfl-block-title">
-                关联依据
+                {{ $t('m2567') }}
                 <span class="kfl-chip" :class="needsReview(active) ? 'warn' : ''">{{ ruleLabel(active.evidence.rule) }}</span>
               </div>
               <p v-if="needsReview(active)" class="kfl-ev-ask">
                 <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
-                <span>{{ reviewText(active.linkReview) }}{{ canManage ? '请选出图片属于哪一段；都不对就在下面搜索。' : '' }}</span>
+                <span>{{ reviewText(active.linkReview) }}{{ canManage ? $t('m2568') : '' }}</span>
               </p>
               <p v-else-if="suggesting(active)" class="kfl-ev-ask muted">
                 <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
-                <span>没有自动关联。下面是图里文字最像的几段，{{ canManage ? '确认是哪一段就点「关联到这一段」；都不对就在下面搜索。' : '供参考。' }}</span>
+                <span>{{ $t('m2569') }}{{ canManage ? $t('m2570') : $t('m2571') }}</span>
               </p>
               <p v-if="active.decidedBy || active.decidedAt" class="kfl-ev-decided">
                 <i class="fa-solid fa-user-check" aria-hidden="true"></i>
-                人工处理：{{ active.decidedBy || '—' }}<template v-if="active.decidedAt"> · {{ timeText(active.decidedAt) }}</template>
-                <button v-if="canManage && active.canUndo" type="button" class="kfl-link" :disabled="busy" title="恢复上一步人工修改之前的关联；再点一次是重做" @click="undo">
-                  <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> 撤销上一步
+                {{ $t('m2572') }}{{ active.decidedBy || '—' }}<template v-if="active.decidedAt"> · {{ timeText(active.decidedAt) }}</template>
+                <button v-if="canManage && active.canUndo" type="button" class="kfl-link" :disabled="busy" :title="$t('m2573')" @click="undo">
+                  <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{ $t('m2574') }}
                 </button>
               </p>
               <ul v-if="active.evidence.notes?.length" class="kfl-ev-notes">
@@ -180,17 +180,17 @@
                     <span class="kfl-chip">{{ sourceLabel(c.source) }}<template v-if="c.score != null"> {{ Number(c.score).toFixed(2) }}</template></span>
                     <span class="kfl-no-inline">#{{ c.chunkNo || '?' }}</span>
                     <span v-if="c.contextTitle" class="kfl-muted kfl-ellipsis">{{ c.contextTitle }}</span>
-                    <span v-if="isLinked(c.chunkId)" class="kfl-chip ok">当前关联</span>
+                    <span v-if="isLinked(c.chunkId)" class="kfl-chip ok">{{ $t('m2575') }}</span>
                   </div>
-                  <p class="kfl-cand-text" :title="c.snippet || ''">{{ c.snippet || '分块已不存在' }}</p>
+                  <p class="kfl-cand-text" :title="c.snippet || ''">{{ c.snippet || $t('m2576') }}</p>
                   <div v-if="canManage && (needsReview(active) || suggesting(active)) && c.exists" class="kfl-cand-actions">
                     <template v-if="confirming === c.chunkId">
-                      <span class="kfl-muted">只保留这一段，其余关联取消，以后不再自动改动</span>
-                      <button type="button" class="btn-secondary" :disabled="busy" @click="confirming = null">取消</button>
-                      <button type="button" class="btn-create-agent" :disabled="busy" @click="confirmCandidate(c)">确认</button>
+                      <span class="kfl-muted">{{ $t('m2577') }}</span>
+                      <button type="button" class="btn-secondary" :disabled="busy" @click="confirming = null">{{ $t('m0175') }}</button>
+                      <button type="button" class="btn-create-agent" :disabled="busy" @click="confirmCandidate(c)">{{ $t('m2561') }}</button>
                     </template>
                     <button v-else type="button" class="btn-secondary" :disabled="busy" @click="confirming = c.chunkId">
-                      <i class="fa-solid fa-check" aria-hidden="true"></i> {{ needsReview(active) ? '就是这一段' : '关联到这一段' }}
+                      <i class="fa-solid fa-check" aria-hidden="true"></i> {{ needsReview(active) ? $t('m2578') : $t('m2579') }}
                     </button>
                   </div>
                 </li>
@@ -198,23 +198,23 @@
             </section>
 
             <div class="kfl-block">
-              <div class="kfl-block-title">关联的分块</div>
+              <div class="kfl-block-title">{{ $t('m2580') }}</div>
               <ul v-if="active.links.length" class="kfl-links">
                 <li v-for="l in active.links" :key="l.chunkId">
                   <span class="kfl-chip">{{ relationLabel(l.relationType) }}<template v-if="l.score != null && l.relationType !== 'CAPTION' && l.relationType !== 'MANUAL' && l.relationType !== 'POSITION'"> {{ Number(l.score).toFixed(2) }}</template></span>
                   <span class="kfl-no-inline">#{{ l.chunkNo || '?' }}</span>
-                  <span class="kfl-snippet">{{ l.snippet || '分块已不存在' }}</span>
-                  <button v-if="canManage" type="button" class="kfl-link danger" :disabled="busy" title="取消后不再自动关联回来" @click="removeLink(l.chunkId)">取消关联</button>
+                  <span class="kfl-snippet">{{ l.snippet || $t('m2576') }}</span>
+                  <button v-if="canManage" type="button" class="kfl-link danger" :disabled="busy" :title="$t('m2581')" @click="removeLink(l.chunkId)">{{ $t('m0909') }}</button>
                 </li>
               </ul>
-              <p v-else class="kfl-muted">没有关联，回答不会带这张图。</p>
+              <p v-else class="kfl-muted">{{ $t('m2582') }}</p>
               <div v-if="canManage" class="kfl-pick">
-                <input v-model="pickKeyword" placeholder="搜索本文档分块，手动关联" @input="searchChunksLater">
+                <input v-model="pickKeyword" :placeholder="$t('m2583')" @input="searchChunksLater">
                 <ul v-if="pickResults.length" class="kfl-pick-list">
                   <li v-for="c in pickResults" :key="c.id">
                     <span class="kfl-no-inline">#{{ c.index }}</span>
                     <span class="kfl-snippet">{{ c.content }}</span>
-                    <button type="button" class="kfl-link" :disabled="busy || isLinked(c.id)" @click="addManual(c.id)">{{ isLinked(c.id) ? '已关联' : '关联' }}</button>
+                    <button type="button" class="kfl-link" :disabled="busy || isLinked(c.id)" @click="addManual(c.id)">{{ isLinked(c.id) ? $t('m2538') : $t('m0635') }}</button>
                   </li>
                 </ul>
               </div>
@@ -227,6 +227,7 @@
 </template>
 
 <script setup>
+import {t, getCurrentLocale } from '../i18n'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -279,7 +280,7 @@ const failedCount = computed(() => figures.value.filter(f => f.recognitionStatus
 const needsReview = f => !!f?.linkReview && f.enabled && (f.linkStatus === 'LINKED' || f.linkReview === 'REMAP')
 // 待确认里已有关联、可以直接按当前关联确认的
 const confirmableCount = computed(() => filtered.value.filter(f => needsReview(f) && f.links.length).length)
-const timeText = s => { const d = new Date(s); return Number.isNaN(d.getTime()) ? s : d.toLocaleString('zh-CN', { hour12: false }) }
+const timeText = s => { const d = new Date(s); return Number.isNaN(d.getTime()) ? s : d.toLocaleString(getCurrentLocale(), { hour12: false }) }
 const reviewCount = computed(() => figures.value.filter(needsReview).length)
 // 没关联、但有按图里文字给出的建议分块
 const suggesting = f => !!f && f.enabled && f.linkStatus !== 'LINKED' && f.linkStatus !== 'MANUAL_NONE' && !!f.evidence?.candidates?.length
@@ -290,26 +291,26 @@ const skippedTotal = computed(() => {
   return s ? (s.decorative || 0) + (s.tooSmall || 0) + (s.failed || 0) + (s.overLimit || 0) : 0
 })
 // 处理统计：取图耗时、识别调用（花钱的）、缓存命中、token、识别耗时
-const secText = ms => (ms >= 60000 ? `${(ms / 60000).toFixed(1)} 分钟` : `${(ms / 1000).toFixed(1)} 秒`)
+const secText = ms => (ms >= 60000 ? t('m2584', { p0: (ms / 60000).toFixed(1) }) : t('m0757', { p0: (ms / 1000).toFixed(1) }))
 const statsText = computed(() => {
   const s = skipped.value
   if (!s || s.extractMs == null) return ''
-  const parts = [`取图 ${secText(s.extractMs)}`]
-  if (s.recognizeCalls) parts.push(`识别调用模型 ${s.recognizeCalls} 次`)
-  if (s.cacheHits) parts.push(`命中缓存 ${s.cacheHits} 张`)
-  if (s.tokens) parts.push(`${s.tokens.toLocaleString('zh-CN')} tokens`)
-  if (s.recognizeMs) parts.push(`识别 ${secText(s.recognizeMs)}`)
-  if (s.recognizeFailed) parts.push(`失败 ${s.recognizeFailed} 张`)
+  const parts = [t('m2585', { p0: secText(s.extractMs) })]
+  if (s.recognizeCalls) parts.push(t('m2586', { p0: s.recognizeCalls }))
+  if (s.cacheHits) parts.push(t('m2587', { p0: s.cacheHits }))
+  if (s.tokens) parts.push(`${s.tokens.toLocaleString(getCurrentLocale())} tokens`)
+  if (s.recognizeMs) parts.push(t('m2588', { p0: secText(s.recognizeMs) }))
+  if (s.recognizeFailed) parts.push(t('m2589', { p0: s.recognizeFailed }))
   return '· ' + parts.join(' · ')
 })
 const skippedText = computed(() => {
   const s = skipped.value
   if (!skippedTotal.value) return ''
   return [
-    s.decorative ? `封面、背景或每页重复的图标 ${s.decorative} 张` : '',
-    s.tooSmall ? `太小的图标 ${s.tooSmall} 张` : '',
-    s.failed ? `读不出的图 ${s.failed} 张` : '',
-    s.overLimit ? `超过每个文档图片上限 ${s.overLimit} 张` : ''
+    s.decorative ? t('m2590', { p0: s.decorative }) : '',
+    s.tooSmall ? t('m2591', { p0: s.tooSmall }) : '',
+    s.failed ? t('m2592', { p0: s.failed }) : '',
+    s.overLimit ? t('m2593', { p0: s.overLimit }) : ''
   ].filter(Boolean).join('，')
 })
 const unlinkedCount = computed(() => figures.value.filter(f => f.enabled && f.linkStatus !== 'LINKED' && f.linkStatus !== 'MANUAL_NONE').length)
@@ -319,7 +320,7 @@ const reason = ref('')
 const section = ref('')
 const pageFrom = ref('')
 const pageTo = ref('')
-const REASON_LABEL = { SPLIT: '两段交界', NO_BEFORE: '找不到紧前正文', REMAP: '重建后没找回' }
+const REASON_LABEL = { get SPLIT() { return t('m2594') }, get NO_BEFORE() { return t('m2595') }, get REMAP() { return t('m2596') } }
 const reasonOptions = computed(() => Object.entries(REASON_LABEL)
   .map(([value, label]) => ({ value, label, count: figures.value.filter(f => needsReview(f) && f.linkReview === value).length }))
   .filter(r => r.count))
@@ -355,7 +356,7 @@ async function load() {
   try {
     const res = await http.get(`${kbBase.value}/documents/${encodeURIComponent(props.docId)}/figures`)
     if (!res.success) {
-      showToast(res.message || '加载图片失败', 'error')
+      showToast(res.message || t('m2597'), 'error')
       return
     }
     figures.value = res.data || []
@@ -365,7 +366,7 @@ async function load() {
     }).catch(() => {})
     if (active.value) {
       active.value = figures.value.find(f => f.id === active.value.id) || active.value
-      if (dlgNotice.value?.tone === 'running' && active.value.recognitionStatus !== 'PENDING') tell('success', '识别完成')
+      if (dlgNotice.value?.tone === 'running' && active.value.recognitionStatus !== 'PENDING') tell('success', t('m2598'))
     }
     // 还有在识别的图：过一会儿再刷新
     if (pendingCount.value) pollTimer = setTimeout(load, 5000)
@@ -375,28 +376,28 @@ async function load() {
 }
 
 const LINK = {
-  LINKED: ['已关联', 'ok'], PENDING: ['处理中', 'info'], NO_CAPTION_NO_RECOGNIZER: ['无图注、无识别方式', 'warn'],
-  NO_TEXT: ['未识别到文字', 'muted'], NO_MATCH: ['未匹配', 'muted'], SKIPPED_LIMIT: ['超出上限', 'muted'], FAILED: ['识别失败', 'warn'],
-  MANUAL_NONE: ['已手动取消关联', 'muted'], STANDALONE: ['图片库独立知识', 'ok']
+  LINKED: [t('m2538'), 'ok'], PENDING: [t('m0961'), 'info'], NO_CAPTION_NO_RECOGNIZER: [t('m2599'), 'warn'],
+  NO_TEXT: [t('m2600'), 'muted'], NO_MATCH: [t('m2601'), 'muted'], SKIPPED_LIMIT: [t('m2602'), 'muted'], FAILED: [t('m2603'), 'warn'],
+  MANUAL_NONE: [t('m2604'), 'muted'], STANDALONE: [t('m2605'), 'ok']
 }
 const hasShortRecognizedText = f => f?.linkStatus === 'NO_TEXT' && (f.recognitionStatus === 'TEXT' || Boolean(f.recognizedText && f.recognizedText.trim()))
 const linkLabel = f => {
-  if (!f.enabled) return '已停用'
-  if (hasShortRecognizedText(f)) return '文字过少未关联'
+  if (!f.enabled) return t('m0185')
+  if (hasShortRecognizedText(f)) return t('m2606')
   return LINK[f.linkStatus]?.[0] || f.linkStatus
 }
 const linkTitle = f => {
   if (!f?.enabled) return ''
-  if (hasShortRecognizedText(f)) return '图中原样识别出的文字不足 10 字（或有效词过少），为避免配错分块未自动关联；可点「重新识别」或手动关联分块'
+  if (hasShortRecognizedText(f)) return t('m2607')
   return ''
 }
 const linkTone = f => (f.enabled ? (LINK[f.linkStatus]?.[1] || 'muted') : 'muted')
-const recLabel = f => ({ NONE: '未识别', PENDING: '识别中', TEXT: '有文字', NO_TEXT: '无文字', FAILED: '识别失败', SKIPPED: '已跳过' }[f.recognitionStatus] || f.recognitionStatus)
-const relationLabel = t => ({ CAPTION: '图注', OCR: 'OCR', VLM: '模型识别', MANUAL: '手动', POSITION: '按位置', VLM_REVIEW: '模型复核' }[t] || t)
-const ruleLabel = r => ({ VLM_REVIEW: '模型复核', TEXT_NEAR: '按位置，图里文字校正', BEFORE: '按紧前正文', AFTER: '按紧后正文', TEXT: '按图里文字', CAPTION: '按图注', MANUAL: '人工', NONE: '未关联' }[r] || r || '-')
-const sourceLabel = s => ({ BEFORE: '紧前正文', AFTER: '紧后正文', TEXT: '图里文字', CAPTION: '图注', MANUAL: '人工', SUGGEST: '建议' }[s] || s)
-const reviewText = r => ({ NO_BEFORE: '找不到图片紧前的正文，位置不确定。', SPLIT: '图片在两段交界处，图里文字也分不出属于哪段。', REMAP: '分块重建后，原来人工关联的那一段找不到了，或有几段一样。' }[r] || '位置不确定。')
-const captionOf = f => f.caption || [f.sectionTitle, f.pageNumber ? `第 ${f.pageNumber} 页` : ''].filter(Boolean).join(' · ') || `图片 #${f.figureNo}`
+const recLabel = f => ({ NONE: t('m2608'), PENDING: t('m1745'), TEXT: t('m2609'), NO_TEXT: t('m2610'), FAILED: t('m2603'), SKIPPED: t('m2611') }[f.recognitionStatus] || f.recognitionStatus)
+const relationLabel = t => ({ CAPTION: t('m0833'), OCR: 'OCR', VLM: t('m0943'), MANUAL: t('m0409'), POSITION: t('m0941'), VLM_REVIEW: t('m2612') }[t] || t)
+const ruleLabel = r => ({ VLM_REVIEW: t('m2612'), TEXT_NEAR: t('m2613'), BEFORE: t('m2614'), AFTER: t('m2615'), TEXT: t('m2616'), CAPTION: t('m0940'), MANUAL: t('m2617'), NONE: t('m0920') }[r] || r || '-')
+const sourceLabel = s => ({ BEFORE: t('m2618'), AFTER: t('m2619'), TEXT: t('m2620'), CAPTION: t('m0833'), MANUAL: t('m2617'), SUGGEST: t('m2621') }[s] || s)
+const reviewText = r => ({ NO_BEFORE: t('m2622'), SPLIT: t('m2623'), REMAP: t('m2624') }[r] || t('m2625'))
+const captionOf = f => f.caption || [f.sectionTitle, f.pageNumber ? t('m0916', { p0: f.pageNumber }) : ''].filter(Boolean).join(' · ') || t('m0911', { p0: f.figureNo })
 const isLinked = id => !!active.value?.links.some(l => l.chunkId === id)
 
 function sizeText(b) {
@@ -435,7 +436,7 @@ async function patch(body, okText) {
   try {
     const res = await http.patch(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}`, { ...body, version: active.value.version })
     if (!res.success) {
-      tell('error', res.message || '保存失败')
+      tell('error', res.message || t('m0181'))
       return false
     }
     if (okText) tell('success', okText)
@@ -448,11 +449,11 @@ async function patch(body, okText) {
 }
 
 function toggleEnabled(e) {
-  patch({ enabled: e.target.checked }, e.target.checked ? '已启用' : '已停用，回答不再带这张图')
+  patch({ enabled: e.target.checked }, e.target.checked ? t('m1827') : t('m2626'))
 }
 
 async function saveCaption() {
-  if (await patch({ caption: captionDraft.value }, '图注已保存')) captionDraft.value = active.value?.caption || ''
+  if (await patch({ caption: captionDraft.value }, t('m2627'))) captionDraft.value = active.value?.caption || ''
 }
 
 async function linkCall(promise, okText) {
@@ -460,7 +461,7 @@ async function linkCall(promise, okText) {
   try {
     const res = await promise
     if (!res.success) {
-      tell('error', res.message || '操作失败')
+      tell('error', res.message || t('m0946'))
       // 别人刚改过时，刷新拿到最新状态
       await load()
       return
@@ -474,15 +475,15 @@ async function linkCall(promise, okText) {
 }
 
 function addManual(chunkId) {
-  linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId, version: active.value.version }), '已关联')
+  linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId, version: active.value.version }), t('m2538'))
 }
 
 const exporting = ref(false)
 async function exportTable() {
   exporting.value = true
   try {
-    const ok = await downloadFile(`${kbBase.value}/documents/${encodeURIComponent(props.docId)}/figures/export`, '图片对照表.csv')
-    if (!ok) showToast('导出失败', 'error')
+    const ok = await downloadFile(`${kbBase.value}/documents/${encodeURIComponent(props.docId)}/figures/export`, t('m2628'))
+    if (!ok) showToast(t('m2197'), 'error')
   } finally {
     exporting.value = false
   }
@@ -493,19 +494,19 @@ async function confirmAll() {
   const ids = filtered.value.filter(f => needsReview(f) && f.links.length).map(f => f.id)
   if (!ids.length) return
   const ok = await confirmDialog({
-    title: `确认 ${ids.length} 张图的当前关联？`,
-    message: '这些图现在挂的分块都记为人工确认，不再列入待确认，以后补处理、重新比对都不再改动。重建后没找回关联的图不在其中，要逐张选。',
-    confirmText: '全部确认'
+    title: t('m2629', { p0: ids.length }),
+    message: t('m2630'),
+    confirmText: t('m2631')
   })
   if (!ok) return
   busy.value = true
   try {
     const res = await http.post(`${kbBase.value}/figures/confirm-current`, { figureIds: ids })
     if (!res.success) {
-      showToast(res.message || '确认失败', 'error')
+      showToast(res.message || t('m2632'), 'error')
       return
     }
-    showToast(`已确认 ${res.data?.confirmed ?? ids.length} 张`, 'success')
+    showToast(t('m2633', { p0: res.data?.confirmed ?? ids.length }), 'success')
     await load()
     emit('changed')
   } finally {
@@ -514,17 +515,17 @@ async function confirmAll() {
 }
 
 async function confirmCandidate(c) {
-  await linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId: c.chunkId, replace: true, version: active.value.version }), `已确认：图片属于 #${c.chunkNo || '?'}`)
+  await linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links`, { chunkId: c.chunkId, replace: true, version: active.value.version }), t('m2634', { p0: c.chunkNo || '?' }))
   confirming.value = null
 }
 
 function removeLink(chunkId) {
   const v = active.value.version ? `?version=${encodeURIComponent(active.value.version)}` : ''
-  linkCall(http.delete(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links/${encodeURIComponent(chunkId)}${v}`), '已取消关联，以后不会再自动关联到这一段')
+  linkCall(http.delete(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/links/${encodeURIComponent(chunkId)}${v}`), t('m2635'))
 }
 
 function undo() {
-  linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/undo`, { version: active.value.version }), '已撤销上一步')
+  linkCall(http.post(`${kbBase.value}/figures/${encodeURIComponent(active.value.id)}/undo`, { version: active.value.version }), t('m2636'))
 }
 
 function searchChunksLater() {
@@ -553,28 +554,28 @@ async function recognize(scope, extra, title) {
   const inDialog = scope === 'FIGURE'
   const fail = text => (inDialog ? tell('error', text) : showToast(text, 'error', 6000))
   if (!est.success) {
-    fail(est.message || '操作失败')
+    fail(est.message || t('m0946'))
     return
   }
   const d = est.data
   if (!d.recognizer) {
-    fail(d.recognizerReason ? `没有可用的识别方式：${d.recognizerReason}` : '没有可用的识别方式')
+    fail(d.recognizerReason ? t('m2637', { p0: d.recognizerReason }) : t('m2638'))
     return
   }
   const r = d.recognizer
-  const how = `${r.kind === 'VLM' ? '模型' : 'OCR'} ${r.model}${r.cloud ? '（云端，按量计费）' : ''}`
+  const how = `${r.kind === 'VLM' ? t('m0571') : 'OCR'} ${r.model}${r.cloud ? t('m2639') : ''}`
   const message = scope === 'FIGURE'
-    ? `用 ${how} 重新识别这张图，替换原来的识别结果和自动关联。`
-    : `共 ${d.figures} 张，调用 ${d.calls} 次${d.cached ? `，${d.cached} 张命中缓存不再调用` : ''}。识别方式：${how}。在后台进行。`
+    ? t('m2640', { p0: how })
+    : t('m2641', { p0: d.figures, p1: d.calls, p2: d.cached ? t('m2642', { p0: d.cached }) : '', p3: how })
   const start = async () => {
     busy.value = true
     try {
       const res = await http.post(`${kbBase.value}/figures/recognize`, { scope, ...extra, confirm: true })
       dlgAsk.value = null
       if (inDialog) {
-        res.success ? tell('running', '已开始识别，完成后这里自动刷新') : tell('error', res.message || '操作失败')
+        res.success ? tell('running', t('m2643')) : tell('error', res.message || t('m0946'))
       } else {
-        showToast(res.success ? `已开始识别 ${res.data?.queued ?? ''} 张，列表会自动刷新` : (res.message || '操作失败'), res.success ? 'success' : 'error')
+        showToast(res.success ? t('m2644', { p0: res.data?.queued ?? '' }) : (res.message || t('m0946')), res.success ? 'success' : 'error')
       }
       if (res.success) setTimeout(load, 1200)
     } finally {
@@ -582,15 +583,15 @@ async function recognize(scope, extra, title) {
     }
   }
   if (inDialog) {
-    dlgAsk.value = { title, text: message, confirmText: '开始识别', run: start }
+    dlgAsk.value = { title, text: message, confirmText: t('m2645'), run: start }
     return
   }
-  if (!(await confirmDialog({ title, message, confirmText: '开始识别' }))) return
+  if (!(await confirmDialog({ title, message, confirmText: t('m2645') }))) return
   start()
 }
 
 function recognizeOne() {
-  recognize('FIGURE', { figureId: active.value.id }, '重新识别这张图？')
+  recognize('FIGURE', { figureId: active.value.id }, t('m2646'))
 }
 
 // 视觉模型复核：先估算张数和模型，确认后在后台做
@@ -603,28 +604,28 @@ async function vlmReview() {
     busy.value = false
   }
   if (!est.success) {
-    showToast(est.message || '无法复核', 'error')
+    showToast(est.message || t('m2647'), 'error')
     return
   }
   const d = est.data
   if (!d.reviewer) {
-    showToast(d.reason ? `没有可用的多模态模型：${d.reason}` : '没有可用的多模态模型', 'error', 6000)
+    showToast(d.reason ? t('m2648', { p0: d.reason }) : t('m2649'), 'error', 6000)
     return
   }
   if (!d.figures) {
-    showToast('待确认的图都复核过了，或者没有候选段落', 'info')
+    showToast(t('m2650'), 'info')
     return
   }
   const ok = await confirmDialog({
-    title: `用模型复核 ${d.figures} 张待确认的图？`,
-    message: `每张调用一次 ${d.reviewer.model}${d.reviewer.cloud ? '（云端，按量计费）' : ''}，共 ${d.calls} 次，在后台进行。模型选中的会自动挂上，说都不像的仍留在待确认。`,
-    confirmText: '开始复核'
+    title: t('m2651', { p0: d.figures }),
+    message: t('m2652', { p0: d.reviewer.model, p1: d.reviewer.cloud ? t('m2639') : '', p2: d.calls }),
+    confirmText: t('m2653')
   })
   if (!ok) return
   busy.value = true
   try {
     const res = await http.post(`${kbBase.value}/figures/vlm-review`, { documentId: props.docId, confirm: true })
-    showToast(res.success ? `已开始复核 ${res.data?.queued ?? ''} 张，完成后刷新查看` : (res.message || '操作失败'), res.success ? 'success' : 'error')
+    showToast(res.success ? t('m2654', { p0: res.data?.queued ?? '' }) : (res.message || t('m0946')), res.success ? 'success' : 'error')
     if (res.success) setTimeout(load, 8000)
   } finally {
     busy.value = false
@@ -632,11 +633,11 @@ async function vlmReview() {
 }
 
 function retryFailed() {
-  recognize('FAILED', { documentId: props.docId }, `重试识别失败的 ${failedCount.value} 张图？`)
+  recognize('FAILED', { documentId: props.docId }, t('m2655', { p0: failedCount.value }))
 }
 
 function recognizeDoc() {
-  recognize('DOCUMENT', { documentId: props.docId }, '识别本文档的图片？')
+  recognize('DOCUMENT', { documentId: props.docId }, t('m2656'))
 }
 </script>
 

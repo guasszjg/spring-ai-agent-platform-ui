@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 // 调试页的模型通道选择：按「选项列表 + 当前选择」算出实际会用的主通道、模型和备用通道。
 // 规则与后端 LlmGatewayService.resolveAgentRoute 一致：选的通道不可用时改用平台默认。
 
@@ -44,7 +45,7 @@ export function describeRoute(options, choice) {
   if (choice?.primaryProviderId) {
     const c = byId(choice.primaryProviderId)
     if (c && c.selectable) primary = c
-    else primaryUnavailable = c ? `「${c.name}」${c.unavailableReason || '当前不可用'}` : '所选通道已删除或已停用'
+    else primaryUnavailable = c ? `「${c.name}」${c.unavailableReason || t('m5314')}` : t('m5315')
   }
   const followPlatform = !primary
   if (!primary) primary = platformChannel
@@ -54,7 +55,7 @@ export function describeRoute(options, choice) {
   if (choice?.fallbackProviderId) {
     const c = byId(choice.fallbackProviderId)
     if (c && c.selectable) fallback = c
-    else fallbackUnavailable = c ? `「${c.name}」${c.unavailableReason || '当前不可用'}` : '所选通道已删除或已停用'
+    else fallbackUnavailable = c ? `「${c.name}」${c.unavailableReason || t('m5314')}` : t('m5315')
   }
   const fallbackFollow = !fallback
   if (!fallback && platform?.fallbackChannelId) {

@@ -1,15 +1,15 @@
 <template>
   <div class="credential-test">
     <div class="source-line">
-      <span>当前生效</span>
+      <span>{{ $t('m0964') }}</span>
       <strong>{{ active }}</strong>
     </div>
     <div class="source-actions">
       <label>
-        <span>本次测试</span>
+        <span>{{ $t('m0965') }}</span>
         <select class="tool-form-select" :value="modelValue" :disabled="testing"
                 @change="$emit('update:modelValue', $event.target.value)">
-          <option v-if="!modelValue" disabled value="">请先填写凭证</option>
+          <option v-if="!modelValue" disabled value="">{{ $t('m0966') }}</option>
           <option v-for="choice in choices" :key="choice.id" :value="choice.id" :disabled="!choice.available">
             {{ choice.label }}{{ choice.available ? '' : '（' + choice.reason + '）' }}
           </option>
@@ -17,10 +17,10 @@
       </label>
       <button type="button" class="btn-tool-test" :disabled="testing || !ready" @click="$emit('test')">
         <i :class="testing ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-bolt'"></i>
-        {{ testing ? '测试中…' : '测试连接' }}
+        {{ testing ? $t('m0967') : $t('m0968') }}
       </button>
     </div>
-    <small>选择仅用于本次测试，不会更改已保存的配置。{{ hint }}</small>
+    <small>{{ $t('m0969') }}{{ hint }}</small>
   </div>
 </template>
 

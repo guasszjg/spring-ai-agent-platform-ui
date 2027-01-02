@@ -1,12 +1,12 @@
 <template>
   <div class="modal-backdrop" :class="{ open }" @click.self="close">
-    <div class="modal-dialog lcd-dialog" role="dialog" aria-label="纠错">
+    <div class="modal-dialog lcd-dialog" role="dialog" :aria-label="$t('m0253')">
       <div class="modal-header">
-        <h3>纠错这轮回答</h3>
+        <h3>{{ $t('m2939') }}</h3>
         <button type="button" class="btn-modal-close" :disabled="busy" @click="close"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <div v-if="loading" class="modal-body lcd-empty"><i class="fa-solid fa-spinner fa-spin"></i> 加载中…</div>
+      <div v-if="loading" class="modal-body lcd-empty"><i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m0597') }}</div>
 
       <div v-else-if="ctx && done" class="modal-body lcd-done">
         <i class="fa-solid" :class="done.status === 'APPLIED' ? 'fa-circle-check is-ok' : 'fa-circle-info'"></i>
@@ -14,7 +14,7 @@
         <p class="lcd-muted">{{ doneHint }}</p>
         <div v-if="done.status === 'APPLIED'" class="lcd-retest">
           <button type="button" class="btn-secondary" :disabled="busy" @click="retest">
-            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i> 立即复测
+            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i> {{ $t('m2269') }}
           </button>
           <RetestResult v-if="retestResult" :result="retestResult" />
         </div>
@@ -24,29 +24,29 @@
         <!-- 左：这轮问答和当时的情况 -->
         <section class="lcd-left">
           <div class="lcd-block">
-            <span class="lcd-label">用户问题</span>
+            <span class="lcd-label">{{ $t('m2857') }}</span>
             <div class="lcd-q">{{ ctx.question }}</div>
           </div>
           <div class="lcd-block">
-            <span class="lcd-label">当时的回答<template v-if="ctx.model"> · {{ ctx.model }}</template></span>
+            <span class="lcd-label">{{ $t('m2940') }}<template v-if="ctx.model"> · {{ ctx.model }}</template></span>
             <div class="lcd-reply">{{ ctx.reply }}</div>
           </div>
           <div class="lcd-block">
-            <span class="lcd-label">当时的情况</span>
+            <span class="lcd-label">{{ $t('m2941') }}</span>
             <dl class="lcd-evidence">
-              <dt>知识库</dt>
-              <dd>{{ ctx.knowledgeBasesRecorded ? kbSourceText : '未记录（旧日志）' }}</dd>
-              <dt>FAQ 直答</dt><dd>{{ ctx.evidence?.faqDirect || '未记录' }}</dd>
-              <dt>知识检索</dt><dd>{{ ctx.evidence?.retrieve || '未记录' }}</dd>
-              <template v-if="ctx.evidence?.error"><dt>错误</dt><dd class="lcd-bad">{{ ctx.evidence.error }}</dd></template>
+              <dt>{{ $t('m0385') }}</dt>
+              <dd>{{ ctx.knowledgeBasesRecorded ? kbSourceText : $t('m2942') }}</dd>
+              <dt>{{ $t('m2943') }}</dt><dd>{{ ctx.evidence?.faqDirect || $t('m2944') }}</dd>
+              <dt>{{ $t('m2945') }}</dt><dd>{{ ctx.evidence?.retrieve || $t('m2944') }}</dd>
+              <template v-if="ctx.evidence?.error"><dt>{{ $t('m0730') }}</dt><dd class="lcd-bad">{{ ctx.evidence.error }}</dd></template>
             </dl>
           </div>
           <div v-if="ctx.corrections?.length" class="lcd-block">
-            <span class="lcd-label">这轮的纠错记录</span>
+            <span class="lcd-label">{{ $t('m2946') }}</span>
             <div v-for="c in ctx.corrections" :key="c.id" class="lcd-history">
               <span class="lcd-chip" :class="'is-' + c.status.toLowerCase()">{{ STATUS_TEXT[c.status] }}</span>
               <span>{{ KIND_TEXT[c.kind] }}</span>
-              <button v-if="c.status === 'IGNORED'" type="button" class="lcd-link" :disabled="busy" @click="reopen(c)">重新打开</button>
+              <button v-if="c.status === 'IGNORED'" type="button" class="lcd-link" :disabled="busy" @click="reopen(c)">{{ $t('m2947') }}</button>
             </div>
           </div>
         </section>
@@ -55,9 +55,9 @@
         <section class="lcd-right">
           <p v-if="activeCorrection" class="lcd-warn">
             <i class="fa-solid fa-circle-info"></i>
-            这轮已经{{ STATUS_TEXT[activeCorrection.status] }}（{{ KIND_TEXT[activeCorrection.kind] }}）。
-            <template v-if="activeCorrection.status === 'IGNORED'">点左边「重新打开」后可以重新处理。</template>
-            <template v-else>到知识库「知识审核 → 日志纠错」里处理。</template>
+            {{ $t('m2948') }}{{ STATUS_TEXT[activeCorrection.status] }}（{{ KIND_TEXT[activeCorrection.kind] }}）。
+            <template v-if="activeCorrection.status === 'IGNORED'">{{ $t('m2949') }}</template>
+            <template v-else>{{ $t('m2950') }}</template>
           </p>
           <template v-else>
             <div class="lcd-seg">
@@ -67,41 +67,41 @@
             </div>
 
             <label v-if="kind !== 'IGNORE'" class="lcd-field">
-              <span>写入知识库</span>
+              <span>{{ $t('m2951') }}</span>
               <select v-model="kbId">
-                <option value="" disabled>{{ ctx.knowledgeBases.length ? '请选择' : '没有可写入的自建知识库' }}</option>
+                <option value="" disabled>{{ ctx.knowledgeBases.length ? $t('m2952') : $t('m2953') }}</option>
                 <option v-for="kb in ctx.knowledgeBases" :key="kb.id" :value="kb.id">
-                  {{ kb.name }}{{ kb.canManage ? '' : '（需负责人审核）' }}
+                  {{ kb.name }}{{ kb.canManage ? '' : $t('m2954') }}
                 </option>
               </select>
             </label>
             <p v-if="kind !== 'IGNORE' && !ctx.knowledgeBasesRecorded" class="lcd-muted lcd-tip">
-              这条旧日志没记下当时用的知识库，下拉里是智能体现在绑定的库，请确认写对了库。
+              {{ $t('m2955') }}
             </p>
 
             <!-- 关联已有 FAQ / 修正答案：选 FAQ -->
             <template v-if="kind === 'LINK_FAQ' || kind === 'FIX_ANSWER'">
               <label v-if="kind === 'LINK_FAQ'" class="lcd-field">
-                <span>加为相似问法</span>
+                <span>{{ $t('m2956') }}</span>
                 <input v-model="aliasText" maxlength="200">
               </label>
               <div class="lcd-field">
-                <span>选择 FAQ</span>
+                <span>{{ $t('m2957') }}</span>
                 <div class="lcd-search">
                   <i class="fa-solid fa-magnifying-glass"></i>
-                  <input v-model="keyword" placeholder="搜索这个库的 FAQ（不搜就用下面的推荐）" @input="searchLater">
+                  <input v-model="keyword" :placeholder="$t('m2958')" @input="searchLater">
                 </div>
               </div>
               <div class="lcd-faqs">
-                <div v-if="searching" class="lcd-muted"><i class="fa-solid fa-spinner fa-spin"></i> 搜索中…</div>
-                <div v-else-if="!faqOptions.length" class="lcd-muted">没有找到 FAQ，可以换个词搜，或改用「新建 FAQ」。</div>
+                <div v-if="searching" class="lcd-muted"><i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m2759') }}</div>
+                <div v-else-if="!faqOptions.length" class="lcd-muted">{{ $t('m2959') }}</div>
                 <label v-for="f in faqOptions" :key="f.faqId" class="lcd-faq" :class="{ active: faqId === f.faqId }">
                   <input v-model="faqId" type="radio" :value="f.faqId">
                   <div class="lcd-faq-main">
                     <div class="lcd-faq-q">
                       {{ f.question }}
-                      <span v-if="f.score != null" class="lcd-score">相似度 {{ f.score.toFixed(2) }}</span>
-                      <span v-if="f.hit" class="lcd-score is-hit">当时直答命中</span>
+                      <span v-if="f.score != null" class="lcd-score">{{ $t('m2960') }} {{ f.score.toFixed(2) }}</span>
+                      <span v-if="f.hit" class="lcd-score is-hit">{{ $t('m2961') }}</span>
                     </div>
                     <div class="lcd-faq-a">{{ f.answer }}</div>
                   </div>
@@ -111,31 +111,31 @@
 
             <template v-if="kind === 'FIX_ANSWER' && selectedFaq">
               <p class="lcd-muted lcd-tip">
-                这条 FAQ 有 {{ selectedFaq.aliasCount ?? 0 }} 个相似问法，改答案后它们一起生效。
+                {{ $t('m2962') }} {{ selectedFaq.aliasCount ?? 0 }} {{ $t('m2963') }}
               </p>
               <label class="lcd-field lcd-col">
-                <span>修正后的答案</span>
-                <textarea v-model="answer" rows="5" placeholder="填写正确的完整答案"></textarea>
+                <span>{{ $t('m2964') }}</span>
+                <textarea v-model="answer" rows="5" :placeholder="$t('m2965')"></textarea>
               </label>
             </template>
 
             <template v-if="kind === 'NEW_FAQ'">
-              <label class="lcd-field"><span>问题</span><input v-model="newQuestion" maxlength="200"></label>
+              <label class="lcd-field"><span>{{ $t('m0293') }}</span><input v-model="newQuestion" maxlength="200"></label>
               <label class="lcd-field lcd-col">
-                <span>正确答案</span>
-                <textarea v-model="answer" rows="5" placeholder="当时的回答只供对照，这里填正确答案"></textarea>
+                <span>{{ $t('m2966') }}</span>
+                <textarea v-model="answer" rows="5" :placeholder="$t('m2967')"></textarea>
               </label>
-              <label class="lcd-field"><span>分类</span><input v-model="category" placeholder="留空用「通用问答」" maxlength="100"></label>
+              <label class="lcd-field"><span>{{ $t('m0991') }}</span><input v-model="category" :placeholder="$t('m2968')" maxlength="100"></label>
             </template>
 
             <template v-if="kind === 'IGNORE'">
               <div class="lcd-field">
-                <span>原因</span>
+                <span>{{ $t('m2969') }}</span>
                 <div class="lcd-radios">
                   <label v-for="r in REASONS" :key="r.value"><input v-model="reason" type="radio" :value="r.value"> {{ r.label }}</label>
                 </div>
               </div>
-              <label class="lcd-field"><span>备注</span><input v-model="note" maxlength="500" placeholder="可不填"></label>
+              <label class="lcd-field"><span>{{ $t('m0380') }}</span><input v-model="note" maxlength="500" :placeholder="$t('m2970')"></label>
             </template>
           </template>
         </section>
@@ -144,22 +144,23 @@
       <div class="modal-footer">
         <template v-if="ctx && !done && !activeCorrection">
           <label v-if="kind !== 'IGNORE' && canManageSelected" class="lcd-apply">
-            <input v-model="applyNow" type="checkbox"> 直接生效
+            <input v-model="applyNow" type="checkbox"> {{ $t('m2971') }}
           </label>
-          <span v-else-if="kind !== 'IGNORE' && kbId" class="lcd-muted lcd-apply">你没有这个库的修改权限，提交后由负责人审核</span>
-          <button type="button" class="btn-secondary" :disabled="busy" @click="close">取消</button>
+          <span v-else-if="kind !== 'IGNORE' && kbId" class="lcd-muted lcd-apply">{{ $t('m2972') }}</span>
+          <button type="button" class="btn-secondary" :disabled="busy" @click="close">{{ $t('m0175') }}</button>
           <button type="button" class="btn-create-agent" :disabled="!canSubmit" @click="submit">
             <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
             <span>{{ submitText }}</span>
           </button>
         </template>
-        <button v-else type="button" class="btn-secondary" :disabled="busy" @click="close">关闭</button>
+        <button v-else type="button" class="btn-secondary" :disabled="busy" @click="close">{{ $t('m0381') }}</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, defineComponent, h, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -174,18 +175,18 @@ const emit = defineEmits(['close', 'changed'])
 const { showToast } = useToast()
 
 const KINDS = [
-  { value: 'LINK_FAQ', label: '关联已有 FAQ', icon: 'fa-solid fa-link' },
-  { value: 'NEW_FAQ', label: '新建 FAQ', icon: 'fa-solid fa-plus' },
-  { value: 'FIX_ANSWER', label: '修正答案', icon: 'fa-solid fa-pen' },
-  { value: 'IGNORE', label: '无需处理', icon: 'fa-solid fa-ban' }
+  { value: 'LINK_FAQ', get label() { return t('m2275') }, icon: 'fa-solid fa-link' },
+  { value: 'NEW_FAQ', get label() { return t('m2276') }, icon: 'fa-solid fa-plus' },
+  { value: 'FIX_ANSWER', get label() { return t('m2277') }, icon: 'fa-solid fa-pen' },
+  { value: 'IGNORE', get label() { return t('m0259') }, icon: 'fa-solid fa-ban' }
 ]
-const KIND_TEXT = { LINK_FAQ: '关联已有 FAQ', NEW_FAQ: '新建 FAQ', FIX_ANSWER: '修正答案', IGNORE: '无需处理' }
-const STATUS_TEXT = { PENDING: '待审核', APPLIED: '已生效', REJECTED: '已驳回', IGNORED: '已忽略', REVERTED: '已撤销', REOPENED: '已重新打开' }
+const KIND_TEXT = { get LINK_FAQ() { return t('m2275') }, get NEW_FAQ() { return t('m2276') }, get FIX_ANSWER() { return t('m2277') }, get IGNORE() { return t('m0259') } }
+const STATUS_TEXT = { get PENDING() { return t('m1563') }, get APPLIED() { return t('m2272') }, get REJECTED() { return t('m2273') }, get IGNORED() { return t('m2973') }, get REVERTED() { return t('m2274') }, get REOPENED() { return t('m0261') } }
 const REASONS = [
-  { value: 'CHITCHAT', label: '闲聊' },
-  { value: 'NOISE', label: '噪声 / 误触' },
-  { value: 'IRRELEVANT', label: '和业务无关' },
-  { value: 'OTHER', label: '其他' }
+  { value: 'CHITCHAT', get label() { return t('m2974') } },
+  { value: 'NOISE', get label() { return t('m2975') } },
+  { value: 'IRRELEVANT', get label() { return t('m2976') } },
+  { value: 'OTHER', get label() { return t('m2977') } }
 ]
 
 const loading = ref(false)
@@ -212,8 +213,8 @@ let searchTimer = null
 const activeCorrection = computed(() => (ctx.value?.corrections || []).find(c => ['PENDING', 'APPLIED', 'IGNORED'].includes(c.status)))
 const canManageSelected = computed(() => !!ctx.value?.knowledgeBases?.find(k => k.id === kbId.value)?.canManage)
 const kbSourceText = computed(() => {
-  const names = (ctx.value?.knowledgeBases || []).map(k => k.name).join('、') || '无可见的自建库'
-  const src = { override: '本次请求指定', draft: '调试草稿', agent: '智能体绑定' }[ctx.value?.evidence?.knowledgeBaseSource] || ''
+  const names = (ctx.value?.knowledgeBases || []).map(k => k.name).join('、') || t('m2978')
+  const src = { override: t('m2979'), draft: t('m2980'), agent: t('m0099') }[ctx.value?.evidence?.knowledgeBaseSource] || ''
   return src ? `${names}（${src}）` : names
 })
 const faqOptions = computed(() => {
@@ -228,8 +229,8 @@ const faqOptions = computed(() => {
 })
 const selectedFaq = computed(() => faqDetail.value && faqDetail.value.id === faqId.value
   ? { aliasCount: (faqDetail.value.aliases || []).length } : null)
-const submitText = computed(() => kind.value === 'IGNORE' ? '标记无需处理'
-  : (canManageSelected.value && applyNow.value ? '保存并生效' : '提交审核'))
+const submitText = computed(() => kind.value === 'IGNORE' ? t('m2981')
+  : (canManageSelected.value && applyNow.value ? t('m2982') : t('m2983')))
 const canSubmit = computed(() => {
   if (busy.value) return false
   if (kind.value === 'IGNORE') return !!reason.value
@@ -241,9 +242,9 @@ const canSubmit = computed(() => {
 const doneHint = computed(() => {
   const d = done.value
   if (!d) return ''
-  if (d.status === 'IGNORED') return '这轮问答标记为无需处理，以后可以在这里重新打开。'
-  if (d.status === 'PENDING') return '已提交，知识库负责人在「知识审核 → 日志纠错」里审核后才生效。'
-  return { LINK_FAQ: `已把「${d.aliasText}」加为相似问法。`, NEW_FAQ: '已新建 FAQ。', FIX_ANSWER: '已更新 FAQ 的答案。' }[d.kind] || ''
+  if (d.status === 'IGNORED') return t('m2984')
+  if (d.status === 'PENDING') return t('m2985')
+  return { LINK_FAQ: t('m2986', { p0: d.aliasText }), NEW_FAQ: t('m2987'), FIX_ANSWER: t('m2988') }[d.kind] || ''
 })
 
 async function load() {
@@ -255,7 +256,7 @@ async function load() {
   const res = await http.get(`/api/agents/${encodeURIComponent(props.agentId)}/logs/${encodeURIComponent(props.conversationId)}/messages/${encodeURIComponent(props.messageId)}/correction-context`)
   loading.value = false
   if (!res.success) {
-    showToast(res.message || '加载失败', 'error')
+    showToast(res.message || t('m1570'), 'error')
     emit('close')
     return
   }
@@ -327,7 +328,7 @@ async function submit() {
   const res = await http.post(`/api/agents/${encodeURIComponent(props.agentId)}/logs/${encodeURIComponent(props.conversationId)}/messages/${encodeURIComponent(props.messageId)}/corrections`, body)
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '提交失败', 'error', 6000)
+    showToast(res.message || t('m2989'), 'error', 6000)
     return
   }
   done.value = res.data
@@ -339,7 +340,7 @@ async function retest() {
   const res = await http.post(`/api/corrections/${encodeURIComponent(done.value.id)}/retest`)
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '复测失败', 'error')
+    showToast(res.message || t('m2293'), 'error')
     return
   }
   retestResult.value = res.data
@@ -350,7 +351,7 @@ async function reopen(c) {
   const res = await http.post(`/api/corrections/${encodeURIComponent(c.id)}/reopen`)
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '操作失败', 'error')
+    showToast(res.message || t('m0946'), 'error')
     return
   }
   emit('changed')
@@ -368,13 +369,13 @@ const RetestResult = defineComponent({
     return () => {
       const r = p.result
       const head = r.hit
-        ? (r.targetHit ? '命中纠错的 FAQ' : '命中了另一条 FAQ')
-        : '没有直答命中'
+        ? (r.targetHit ? t('m2990') : t('m2991'))
+        : t('m2992')
       const cls = r.hit && r.targetHit ? 'is-ok' : 'is-warn'
       const lines = []
-      if (r.hit) lines.push(h('div', `「${r.faqQuestion}」 · ${r.method === 'exact' ? '问题相同' : '相似度 ' + Number(r.similarity).toFixed(2)}`))
+      if (r.hit) lines.push(h('div', `「${r.faqQuestion}」 · ${r.method === 'exact' ? t('m2993') : t('m2994') + Number(r.similarity).toFixed(2)}`))
       else lines.push(h('div', r.reason || ''))
-      if (!r.directEnabled) lines.push(h('div', { class: 'lcd-muted' }, '提示：这个智能体没有打开 FAQ 直答，线上仍由模型检索后回答。'))
+      if (!r.directEnabled) lines.push(h('div', { class: 'lcd-muted' }, t('m2995')))
       return h('div', { class: ['lcd-result', cls] }, [h('strong', head), ...lines])
     }
   }

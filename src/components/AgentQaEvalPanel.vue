@@ -1,13 +1,13 @@
 <template>
   <section class="debug-workspace qae">
     <div class="workspace-heading">
-      <h2>问答评测</h2>
-      <p>用同一批题测这个智能体的最终回答：该直答的有没有直答、答案里有没有关键事实、不该答的有没有乱答。改了知识、提示词或门槛后再跑一次，和上次比较新增了哪些错。</p>
+      <h2>{{ $t('m0282') }}</h2>
+      <p>{{ $t('m0283') }}</p>
     </div>
 
     <div class="qae-switch">
-      <button type="button" :class="{ active: view === 'cases' }" @click="view = 'cases'">题目<span class="qae-count">{{ cases.length }}</span></button>
-      <button type="button" :class="{ active: view !== 'cases' }" @click="view = 'runs'; report = null">运行记录<span v-if="activeRun" class="qae-dot"></span></button>
+      <button type="button" :class="{ active: view === 'cases' }" @click="view = 'cases'">{{ $t('m0284') }}<span class="qae-count">{{ cases.length }}</span></button>
+      <button type="button" :class="{ active: view !== 'cases' }" @click="view = 'runs'; report = null">{{ $t('m0285') }}<span v-if="activeRun" class="qae-dot"></span></button>
     </div>
 
     <!-- ========== 题目 ========== -->
@@ -15,31 +15,31 @@
       <div class="qae-toolbar">
         <div class="qae-search">
           <i class="fa-solid fa-magnifying-glass"></i>
-          <input v-model="keyword" placeholder="搜索问题或分组">
+          <input v-model="keyword" :placeholder="$t('m0286')">
         </div>
         <template v-if="canManage">
-          <button type="button" class="btn-create-agent qae-btn" @click="openCase(null)"><i class="fa-solid fa-plus"></i><span>新建题目</span></button>
-          <button type="button" class="btn-secondary qae-btn" @click="openFromFaq"><i class="fa-solid fa-list-check"></i> 从 FAQ 生成</button>
-          <button type="button" class="btn-secondary qae-btn" :disabled="busy" @click="pickFile"><i class="fa-solid fa-file-import"></i> 导入 Excel / JSON</button>
-          <button type="button" class="btn-secondary qae-btn" @click="downloadTemplate"><i class="fa-solid fa-download"></i> 模板</button>
-          <button v-if="selected.size" type="button" class="btn-secondary qae-btn qae-danger" :disabled="busy" @click="removeSelected">删除所选 {{ selected.size }}</button>
+          <button type="button" class="btn-create-agent qae-btn" @click="openCase(null)"><i class="fa-solid fa-plus"></i><span>{{ $t('m0287') }}</span></button>
+          <button type="button" class="btn-secondary qae-btn" @click="openFromFaq"><i class="fa-solid fa-list-check"></i> {{ $t('m0288') }}</button>
+          <button type="button" class="btn-secondary qae-btn" :disabled="busy" @click="pickFile"><i class="fa-solid fa-file-import"></i> {{ $t('m0289') }}</button>
+          <button type="button" class="btn-secondary qae-btn" @click="downloadTemplate"><i class="fa-solid fa-download"></i> {{ $t('m0290') }}</button>
+          <button v-if="selected.size" type="button" class="btn-secondary qae-btn qae-danger" :disabled="busy" @click="removeSelected">{{ $t('m0291') }} {{ selected.size }}</button>
           <input ref="fileInput" type="file" accept=".xlsx,.xls,.json" hidden @change="importFile">
         </template>
       </div>
 
       <div v-if="!cases.length" class="qae-empty">
         <i class="fa-solid fa-clipboard-question"></i>
-        <p>还没有题目。可以手动新建、从 FAQ 生成，或下载模板填好后导入。</p>
+        <p>{{ $t('m0292') }}</p>
       </div>
       <div v-else class="qae-table-card">
         <table class="qae-table">
           <thead>
             <tr>
               <th v-if="canManage" class="qae-check"><input type="checkbox" :checked="allSelected" @change="toggleAll"></th>
-              <th>问题</th>
-              <th>分组</th>
-              <th>期望</th>
-              <th>来源</th>
+              <th>{{ $t('m0293') }}</th>
+              <th>{{ $t('m0294') }}</th>
+              <th>{{ $t('m0295') }}</th>
+              <th>{{ $t('m0296') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -47,14 +47,14 @@
               <td v-if="canManage" class="qae-check" @click.stop><input type="checkbox" :checked="selected.has(c.id)" @change="toggle(c.id)"></td>
               <td class="qae-q">
                 {{ c.question }}
-                <span v-if="c.holdout" class="qae-tag is-hold" title="没录进 FAQ 的说法，单独统计">保留问法</span>
-                <span v-if="!c.enabled" class="qae-tag">已停用</span>
+                <span v-if="c.holdout" class="qae-tag is-hold" :title="$t('m0297')">{{ $t('m0298') }}</span>
+                <span v-if="!c.enabled" class="qae-tag">{{ $t('m0185') }}</span>
               </td>
               <td class="qae-muted">{{ c.groupName || '-' }}</td>
               <td>
                 <span class="qae-tag" :class="'is-' + c.expectPath.toLowerCase()">{{ PATH_TEXT[c.expectPath] }}</span>
-                <span v-if="c.mustContain.length" class="qae-muted">必含 {{ c.mustContain.length }}</span>
-                <span v-if="c.mustNotContain.length" class="qae-muted"> · 禁止 {{ c.mustNotContain.length }}</span>
+                <span v-if="c.mustContain.length" class="qae-muted">{{ $t('m0299') }} {{ c.mustContain.length }}</span>
+                <span v-if="c.mustNotContain.length" class="qae-muted"> {{ $t('m0300') }} {{ c.mustNotContain.length }}</span>
               </td>
               <td class="qae-muted">{{ SOURCE_TEXT[c.source] || c.source }}</td>
             </tr>
@@ -67,21 +67,21 @@
     <!-- ========== 运行记录 ========== -->
     <template v-else-if="!report && baseline">
       <div class="qae-toolbar">
-        <button type="button" class="qae-back" @click="closeBaseline"><i class="fa-solid fa-arrow-left"></i> 运行记录</button>
-        <strong class="qae-report-title">基线报告</strong>
-        <span class="qae-tag" :class="baseline.finished ? 'st-done' : 'st-running'">{{ baseline.finished ? '已完成' : `运行中 ${baseline.done} / ${baseline.total}` }}</span>
-        <button type="button" class="btn-secondary qae-btn qae-right" @click="exportBaseline"><i class="fa-solid fa-file-export"></i> 导出</button>
+        <button type="button" class="qae-back" @click="closeBaseline"><i class="fa-solid fa-arrow-left"></i> {{ $t('m0285') }}</button>
+        <strong class="qae-report-title">{{ $t('m0301') }}</strong>
+        <span class="qae-tag" :class="baseline.finished ? 'st-done' : 'st-running'">{{ baseline.finished ? $t('m0302') : $t('m0303', { p0: baseline.done, p1: baseline.total }) }}</span>
+        <button type="button" class="btn-secondary qae-btn qae-right" @click="exportBaseline"><i class="fa-solid fa-file-export"></i> {{ $t('m0304') }}</button>
       </div>
       <div class="qae-cards">
         <div v-for="(m, k) in baseline.summary" :key="k" class="qae-card">
           <span>{{ MODE_TEXT[k] }}</span><strong>{{ percent(m.passRate) }}</strong>
-          <em>{{ m.pass }} / {{ m.total }} 次通过 · 平均 {{ m.avgLatencyMs ?? '—' }} ms</em>
-          <em>模型调用 {{ m.modelCalls }} 次 · {{ (m.tokens || 0).toLocaleString() }} tokens<template v-if="m.contextKnown"> · 资料里有答案 {{ m.inContext }}/{{ m.contextKnown }}</template></em>
+          <em>{{ m.pass }} / {{ m.total }} {{ $t('m0305') }} {{ m.avgLatencyMs ?? '—' }} ms</em>
+          <em>{{ $t('m0306') }} {{ m.modelCalls }} {{ $t('m0307') }} {{ (m.tokens || 0).toLocaleString() }} tokens<template v-if="m.contextKnown"> {{ $t('m0308') }} {{ m.inContext }}/{{ m.contextKnown }}</template></em>
         </div>
       </div>
       <div class="qae-table-card">
         <table class="qae-table">
-          <thead><tr><th>类别</th><th v-for="k in baselineModes" :key="k">{{ MODE_TEXT[k] }}</th></tr></thead>
+          <thead><tr><th>{{ $t('m0309') }}</th><th v-for="k in baselineModes" :key="k">{{ MODE_TEXT[k] }}</th></tr></thead>
           <tbody>
             <tr v-for="(cells, name) in baseline.categories" :key="name">
               <td>{{ CATEGORY_TEXT[name] || name }}</td>
@@ -92,7 +92,7 @@
       </div>
       <div class="qae-table-card">
         <table class="qae-table">
-          <thead><tr><th>问题</th><th>类别</th><th v-for="k in baselineModes" :key="k">{{ MODE_TEXT[k] }}</th></tr></thead>
+          <thead><tr><th>{{ $t('m0293') }}</th><th>{{ $t('m0309') }}</th><th v-for="k in baselineModes" :key="k">{{ MODE_TEXT[k] }}</th></tr></thead>
           <tbody>
             <tr v-for="row in pagedBaselineRows" :key="row.caseId">
               <td class="qae-q">{{ row.question }}</td>
@@ -109,50 +109,50 @@
 
     <template v-else-if="!report">
       <div class="qae-toolbar">
-        <span class="qae-muted">共 {{ runTotal }} 次运行</span>
+        <span class="qae-muted">{{ $t('m0038') }} {{ runTotal }} {{ $t('m0310') }}</span>
         <span v-if="canManage" class="qae-right qae-baseline-start">
-          <select v-model="baselineGroup" aria-label="基线题组">
-            <option value="">全部题</option>
+          <select v-model="baselineGroup" :aria-label="$t('m0311')">
+            <option value="">{{ $t('m0312') }}</option>
             <option v-for="g in groups" :key="g" :value="g">{{ g }}</option>
           </select>
-          <button type="button" class="btn-secondary qae-btn" :disabled="!!activeRun || busy || !cases.length" title="旧的检索方式各跑 3 次，作为深度检索的对照" @click="startBaseline">
-            <i class="fa-solid fa-scale-balanced"></i> 跑基线
+          <button type="button" class="btn-secondary qae-btn" :disabled="!!activeRun || busy || !cases.length" :title="$t('m0313')" @click="startBaseline">
+            <i class="fa-solid fa-scale-balanced"></i> {{ $t('m0314') }}
           </button>
         </span>
         <button v-if="canManage" type="button" class="btn-create-agent qae-btn" :disabled="!!activeRun" @click="openStart">
-          <i class="fa-solid fa-play"></i><span>开始评测</span>
+          <i class="fa-solid fa-play"></i><span>{{ $t('m0315') }}</span>
         </button>
       </div>
       <div v-if="!runs.length" class="qae-empty">
         <i class="fa-solid fa-flask"></i>
-        <p>还没有运行过。准备好题目后点「开始评测」。</p>
+        <p>{{ $t('m0316') }}</p>
       </div>
       <div v-for="r in runs" :key="r.id" class="qae-run" @click="openReport(r)">
         <div class="qae-run-main">
           <div class="qae-run-title">
             <strong>{{ r.label || formatTime(r.createdAt) }}</strong>
-            <button v-if="r.batchId" type="button" class="qae-link" @click.stop="openBaseline(r.batchId)">基线报告</button>
-            <span class="qae-tag">{{ r.mode === 'FULL' ? '完整问答' : '只测匹配' }}</span>
+            <button v-if="r.batchId" type="button" class="qae-link" @click.stop="openBaseline(r.batchId)">{{ $t('m0301') }}</button>
+            <span class="qae-tag">{{ r.mode === 'FULL' ? $t('m0317') : $t('m0318') }}</span>
             <span class="qae-tag" :class="'st-' + r.status.toLowerCase()">{{ RUN_STATUS[r.status] }}</span>
-            <span v-if="r.drift" class="qae-tag is-warn" :title="r.drift">有漂移</span>
+            <span v-if="r.drift" class="qae-tag is-warn" :title="r.drift">{{ $t('m0319') }}</span>
           </div>
           <div class="qae-muted">
-            {{ formatTime(r.createdAt) }} · {{ r.done }} / {{ r.total }} 题
+            {{ formatTime(r.createdAt) }} · {{ r.done }} / {{ r.total }} {{ $t('m0320') }}
             <template v-if="r.promptTokens + r.completionTokens"> · {{ (r.promptTokens + r.completionTokens).toLocaleString() }} tokens</template>
             <template v-if="r.errorMessage"> · {{ r.errorMessage }}</template>
           </div>
           <div v-if="['QUEUED', 'RUNNING'].includes(r.status)" class="qae-progress"><span :style="{ width: pct(r) + '%' }"></span></div>
         </div>
         <div class="qae-run-stats">
-          <span class="is-pass">{{ r.passed }} 通过</span>
-          <span class="is-fail">{{ r.failed }} 未通过</span>
-          <span v-if="r.errors" class="is-err">{{ r.errors }} 异常</span>
-          <span v-if="r.review" class="qae-muted">{{ r.review }} 待复核</span>
+          <span class="is-pass">{{ r.passed }} {{ $t('m0321') }}</span>
+          <span class="is-fail">{{ r.failed }} {{ $t('m0322') }}</span>
+          <span v-if="r.errors" class="is-err">{{ r.errors }} {{ $t('m0323') }}</span>
+          <span v-if="r.review" class="qae-muted">{{ r.review }} {{ $t('m0324') }}</span>
         </div>
         <div v-if="canManage" class="qae-run-actions" @click.stop>
-          <button v-if="['QUEUED', 'RUNNING'].includes(r.status)" type="button" class="qae-link" @click="cancel(r)">停止</button>
-          <button v-else-if="r.errors || r.done < r.total" type="button" class="qae-link" :disabled="!!activeRun" @click="resume(r)">续跑</button>
-          <button v-if="!['QUEUED', 'RUNNING'].includes(r.status)" type="button" class="qae-link is-muted" @click="removeRun(r)">删除</button>
+          <button v-if="['QUEUED', 'RUNNING'].includes(r.status)" type="button" class="qae-link" @click="cancel(r)">{{ $t('m0325') }}</button>
+          <button v-else-if="r.errors || r.done < r.total" type="button" class="qae-link" :disabled="!!activeRun" @click="resume(r)">{{ $t('m0326') }}</button>
+          <button v-if="!['QUEUED', 'RUNNING'].includes(r.status)" type="button" class="qae-link is-muted" @click="removeRun(r)">{{ $t('m0327') }}</button>
         </div>
       </div>
       <Pager v-if="runTotal" v-model:page="runPage" v-model:size="runSize" :total="runTotal" />
@@ -161,38 +161,38 @@
     <!-- ========== 报告 ========== -->
     <template v-else>
       <div class="qae-toolbar">
-        <button type="button" class="qae-back" @click="report = null"><i class="fa-solid fa-arrow-left"></i> 运行记录</button>
+        <button type="button" class="qae-back" @click="report = null"><i class="fa-solid fa-arrow-left"></i> {{ $t('m0285') }}</button>
         <strong class="qae-report-title">{{ report.label || formatTime(report.createdAt) }}</strong>
-        <span class="qae-tag">{{ report.mode === 'FULL' ? '完整问答' : '只测匹配' }}</span>
+        <span class="qae-tag">{{ report.mode === 'FULL' ? $t('m0317') : $t('m0318') }}</span>
         <span class="qae-tag" :class="'st-' + report.status.toLowerCase()">{{ RUN_STATUS[report.status] }}</span>
-        <button type="button" class="btn-secondary qae-btn qae-right" @click="exportCsv"><i class="fa-solid fa-file-export"></i> 导出</button>
+        <button type="button" class="btn-secondary qae-btn qae-right" @click="exportCsv"><i class="fa-solid fa-file-export"></i> {{ $t('m0304') }}</button>
       </div>
-      <p v-if="report.drift" class="qae-warn"><i class="fa-solid fa-circle-exclamation"></i> {{ report.drift }}，结果不能和别的运行直接比较。</p>
+      <p v-if="report.drift" class="qae-warn"><i class="fa-solid fa-circle-exclamation"></i> {{ report.drift }}{{ $t('m0328') }}</p>
 
       <div class="qae-cards">
-        <div class="qae-card"><span>通过率</span><strong>{{ percent(sum.passRate) }}</strong><em>{{ sum.pass }} / {{ sum.pass + sum.fail }}，另有 {{ sum.error }} 异常、{{ sum.review }} 待复核</em></div>
-        <div class="qae-card" :class="{ bad: sum.wrongDirect > 0 }"><span>误直答率</span><strong>{{ percent(sum.wrongDirectRate) }}</strong><em>{{ sum.wrongDirect }} / {{ sum.directs }} 次直答</em></div>
-        <div class="qae-card"><span>拒答正确率</span><strong>{{ percent(sum.refuseRate) }}</strong><em>{{ sum.refuseTotal }} 道应拒答</em></div>
-        <div class="qae-card" :class="{ bad: sum.factMiss > 0 }"><span>事实遗漏</span><strong>{{ sum.factTotal ? sum.factMiss : '—' }}</strong><em>{{ sum.factTotal }} 道检查了必含事实</em></div>
-        <div class="qae-card"><span>保留问法通过率</span><strong>{{ percent(sum.holdoutPassRate) }}</strong><em>录入问法 {{ percent(sum.mainPassRate) }}（{{ sum.mainTotal }} 道）</em></div>
-        <div class="qae-card"><span>耗时 P50 / P95</span><strong>{{ lat(sum.faqLatency) }}</strong><em>直答；模型 {{ lat(sum.modelLatency) }}</em></div>
+        <div class="qae-card"><span>{{ $t('m0329') }}</span><strong>{{ percent(sum.passRate) }}</strong><em>{{ sum.pass }} / {{ sum.pass + sum.fail }}{{ $t('m0330') }} {{ sum.error }} {{ $t('m0331') }}{{ sum.review }} {{ $t('m0324') }}</em></div>
+        <div class="qae-card" :class="{ bad: sum.wrongDirect > 0 }"><span>{{ $t('m0332') }}</span><strong>{{ percent(sum.wrongDirectRate) }}</strong><em>{{ sum.wrongDirect }} / {{ sum.directs }} {{ $t('m0333') }}</em></div>
+        <div class="qae-card"><span>{{ $t('m0334') }}</span><strong>{{ percent(sum.refuseRate) }}</strong><em>{{ sum.refuseTotal }} {{ $t('m0335') }}</em></div>
+        <div class="qae-card" :class="{ bad: sum.factMiss > 0 }"><span>{{ $t('m0336') }}</span><strong>{{ sum.factTotal ? sum.factMiss : '—' }}</strong><em>{{ sum.factTotal }} {{ $t('m0337') }}</em></div>
+        <div class="qae-card"><span>{{ $t('m0338') }}</span><strong>{{ percent(sum.holdoutPassRate) }}</strong><em>{{ $t('m0339') }} {{ percent(sum.mainPassRate) }}（{{ sum.mainTotal }} {{ $t('m0340') }}</em></div>
+        <div class="qae-card"><span>{{ $t('m0341') }}</span><strong>{{ lat(sum.faqLatency) }}</strong><em>{{ $t('m0342') }} {{ lat(sum.modelLatency) }}</em></div>
       </div>
 
       <div class="qae-baseline">
-        <span class="qae-muted">对比</span>
+        <span class="qae-muted">{{ $t('m0343') }}</span>
         <select v-model="baselineId" @change="loadReport(report.id)">
-          <option value="">自动：同模式上一次完成的运行</option>
+          <option value="">{{ $t('m0344') }}</option>
           <option v-for="r in baselineOptions.filter(x => x.id !== report.id && x.mode === report.mode)" :key="r.id" :value="r.id">
-            {{ r.label || formatTime(r.createdAt) }}（{{ r.passed }} 通过）
+            {{ r.label || formatTime(r.createdAt) }}（{{ r.passed }} {{ $t('m0345') }}
           </option>
         </select>
         <template v-if="report.baseline">
-          <span class="qae-diff is-fail">新增失败 {{ report.baseline.newFailures.length }}</span>
-          <span class="qae-diff is-pass">修好 {{ report.baseline.fixed.length }}</span>
-          <span v-if="report.baseline.configChanges.length" class="qae-muted">配置变了：{{ report.baseline.configChanges.join('、') }}</span>
-          <span v-if="!report.baseline.comparable" class="qae-diff is-warn">有漂移，仅供参考</span>
+          <span class="qae-diff is-fail">{{ $t('m0346') }} {{ report.baseline.newFailures.length }}</span>
+          <span class="qae-diff is-pass">{{ $t('m0347') }} {{ report.baseline.fixed.length }}</span>
+          <span v-if="report.baseline.configChanges.length" class="qae-muted">{{ $t('m0348') }}{{ report.baseline.configChanges.join('、') }}</span>
+          <span v-if="!report.baseline.comparable" class="qae-diff is-warn">{{ $t('m0349') }}</span>
         </template>
-        <span v-else class="qae-muted">没有可对比的运行</span>
+        <span v-else class="qae-muted">{{ $t('m0350') }}</span>
       </div>
 
       <div class="qae-filter">
@@ -205,7 +205,7 @@
         <div v-for="r in pagedResults" :key="r.id" class="qae-result" :class="{ open: openId === r.id }">
           <div class="qae-result-head" @click="toggleResult(r)">
             <span class="qae-st" :class="'is-' + r.status.toLowerCase()">{{ RESULT_STATUS[r.status] }}</span>
-            <span v-if="isNewFailure(r)" class="qae-tag is-warn">新增</span>
+            <span v-if="isNewFailure(r)" class="qae-tag is-warn">{{ $t('m0351') }}</span>
             <span class="qae-result-q">{{ r.case.question }}</span>
             <span class="qae-muted qae-result-path">{{ PATH_TEXT[r.case.expectPath] }} → {{ actualText(r) }}</span>
             <span class="qae-muted">{{ r.latencyMs != null ? r.latencyMs + ' ms' : '' }}</span>
@@ -221,17 +221,17 @@
             </div>
             <div v-if="r.reply" class="qae-reply">{{ r.reply }}</div>
             <div class="qae-muted">
-              <template v-if="r.faqQuestion">{{ r.path === 'FAQ' ? '命中' : '最接近' }}「{{ r.faqQuestion }}」</template>
-              <template v-if="r.similarity != null"> · 相似度 {{ Number(r.similarity).toFixed(3) }}</template>
-              <template v-if="r.imageCount || r.videoCount"> · {{ r.imageCount }} 图 {{ r.videoCount }} 视频</template>
+              <template v-if="r.faqQuestion">{{ r.path === 'FAQ' ? $t('m0352') : $t('m0353') }}「{{ r.faqQuestion }}」</template>
+              <template v-if="r.similarity != null"> {{ $t('m0354') }} {{ Number(r.similarity).toFixed(3) }}</template>
+              <template v-if="r.imageCount || r.videoCount"> · {{ r.imageCount }} {{ $t('m0355') }} {{ r.videoCount }} {{ $t('m0356') }}</template>
               <template v-if="r.tokens"> · {{ r.tokens }} tokens</template>
-              <button v-if="r.hasTrace" type="button" class="qae-link" @click="loadTrace(r)">{{ traces[r.id] ? '收起链路' : '查看链路' }}</button>
+              <button v-if="r.hasTrace" type="button" class="qae-link" @click="loadTrace(r)">{{ traces[r.id] ? $t('m0357') : $t('m0358') }}</button>
             </div>
             <CallTracePanel v-if="traces[r.id] && traces[r.id].steps" :trace="traces[r.id]" compact />
             <pre v-else-if="traces[r.id]" class="qae-pre">{{ JSON.stringify(traces[r.id], null, 2) }}</pre>
           </div>
         </div>
-        <div v-if="!filteredResults.length" class="qae-empty"><p>没有符合条件的题</p></div>
+        <div v-if="!filteredResults.length" class="qae-empty"><p>{{ $t('m0359') }}</p></div>
       </div>
       <Pager v-if="filteredResults.length" v-model:page="resultPage" v-model:size="resultSize" :total="filteredResults.length" />
     </template>
@@ -240,47 +240,47 @@
     <div class="modal-backdrop" :class="{ open: caseOpen }" @click.self="caseOpen = false">
       <div class="modal-dialog qae-dialog">
         <div class="modal-header">
-          <h3>{{ form.id ? (canManage ? '编辑题目' : '查看题目') : '新建题目' }}</h3>
+          <h3>{{ form.id ? (canManage ? $t('m0360') : $t('m0361')) : $t('m0287') }}</h3>
           <button type="button" class="btn-modal-close" @click="caseOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body qae-form">
-          <label class="qae-field"><span>问题</span><input v-model="form.question" maxlength="500" :disabled="!canManage"></label>
-          <label class="qae-field"><span>分组</span><input v-model="form.groupName" placeholder="同一个标准问的不同说法填同一组" :disabled="!canManage"></label>
-          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="form.holdout" type="checkbox" :disabled="!canManage"> 保留问法（没录进 FAQ 的说法，单独统计）</span></label>
+          <label class="qae-field"><span>{{ $t('m0293') }}</span><input v-model="form.question" maxlength="500" :disabled="!canManage"></label>
+          <label class="qae-field"><span>{{ $t('m0294') }}</span><input v-model="form.groupName" :placeholder="$t('m0362')" :disabled="!canManage"></label>
+          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="form.holdout" type="checkbox" :disabled="!canManage"> {{ $t('m0363') }}</span></label>
           <div class="qae-field">
-            <span>期望</span>
+            <span>{{ $t('m0295') }}</span>
             <div class="qae-radios">
               <label v-for="(t, k) in PATH_TEXT" :key="k"><input v-model="form.expectPath" type="radio" :value="k" :disabled="!canManage"> {{ t }}</label>
             </div>
           </div>
-          <label v-if="form.expectPath === 'FAQ' || form.expectPath === 'ANY'" class="qae-field"><span>期望 FAQ ID</span><input v-model="form.expectFaqId" placeholder="可不填：只要直答就算" :disabled="!canManage"></label>
-          <label class="qae-field qae-top"><span>禁止 FAQ ID</span><textarea v-model="form.forbidText" rows="2" placeholder="一行一个，命中就算错" :disabled="!canManage"></textarea></label>
-          <label class="qae-field qae-top"><span>必含事实</span><textarea v-model="form.mustText" rows="3" placeholder="一行一项；一项里用 | 分隔几种说法，例如：1 分|一分" :disabled="!canManage"></textarea></label>
-          <label class="qae-field qae-top"><span>禁止事实</span><textarea v-model="form.mustNotText" rows="2" placeholder="一行一项，出现就算错，例如：B1|地铁口" :disabled="!canManage"></textarea></label>
+          <label v-if="form.expectPath === 'FAQ' || form.expectPath === 'ANY'" class="qae-field"><span>{{ $t('m0364') }}</span><input v-model="form.expectFaqId" :placeholder="$t('m0365')" :disabled="!canManage"></label>
+          <label class="qae-field qae-top"><span>{{ $t('m0366') }}</span><textarea v-model="form.forbidText" rows="2" :placeholder="$t('m0367')" :disabled="!canManage"></textarea></label>
+          <label class="qae-field qae-top"><span>{{ $t('m0368') }}</span><textarea v-model="form.mustText" rows="3" :placeholder="$t('m0369')" :disabled="!canManage"></textarea></label>
+          <label class="qae-field qae-top"><span>{{ $t('m0370') }}</span><textarea v-model="form.mustNotText" rows="2" :placeholder="$t('m0371')" :disabled="!canManage"></textarea></label>
           <div class="qae-field">
-            <span>图片 / 视频</span>
+            <span>{{ $t('m0372') }}</span>
             <div class="qae-radios">
-              <label><input v-model="form.expectMedia" type="radio" value="ANY" :disabled="!canManage"> 不限</label>
-              <label><input v-model="form.expectMedia" type="radio" value="YES" :disabled="!canManage"> 应该有</label>
-              <label><input v-model="form.expectMedia" type="radio" value="NO" :disabled="!canManage"> 不应有</label>
+              <label><input v-model="form.expectMedia" type="radio" value="ANY" :disabled="!canManage"> {{ $t('m0373') }}</label>
+              <label><input v-model="form.expectMedia" type="radio" value="YES" :disabled="!canManage"> {{ $t('m0374') }}</label>
+              <label><input v-model="form.expectMedia" type="radio" value="NO" :disabled="!canManage"> {{ $t('m0375') }}</label>
             </div>
           </div>
-          <label class="qae-field"><span>类别</span>
+          <label class="qae-field"><span>{{ $t('m0309') }}</span>
             <select v-model="form.category" :disabled="!canManage">
-              <option value="">不分类</option>
+              <option value="">{{ $t('m0376') }}</option>
               <option v-for="(t, k) in CATEGORY_TEXT" :key="k" :value="k">{{ t }}</option>
             </select>
           </label>
-          <label class="qae-field qae-top"><span>期望条目</span><textarea v-model="form.expectedText" rows="2" placeholder="列举题用：一行一个名称，回答里要全有" :disabled="!canManage"></textarea></label>
-          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="form.allowRefusal" type="checkbox" :disabled="!canManage"> 回答「无法确认」也算对</span></label>
-          <label class="qae-field"><span>备注</span><input v-model="form.note" maxlength="500" :disabled="!canManage"></label>
-          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="form.enabled" type="checkbox" :disabled="!canManage"> 启用</span></label>
+          <label class="qae-field qae-top"><span>{{ $t('m0377') }}</span><textarea v-model="form.expectedText" rows="2" :placeholder="$t('m0378')" :disabled="!canManage"></textarea></label>
+          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="form.allowRefusal" type="checkbox" :disabled="!canManage"> {{ $t('m0379') }}</span></label>
+          <label class="qae-field"><span>{{ $t('m0380') }}</span><input v-model="form.note" maxlength="500" :disabled="!canManage"></label>
+          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="form.enabled" type="checkbox" :disabled="!canManage"> {{ $t('m0187') }}</span></label>
         </div>
         <div class="modal-footer">
-          <button v-if="form.id && canManage" type="button" class="btn-secondary qae-danger qae-left" :disabled="busy" @click="removeOne">删除</button>
-          <button type="button" class="btn-secondary" @click="caseOpen = false">{{ canManage ? '取消' : '关闭' }}</button>
+          <button v-if="form.id && canManage" type="button" class="btn-secondary qae-danger qae-left" :disabled="busy" @click="removeOne">{{ $t('m0327') }}</button>
+          <button type="button" class="btn-secondary" @click="caseOpen = false">{{ canManage ? $t('m0175') : $t('m0381') }}</button>
           <button v-if="canManage" type="button" class="btn-create-agent" :disabled="busy || !form.question.trim()" @click="saveCase">
-            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>保存</span>
+            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>{{ $t('m0382') }}</span>
           </button>
         </div>
       </div>
@@ -290,23 +290,23 @@
     <div class="modal-backdrop" :class="{ open: faqOpen }" @click.self="faqOpen = false">
       <div class="modal-dialog qae-dialog-sm">
         <div class="modal-header">
-          <h3>从 FAQ 生成题目</h3>
+          <h3>{{ $t('m0383') }}</h3>
           <button type="button" class="btn-modal-close" @click="faqOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body qae-form">
-          <p class="qae-muted">每条 FAQ 生成一道「应直答这条 FAQ」的题，问题和 FAQ 相同的跳过。生成的是录入问法，泛化能力要靠你另加的保留问法来测。</p>
-          <label class="qae-field"><span>知识库</span>
+          <p class="qae-muted">{{ $t('m0384') }}</p>
+          <label class="qae-field"><span>{{ $t('m0385') }}</span>
             <select v-model="faqForm.knowledgeBaseId">
               <option v-for="kb in kbOptions" :key="kb.id" :value="kb.id">{{ kb.name }}</option>
             </select>
           </label>
-          <label class="qae-field"><span>最多</span><input v-model.number="faqForm.limit" type="number" min="1" max="500"> <span class="qae-muted">条 FAQ</span></label>
-          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="faqForm.includeAliases" type="checkbox"> 带上已审核的相似问法</span></label>
+          <label class="qae-field"><span>{{ $t('m0386') }}</span><input v-model.number="faqForm.limit" type="number" min="1" max="500"> <span class="qae-muted">{{ $t('m0387') }}</span></label>
+          <label class="qae-field"><span></span><span class="qae-inline"><input v-model="faqForm.includeAliases" type="checkbox"> {{ $t('m0388') }}</span></label>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="faqOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="faqOpen = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-create-agent" :disabled="busy || !faqForm.knowledgeBaseId" @click="fromFaq">
-            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>生成</span>
+            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>{{ $t('m0389') }}</span>
           </button>
         </div>
       </div>
@@ -316,36 +316,36 @@
     <div class="modal-backdrop" :class="{ open: startOpen }" @click.self="startOpen = false">
       <div class="modal-dialog qae-dialog-sm">
         <div class="modal-header">
-          <h3>开始评测</h3>
+          <h3>{{ $t('m0315') }}</h3>
           <button type="button" class="btn-modal-close" @click="startOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="modal-body qae-form">
           <div class="qae-modes">
             <label :class="{ active: startForm.mode === 'MATCH' }">
               <input v-model="startForm.mode" type="radio" value="MATCH">
-              <strong>只测匹配</strong><span>只跑 FAQ 直答匹配，不调用模型，不花钱，几秒钟跑完</span>
+              <strong>{{ $t('m0318') }}</strong><span>{{ $t('m0390') }}</span>
             </label>
             <label :class="{ active: startForm.mode === 'FULL' }">
               <input v-model="startForm.mode" type="radio" value="FULL">
-              <strong>完整问答</strong><span>和线上一样走完整流程，没直答的会调用模型，按模型计费</span>
+              <strong>{{ $t('m0317') }}</strong><span>{{ $t('m0391') }}</span>
             </label>
           </div>
-          <label class="qae-field"><span>名称</span><input v-model="startForm.label" placeholder="可不填，例如：调门槛前" maxlength="200"></label>
+          <label class="qae-field"><span>{{ $t('m0042') }}</span><input v-model="startForm.label" :placeholder="$t('m0392')" maxlength="200"></label>
           <div v-if="estimate" class="qae-est">
-            <div>共 <strong>{{ estimate.count }}</strong> 道启用的题<template v-if="estimate.count > estimate.max">，只跑前 {{ estimate.max }} 道</template></div>
-            <div v-if="!estimate.faqDirectEnabled" class="qae-warn-text">这个智能体没打开 FAQ 直答，{{ startForm.mode === 'MATCH' ? '只测匹配的结果只能参考' : '所有题都会交给模型' }}。</div>
+            <div>{{ $t('m0038') }} <strong>{{ estimate.count }}</strong> {{ $t('m0393') }}<template v-if="estimate.count > estimate.max">{{ $t('m0394') }} {{ estimate.max }} {{ $t('m0395') }}</template></div>
+            <div v-if="!estimate.faqDirectEnabled" class="qae-warn-text">{{ $t('m0396') }}{{ startForm.mode === 'MATCH' ? $t('m0397') : $t('m0398') }}。</div>
             <template v-if="startForm.mode === 'FULL'">
-              <div>最多调用模型 {{ estimate.maxModelCalls }} 次，约 {{ (estimate.estimatedTokens || 0).toLocaleString() }} tokens（{{ estimate.model || '智能体的模型' }}）</div>
-              <div v-if="estimate.skippedTools?.length" class="qae-muted">评测不调用外部工具：{{ estimate.skippedTools.join('、') }}</div>
-              <div class="qae-muted">每题最长等 120 秒，可以随时停止。评测不写会话日志，也不计入调用统计。</div>
+              <div>{{ $t('m0399') }} {{ estimate.maxModelCalls }} {{ $t('m0400') }} {{ (estimate.estimatedTokens || 0).toLocaleString() }} tokens（{{ estimate.model || $t('m0401') }}）</div>
+              <div v-if="estimate.skippedTools?.length" class="qae-muted">{{ $t('m0402') }}{{ estimate.skippedTools.join('、') }}</div>
+              <div class="qae-muted">{{ $t('m0403') }}</div>
             </template>
-            <div v-if="estimate.running" class="qae-warn-text">这个智能体正在评测，请等它完成。</div>
+            <div v-if="estimate.running" class="qae-warn-text">{{ $t('m0404') }}</div>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="startOpen = false">取消</button>
+          <button type="button" class="btn-secondary" @click="startOpen = false">{{ $t('m0175') }}</button>
           <button type="button" class="btn-create-agent" :disabled="busy || !estimate || !estimate.count || estimate.running" @click="start">
-            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i><span>开始</span>
+            <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-play'"></i><span>{{ $t('m0405') }}</span>
           </button>
         </div>
       </div>
@@ -354,6 +354,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -367,21 +368,21 @@ const props = defineProps({
 })
 const { showToast } = useToast()
 
-const PATH_TEXT = { ANY: '不限', FAQ: '应直答', NOT_FAQ: '不应直答', REFUSE: '应拒答' }
-const SOURCE_TEXT = { JSON: 'JSON', MANUAL: '手动', EXCEL: 'Excel', FAQ: 'FAQ', CORRECTION: '日志纠错' }
-const RUN_STATUS = { QUEUED: '排队中', RUNNING: '运行中', DONE: '已完成', FAILED: '失败', CANCELLED: '已停止', INTERRUPTED: '已中断' }
-const RESULT_STATUS = { PASS: '通过', FAIL: '未通过', ERROR: '异常', REVIEW: '待复核', PENDING: '未运行' }
+const PATH_TEXT = { get ANY() { return t('m0373') }, get FAQ() { return t('m0406') }, get NOT_FAQ() { return t('m0407') }, get REFUSE() { return t('m0408') } }
+const SOURCE_TEXT = { JSON: 'JSON', get MANUAL() { return t('m0409') }, EXCEL: 'Excel', FAQ: 'FAQ', get CORRECTION() { return t('m0410') } }
+const RUN_STATUS = { get QUEUED() { return t('m0411') }, get RUNNING() { return t('m0192') }, get DONE() { return t('m0302') }, get FAILED() { return t('m0412') }, get CANCELLED() { return t('m0413') }, get INTERRUPTED() { return t('m0414') } }
+const RESULT_STATUS = { get PASS() { return t('m0321') }, get FAIL() { return t('m0322') }, get ERROR() { return t('m0323') }, get REVIEW() { return t('m0324') }, get PENDING() { return t('m0415') } }
 const FILTERS = [
-  { value: 'all', label: '全部' },
-  { value: 'FAIL', label: '未通过' },
-  { value: 'new', label: '新增失败' },
-  { value: 'ERROR', label: '异常' },
-  { value: 'REVIEW', label: '待复核' },
-  { value: 'PASS', label: '通过' }
+  { value: 'all', get label() { return t('m0223') } },
+  { value: 'FAIL', get label() { return t('m0322') } },
+  { value: 'new', get label() { return t('m0346') } },
+  { value: 'ERROR', get label() { return t('m0323') } },
+  { value: 'REVIEW', get label() { return t('m0324') } },
+  { value: 'PASS', get label() { return t('m0321') } }
 ]
 
-const CATEGORY_TEXT = { SIMPLE: '简单', COMPOUND: '复合', ENUM: '列举', MISSING: '资料没有', CONFLICT: '资料冲突', ACCESS: '无权限' }
-const MODE_TEXT = { PRE_RETRIEVE: '先检索后回答', AGENTIC: '模型自主检索' }
+const CATEGORY_TEXT = { get SIMPLE() { return t('m0416') }, get COMPOUND() { return t('m0417') }, get ENUM() { return t('m0418') }, get MISSING() { return t('m0419') }, get CONFLICT() { return t('m0420') }, get ACCESS() { return t('m0421') } }
+const MODE_TEXT = { get PRE_RETRIEVE() { return t('m0422') }, get AGENTIC() { return t('m0423') } }
 const base = computed(() => `/api/agents/${encodeURIComponent(props.agent.id)}/qa-eval`)
 const view = ref('cases')
 const cases = ref([])
@@ -415,18 +416,18 @@ const Pager = defineComponent({
       const pages = Math.max(1, Math.ceil(p.total / p.size))
       return h('div', { class: 'logs-pager' }, [
         h('div', { class: 'logs-pager-info' }, [
-          h('span', `共 ${p.total} 条`),
+          h('span', t('m0424', { p0: p.total })),
           h('select', {
             class: 'logs-size-select', value: p.size,
             onChange: e => { emit('update:size', Number(e.target.value)); emit('update:page', 1) }
-          }, [10, 20, 50].map(n => h('option', { value: n, selected: n === p.size }, `${n} 条/页`)))
+          }, [10, 20, 50].map(n => h('option', { value: n, selected: n === p.size }, t('m0425', { p0: n }))))
         ]),
         h('div', { class: 'logs-pager-controls' }, [
           h('button', { type: 'button', disabled: p.page <= 1, onClick: () => emit('update:page', p.page - 1) },
-            [h('i', { class: 'fa-solid fa-chevron-left' }), ' 上一页']),
-          h('span', { class: 'logs-page-indicator' }, `第 ${p.page} / ${pages} 页`),
+            [h('i', { class: 'fa-solid fa-chevron-left' }), t('m0426')]),
+          h('span', { class: 'logs-page-indicator' }, t('m0427', { p0: p.page, p1: pages })),
           h('button', { type: 'button', disabled: p.page >= pages, onClick: () => emit('update:page', p.page + 1) },
-            ['下一页 ', h('i', { class: 'fa-solid fa-chevron-right' })])
+            [t('m0428'), h('i', { class: 'fa-solid fa-chevron-right' })])
         ])
       ])
     }
@@ -463,14 +464,14 @@ function isNewFailure(r) {
   return newFailureIds.value.has(r.id)
 }
 function actualText(r) {
-  if (r.status === 'PENDING') return '未运行'
-  if (r.status === 'ERROR' && !r.path) return '异常'
-  if (r.path === 'FAQ') return '直答'
-  if (r.path === 'FAQ_MISS') return '固定回答'
-  return '交给模型'
+  if (r.status === 'PENDING') return t('m0415')
+  if (r.status === 'ERROR' && !r.path) return t('m0323')
+  if (r.path === 'FAQ') return t('m0429')
+  if (r.path === 'FAQ_MISS') return t('m0430')
+  return t('m0431')
 }
 function percent(v) {
-  return v == null ? '暂无' : (v * 100).toFixed(1).replace(/\.0$/, '') + '%'
+  return v == null ? t('m0432') : (v * 100).toFixed(1).replace(/\.0$/, '') + '%'
 }
 function lat(l) {
   if (!l || !l.count) return '—'
@@ -556,7 +557,7 @@ async function saveCase() {
     : await http.post(`${base.value}/cases`, body)
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
     return
   }
   caseOpen.value = false
@@ -567,7 +568,7 @@ async function deleteIds(ids) {
   const res = await http.post(`${base.value}/cases/delete`, { ids })
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
     return false
   }
   selected.value = new Set()
@@ -575,11 +576,11 @@ async function deleteIds(ids) {
   return true
 }
 async function removeSelected() {
-  if (!(await confirmDialog({ title: `删除所选的 ${selected.value.size} 道题？`, message: '已经跑过的评测结果不受影响。', confirmText: '删除', tone: 'danger' }))) return
+  if (!(await confirmDialog({ title: t('m0434', { p0: selected.value.size }), message: t('m0435'), confirmText: t('m0327'), tone: 'danger' }))) return
   await deleteIds([...selected.value])
 }
 async function removeOne() {
-  if (!(await confirmDialog({ title: '删除这道题？', message: form.question, confirmText: '删除', tone: 'danger' }))) return
+  if (!(await confirmDialog({ title: t('m0436'), message: form.question, confirmText: t('m0327'), tone: 'danger' }))) return
   if (await deleteIds([form.id])) caseOpen.value = false
 }
 
@@ -599,10 +600,10 @@ async function fromFaq() {
   const res = await http.post(`${base.value}/cases/from-faq`, { ...faqForm })
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '生成失败', 'error')
+    showToast(res.message || t('m0437'), 'error')
     return
   }
-  showToast(`生成 ${res.data.created} 道题${res.data.skipped ? `，${res.data.skipped} 道已有，跳过` : ''}`, 'success')
+  showToast(t('m0438', { p0: res.data.created, p1: res.data.skipped ? t('m0439', { p0: res.data.skipped }) : '' }), 'success')
   faqOpen.value = false
   await loadCases()
 }
@@ -632,17 +633,17 @@ async function importFile(e) {
   }
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '导入失败', 'error', 6000)
+    showToast(res.message || t('m0440'), 'error', 6000)
     return
   }
   const d = res.data
   const errs = d.errors || []
-  showToast(`导入 ${d.created} 道${d.skipped ? `，${d.skipped} 道重复跳过` : ''}${errs.length ? `，${errs.length} 行有错：第 ${errs[0].row} 行 ${errs[0].message}` : ''}`,
+  showToast(t('m0441', { p0: d.created, p1: d.skipped ? t('m0442', { p0: d.skipped }) : '', p2: errs.length ? t('m0443', { p0: errs.length, p1: errs[0].row, p2: errs[0].message }) : '' }),
     errs.length ? 'warning' : 'success', errs.length ? 8000 : 4000)
   await loadCases()
 }
 function downloadTemplate() {
-  downloadFile(`${base.value}/cases/template`, '问答评测题目模板.xlsx')
+  downloadFile(`${base.value}/cases/template`, t('m0444'))
 }
 
 // ---------- 运行 ----------
@@ -677,15 +678,15 @@ const pagedBaselineRows = computed(() => (baseline.value?.rows || []).slice((bas
 
 async function startBaseline() {
   const count = cases.value.filter(c => c.enabled && (!baselineGroup.value || c.groupName === baselineGroup.value)).length
-  if (!(await confirmDialog({ title: '跑基线对比？', message: `${count} 道题，两种旧的检索方式各跑 3 次，最多调用模型约 ${count * 6} 次起，按模型计费。通道不支持工具时只跑一种。`, confirmText: '开始', tone: 'warning' }))) return
+  if (!(await confirmDialog({ title: t('m0445'), message: t('m0446', { p0: count, p1: count * 6 }), confirmText: t('m0405'), tone: 'warning' }))) return
   busy.value = true
   const res = await http.post(`${base.value}/baselines`, { groupName: baselineGroup.value || null, repeats: 3 })
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '开始失败', 'error')
+    showToast(res.message || t('m0447'), 'error')
     return
   }
-  if (res.data.agenticSkipped) showToast('当前通道不支持工具调用，只跑「先检索后回答」', 'warning', 5000)
+  if (res.data.agenticSkipped) showToast(t('m0448'), 'warning', 5000)
   await loadRuns()
   openBaseline(res.data.batchId)
 }
@@ -693,7 +694,7 @@ async function openBaseline(batchId) {
   clearTimeout(baselineTimer)
   const res = await http.get(`${base.value}/baselines/${encodeURIComponent(batchId)}`)
   if (!res.success) {
-    showToast(res.message || '加载基线报告失败', 'error')
+    showToast(res.message || t('m0449'), 'error')
     return
   }
   if (baseline.value?.batchId !== batchId) baselinePage.value = 1
@@ -706,7 +707,7 @@ function closeBaseline() {
   loadRuns()
 }
 function exportBaseline() {
-  downloadFile(`${base.value}/baselines/${encodeURIComponent(baseline.value.batchId)}/export`, `基线报告-${baseline.value.batchId}.csv`)
+  downloadFile(`${base.value}/baselines/${encodeURIComponent(baseline.value.batchId)}/export`, t('m0450', { p0: baseline.value.batchId }))
 }
 
 const startOpen = ref(false)
@@ -716,7 +717,7 @@ async function loadEstimate() {
   estimate.value = null
   const res = await http.post(`${base.value}/estimate`, { mode: startForm.mode })
   if (res.success) estimate.value = res.data
-  else showToast(res.message || '估算失败', 'error')
+  else showToast(res.message || t('m0451'), 'error')
 }
 function openStart() {
   startForm.mode = 'MATCH'
@@ -730,7 +731,7 @@ async function start() {
   const res = await http.post(`${base.value}/runs`, { mode: startForm.mode, label: startForm.label.trim() || null })
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '启动失败', 'error', 6000)
+    showToast(res.message || t('m0452'), 'error', 6000)
     return
   }
   startOpen.value = false
@@ -741,18 +742,18 @@ async function start() {
 }
 async function cancel(r) {
   const res = await http.post(`${base.value}/runs/${encodeURIComponent(r.id)}/cancel`)
-  if (!res.success) showToast(res.message || '停止失败', 'error')
+  if (!res.success) showToast(res.message || t('m0453'), 'error')
   loadRuns()
 }
 async function resume(r) {
   const res = await http.post(`${base.value}/runs/${encodeURIComponent(r.id)}/resume`)
-  if (!res.success) showToast(res.message || '续跑失败', 'error')
+  if (!res.success) showToast(res.message || t('m0454'), 'error')
   loadRuns()
 }
 async function removeRun(r) {
-  if (!(await confirmDialog({ title: '删除这次运行？', message: `「${r.label || formatTime(r.createdAt)}」和它的逐题结果会一起删除，不能恢复。`, confirmText: '删除', tone: 'danger' }))) return
+  if (!(await confirmDialog({ title: t('m0455'), message: t('m0456', { p0: r.label || formatTime(r.createdAt) }), confirmText: t('m0327'), tone: 'danger' }))) return
   const res = await http.delete(`${base.value}/runs/${encodeURIComponent(r.id)}`)
-  if (!res.success) showToast(res.message || '删除失败', 'error')
+  if (!res.success) showToast(res.message || t('m0433'), 'error')
   loadRuns()
 }
 
@@ -768,7 +769,7 @@ async function openReport(r) {
 async function loadReport(id, silent = false) {
   const res = await http.get(`${base.value}/runs/${encodeURIComponent(id)}`, { baseline: baselineId.value })
   if (!res.success) {
-    if (!silent) showToast(res.message || '加载报告失败', 'error')
+    if (!silent) showToast(res.message || t('m0457'), 'error')
     return
   }
   report.value = res.data
@@ -783,7 +784,7 @@ async function loadTrace(r) {
   }
   const res = await http.get(`${base.value}/runs/${encodeURIComponent(report.value.id)}/results/${encodeURIComponent(r.id)}/trace`)
   if (!res.success || !res.data) {
-    showToast(res.message || '没有链路记录', 'info')
+    showToast(res.message || t('m0458'), 'info')
     return
   }
   try {
@@ -793,7 +794,7 @@ async function loadTrace(r) {
   }
 }
 function exportCsv() {
-  downloadFile(`${base.value}/runs/${encodeURIComponent(report.value.id)}/export`, `问答评测结果-${report.value.id}.csv`)
+  downloadFile(`${base.value}/runs/${encodeURIComponent(report.value.id)}/export`, t('m0459', { p0: report.value.id }))
 }
 
 onMounted(() => { loadCases(); loadRuns() })

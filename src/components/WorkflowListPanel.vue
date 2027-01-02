@@ -2,34 +2,34 @@
   <div class="wl">
     <div class="dashboard-header-bar">
       <div class="header-bar-left">
-        <h2 class="header-bar-title">工作流</h2>
+        <h2 class="header-bar-title">{{ $t('m3792') }}</h2>
       </div>
       <div class="wl-head-actions">
-        <button type="button" class="wl-btn wl-import" @click="fileInput.click()"><i class="fa-solid fa-file-import" aria-hidden="true"></i> 导入</button>
+        <button type="button" class="wl-btn wl-import" @click="fileInput.click()"><i class="fa-solid fa-file-import" aria-hidden="true"></i> {{ $t('m4560') }}</button>
         <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="onFile">
-        <button type="button" class="btn-create-agent" @click="openLibrary"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>新建工作流</span></button>
+        <button type="button" class="btn-create-agent" @click="openLibrary"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>{{ $t('m4992') }}</span></button>
       </div>
     </div>
 
     <section class="stats-grid">
-      <div class="stat-card"><div class="stat-info"><span class="stat-label">工作流总数</span><span class="stat-value">{{ stats.total }}</span></div><div class="stat-icon-wrapper icon-blue"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></div></div>
-      <div class="stat-card"><div class="stat-info"><span class="stat-label">已上线</span><span class="stat-value">{{ stats.online }}</span></div><div class="stat-icon-wrapper icon-emerald"><i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i></div></div>
-      <div class="stat-card"><div class="stat-info"><span class="stat-label">有未发布改动</span><span class="stat-value">{{ stats.changed }}</span></div><div class="stat-icon-wrapper icon-amber"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></div></div>
-      <div class="stat-card"><div class="stat-info"><span class="stat-label">已归档</span><span class="stat-value">{{ stats.archived }}</span></div><div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-box-archive" aria-hidden="true"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m4993') }}</span><span class="stat-value">{{ stats.total }}</span></div><div class="stat-icon-wrapper icon-blue"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m4251') }}</span><span class="stat-value">{{ stats.online }}</span></div><div class="stat-icon-wrapper icon-emerald"><i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m4994') }}</span><span class="stat-value">{{ stats.changed }}</span></div><div class="stat-icon-wrapper icon-amber"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><span class="stat-label">{{ $t('m4995') }}</span><span class="stat-value">{{ stats.archived }}</span></div><div class="stat-icon-wrapper icon-purple"><i class="fa-solid fa-box-archive" aria-hidden="true"></i></div></div>
     </section>
 
     <div class="wl-bar">
-      <div class="wl-tabs" role="group" aria-label="状态">
+      <div class="wl-tabs" role="group" :aria-label="$t('m0045')">
         <button v-for="f in FILTERS" :key="f.value" type="button" :class="{ on: status === f.value }" :aria-pressed="status === f.value" @click="setStatus(f.value)">
           <i class="fa-solid" :class="f.icon" aria-hidden="true"></i> {{ f.label }} <span>{{ f.value === 'ACTIVE' ? stats.total : stats.archived }}</span>
         </button>
       </div>
       <search class="wl-search">
-        <label class="wl-sr" for="wl-keyword">按名称搜索</label>
+        <label class="wl-sr" for="wl-keyword">{{ $t('m4996') }}</label>
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input id="wl-keyword" v-model.trim="keyword" type="search" autocomplete="off" placeholder="搜索工作流名称" @input="onKeyword">
+        <input id="wl-keyword" v-model.trim="keyword" type="search" autocomplete="off" :placeholder="$t('m4148')" @input="onKeyword">
       </search>
-      <button type="button" class="btn-refresh" title="刷新列表" aria-label="刷新列表" @click="load"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }" aria-hidden="true"></i></button>
+      <button type="button" class="btn-refresh" :title="$t('m4733')" :aria-label="$t('m4733')" @click="load"><i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }" aria-hidden="true"></i></button>
     </div>
 
     <p v-if="error" class="wl-error" role="alert">{{ error }}</p>
@@ -39,44 +39,44 @@
         <table class="agent-table">
           <thead>
             <tr>
-              <th scope="col" style="min-width: 280px;">工作流</th>
-              <th scope="col" style="min-width: 110px;">所属账号</th>
-              <th scope="col" style="min-width: 150px;">版本</th>
-              <th scope="col" style="min-width: 110px;">上线状态</th>
-              <th scope="col" style="min-width: 140px;">最近更新</th>
-              <th scope="col" style="min-width: 190px; text-align: right;">操作</th>
+              <th scope="col" style="min-width: 280px;">{{ $t('m3792') }}</th>
+              <th scope="col" style="min-width: 110px;">{{ $t('m0489') }}</th>
+              <th scope="col" style="min-width: 150px;">{{ $t('m4526') }}</th>
+              <th scope="col" style="min-width: 110px;">{{ $t('m4997') }}</th>
+              <th scope="col" style="min-width: 140px;">{{ $t('m4998') }}</th>
+              <th scope="col" style="min-width: 190px; text-align: right;">{{ $t('m1475') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in records" :key="row.id">
               <td>
                 <div class="table-agent-meta">
-                  <button type="button" class="wl-tile" :style="{ '--tile': iconOf(row.icon).color }" title="换图标" :disabled="row.access === 'VIEW'" :aria-label="`换 ${row.name} 的图标`" @click="openIcon(row)">
+                  <button type="button" class="wl-tile" :style="{ '--tile': iconOf(row.icon).color }" :title="$t('m4999')" :disabled="row.access === 'VIEW'" :aria-label="$t('m5000', { p0: row.name })" @click="openIcon(row)">
                     <i class="fa-solid" :class="iconOf(row.icon).icon" aria-hidden="true"></i>
                   </button>
                   <div class="table-agent-info">
-                    <span class="wl-name-line"><RouterLink class="table-agent-title wl-name" :to="`/workflows/${row.id}`" :title="row.name">{{ row.name }}</RouterLink><span v-if="row.access !== 'OWNER'" class="spec-badge wl-shared">{{ row.access === 'EDIT' ? '协作 · 可编辑' : '协作 · 只看' }}</span></span>
-                    <span class="wl-desc" :title="row.description">{{ row.description || '暂无说明' }}</span>
+                    <span class="wl-name-line"><RouterLink class="table-agent-title wl-name" :to="`/workflows/${row.id}`" :title="row.name">{{ row.name }}</RouterLink><span v-if="row.access !== 'OWNER'" class="spec-badge wl-shared">{{ row.access === 'EDIT' ? $t('m5001') : $t('m5002') }}</span></span>
+                    <span class="wl-desc" :title="row.description">{{ row.description || $t('m5003') }}</span>
                   </div>
                 </div>
               </td>
               <td><div class="table-owner-cell"><i class="fa-regular fa-user" aria-hidden="true"></i><span>{{ row.ownerName || '—' }}</span></div></td>
               <td>
-                <span class="spec-badge">{{ row.latestVersion ? `v${row.latestVersion}` : '未发布' }}</span>
-                <span v-if="row.latestVersion && row.unpublished" class="spec-badge wl-changed">草稿有改动</span>
+                <span class="spec-badge">{{ row.latestVersion ? `v${row.latestVersion}` : $t('m5004') }}</span>
+                <span v-if="row.latestVersion && row.unpublished" class="spec-badge wl-changed">{{ $t('m5005') }}</span>
               </td>
               <td>
                 <div class="badge-status" :class="row.releaseState === 'ONLINE' ? 'badge-success' : row.releaseState === 'OFFLINE' ? 'badge-danger' : 'badge-warning'">
                   <span class="status-dot"></span>
-                  <span>{{ row.releaseState === 'ONLINE' ? `已上线 v${row.onlineVersion}` : row.releaseState === 'OFFLINE' ? '已下线' : '未上线' }}</span>
+                  <span>{{ row.releaseState === 'ONLINE' ? $t('m5006', { p0: row.onlineVersion }) : row.releaseState === 'OFFLINE' ? $t('m5007') : $t('m4252') }}</span>
                 </div>
               </td>
               <td class="wl-num">{{ formatTime(row.updatedAt) }}</td>
               <td style="text-align: right; white-space: nowrap;">
                 <div class="agent-actions" style="justify-content: flex-end; flex-wrap: nowrap;">
-                  <RouterLink class="btn-card-action btn-chat-primary wl-open" :to="`/workflows/${row.id}`" :aria-label="`编排 ${row.name}`"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span>编排</span></RouterLink>
-                  <RouterLink class="btn-card-action btn-action-icon wl-open" title="日志" :to="`/workflows/${row.id}/logs`" :aria-label="`看 ${row.name} 的日志`"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></RouterLink>
-                  <button type="button" class="btn-card-action btn-action-icon" title="更多：复制、导出、协作者、归档、删除" :aria-label="`${row.name} 的更多操作`" aria-haspopup="menu" @click="openMore($event, row)"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
+                  <RouterLink class="btn-card-action btn-chat-primary wl-open" :to="`/workflows/${row.id}`" :aria-label="$t('m5008', { p0: row.name })"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span>{{ $t('m5009') }}</span></RouterLink>
+                  <RouterLink class="btn-card-action btn-action-icon wl-open" :title="$t('m0217')" :to="`/workflows/${row.id}/logs`" :aria-label="$t('m5010', { p0: row.name })"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></RouterLink>
+                  <button type="button" class="btn-card-action btn-action-icon" :title="$t('m5011')" :aria-label="$t('m5012', { p0: row.name })" aria-haspopup="menu" @click="openMore($event, row)"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
                 </div>
               </td>
             </tr>
@@ -86,22 +86,22 @@
     </div>
 
     <div v-else class="empty-state">
-      <h4>{{ loading ? '加载中…' : keyword ? '没有找到匹配的工作流' : status === 'ARCHIVED' ? '没有归档的工作流' : '还没有工作流' }}</h4>
-      <p v-if="!loading && !keyword && status === 'ACTIVE'" class="wl-desc">点「新建工作流」，从模板开始。</p>
+      <h4>{{ loading ? $t('m0597') : keyword ? $t('m5013') : status === 'ARCHIVED' ? $t('m5014') : $t('m4149') }}</h4>
+      <p v-if="!loading && !keyword && status === 'ACTIVE'" class="wl-desc">{{ $t('m5015') }}</p>
     </div>
 
     <section class="pagination-container">
-      <div class="page-summary">共 {{ total }} 个工作流 · 第 {{ page }} / {{ totalPages }} 页</div>
+      <div class="page-summary">{{ $t('m0038') }} {{ total }} {{ $t('m5016') }} {{ page }} / {{ totalPages }} {{ $t('m0244') }}</div>
       <div class="pagination-controls">
-        <label class="wl-sr" for="wl-size">每页条数</label>
+        <label class="wl-sr" for="wl-size">{{ $t('m3359') }}</label>
         <select id="wl-size" v-model.number="size" class="status-select" @change="reload">
-          <option :value="10">10 条/页</option>
-          <option :value="20">20 条/页</option>
-          <option :value="50">50 条/页</option>
+          <option :value="10">{{ $t('m0239') }}</option>
+          <option :value="20">{{ $t('m0240') }}</option>
+          <option :value="50">{{ $t('m0241') }}</option>
         </select>
-        <button type="button" class="btn-page" aria-label="上一页" :disabled="page <= 1" @click="go(page - 1)"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="btn-page" :aria-label="$t('m0242')" :disabled="page <= 1" @click="go(page - 1)"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
         <button v-for="n in totalPages" :key="n" type="button" class="btn-page" :class="{ active: n === page }" :aria-current="n === page ? 'page' : undefined" @click="go(n)">{{ n }}</button>
-        <button type="button" class="btn-page" aria-label="下一页" :disabled="page >= totalPages" @click="go(page + 1)"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" class="btn-page" :aria-label="$t('m0245')" :disabled="page >= totalPages" @click="go(page + 1)"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
       </div>
     </section>
 
@@ -111,9 +111,9 @@
 
     <dialog ref="iconDialog" class="wl-dialog" aria-labelledby="wl-icon-title" closedby="any">
       <form class="wl-form" @submit.prevent="saveIcon">
-        <h2 id="wl-icon-title">换图标</h2>
+        <h2 id="wl-icon-title">{{ $t('m4999') }}</h2>
         <fieldset class="wl-icons">
-          <legend>图标</legend>
+          <legend>{{ $t('m5017') }}</legend>
           <label v-for="(item, key) in WORKFLOW_ICONS" :key="key" class="wl-pick" :style="{ '--tile': item.color }" :title="item.label">
             <input v-model="iconDraft.icon" type="radio" name="edit-icon" :value="key" class="wl-sr">
             <span class="wl-tile"><i class="fa-solid" :class="item.icon" aria-hidden="true"></i></span>
@@ -121,8 +121,8 @@
           </label>
         </fieldset>
         <div class="wl-form-actions">
-          <button type="button" class="wl-btn" @click="iconDialog.close()">取消</button>
-          <button type="submit" class="wl-btn primary">保存</button>
+          <button type="button" class="wl-btn" @click="iconDialog.close()">{{ $t('m0175') }}</button>
+          <button type="submit" class="wl-btn primary">{{ $t('m0382') }}</button>
         </div>
       </form>
     </dialog>
@@ -130,6 +130,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onActivated, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { http } from '../api/http'
@@ -151,7 +152,7 @@ const page = ref(1)
 const size = ref(10)
 const keyword = ref('')
 const status = ref('ACTIVE')
-const FILTERS = [{ value: 'ACTIVE', label: '使用中', icon: 'fa-circle-play' }, { value: 'ARCHIVED', label: '已归档', icon: 'fa-box-archive' }]
+const FILTERS = [{ value: 'ACTIVE', get label() { return t('m5018') }, icon: 'fa-circle-play' }, { value: 'ARCHIVED', get label() { return t('m4995') }, icon: 'fa-box-archive' }]
 const stats = reactive({ total: 0, online: 0, changed: 0, archived: 0 })
 
 function setStatus(value) {
@@ -174,7 +175,7 @@ async function load() {
   if (mine !== sequence) return
   loading.value = false
   if (!res.success) {
-    error.value = res.message || '加载失败'
+    error.value = res.message || t('m1570')
     return
   }
   records.value = res.data.records
@@ -213,37 +214,37 @@ function openIcon(row) {
 async function saveIcon() {
   const res = await http.patch(`/api/workflows/${iconDraft.id}`, { icon: iconDraft.icon })
   iconDialog.value.close()
-  if (!res.success) showToast(res.message || '操作失败', 'error')
+  if (!res.success) showToast(res.message || t('m0946'), 'error')
   else load()
 }
 
 async function remove(row) {
-  if (!(await confirmDialog({ title: '删除工作流', message: `删除「${row.name}」和它的所有版本，不能恢复。`, confirmText: '删除', tone: 'danger' }))) return
+  if (!(await confirmDialog({ title: t('m5019'), message: t('m5020', { p0: row.name }), confirmText: t('m0327'), tone: 'danger' }))) return
   const res = await http.del(`/api/workflows/${row.id}`)
   if (!res.success) {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
     return
   }
-  showToast('已删除', 'success')
+  showToast(t('m2200'), 'success')
   load()
 }
 
 async function copy(row) {
   const res = await http.post(`/api/workflows/${row.id}/copy`)
   if (!res.success) {
-    showToast(res.message || '复制失败', 'error')
+    showToast(res.message || t('m0017'), 'error')
     return
   }
-  showToast('已复制', 'success')
+  showToast(t('m0007'), 'success')
   reload()
 }
 
 async function toggleArchive(row) {
   const archiving = row.status === 'ACTIVE'
-  if (archiving && !(await confirmDialog({ title: '归档工作流', message: `归档「${row.name}」后不能编辑和发布，可以随时恢复。`, confirmText: '归档', tone: 'warning' }))) return
+  if (archiving && !(await confirmDialog({ title: t('m5021'), message: t('m5022', { p0: row.name }), confirmText: t('m5023'), tone: 'warning' }))) return
   const res = await http.patch(`/api/workflows/${row.id}`, { status: archiving ? 'ARCHIVED' : 'ACTIVE' })
   if (!res.success) {
-    showToast(res.message || '操作失败', 'error')
+    showToast(res.message || t('m0946'), 'error')
     return
   }
   load()
@@ -258,18 +259,18 @@ function openMore(event, row) {
   const box = event.currentTarget.getBoundingClientRect()
   const owner = row.access === 'OWNER'
   moreMenu.value.open({ clientX: box.right - 220, clientY: box.bottom + 6 }, row.name, [
-    { label: '复制', icon: 'fa-copy', run: () => copy(row) },
-    { label: '导出文件', icon: 'fa-file-export', run: () => exportRow(row) },
-    { label: '协作者', icon: 'fa-user-group', disabled: !owner, run: () => shareDialog.value.open(row) },
+    { label: t('m0035'), icon: 'fa-copy', run: () => copy(row) },
+    { label: t('m5024'), icon: 'fa-file-export', run: () => exportRow(row) },
+    { label: t('m5025'), icon: 'fa-user-group', disabled: !owner, run: () => shareDialog.value.open(row) },
     { divider: true },
-    { label: row.status === 'ACTIVE' ? '归档' : '恢复', icon: row.status === 'ACTIVE' ? 'fa-box-archive' : 'fa-box-open', disabled: !owner, run: () => toggleArchive(row) },
-    { label: '删除', icon: 'fa-trash-can', danger: true, disabled: !owner, run: () => remove(row) }
+    { label: row.status === 'ACTIVE' ? t('m5023') : t('m4570'), icon: row.status === 'ACTIVE' ? 'fa-box-archive' : 'fa-box-open', disabled: !owner, run: () => toggleArchive(row) },
+    { label: t('m0327'), icon: 'fa-trash-can', danger: true, disabled: !owner, run: () => remove(row) }
   ])
 }
 
 async function exportRow(row) {
   const res = await downloadWorkflow(row.id, row.name)
-  if (!res.success) showToast(res.message || '导出失败', 'error')
+  if (!res.success) showToast(res.message || t('m2197'), 'error')
 }
 
 function onFile(event) {
@@ -279,7 +280,7 @@ function onFile(event) {
 }
 
 function onImported(detail) {
-  showToast('已导入', 'success')
+  showToast(t('m4558'), 'success')
   router.push(`/workflows/${detail.id}`)
 }
 

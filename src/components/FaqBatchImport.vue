@@ -1,56 +1,55 @@
 <template>
   <div class="modal-backdrop" :class="{ open }">
-    <div class="modal-dialog fbi-dialog" role="dialog" aria-label="批量导入 FAQ">
+    <div class="modal-dialog fbi-dialog" role="dialog" :aria-label="$t('m0970')">
       <div class="modal-header">
-        <h3>批量导入 FAQ</h3>
+        <h3>{{ $t('m0970') }}</h3>
         <button type="button" class="btn-modal-close" :disabled="busy" @click="close"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <div class="modal-body">
         <ol class="fbi-steps">
-          <li :class="{ active: step === 1, done: step > 1 }">1 上传文件</li>
-          <li :class="{ active: step === 2, done: step > 2 }">2 预览确认</li>
-          <li :class="{ active: step === 3 }">3 完成</li>
+          <li :class="{ active: step === 1, done: step > 1 }">{{ $t('m0971') }}</li>
+          <li :class="{ active: step === 2, done: step > 2 }">{{ $t('m0972') }}</li>
+          <li :class="{ active: step === 3 }">{{ $t('m0973') }}</li>
         </ol>
 
         <!-- 第 1 步：上传 -->
         <template v-if="step === 1">
           <p class="fbi-hint">
-            按模板填写后上传 .xlsx 或 UTF-8 编码的 .csv。必填「问题」「答案」两列，可选「分类」「图片地址」「视频地址」「启用」「相似问法」（单元格里一行一个）。
-            单次最多 1000 行，文件不超过 5 MB。上传后先预览，确认后才会写入。
+            {{ $t('m0974') }}
           </p>
           <button type="button" class="fbi-link" :disabled="busy" @click="downloadTemplate">
-            <i class="fa-solid fa-file-arrow-down"></i> 下载导入模板
+            <i class="fa-solid fa-file-arrow-down"></i> {{ $t('m0975') }}
           </button>
           <label class="fbi-drop" :class="{ dragging }" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
             <input type="file" accept=".xlsx,.csv" class="fbi-file" :disabled="busy" @change="onPick">
             <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
-            <span>{{ busy ? '正在解析…' : '点击选择或拖入文件' }}</span>
+            <span>{{ busy ? $t('m0976') : $t('m0977') }}</span>
           </label>
         </template>
 
         <!-- 第 2 步：预览 -->
         <template v-else-if="step === 2 && preview">
           <div class="fbi-stats">
-            <span class="fbi-stat new">新增 {{ preview.newCount }}</span>
-            <span class="fbi-stat dup">已存在 {{ preview.duplicateCount }}</span>
-            <span class="fbi-stat skip">文件内重复 {{ preview.duplicateInFileCount }}</span>
-            <span class="fbi-stat err">错误 {{ preview.errorCount }}</span>
+            <span class="fbi-stat new">{{ $t('m0351') }} {{ preview.newCount }}</span>
+            <span class="fbi-stat dup">{{ $t('m0978') }} {{ preview.duplicateCount }}</span>
+            <span class="fbi-stat skip">{{ $t('m0979') }} {{ preview.duplicateInFileCount }}</span>
+            <span class="fbi-stat err">{{ $t('m0730') }} {{ preview.errorCount }}</span>
             <span class="fbi-file-name" :title="preview.fileName">{{ preview.fileName }}</span>
           </div>
           <p v-for="w in preview.warnings" :key="w" class="fbi-warn"><i class="fa-solid fa-circle-info"></i> {{ w }}</p>
 
           <div v-if="preview.duplicateCount > 0" class="fbi-mode">
-            <span class="fbi-mode-label">知识库里已有相同问题的 {{ preview.duplicateCount }} 行：</span>
-            <label><input v-model="mode" type="radio" value="SKIP"> 跳过</label>
-            <label><input v-model="mode" type="radio" value="OVERWRITE"> 覆盖已有（更新答案、分类、附件和启用状态）</label>
-            <label><input v-model="mode" type="radio" value="ADD"> 仍然新增</label>
+            <span class="fbi-mode-label">{{ $t('m0980') }} {{ preview.duplicateCount }} {{ $t('m0981') }}</span>
+            <label><input v-model="mode" type="radio" value="SKIP"> {{ $t('m0752') }}</label>
+            <label><input v-model="mode" type="radio" value="OVERWRITE"> {{ $t('m0982') }}</label>
+            <label><input v-model="mode" type="radio" value="ADD"> {{ $t('m0983') }}</label>
           </div>
 
           <div v-if="preview.hasAliasColumn && preview.aliasTotal > 0" class="fbi-mode">
-            <span class="fbi-mode-label">相似问法 {{ preview.aliasTotal }} 个：</span>
-            <label><input v-model="aliasMode" type="radio" value="MERGE"> 并入已有问法</label>
-            <label><input v-model="aliasMode" type="radio" value="REPLACE"> 替换已有问法（覆盖已有 FAQ 时，原来的问法会被删掉）</label>
+            <span class="fbi-mode-label">{{ $t('m0984') }} {{ preview.aliasTotal }} {{ $t('m0985') }}</span>
+            <label><input v-model="aliasMode" type="radio" value="MERGE"> {{ $t('m0986') }}</label>
+            <label><input v-model="aliasMode" type="radio" value="REPLACE"> {{ $t('m0987') }}</label>
           </div>
 
           <div class="fbi-filter">
@@ -58,13 +57,13 @@
               {{ f.label }}
             </button>
             <button v-if="preview.errorCount + preview.duplicateInFileCount > 0" type="button" class="fbi-link fbi-right" @click="downloadErrors">
-              <i class="fa-solid fa-file-arrow-down"></i> 下载错误行
+              <i class="fa-solid fa-file-arrow-down"></i> {{ $t('m0988') }}
             </button>
           </div>
           <div class="fbi-table-wrap">
             <table class="fbi-table">
               <thead>
-                <tr><th>行</th><th>状态</th><th>问题</th><th>答案</th><th>分类</th><th>说明</th></tr>
+                <tr><th>{{ $t('m0989') }}</th><th>{{ $t('m0045') }}</th><th>{{ $t('m0293') }}</th><th>{{ $t('m0990') }}</th><th>{{ $t('m0991') }}</th><th>{{ $t('m0085') }}</th></tr>
               </thead>
               <tbody>
                 <tr v-for="r in visibleRows" :key="r.rowNo" :class="`fbi-row-${r.status.toLowerCase()}`">
@@ -74,15 +73,15 @@
                   <td class="fbi-a">{{ r.answerPreview }}</td>
                   <td>{{ r.category }}</td>
                   <td class="fbi-msg">
-                    <template v-if="r.status === 'DUPLICATE'">已有：{{ r.duplicateAnswerPreview }}</template>
+                    <template v-if="r.status === 'DUPLICATE'">{{ $t('m0992') }}{{ r.duplicateAnswerPreview }}</template>
                     <template v-else>{{ r.message || rowNote(r) }}</template>
                   </td>
                 </tr>
-                <tr v-if="!visibleRows.length"><td colspan="6" class="fbi-empty">没有这类行</td></tr>
+                <tr v-if="!visibleRows.length"><td colspan="6" class="fbi-empty">{{ $t('m0993') }}</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="fbi-hint">将写入 <strong>{{ willWrite }}</strong> 条，错误行和文件内重复的行不会导入。预览 {{ preview.expiresInMinutes }} 分钟内有效。</p>
+          <p class="fbi-hint">{{ $t('m0994') }} <strong>{{ willWrite }}</strong> {{ $t('m0995') }} {{ preview.expiresInMinutes }} {{ $t('m0996') }}</p>
         </template>
 
         <!-- 第 3 步：结果 -->
@@ -90,10 +89,10 @@
           <div class="fbi-done">
             <i class="fa-solid fa-circle-check"></i>
             <div>
-              <strong>已导入：新增 {{ result.added }} 条，覆盖 {{ result.overwritten }} 条，跳过 {{ result.skipped }} 条</strong>
-              <p v-if="result.rejected">另有 {{ result.rejected }} 行有错误或重复，没有导入。</p>
-              <p v-if="result.aliases">写入相似问法 {{ result.aliases }} 个（{{ result.aliasMode === 'REPLACE' ? '替换' : '并入' }}）。</p>
-              <p>{{ result.pending }} 条正在后台建索引，列表上方会显示进度；建好后才能被检索到。</p>
+              <strong>{{ $t('m0997') }} {{ result.added }} {{ $t('m0998') }} {{ result.overwritten }} {{ $t('m0999') }} {{ result.skipped }} {{ $t('m0562') }}</strong>
+              <p v-if="result.rejected">{{ $t('m1000') }} {{ result.rejected }} {{ $t('m1001') }}</p>
+              <p v-if="result.aliases">{{ $t('m1002') }} {{ result.aliases }} {{ $t('m1003') }}{{ result.aliasMode === 'REPLACE' ? $t('m1004') : $t('m1005') }}）。</p>
+              <p>{{ result.pending }} {{ $t('m1006') }}</p>
             </div>
           </div>
         </template>
@@ -101,19 +100,20 @@
 
       <div class="modal-footer">
         <template v-if="step === 2">
-          <button type="button" class="btn-secondary" :disabled="busy" @click="reset">重新选择文件</button>
+          <button type="button" class="btn-secondary" :disabled="busy" @click="reset">{{ $t('m1007') }}</button>
           <button type="button" class="btn-create-agent" :disabled="busy || willWrite === 0" @click="commit">
             <i :class="busy ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
-            <span>确认导入 {{ willWrite }} 条</span>
+            <span>{{ $t('m1008') }} {{ willWrite }} {{ $t('m0562') }}</span>
           </button>
         </template>
-        <button v-else type="button" class="btn-secondary" :disabled="busy" @click="close">{{ step === 3 ? '完成' : '取消' }}</button>
+        <button v-else type="button" class="btn-secondary" :disabled="busy" @click="close">{{ step === 3 ? $t('m1009') : $t('m0175') }}</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -126,12 +126,12 @@ const props = defineProps({
 const emit = defineEmits(['close', 'imported'])
 const { showToast } = useToast()
 
-const STATUS = { NEW: '新增', DUPLICATE: '已存在', DUPLICATE_IN_FILE: '文件内重复', ERROR: '错误' }
+const STATUS = { get NEW() { return t('m0351') }, get DUPLICATE() { return t('m0978') }, get DUPLICATE_IN_FILE() { return t('m0979') }, get ERROR() { return t('m0730') } }
 const FILTERS = [
-  { value: 'ALL', label: '全部' },
-  { value: 'NEW', label: '新增' },
-  { value: 'DUPLICATE', label: '已存在' },
-  { value: 'PROBLEM', label: '错误和重复' }
+  { value: 'ALL', get label() { return t('m0223') } },
+  { value: 'NEW', get label() { return t('m0351') } },
+  { value: 'DUPLICATE', get label() { return t('m0978') } },
+  { value: 'PROBLEM', get label() { return t('m1010') } }
 ]
 
 const step = ref(1)
@@ -145,9 +145,9 @@ const filter = ref('ALL')
 
 function rowNote(r) {
   const parts = []
-  if (r.imageCount || r.videoCount) parts.push(`图片 ${r.imageCount}，视频 ${r.videoCount}`)
+  if (r.imageCount || r.videoCount) parts.push(t('m1011', { p0: r.imageCount, p1: r.videoCount }))
   const n = preview.value?.aliasCounts?.[r.rowNo]
-  if (n) parts.push(`相似问法 ${n} 个`)
+  if (n) parts.push(t('m1012', { p0: n }))
   return parts.join('；')
 }
 
@@ -195,11 +195,11 @@ function onDrop(e) {
 async function upload(file) {
   const name = file.name.toLowerCase()
   if (!name.endsWith('.xlsx') && !name.endsWith('.csv')) {
-    showToast('只支持 .xlsx 和 .csv 文件', 'error')
+    showToast(t('m1013'), 'error')
     return
   }
   if (file.size > 5 * 1024 * 1024) {
-    showToast('文件不能超过 5 MB，请拆分后分批导入', 'error')
+    showToast(t('m1014'), 'error')
     return
   }
   busy.value = true
@@ -208,7 +208,7 @@ async function upload(file) {
   const res = await http.upload(`${base.value}/import/preview`, form)
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '解析文件失败', 'error', 6000)
+    showToast(res.message || t('m1015'), 'error', 6000)
     return
   }
   preview.value = res.data
@@ -221,8 +221,8 @@ async function commit() {
   const res = await http.post(`${base.value}/import/${preview.value.previewId}/commit`, { mode: mode.value, aliasMode: aliasMode.value })
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '导入失败', 'error', 6000)
-    if ((res.message || '').includes('过期')) reset()
+    showToast(res.message || t('m0440'), 'error', 6000)
+    if ((res.message || '').includes(t('m1016'))) reset()
     return
   }
   result.value = res.data
@@ -231,13 +231,13 @@ async function commit() {
 }
 
 async function downloadTemplate() {
-  const ok = await downloadFile(`${base.value}/import-template`, 'FAQ导入模板.xlsx')
-  if (!ok) showToast('下载模板失败', 'error')
+  const ok = await downloadFile(`${base.value}/import-template`, t('m1017'))
+  if (!ok) showToast(t('m1018'), 'error')
 }
 
 async function downloadErrors() {
-  const ok = await downloadFile(`${base.value}/import/${preview.value.previewId}/errors`, 'FAQ导入失败行.xlsx')
-  if (!ok) showToast('下载失败，预览可能已过期', 'error')
+  const ok = await downloadFile(`${base.value}/import/${preview.value.previewId}/errors`, t('m1019'))
+  if (!ok) showToast(t('m1020'), 'error')
 }
 </script>
 

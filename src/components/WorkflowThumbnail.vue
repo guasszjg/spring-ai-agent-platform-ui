@@ -1,6 +1,6 @@
 <!-- 按流程真实节点画的小图，卡片和预览共用 -->
 <template>
-  <svg class="wt" :viewBox="box" preserveAspectRatio="xMidYMid meet" role="img" :aria-label="`流程示意图，共 ${nodes.length} 步`">
+  <svg class="wt" :viewBox="box" preserveAspectRatio="xMidYMid meet" role="img" :aria-label="$t('m5174', { p0: nodes.length })">
     <path v-for="(d, i) in links" :key="i" class="wt-link" :d="d" />
     <g v-for="n in nodes" :key="n.id" :style="{ '--tone': NODE_TONES[n.type] || '#64748b' }">
       <rect class="wt-node" :x="n.x" :y="n.y" :width="W" :height="H" rx="14" />

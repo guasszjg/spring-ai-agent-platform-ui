@@ -2,16 +2,16 @@
   <div class="tp">
     <header class="tp-hero">
       <div>
-        <h2>工作流模板</h2>
-        <p>挑一个场景，选好知识库和工具就能用。</p>
+        <h2>{{ $t('m5103') }}</h2>
+        <p>{{ $t('m5104') }}</p>
       </div>
       <search>
-        <label class="tp-sr" for="tp-keyword">搜索模板</label>
-        <input id="tp-keyword" v-model.trim="keyword" type="search" placeholder="搜索模板" autocomplete="off">
+        <label class="tp-sr" for="tp-keyword">{{ $t('m5105') }}</label>
+        <input id="tp-keyword" v-model.trim="keyword" type="search" :placeholder="$t('m5105')" autocomplete="off">
       </search>
     </header>
 
-    <div class="tp-pills" role="group" aria-label="模板分类">
+    <div class="tp-pills" role="group" :aria-label="$t('m5106')">
       <button v-for="c in CATEGORIES" :key="c" type="button" :class="{ on: category === c }" :aria-pressed="category === c" @click="category = c">{{ c }}</button>
     </div>
 
@@ -19,7 +19,7 @@
 
     <ul v-if="shown.length" class="tp-grid">
       <li v-for="t in shown" :key="t.id" class="tp-card" :style="{ '--tone': iconOf(t.icon).color }">
-        <button type="button" class="tp-preview" :aria-label="`预览 ${t.name}`" @click="openPreview(t)">
+        <button type="button" class="tp-preview" :aria-label="$t('m5107', { p0: t.name })" @click="openPreview(t)">
           <WorkflowThumbnail :definition="t.definition" />
         </button>
         <div class="tp-body">
@@ -27,75 +27,75 @@
             <span class="tp-icon"><i class="fa-solid" :class="iconOf(t.icon).icon" aria-hidden="true"></i></span>
             <h3>{{ t.name }}</h3>
           </div>
-          <p class="tp-desc">{{ t.description || '没有说明' }}</p>
+          <p class="tp-desc">{{ t.description || $t('m4958') }}</p>
           <ul class="tp-tags">
-            <li>{{ t.definition.nodes.length }} 步</li>
-            <li v-if="needs(t, 'knowledge')" class="need">需选知识库</li>
-            <li v-if="needs(t, 'tool')" class="need">需选工具</li>
-            <li v-if="needs(t, 'agent')" class="need">需选智能体</li>
-            <li v-if="needs(t, 'workflow')" class="need">需选子流程</li>
-            <li v-if="t.envs?.length" class="need">需填接口地址</li>
+            <li>{{ t.definition.nodes.length }} {{ $t('m0767') }}</li>
+            <li v-if="needs(t, 'knowledge')" class="need">{{ $t('m5108') }}</li>
+            <li v-if="needs(t, 'tool')" class="need">{{ $t('m5109') }}</li>
+            <li v-if="needs(t, 'agent')" class="need">{{ $t('m5110') }}</li>
+            <li v-if="needs(t, 'workflow')" class="need">{{ $t('m5111') }}</li>
+            <li v-if="t.envs?.length" class="need">{{ $t('m5112') }}</li>
           </ul>
           <div class="tp-foot">
-            <button type="button" class="tp-link" @click="openPreview(t)">预览</button>
-            <button v-if="!t.builtin" type="button" class="tp-link danger" @click="remove(t)">删除</button>
-            <button type="button" class="tp-btn primary" @click="openUse(t)">使用</button>
+            <button type="button" class="tp-link" @click="openPreview(t)">{{ $t('m2033') }}</button>
+            <button v-if="!t.builtin" type="button" class="tp-link danger" @click="remove(t)">{{ $t('m0327') }}</button>
+            <button type="button" class="tp-btn primary" @click="openUse(t)">{{ $t('m5113') }}</button>
           </div>
         </div>
       </li>
     </ul>
-    <p v-else class="tp-empty">{{ loading ? '加载中…' : category === '我的模板' ? '还没有自己的模板。在编辑器里点「存为模板」。' : '没有找到模板。' }}</p>
+    <p v-else class="tp-empty">{{ loading ? $t('m0597') : category === '我的模板' ? $t('m5114') : $t('m5115') }}</p>
 
     <dialog ref="previewDialog" class="tp-drawer" aria-labelledby="tp-preview-title" closedby="any">
       <template v-if="current">
         <header class="tp-drawer-head">
           <h3 id="tp-preview-title">{{ current.name }}</h3>
-          <button type="button" class="tp-link" @click="previewDialog.close()">关闭</button>
+          <button type="button" class="tp-link" @click="previewDialog.close()">{{ $t('m0381') }}</button>
         </header>
         <div class="tp-drawer-body">
           <p class="tp-desc">{{ current.description }}</p>
           <div class="tp-big"><WorkflowThumbnail :definition="current.definition" detailed /></div>
           <section v-if="current.slots.length" aria-labelledby="tp-need">
-            <h4 id="tp-need">要准备什么</h4>
+            <h4 id="tp-need">{{ $t('m5116') }}</h4>
             <ul class="tp-list"><li v-for="s in current.slots" :key="s.key">{{ s.label }}</li></ul>
           </section>
           <section v-if="current.guide?.length || current.envs?.length" aria-labelledby="tp-guide">
-            <h4 id="tp-guide">上线前要做</h4>
+            <h4 id="tp-guide">{{ $t('m5117') }}</h4>
             <ol class="tp-list">
               <li v-for="(g, i) in current.guide" :key="i">{{ g }}</li>
-              <li v-if="current.envs?.length && !current.guide?.some(g => g.includes('环境变量'))">在编辑器「…」→「环境变量」里填：{{ current.envs.join('、') }}</li>
+              <li v-if="current.envs?.length && !current.guide?.some(g => g.includes($t('m4898')))">{{ $t('m5118') }}{{ current.envs.join('、') }}</li>
             </ol>
           </section>
           <section aria-labelledby="tp-steps">
-            <h4 id="tp-steps">每一步做什么</h4>
+            <h4 id="tp-steps">{{ $t('m5119') }}</h4>
             <ol class="tp-list"><li v-for="n in current.definition.nodes" :key="n.id">{{ describe(n) }}</li></ol>
           </section>
         </div>
         <footer class="tp-drawer-foot">
-          <button type="button" class="tp-btn primary" @click="openUse(current)">使用这个模板</button>
+          <button type="button" class="tp-btn primary" @click="openUse(current)">{{ $t('m5120') }}</button>
         </footer>
       </template>
     </dialog>
 
     <dialog ref="useDialog" class="tp-dialog" aria-labelledby="tp-use-title" closedby="any">
       <form v-if="current" class="tp-form" @submit.prevent="submit">
-        <h3 id="tp-use-title">使用「{{ current.name }}」</h3>
+        <h3 id="tp-use-title">{{ $t('m5121') }}{{ current.name }}」</h3>
 
         <template v-if="step === 1">
           <fieldset v-for="s in current.slots" :key="s.key">
             <legend>{{ s.label }}</legend>
             <KnowledgePicker v-if="s.kind === 'knowledge'" v-model="values[s.key]" :items="resources.knowledgeBases" :label="s.label" />
-            <WorkflowToolPicker v-else-if="s.kind === 'agent'" v-model="values[s.key]" :tools="agentChoices" :by-kind="false" noun="智能体" icon="fa-robot" :label="s.label" empty="还没有可用的智能体，先去智能体页建一个" />
-            <WorkflowToolPicker v-else-if="s.kind === 'workflow'" v-model="values[s.key]" :tools="workflowChoices" :by-kind="false" noun="工作流" icon="fa-diagram-project" :label="s.label" empty="还没有已上线的工作流，先建好子流程并上线" />
+            <WorkflowToolPicker v-else-if="s.kind === 'agent'" v-model="values[s.key]" :tools="agentChoices" :by-kind="false" :noun="$t('e009')" icon="fa-robot" :label="s.label" :empty="$t('e013')" />
+            <WorkflowToolPicker v-else-if="s.kind === 'workflow'" v-model="values[s.key]" :tools="workflowChoices" :by-kind="false" :noun="$t('e010')" icon="fa-diagram-project" :label="s.label" :empty="$t('e014')" />
             <WorkflowToolPicker v-else v-model="values[s.key]" :tools="resources.tools" :label="s.label" />
           </fieldset>
-          <p v-if="current.envs?.length" class="tp-hint">建好后还要在编辑器里填环境变量：{{ current.envs.join('、') }}</p>
+          <p v-if="current.envs?.length" class="tp-hint">{{ $t('m5122') }}{{ current.envs.join('、') }}</p>
         </template>
 
         <template v-else>
-          <label class="tp-field">名称<input v-model.trim="name" type="text" maxlength="100" required autocomplete="off"></label>
+          <label class="tp-field">{{ $t('m0042') }}<input v-model.trim="name" type="text" maxlength="100" required autocomplete="off"></label>
           <fieldset class="tp-icons">
-            <legend>图标</legend>
+            <legend>{{ $t('m5017') }}</legend>
             <label v-for="(item, key) in WORKFLOW_ICONS" :key="key" :style="{ '--tone': item.color }" :title="item.label">
               <input v-model="icon" type="radio" name="tp-icon" :value="key" class="tp-sr">
               <span class="tp-icon"><i class="fa-solid" :class="item.icon" aria-hidden="true"></i></span>
@@ -106,9 +106,9 @@
 
         <p v-if="useError" class="tp-error" role="alert">{{ useError }}</p>
         <div class="tp-actions">
-          <button type="button" class="tp-btn" @click="useDialog.close()">取消</button>
-          <button v-if="step === 2 && current.slots.length" type="button" class="tp-btn" @click="step = 1">上一步</button>
-          <button type="submit" class="tp-btn primary" :disabled="busy">{{ step === 1 ? '下一步' : busy ? '创建中…' : '创建' }}</button>
+          <button type="button" class="tp-btn" @click="useDialog.close()">{{ $t('m0175') }}</button>
+          <button v-if="step === 2 && current.slots.length" type="button" class="tp-btn" @click="step = 1">{{ $t('m5123') }}</button>
+          <button type="submit" class="tp-btn primary" :disabled="busy">{{ step === 1 ? $t('m5124') : busy ? $t('m5125') : $t('m4464') }}</button>
         </div>
       </form>
     </dialog>
@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import WorkflowToolPicker from './WorkflowToolPicker.vue'
 import KnowledgePicker from './KnowledgePicker.vue'
 import { computed, reactive, ref, watch } from 'vue'
@@ -131,16 +132,16 @@ const props = defineProps({ active: Boolean })
 const router = useRouter()
 const { showToast } = useToast()
 
-const CATEGORIES = ['全部', '客服问答', '导购问路', '售后服务', '会员营销', '信息收集', '智能体协作', '自动任务', '通用', '我的模板']
+const CATEGORIES = [t('m0223'), t('m5126'), t('m5127'), t('m5128'), t('m5129'), t('m5130'), t('m5131'), t('m5132'), t('m5133'), t('m5134')]
 const templates = ref([])
 const category = ref('全部')
 const keyword = ref('')
 const loading = ref(false)
 const error = ref('')
 const resources = reactive({ knowledgeBases: [], tools: [], agents: [], workflows: [] })
-const agentChoices = computed(() => resources.agents.map(a => ({ name: a.id, label: a.name, description: a.description || '没有说明', source: a.tag })))
+const agentChoices = computed(() => resources.agents.map(a => ({ name: a.id, label: a.name, description: a.description || t('m4958'), source: a.tag })))
 const workflowChoices = computed(() => resources.workflows.map(w => ({
-  name: w.id, label: w.name, description: w.description || '没有说明', source: w.online ? '' : '未上线', disabled: !w.online
+  name: w.id, label: w.name, description: w.description || t('m4958'), source: w.online ? '' : t('m4252'), disabled: !w.online
 })))
 
 const shown = computed(() => templates.value.filter(t => {
@@ -152,10 +153,10 @@ const shown = computed(() => templates.value.filter(t => {
 const needs = (t, kind) => t.slots.some(s => s.kind === kind)
 
 const DOES = {
-  START: '接收用户的问题', END: '结束本轮', BRANCH: '按条件走不同的路', CLASSIFY: '判断用户想干什么', EXTRACT: '从话里取出需要的内容',
-  FAQ: '匹配常见问题', RETRIEVE: '查知识库', LLM: '让大模型回答', TEMPLATE: '拼回答文字', TOOL: '调用工具', SET: '记住或清掉一个值', REPLY: '回复用户',
-  REWRITE: '把追问补成完整问题', ENTITY: '按结构化名单回答', OPTIONS: '给用户几个按钮选', FORM: '让用户填几项信息', HANDOFF: '转人工客服',
-  HTTP: '调用你们系统的接口', LOOP: '对列表逐项处理', TRANSFORM: '计算和整理数据', SUBFLOW: '调用另一个工作流', AGENT: '交给智能体回答'
+  get START() { return t('m5135') }, get END() { return t('m5136') }, get BRANCH() { return t('m5137') }, get CLASSIFY() { return t('m5138') }, get EXTRACT() { return t('m5139') },
+  get FAQ() { return t('m5140') }, get RETRIEVE() { return t('m5141') }, get LLM() { return t('m5142') }, get TEMPLATE() { return t('m5143') }, get TOOL() { return t('m0739') }, get SET() { return t('m5144') }, get REPLY() { return t('m5145') },
+  get REWRITE() { return t('m5146') }, get ENTITY() { return t('m5147') }, get OPTIONS() { return t('m5148') }, get FORM() { return t('m5149') }, get HANDOFF() { return t('m5150') },
+  get HTTP() { return t('m5151') }, get LOOP() { return t('m5152') }, get TRANSFORM() { return t('m5153') }, get SUBFLOW() { return t('m5154') }, get AGENT() { return t('m5155') }
 }
 
 function describe(n) {
@@ -168,7 +169,7 @@ async function load() {
   error.value = ''
   const [list, res] = await Promise.all([http.get('/api/workflows/templates'), http.get('/api/workflows/resources')])
   loading.value = false
-  if (!list.success) error.value = list.message || '加载失败'
+  if (!list.success) error.value = list.message || t('m1570')
   else templates.value = list.data
   if (res.success) Object.assign(resources, res.data)
 }
@@ -204,7 +205,7 @@ async function submit() {
   useError.value = ''
   if (step.value === 1) {
     const missing = current.value.slots.find(s => !values[s.key]?.length)
-    if (missing) useError.value = `请选好「${missing.label}」`
+    if (missing) useError.value = t('m5156', { p0: missing.label })
     else step.value = 2
     return
   }
@@ -212,7 +213,7 @@ async function submit() {
   const res = await http.post(`/api/workflows/templates/${current.value.id}/create`, { name: name.value, icon: icon.value, values: { ...values } })
   busy.value = false
   if (!res.success) {
-    useError.value = res.message || '创建失败'
+    useError.value = res.message || t('m4838')
     return
   }
   useDialog.value.close()
@@ -220,9 +221,9 @@ async function submit() {
 }
 
 async function remove(t) {
-  if (!(await confirmDialog({ title: '删除模板', message: `删除模板「${t.name}」，不能恢复。用它建过的工作流不受影响。`, confirmText: '删除', tone: 'danger' }))) return
+  if (!(await confirmDialog({ title: t('m0485'), message: t('m5157', { p0: t.name }), confirmText: t('m0327'), tone: 'danger' }))) return
   const res = await http.del(`/api/workflows/templates/${t.id}`)
-  if (!res.success) showToast(res.message || '删除失败', 'error')
+  if (!res.success) showToast(res.message || t('m0433'), 'error')
   else load()
 }
 

@@ -1,30 +1,30 @@
 <template>
   <aside class="td" :style="{ inlineSize: width + 'px' }" aria-labelledby="td-title" @keydown.esc="emit('close')">
-    <div class="td-grip" role="separator" aria-orientation="vertical" aria-label="拖动调整宽度" tabindex="0"
+    <div class="td-grip" role="separator" aria-orientation="vertical" :aria-label="$t('m5158')" tabindex="0"
          :aria-valuenow="width" :aria-valuemin="MIN" :aria-valuemax="MAX"
          @pointerdown="startResize" @keydown.left.prevent="resize(width + 20)" @keydown.right.prevent="resize(width - 20)"></div>
 
     <header class="td-head">
-      <h2 id="td-title"><i class="fa-solid fa-comments" aria-hidden="true"></i> 试运行</h2>
-      <label class="td-switch" title="打开后，可以看每一步怎么走、花了多久">
+      <h2 id="td-title"><i class="fa-solid fa-comments" aria-hidden="true"></i> {{ $t('m5159') }}</h2>
+      <label class="td-switch" :title="$t('m5160')">
         <input v-model="tracing" type="checkbox" role="switch">
         <span aria-hidden="true"></span>
-        调用链分析
+        {{ $t('m5039') }}
       </label>
-      <button type="button" class="td-icon" title="清空对话，重新开始" aria-label="清空对话" :disabled="!turns.length" @click="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
-      <button type="button" class="td-icon" title="关闭" aria-label="关闭试运行" @click="emit('close')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <button type="button" class="td-icon" :title="$t('m5161')" :aria-label="$t('m5162')" :disabled="!turns.length" @click="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+      <button type="button" class="td-icon" :title="$t('m0381')" :aria-label="$t('m5163')" @click="emit('close')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </header>
 
     <div ref="scroller" class="td-messages" aria-live="polite">
       <div v-if="!turns.length" class="td-empty">
         <span><i class="fa-regular fa-comment-dots" aria-hidden="true"></i></span>
-        <p>发一句话试试。走过的节点会在画布上亮起来。</p>
-        <p class="td-muted">用的是画布上的草稿，会真的查知识库、调用模型。日志里记为「页面试运行」。</p>
+        <p>{{ $t('m5164') }}</p>
+        <p class="td-muted">{{ $t('m5165') }}</p>
       </div>
       <template v-for="(turn, i) in turns" :key="i">
         <div class="td-user">
           <div class="td-meta">
-            <button type="button" class="td-copy" :title="turn.copied ? '已复制' : '复制问题'" aria-label="复制问题" @click="copyQuestion(turn)">
+            <button type="button" class="td-copy" :title="turn.copied ? $t('m0007') : $t('m5166')" :aria-label="$t('m5166')" @click="copyQuestion(turn)">
               <i :class="turn.copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i>
             </button>
             <time :datetime="turn.askedAt.toISOString()" :title="turn.askedAt.toLocaleString()">{{ clock(turn.askedAt) }}</time>
@@ -33,13 +33,13 @@
         </div>
         <div class="td-bot">
           <div v-if="turn.pending && turn.partial" class="td-partial" v-html="renderMarkdown(turn.partial)"></div>
-          <p v-else-if="turn.pending" class="td-typing" role="status"><i></i><i></i><i></i><span class="td-sr">运行中</span></p>
+          <p v-else-if="turn.pending" class="td-typing" role="status"><i></i><i></i><i></i><span class="td-sr">{{ $t('m0192') }}</span></p>
           <p v-else-if="turn.error" class="td-error">{{ turn.error }}</p>
           <WorkflowRunResult v-else :result="turn.result" :elapsed="turn.elapsed" :collapsed="i < turns.length - 1" :at="turn.answeredAt" :trace="tracing && turn.trace?.steps.length ? turn.trace : null" @focus="id => emit('focus', id)" @choose="choose" />
           <p v-if="turn.error && turn.answeredAt" class="td-meta"><time :datetime="turn.answeredAt.toISOString()" :title="turn.answeredAt.toLocaleString()">{{ clock(turn.answeredAt) }}</time></p>
           <template v-if="tracing">
             <WorkflowTracePanel v-if="turn.error && turn.trace?.steps.length" class="td-trace" :trace="turn.trace" @focus="id => emit('focus', id)" />
-            <p v-else-if="turn.result && !turn.trace" class="td-notrace">这一条没有链路数据。开关打开后发送的问题才会记录。</p>
+            <p v-else-if="turn.result && !turn.trace" class="td-notrace">{{ $t('m5167') }}</p>
           </template>
         </div>
       </template>
@@ -47,28 +47,29 @@
 
     <form class="td-composer" @submit.prevent="send">
       <details v-if="declaredInputs.length || hasTools" class="td-options">
-        <summary>输入变量和选项</summary>
+        <summary>{{ $t('m5168') }}</summary>
         <label v-for="input in declaredInputs" :key="input.name" class="td-field">
-          <span>{{ input.name }}{{ input.required ? '（必填）' : '' }}</span>
+          <span>{{ input.name }}{{ input.required ? $t('m5169') : '' }}</span>
           <select v-if="input.type === 'boolean'" v-model="values[input.name]">
-            <option value="">不传</option>
-            <option value="true">是</option>
-            <option value="false">否</option>
+            <option value="">{{ $t('m5170') }}</option>
+            <option value="true">{{ $t('m0903') }}</option>
+            <option value="false">{{ $t('m0904') }}</option>
           </select>
           <input v-else v-model="values[input.name]" :type="input.type === 'number' ? 'number' : 'text'" step="any" autocomplete="off">
         </label>
-        <label v-if="hasTools" class="td-check"><input v-model="realTools" type="checkbox"> 真的调用工具和 HTTP 请求（可能有费用和实际动作）</label>
+        <label v-if="hasTools" class="td-check"><input v-model="realTools" type="checkbox"> {{ $t('m5171') }}</label>
       </details>
       <div class="td-box">
-        <label class="td-sr" for="td-message">问题</label>
-        <textarea id="td-message" ref="box" v-model="draft" rows="1" maxlength="4000" placeholder="输入问题，回车发送" enterkeyhint="send" @keydown.enter="onEnter"></textarea>
-        <button type="submit" class="td-send" :disabled="running || !draft.trim()" aria-label="发送"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
+        <label class="td-sr" for="td-message">{{ $t('m0293') }}</label>
+        <textarea id="td-message" ref="box" v-model="draft" rows="1" maxlength="4000" :placeholder="$t('m5172')" enterkeyhint="send" @keydown.enter="onEnter"></textarea>
+        <button type="submit" class="td-send" :disabled="running || !draft.trim()" :aria-label="$t('m0639')"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
       </div>
     </form>
   </aside>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { renderMarkdown } from '../utils/markdown'
@@ -185,7 +186,7 @@ async function send() {
     turn.result = done
     emit('result', done)
   } else {
-    turn.error = failure || res.message || '运行失败'
+    turn.error = failure || res.message || t('m5173')
     emit('failed')
   }
   toBottom()

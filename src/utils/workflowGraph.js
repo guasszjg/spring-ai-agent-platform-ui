@@ -1,31 +1,32 @@
+import { t } from '../i18n'
 // 画布数据与后端流程定义（schemaVersion 1）的相互转换
 
 import { MarkerType } from '@vue-flow/core'
 
 export const NODE_TYPES = {
-  START: { label: '开始', icon: 'fa-play' },
-  BRANCH: { label: '条件', icon: 'fa-code-branch' },
-  FAQ: { label: 'FAQ 匹配', icon: 'fa-circle-question' },
-  RETRIEVE: { label: '知识检索', icon: 'fa-magnifying-glass' },
-  LLM: { label: '大模型', icon: 'fa-microchip' },
-  TEMPLATE: { label: '模板', icon: 'fa-file-lines' },
-  CLASSIFY: { label: '意图分类', icon: 'fa-signs-post' },
-  TOOL: { label: '工具', icon: 'fa-screwdriver-wrench' },
-  EXTRACT: { label: '参数提取', icon: 'fa-filter' },
-  SET: { label: '会话变量', icon: 'fa-bookmark' },
-  REWRITE: { label: '问题改写', icon: 'fa-pen-nib' },
-  ENTITY: { label: '实体查询', icon: 'fa-store' },
-  OPTIONS: { label: '选项', icon: 'fa-list-check' },
-  HANDOFF: { label: '转人工', icon: 'fa-headset' },
-  HTTP: { label: 'HTTP 请求', icon: 'fa-globe' },
-  TRANSFORM: { label: '数据处理', icon: 'fa-code' },
-  LOOP: { label: '批量处理', icon: 'fa-repeat' },
-  FORM: { label: '表单', icon: 'fa-rectangle-list' },
-  SUBFLOW: { label: '子流程', icon: 'fa-diagram-project' },
-  AGENT: { label: '智能体', icon: 'fa-robot' },
-  NAVIGATE: { label: '问路（已停用）', icon: 'fa-ban' },
-  REPLY: { label: '回复', icon: 'fa-comment-dots' },
-  END: { label: '结束', icon: 'fa-flag-checkered' }
+  START: { get label() { return t('m0405') }, icon: 'fa-play' },
+  BRANCH: { get label() { return t('m4886') }, icon: 'fa-code-branch' },
+  FAQ: { get label() { return t('m5390') }, icon: 'fa-circle-question' },
+  RETRIEVE: { get label() { return t('m2945') }, icon: 'fa-magnifying-glass' },
+  LLM: { get label() { return t('m5391') }, icon: 'fa-microchip' },
+  TEMPLATE: { get label() { return t('m0290') }, icon: 'fa-file-lines' },
+  CLASSIFY: { get label() { return t('m5392') }, icon: 'fa-signs-post' },
+  TOOL: { get label() { return t('m0796') }, icon: 'fa-screwdriver-wrench' },
+  EXTRACT: { get label() { return t('m5393') }, icon: 'fa-filter' },
+  SET: { get label() { return t('m5394') }, icon: 'fa-bookmark' },
+  REWRITE: { get label() { return t('m5395') }, icon: 'fa-pen-nib' },
+  ENTITY: { get label() { return t('m5396') }, icon: 'fa-store' },
+  OPTIONS: { get label() { return t('m4887') }, icon: 'fa-list-check' },
+  HANDOFF: { get label() { return t('m5397') }, icon: 'fa-headset' },
+  HTTP: { get label() { return t('m5398') }, icon: 'fa-globe' },
+  TRANSFORM: { get label() { return t('m5399') }, icon: 'fa-code' },
+  LOOP: { get label() { return t('m5400') }, icon: 'fa-repeat' },
+  FORM: { get label() { return t('m5401') }, icon: 'fa-rectangle-list' },
+  SUBFLOW: { get label() { return t('m5402') }, icon: 'fa-diagram-project' },
+  AGENT: { get label() { return t('m0251') }, icon: 'fa-robot' },
+  NAVIGATE: { get label() { return t('m5403') }, icon: 'fa-ban' },
+  REPLY: { get label() { return t('m5404') }, icon: 'fa-comment-dots' },
+  END: { get label() { return t('m5405') }, icon: 'fa-flag-checkered' }
 }
 
 // 节点颜色：画布、节点面板和模板缩略图共用
@@ -36,27 +37,27 @@ export const NODE_TONES = {
 
 // 出口名字，编辑器和运行记录页共用
 const PORT_LABELS = {
-  FAQ: { hit: '命中', miss: '没命中', error: '出错' },
-  RETRIEVE: { found: '查到了', empty: '没查到', error: '出错' },
-  LLM: { next: '生成好了', error: '出错' },
-  TOOL: { ok: '成功', error: '出错' },
-  NAVIGATE: { route: '有路线', candidates: '有多个', notfound: '没找到', error: '出错', none: '不是选候选' },
-  EXTRACT: { found: '取到了', missing: '没取到', error: '出错' },
-  CLASSIFY: { unknown: '分不清', error: '出错' },
-  ENTITY: { hit: '查到了', miss: '没查到', error: '出错' },
-  HTTP: { ok: '成功', error: '出错' },
-  LOOP: { ok: '全部成功', error: '有失败' },
-  TRANSFORM: { next: '算好了', error: '出错' },
-  FORM: { done: '填好了', cancel: '取消' },
-  SUBFLOW: { ok: '成功', error: '出错' },
-  AGENT: { ok: '成功', error: '出错' }
+  FAQ: { get hit() { return t('m0352') }, get miss() { return t('m5406') }, get error() { return t('m2497') } },
+  RETRIEVE: { get found() { return t('m5407') }, get empty() { return t('m5408') }, get error() { return t('m2497') } },
+  LLM: { get next() { return t('m5409') }, get error() { return t('m2497') } },
+  TOOL: { get ok() { return t('m4326') }, get error() { return t('m2497') } },
+  NAVIGATE: { get route() { return t('m5410') }, get candidates() { return t('m5411') }, get notfound() { return t('m5412') }, get error() { return t('m2497') }, get none() { return t('m5413') } },
+  EXTRACT: { get found() { return t('m5414') }, get missing() { return t('m5415') }, get error() { return t('m2497') } },
+  CLASSIFY: { get unknown() { return t('m5416') }, get error() { return t('m2497') } },
+  ENTITY: { get hit() { return t('m5407') }, get miss() { return t('m5408') }, get error() { return t('m2497') } },
+  HTTP: { get ok() { return t('m4326') }, get error() { return t('m2497') } },
+  LOOP: { get ok() { return t('m5417') }, get error() { return t('m5418') } },
+  TRANSFORM: { get next() { return t('m5419') }, get error() { return t('m2497') } },
+  FORM: { get done() { return t('m5420') }, get cancel() { return t('m0175') } },
+  SUBFLOW: { get ok() { return t('m4326') }, get error() { return t('m2497') } },
+  AGENT: { get ok() { return t('m4326') }, get error() { return t('m2497') } }
 }
 
 export function portLabel(type, port, config) {
   if (type === 'OPTIONS') return config?.options?.find(o => o.port === port)?.label || port
   if (PORT_LABELS[type]) return PORT_LABELS[type][port] ?? port
-  if (type !== 'BRANCH') return '下一步'
-  return port === 'default' ? '其他情况' : port
+  if (type !== 'BRANCH') return t('m5124')
+  return port === 'default' ? t('m5421') : port
 }
 
 export function portsOf(type, config) {

@@ -1,39 +1,40 @@
 <template>
   <dialog ref="dialog" class="wg" aria-labelledby="wg-title" closedby="any">
     <header>
-      <h2 id="wg-title">协作者 · {{ workflow?.name }}</h2>
-      <button type="button" class="wg-x" aria-label="关闭" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
+      <h2 id="wg-title">{{ $t('m5040') }} {{ workflow?.name }}</h2>
+      <button type="button" class="wg-x" :aria-label="$t('m0381')" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
     </header>
-    <p class="wg-hint">可编辑：改流程、发布版本、试运行、看日志、评测。可查看：只看流程、版本和评测结果。上线、下线、删除、渠道和密钥只有负责人能动。</p>
+    <p class="wg-hint">{{ $t('m5041') }}</p>
     <label class="wg-search">
       <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-      <input v-model.trim="query" type="search" autocomplete="off" placeholder="搜开发者账号来添加" aria-label="搜开发者账号" @input="onQuery">
+      <input v-model.trim="query" type="search" autocomplete="off" :placeholder="$t('m5042')" :aria-label="$t('m5043')" @input="onQuery">
     </label>
     <ul v-if="found.length" class="wg-found">
       <li v-for="u in found" :key="u.id">
         <span>{{ u.nickname }} <small>{{ u.username }}</small></span>
-        <button type="button" class="wg-btn" @click="save(u.id, 'VIEW')">可查看</button>
-        <button type="button" class="wg-btn primary" @click="save(u.id, 'EDIT')">可编辑</button>
+        <button type="button" class="wg-btn" @click="save(u.id, 'VIEW')">{{ $t('m5044') }}</button>
+        <button type="button" class="wg-btn primary" @click="save(u.id, 'EDIT')">{{ $t('m4568') }}</button>
       </li>
     </ul>
-    <p v-else-if="query" class="wg-hint">没有可添加的开发者账号</p>
+    <p v-else-if="query" class="wg-hint">{{ $t('m5045') }}</p>
     <p v-if="error" class="wg-error" role="alert">{{ error }}</p>
-    <h3>已添加 {{ list.length }} 人</h3>
+    <h3>{{ $t('m1531') }} {{ list.length }} {{ $t('m5046') }}</h3>
     <ul class="wg-list">
       <li v-for="c in list" :key="c.userId">
         <span>{{ c.username }}</span>
-        <select :value="c.level" :aria-label="`${c.username} 的权限`" @change="save(c.userId, $event.target.value)">
-          <option value="VIEW">可查看</option>
-          <option value="EDIT">可编辑</option>
+        <select :value="c.level" :aria-label="$t('m5047', { p0: c.username })" @change="save(c.userId, $event.target.value)">
+          <option value="VIEW">{{ $t('m5044') }}</option>
+          <option value="EDIT">{{ $t('m4568') }}</option>
         </select>
-        <button type="button" class="wg-link" @click="remove(c)">移除</button>
+        <button type="button" class="wg-link" @click="remove(c)">{{ $t('m1485') }}</button>
       </li>
-      <li v-if="!list.length" class="wg-empty">只有你自己</li>
+      <li v-if="!list.length" class="wg-empty">{{ $t('m5048') }}</li>
     </ul>
   </dialog>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref } from 'vue'
 import { http } from '../api/http'
 
@@ -56,7 +57,7 @@ async function open(row) {
   dialog.value.showModal()
   const res = await http.get(`/api/workflows/${row.id}/collaborators`)
   if (res.success) list.value = res.data
-  else error.value = res.message || '加载失败'
+  else error.value = res.message || t('m1570')
 }
 
 function onQuery() {
@@ -71,7 +72,7 @@ async function apply(request) {
   error.value = ''
   const res = await request
   if (res.success) list.value = res.data
-  else error.value = res.message || '操作失败'
+  else error.value = res.message || t('m0946')
 }
 
 const save = (userId, level) => apply(http.put(`/api/workflows/${workflow.value.id}/collaborators/${userId}`, { level }))

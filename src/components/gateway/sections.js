@@ -1,30 +1,31 @@
+import { t } from '../../i18n'
 import { ArrowUpDown, Binary, BookOpen, Eye, MessagesSquare, ScanText } from 'lucide-vue-next'
 import { GATEWAY_SECTION_META, GATEWAY_TAB_PREFIX } from '../../config/navMenus'
 
 const SECTION_EXTRAS = {
   llm: {
     icon: MessagesSquare,
-    desc: '智能体对话使用的模型通道。在这里管理通道，设置对话路由和各用途的默认模型，密钥加密存储。'
+    get desc() { return t('m1541') }
   },
   embedding: {
     icon: Binary,
-    desc: '通用知识库切片向量化与语义检索使用的 Embedding 模型。全平台同时只生效一个，更换后已入库的文档需要重新索引。'
+    get desc() { return t('m1542') }
   },
   rerank: {
     icon: ArrowUpDown,
-    desc: '通用知识库选择「Rerank 模型」排序时调用，对候选切片做二次排序。可选，按用量计费；用哪个模型由这里生效的配置决定，不配置时知识库只能使用权重设置。'
+    get desc() { return t('m1543') }
   },
   ocr: {
     icon: ScanText,
-    desc: '识别扫描版 PDF 和图片里的文字。不配置时扫描件会标记为待识别，不影响其他文档入库。'
+    get desc() { return t('m1544') }
   },
   vision: {
     icon: Eye,
-    desc: '能看懂图片的模型，用于图文知识库识图、图片数据集等。从已有的大语言模型通道里挑选模型，先发一张图测试，再设为默认。不设置时只用 OCR 识别文字。'
+    get desc() { return t('m1545') }
   },
   dify: {
     icon: BookOpen,
-    desc: '对接外部 Dify 实例，在平台内管理 Dify 知识库。不使用 Dify 可以不配置。'
+    get desc() { return t('m1546') }
   }
 }
 

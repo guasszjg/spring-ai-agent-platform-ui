@@ -24,12 +24,12 @@
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
-        <div v-else class="gac-empty">未设置</div>
-        <div class="gac-meta"><span>{{ fallback ? (fallbackActiveHint || '默认调用失败时改用它') : (fallbackEmptyHint || '在列表里给测试通过的项「设为备用」') }}</span></div>
+        <div v-else class="gac-empty">{{ $t('m1072') }}</div>
+        <div class="gac-meta"><span>{{ fallback ? (fallbackActiveHint || $t('m1073')) : (fallbackEmptyHint || $t('m1074')) }}</span></div>
       </div>
 
       <div v-else-if="note" class="gac-slot gac-slot-note">
-        <span class="gac-label"><i class="fa-solid fa-circle-info"></i> 说明</span>
+        <span class="gac-label"><i class="fa-solid fa-circle-info"></i> {{ $t('m0085') }}</span>
         <div class="gac-note">{{ note }}</div>
       </div>
     </div>
@@ -39,17 +39,18 @@
 </template>
 
 <script setup>
+import { t } from '../../i18n'
 defineProps({
   icon: { type: String, default: 'fa-solid fa-cube' },
-  primaryLabel: { type: String, default: '默认' },
+  primaryLabel: { type: String, get default() { return t('m1075') } },
   primary: { type: Object, default: null },
   fallback: { type: Object, default: null },
   fallbackEnabled: { type: Boolean, default: true },
-  fallbackLabel: { type: String, default: '备用' },
+  fallbackLabel: { type: String, get default() { return t('m1076') } },
   fallbackActiveHint: { type: String, default: '' },
   fallbackEmptyHint: { type: String, default: '' },
-  fallbackClearTitle: { type: String, default: '取消备用' },
-  emptyText: { type: String, default: '未设置' },
+  fallbackClearTitle: { type: String, get default() { return t('m1077') } },
+  emptyText: { type: String, get default() { return t('m1072') } },
   note: { type: String, default: '' },
   busy: { type: Boolean, default: false }
 })

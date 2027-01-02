@@ -4,15 +4,15 @@
     <div class="users-header-row">
       <div class="users-title-group">
         <div class="users-title-badge-row">
-          <h2>用户管理</h2>
+          <h2>{{ $t('m4724') }}</h2>
           <span class="users-title-pill">RBAC 2.0</span>
         </div>
-        <p class="users-subtitle">统一管理平台账号、指派系统内置角色与控制账号生命周期安全状态</p>
+        <p class="users-subtitle">{{ $t('m4725') }}</p>
       </div>
       <div class="users-header-actions">
         <button class="btn-create-user" @click="openCreateModal">
           <i class="fa-solid fa-user-plus"></i>
-          <span>新建用户</span>
+          <span>{{ $t('m4726') }}</span>
         </button>
       </div>
     </div>
@@ -24,7 +24,7 @@
           <i class="fa-solid fa-users"></i>
         </div>
         <div class="metric-info">
-          <span class="metric-label">平台总账号数</span>
+          <span class="metric-label">{{ $t('m4727') }}</span>
           <span class="metric-value">{{ stats.total }}</span>
         </div>
       </div>
@@ -33,7 +33,7 @@
           <i class="fa-solid fa-shield-halved"></i>
         </div>
         <div class="metric-info">
-          <span class="metric-label">超级管理员</span>
+          <span class="metric-label">{{ $t('m2772') }}</span>
           <span class="metric-value">{{ stats.admins }}</span>
         </div>
       </div>
@@ -42,7 +42,7 @@
           <i class="fa-solid fa-code"></i>
         </div>
         <div class="metric-info">
-          <span class="metric-label">平台开发者</span>
+          <span class="metric-label">{{ $t('m4728') }}</span>
           <span class="metric-value">{{ stats.devs }}</span>
         </div>
       </div>
@@ -51,7 +51,7 @@
           <i class="fa-solid fa-eye"></i>
         </div>
         <div class="metric-info">
-          <span class="metric-label">只读观察员</span>
+          <span class="metric-label">{{ $t('m3839') }}</span>
           <span class="metric-value">{{ stats.viewers }}</span>
         </div>
       </div>
@@ -65,32 +65,32 @@
           v-model="searchKeyword"
           type="search"
           autocomplete="off"
-          placeholder="搜索用户名、姓名昵称..."
+          :placeholder="$t('m4729')"
           class="users-search-input"
           @input="debounceSearch"
           @keyup.enter="fetchUsers"
         >
-        <button v-if="searchKeyword" class="btn-clear-search" title="清空搜索" @click="searchKeyword = ''; fetchUsers()">
+        <button v-if="searchKeyword" class="btn-clear-search" :title="$t('m1150')" @click="searchKeyword = ''; fetchUsers()">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <div class="users-filter-group">
         <select v-model="selectedRole" class="users-select-filter" @change="fetchUsers">
-          <option value="">全部角色</option>
-          <option value="SUPER_ADMIN">超级管理员</option>
-          <option value="DEVELOPER">开发者</option>
-          <option value="VIEWER">只读观察员</option>
+          <option value="">{{ $t('m4730') }}</option>
+          <option value="SUPER_ADMIN">{{ $t('m2772') }}</option>
+          <option value="DEVELOPER">{{ $t('m0754') }}</option>
+          <option value="VIEWER">{{ $t('m3839') }}</option>
         </select>
 
         <select v-model="selectedStatus" class="users-select-filter" @change="fetchUsers">
-          <option value="">全部状态</option>
-          <option value="ACTIVE">正常运行</option>
-          <option value="PENDING_PASSWORD">待首次改密</option>
-          <option value="DISABLED">已停用</option>
+          <option value="">{{ $t('m1717') }}</option>
+          <option value="ACTIVE">{{ $t('m4731') }}</option>
+          <option value="PENDING_PASSWORD">{{ $t('m4732') }}</option>
+          <option value="DISABLED">{{ $t('m0185') }}</option>
         </select>
 
-        <button class="btn-users-refresh" title="刷新列表" :disabled="loading" @click="fetchUsers">
+        <button class="btn-users-refresh" :title="$t('m4733')" :disabled="loading" @click="fetchUsers">
           <i class="fa-solid fa-arrows-rotate" :class="{ 'fa-spin': loading }"></i>
         </button>
       </div>
@@ -100,19 +100,19 @@
     <div class="table-view-card users-table-card">
       <div v-if="loading && !users.length" class="users-loading-state">
         <i class="fa-solid fa-circle-notch fa-spin"></i>
-        <span>加载用户列表中...</span>
+        <span>{{ $t('m4734') }}</span>
       </div>
 
       <div v-else-if="!users.length" class="users-empty-state">
         <div class="empty-icon-wrap">
           <i class="fa-solid fa-user-slash"></i>
         </div>
-        <h4>{{ searchKeyword || selectedRole || selectedStatus ? '未找到匹配的用户账号' : '暂无用户账号' }}</h4>
-        <p>{{ searchKeyword || selectedRole || selectedStatus ? '可尝试清除筛选关键词或重置筛选条件' : '暂无数据，可点击右上角创建新账号' }}</p>
+        <h4>{{ searchKeyword || selectedRole || selectedStatus ? $t('m4735') : $t('m4736') }}</h4>
+        <p>{{ searchKeyword || selectedRole || selectedStatus ? $t('m4737') : $t('m4738') }}</p>
         <div v-if="searchKeyword || selectedRole || selectedStatus" class="empty-actions" style="margin-top: 12px;">
           <button type="button" class="btn-secondary" @click="resetUsers(true)">
             <i class="fa-solid fa-filter-circle-xmark"></i>
-            <span>清空筛选条件并查看全部</span>
+            <span>{{ $t('m0472') }}</span>
           </button>
         </div>
       </div>
@@ -120,13 +120,13 @@
       <table v-else class="agent-table">
         <thead>
           <tr>
-            <th>用户身份</th>
-            <th>系统角色</th>
-            <th>运行状态</th>
-            <th>开放资产</th>
-            <th>安全凭据</th>
-            <th>注册时间</th>
-            <th style="text-align: right;">账号治理操作</th>
+            <th>{{ $t('m4739') }}</th>
+            <th>{{ $t('m4740') }}</th>
+            <th>{{ $t('m4741') }}</th>
+            <th>{{ $t('m4742') }}</th>
+            <th>{{ $t('m4743') }}</th>
+            <th>{{ $t('m4744') }}</th>
+            <th style="text-align: right;">{{ $t('m4745') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -138,7 +138,7 @@
                 <div class="user-text-wrap">
                   <div class="user-nickname-row">
                     <span class="user-nickname-text">{{ u.nickname || u.username }}</span>
-                    <span v-if="isSelf(u)" class="user-self-pill">当前操作者</span>
+                    <span v-if="isSelf(u)" class="user-self-pill">{{ $t('m4746') }}</span>
                   </div>
                   <span class="user-account-text">@{{ u.username }}</span>
                 </div>
@@ -167,23 +167,23 @@
             <td>
               <div style="display: flex; flex-direction: column; gap: 2px; font-size: 11px;">
                 <span style="color: var(--text-primary); font-weight: 500;">
-                  <i class="fa-solid fa-key" style="color: var(--accent-blue); width: 14px;"></i> {{ u.keyCount || 0 }} 凭证
+                  <i class="fa-solid fa-key" style="color: var(--accent-blue); width: 14px;"></i> {{ u.keyCount || 0 }} {{ $t('m4747') }}
                   <span style="color: var(--text-muted); margin: 0 4px;">·</span>
-                  <i class="fa-solid fa-mobile-screen" style="color: var(--accent-emerald); width: 14px;"></i> {{ u.clientCount || 0 }} 终端
+                  <i class="fa-solid fa-mobile-screen" style="color: var(--accent-emerald); width: 14px;"></i> {{ u.clientCount || 0 }} {{ $t('m4748') }}
                 </span>
-                <span style="color: var(--text-muted);">今日调用: <strong style="color: var(--text-secondary);">{{ u.todayCalls || 0 }}</strong> 次</span>
+                <span style="color: var(--text-muted);">{{ $t('m4749') }} <strong style="color: var(--text-secondary);">{{ u.todayCalls || 0 }}</strong> {{ $t('m0273') }}</span>
               </div>
             </td>
 
             <!-- Security & Password -->
             <td>
-              <div v-if="u.mustChangePassword" class="pwd-flag-pill flag-pending" title="用户首次登录需强制修改密码">
+              <div v-if="u.mustChangePassword" class="pwd-flag-pill flag-pending" :title="$t('m4750')">
                 <i class="fa-solid fa-key"></i>
-                <span>待首次改密</span>
+                <span>{{ $t('m4732') }}</span>
               </div>
-              <div v-else class="pwd-flag-pill flag-active" title="密码已完成初始化">
+              <div v-else class="pwd-flag-pill flag-active" :title="$t('m4751')">
                 <i class="fa-solid fa-circle-check"></i>
-                <span>密码正常</span>
+                <span>{{ $t('m4752') }}</span>
               </div>
             </td>
 
@@ -196,47 +196,47 @@
             <td style="text-align: right;">
               <div class="agent-actions" style="justify-content: flex-end;">
                 <!-- Edit Profile -->
-                <button class="btn-card-action" title="修改用户姓名与资料" @click="openEditModal(u)">
+                <button class="btn-card-action" :title="$t('m4753')" @click="openEditModal(u)">
                   <i class="fa-regular fa-pen-to-square"></i>
-                  <span>编辑</span>
+                  <span>{{ $t('m1484') }}</span>
                 </button>
 
                 <!-- Change Role -->
                 <button
                   class="btn-card-action"
-                  :title="isSelf(u) ? '不能修改自身角色' : '变更系统分配角色'"
+                  :title="isSelf(u) ? $t('m4754') : $t('m4755')"
                   :disabled="isSelf(u)"
                   @click="openRoleModal(u)"
                 >
                   <i class="fa-solid fa-user-shield"></i>
-                  <span>角色</span>
+                  <span>{{ $t('m4756') }}</span>
                 </button>
 
                 <!-- Change / Reset Password -->
-                <button class="btn-card-action" title="修改或重置用户密码" @click="openPasswordModal(u)">
+                <button class="btn-card-action" :title="$t('m4757')" @click="openPasswordModal(u)">
                   <i class="fa-solid fa-key"></i>
-                  <span>改密</span>
+                  <span>{{ $t('m4758') }}</span>
                 </button>
 
                 <!-- Toggle Status (Disable / Enable) -->
                 <button
                   v-if="u.status === 'DISABLED'"
                   class="btn-card-action btn-action-success"
-                  title="恢复账号正常使用"
+                  :title="$t('m4759')"
                   @click="openStatusModal(u, 'ACTIVE')"
                 >
                   <i class="fa-solid fa-circle-play"></i>
-                  <span>恢复</span>
+                  <span>{{ $t('m4570') }}</span>
                 </button>
                 <button
                   v-else
                   class="btn-card-action btn-action-danger"
-                  :title="isSelf(u) ? '禁止禁用当前操作员账号' : '停用该账号并立即失效所有Session'"
+                  :title="isSelf(u) ? $t('m4760') : $t('m4761')"
                   :disabled="isSelf(u)"
                   @click="openStatusModal(u, 'DISABLED')"
                 >
                   <i class="fa-solid fa-ban"></i>
-                  <span>禁用</span>
+                  <span>{{ $t('m4762') }}</span>
                 </button>
               </div>
             </td>
@@ -254,8 +254,8 @@
               <i class="fa-solid fa-user-plus"></i>
             </div>
             <div>
-              <h3>创建新平台账号</h3>
-              <p class="modal-desc">为团队成员创建访问账号并指定初始安全职责</p>
+              <h3>{{ $t('m4763') }}</h3>
+              <p class="modal-desc">{{ $t('m4764') }}</p>
             </div>
           </div>
           <button class="btn-modal-close" @click="showCreateModal = false">
@@ -266,14 +266,14 @@
         <form class="modal-body user-modal-body" @submit.prevent="handleCreateUser">
           <div class="form-item">
             <label class="form-label">
-              <span>登录用户名 (唯一标识)</span>
+              <span>{{ $t('m4765') }}</span>
               <span class="required-star">*</span>
             </label>
             <input
               v-model="createForm.username"
               type="text"
               class="modal-input"
-              placeholder="例如: dev_zhangsan (3-32位字母、数字、下划线)"
+              :placeholder="$t('m4766')"
               required
               pattern="^[a-zA-Z0-9_-]{3,32}$"
             >
@@ -281,21 +281,21 @@
 
           <div class="form-item">
             <label class="form-label">
-              <span>用户姓名 / 昵称</span>
+              <span>{{ $t('m4767') }}</span>
               <span class="required-star">*</span>
             </label>
             <input
               v-model="createForm.nickname"
               type="text"
               class="modal-input"
-              placeholder="例如: 张三 (AI工程部)"
+              :placeholder="$t('m4768')"
               required
             >
           </div>
 
           <div class="form-item">
             <label class="form-label">
-              <span>指派系统角色</span>
+              <span>{{ $t('m4769') }}</span>
               <span class="required-star">*</span>
             </label>
             <div class="role-selector-radios">
@@ -303,10 +303,10 @@
                 <input v-model="createForm.role" type="radio" value="DEVELOPER">
                 <div class="radio-card-content">
                   <div class="radio-title-row">
-                    <span class="radio-title">开发者</span>
-                    <span class="radio-tag tag-blue">常规开发</span>
+                    <span class="radio-title">{{ $t('m0754') }}</span>
+                    <span class="radio-tag tag-blue">{{ $t('m4770') }}</span>
                   </div>
-                  <p class="radio-desc">可创建、调试和管理属于自己的智能体、私有知识库及场景模板。</p>
+                  <p class="radio-desc">{{ $t('m4771') }}</p>
                 </div>
               </label>
 
@@ -314,10 +314,10 @@
                 <input v-model="createForm.role" type="radio" value="SUPER_ADMIN">
                 <div class="radio-card-content">
                   <div class="radio-title-row">
-                    <span class="radio-title">超级管理员</span>
-                    <span class="radio-tag tag-purple">最高特权</span>
+                    <span class="radio-title">{{ $t('m2772') }}</span>
+                    <span class="radio-tag tag-purple">{{ $t('m4772') }}</span>
                   </div>
-                  <p class="radio-desc">系统治理最高权限，负责大模型网关路由、全量用户管理与权限调度。</p>
+                  <p class="radio-desc">{{ $t('m4773') }}</p>
                 </div>
               </label>
 
@@ -325,10 +325,10 @@
                 <input v-model="createForm.role" type="radio" value="VIEWER">
                 <div class="radio-card-content">
                   <div class="radio-title-row">
-                    <span class="radio-title">只读观察员</span>
-                    <span class="radio-tag tag-slate">仅查阅</span>
+                    <span class="radio-title">{{ $t('m3839') }}</span>
+                    <span class="radio-tag tag-slate">{{ $t('m4774') }}</span>
                   </div>
-                  <p class="radio-desc">仅可查看被显式授权的智能体/知识库指标看板，无配置修改和调试权限。</p>
+                  <p class="radio-desc">{{ $t('m4775') }}</p>
                 </div>
               </label>
             </div>
@@ -337,7 +337,7 @@
           <!-- Password Setup Options -->
           <div class="form-item">
             <label class="form-label">
-              <span>初始密码配置方式</span>
+              <span>{{ $t('m4776') }}</span>
             </label>
             <div class="pwd-mode-segmented">
               <button
@@ -347,7 +347,7 @@
                 @click="createPasswordMode = 'AUTO'"
               >
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                <span>自动生成临时密码 (推荐)</span>
+                <span>{{ $t('m4777') }}</span>
               </button>
               <button
                 type="button"
@@ -356,7 +356,7 @@
                 @click="createPasswordMode = 'CUSTOM'"
               >
                 <i class="fa-solid fa-pen-to-square"></i>
-                <span>手动指定初始密码</span>
+                <span>{{ $t('m4778') }}</span>
               </button>
             </div>
 
@@ -367,7 +367,7 @@
                 :type="showCreatePwd ? 'text' : 'password'"
                 autocomplete="new-password"
                 class="modal-input"
-                placeholder="请输入初始密码 (至少 6 位)"
+                :placeholder="$t('m4779')"
                 minlength="6"
                 required
               >
@@ -381,25 +381,25 @@
           <div class="checkbox-form-item">
             <label class="custom-checkbox-row">
               <input v-model="createForm.mustChangePassword" type="checkbox">
-              <span class="checkbox-text">首次登录强制修改密码 (保障账号交付安全)</span>
+              <span class="checkbox-text">{{ $t('m4780') }}</span>
             </label>
           </div>
 
           <div v-if="createForm.role === 'DEVELOPER' && outboundProviders.length" class="form-item">
-            <label class="form-label"><span>第三方账号对接（可选）</span></label>
-            <p class="modal-desc" style="margin-bottom: 8px;">创建后按通道配置去对方开户或绑定，失败不阻断本地账号。</p>
+            <label class="form-label"><span>{{ $t('m4781') }}</span></label>
+            <p class="modal-desc" style="margin-bottom: 8px;">{{ $t('m4782') }}</p>
             <label v-for="p in outboundProviders" :key="p.id" class="custom-checkbox-row">
               <input type="checkbox" :value="p.code" v-model="createForm.providerCodes">
-              <span class="checkbox-text">{{ p.name }}（{{ p.onUserCreated === 'CREATE_REMOTE' ? '开户' : '绑定' }}）</span>
+              <span class="checkbox-text">{{ p.name }}（{{ p.onUserCreated === 'CREATE_REMOTE' ? $t('m4783') : $t('m4054') }}）</span>
             </label>
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="showCreateModal = false">取消</button>
+            <button type="button" class="btn-secondary" @click="showCreateModal = false">{{ $t('m0175') }}</button>
             <button type="submit" class="btn-primary" :disabled="submitting">
               <i v-if="submitting" class="fa-solid fa-circle-notch fa-spin"></i>
               <i v-else class="fa-solid fa-user-plus"></i>
-              <span>{{ submitting ? '创建中...' : '确认创建账号' }}</span>
+              <span>{{ submitting ? $t('m4784') : $t('m4785') }}</span>
             </button>
           </div>
         </form>
@@ -415,8 +415,8 @@
               <i class="fa-solid fa-key"></i>
             </div>
             <div>
-              <h3>修改用户登录密码</h3>
-              <p class="modal-desc">为目标用户设定全新登录密码或重置安全凭据</p>
+              <h3>{{ $t('m4786') }}</h3>
+              <p class="modal-desc">{{ $t('m4787') }}</p>
             </div>
           </div>
           <button class="btn-modal-close" @click="showPasswordModal = false">
@@ -442,7 +442,7 @@
           <!-- Mode Selection -->
           <div class="form-item">
             <label class="form-label">
-              <span>选择改密方式</span>
+              <span>{{ $t('m4788') }}</span>
             </label>
             <div class="pwd-mode-segmented">
               <button
@@ -452,7 +452,7 @@
                 @click="passwordMode = 'CUSTOM'"
               >
                 <i class="fa-solid fa-pen-to-square"></i>
-                <span>手动设置指定新密码</span>
+                <span>{{ $t('m4789') }}</span>
               </button>
               <button
                 type="button"
@@ -461,7 +461,7 @@
                 @click="passwordMode = 'AUTO'"
               >
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                <span>生成随机临时密码</span>
+                <span>{{ $t('m4790') }}</span>
               </button>
             </div>
           </div>
@@ -470,7 +470,7 @@
           <div v-if="passwordMode === 'CUSTOM'" class="custom-pwd-group">
             <div class="form-item">
               <label class="form-label">
-                <span>新密码</span>
+                <span>{{ $t('m4791') }}</span>
                 <span class="required-star">*</span>
               </label>
               <div class="password-input-wrap">
@@ -479,7 +479,7 @@
                   :type="showNewPassword ? 'text' : 'password'"
                   autocomplete="new-password"
                   class="modal-input"
-                  placeholder="请输入新密码 (至少 6 位)"
+                  :placeholder="$t('m4792')"
                   required
                   minlength="6"
                 >
@@ -491,7 +491,7 @@
 
             <div class="form-item">
               <label class="form-label">
-                <span>确认新密码</span>
+                <span>{{ $t('m4793') }}</span>
                 <span class="required-star">*</span>
               </label>
               <div class="password-input-wrap">
@@ -500,7 +500,7 @@
                   :type="showConfirmPassword ? 'text' : 'password'"
                   autocomplete="new-password"
                   class="modal-input"
-                  placeholder="请再次输入新密码"
+                  :placeholder="$t('m4794')"
                   required
                   minlength="6"
                 >
@@ -508,31 +508,31 @@
                   <i :class="showConfirmPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
                 </button>
               </div>
-              <span v-if="passwordMismatch" class="field-error-hint">两次输入的密码不一致</span>
+              <span v-if="passwordMismatch" class="field-error-hint">{{ $t('m4795') }}</span>
             </div>
           </div>
 
           <div v-else class="auto-pwd-desc-box">
             <i class="fa-solid fa-circle-info"></i>
-            <span>系统将自动为用户生成高强度 12 位临时密码，并在提交后展示供复制交付。</span>
+            <span>{{ $t('m4796') }}</span>
           </div>
 
           <!-- Force change checkbox -->
           <div class="checkbox-form-item">
             <label class="custom-checkbox-row">
               <input v-model="passwordForm.mustChangePassword" type="checkbox">
-              <span class="checkbox-text">强制用户在下次登录时必须修改密码</span>
+              <span class="checkbox-text">{{ $t('m4797') }}</span>
             </label>
           </div>
 
           <!-- Notice alert box -->
           <div class="modal-notice-banner">
             <i class="fa-solid fa-triangle-exclamation"></i>
-            <span>改密成功后，该用户现有所有登录会话将被立即注销，必须使用新密码重新登录。</span>
+            <span>{{ $t('m4798') }}</span>
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="showPasswordModal = false">取消</button>
+            <button type="button" class="btn-secondary" @click="showPasswordModal = false">{{ $t('m0175') }}</button>
             <button
               type="submit"
               class="btn-submit-password"
@@ -540,7 +540,7 @@
             >
               <i v-if="submitting" class="fa-solid fa-circle-notch fa-spin"></i>
               <i v-else class="fa-solid fa-key"></i>
-              <span>{{ submitting ? '正在修改...' : '确认修改密码' }}</span>
+              <span>{{ submitting ? $t('m4799') : $t('m4800') }}</span>
             </button>
           </div>
         </form>
@@ -553,21 +553,21 @@
         <div class="alert-icon-circle">
           <i class="fa-solid fa-key"></i>
         </div>
-        <h3>临时凭据已安全生成</h3>
-        <p class="alert-subtext">该临时密码仅展示一次，请妥善复制并安全交付给对应用户。用户首次登录后系统将强制要求修改密码。</p>
+        <h3>{{ $t('m4801') }}</h3>
+        <p class="alert-subtext">{{ $t('m4802') }}</p>
 
         <div class="password-highlight-box">
           <div class="pwd-meta-item">
-            <span class="pwd-meta-label">用户账号</span>
+            <span class="pwd-meta-label">{{ $t('m4803') }}</span>
             <span class="pwd-meta-val">@{{ tempPasswordInfo.username }}</span>
           </div>
           <div class="pwd-meta-item">
-            <span class="pwd-meta-label">一次性临时安全密码</span>
+            <span class="pwd-meta-label">{{ $t('m4804') }}</span>
             <div class="pwd-val-row">
               <code class="pwd-code-val">{{ tempPasswordInfo.password }}</code>
               <button type="button" class="btn-copy-pwd" :class="{ copied: passwordCopied }" @click="copyPassword">
                 <i :class="passwordCopied ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
-                <span>{{ passwordCopied ? '已复制' : '复制密码' }}</span>
+                <span>{{ passwordCopied ? $t('m0007') : $t('m4805') }}</span>
               </button>
             </div>
           </div>
@@ -576,7 +576,7 @@
         <div class="modal-footer" style="justify-content: center; margin-top: 24px; border-top: none; padding: 0;">
           <button type="button" class="btn-primary" style="min-width: 150px;" @click="showPasswordAlertModal = false">
             <i class="fa-solid fa-check"></i>
-            <span>我已安全记录</span>
+            <span>{{ $t('m4806') }}</span>
           </button>
         </div>
       </div>
@@ -591,8 +591,8 @@
               <i class="fa-solid fa-user-pen"></i>
             </div>
             <div>
-              <h3>编辑用户资料</h3>
-              <p class="modal-desc">修改用户姓名与基本显示信息</p>
+              <h3>{{ $t('m4807') }}</h3>
+              <p class="modal-desc">{{ $t('m4808') }}</p>
             </div>
           </div>
           <button class="btn-modal-close" @click="showEditModal = false">
@@ -602,22 +602,22 @@
 
         <form class="modal-body user-modal-body" @submit.prevent="handleUpdateProfile">
           <div class="form-item">
-            <label class="form-label">用户名 (系统登录唯一标识，不可变更)</label>
+            <label class="form-label">{{ $t('m4809') }}</label>
             <input type="text" class="modal-input" :value="editingUser?.username" disabled style="opacity: 0.6; cursor: not-allowed;">
           </div>
           <div class="form-item">
             <label class="form-label">
-              <span>姓名 / 显示昵称</span>
+              <span>{{ $t('m4810') }}</span>
               <span class="required-star">*</span>
             </label>
-            <input v-model="editForm.nickname" type="text" class="modal-input" required placeholder="请输入用户昵称">
+            <input v-model="editForm.nickname" type="text" class="modal-input" required :placeholder="$t('m4811')">
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="showEditModal = false">取消</button>
+            <button type="button" class="btn-secondary" @click="showEditModal = false">{{ $t('m0175') }}</button>
             <button type="submit" class="btn-primary" :disabled="submitting">
               <i v-if="submitting" class="fa-solid fa-circle-notch fa-spin"></i>
               <i v-else class="fa-solid fa-check"></i>
-              <span>{{ submitting ? '保存中...' : '保存更改' }}</span>
+              <span>{{ submitting ? $t('m0524') : $t('m4812') }}</span>
             </button>
           </div>
         </form>
@@ -633,8 +633,8 @@
               <i class="fa-solid fa-user-shield"></i>
             </div>
             <div>
-              <h3>变更用户系统角色</h3>
-              <p class="modal-desc">调整 @{{ roleUser?.username }} 的系统操作特权</p>
+              <h3>{{ $t('m4813') }}</h3>
+              <p class="modal-desc">{{ $t('m4814') }}{{ roleUser?.username }} {{ $t('m4815') }}</p>
             </div>
           </div>
           <button class="btn-modal-close" @click="showRoleModal = false">
@@ -648,10 +648,10 @@
               <input v-model="targetRole" type="radio" value="DEVELOPER">
               <div class="radio-card-content">
                 <div class="radio-title-row">
-                  <span class="radio-title">开发者</span>
-                  <span class="radio-tag tag-blue">常规开发</span>
+                  <span class="radio-title">{{ $t('m0754') }}</span>
+                  <span class="radio-tag tag-blue">{{ $t('m4770') }}</span>
                 </div>
-                <p class="radio-desc">可创建、配置和调试属于自己的智能体、知识库与个人模板。</p>
+                <p class="radio-desc">{{ $t('m4816') }}</p>
               </div>
             </label>
 
@@ -659,10 +659,10 @@
               <input v-model="targetRole" type="radio" value="SUPER_ADMIN">
               <div class="radio-card-content">
                 <div class="radio-title-row">
-                  <span class="radio-title">超级管理员</span>
-                  <span class="radio-tag tag-purple">最高特权</span>
+                  <span class="radio-title">{{ $t('m2772') }}</span>
+                  <span class="radio-tag tag-purple">{{ $t('m4772') }}</span>
                 </div>
-                <p class="radio-desc">全平台系统治理、模型网关管理、账号增删与权限变更。</p>
+                <p class="radio-desc">{{ $t('m4817') }}</p>
               </div>
             </label>
 
@@ -670,25 +670,25 @@
               <input v-model="targetRole" type="radio" value="VIEWER">
               <div class="radio-card-content">
                 <div class="radio-title-row">
-                  <span class="radio-title">只读观察员</span>
-                  <span class="radio-tag tag-slate">仅查阅</span>
+                  <span class="radio-title">{{ $t('m3839') }}</span>
+                  <span class="radio-tag tag-slate">{{ $t('m4774') }}</span>
                 </div>
-                <p class="radio-desc">仅可查阅被授权智能体的指标与监控概览，不可进行配置变更与调用。</p>
+                <p class="radio-desc">{{ $t('m4818') }}</p>
               </div>
             </label>
           </div>
 
           <div class="modal-notice-banner">
             <i class="fa-solid fa-triangle-exclamation"></i>
-            <span>变更角色后，该用户现有活跃 Session 将被立即注销，需重新登录以生效新权限。</span>
+            <span>{{ $t('m4819') }}</span>
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn-secondary" @click="showRoleModal = false">取消</button>
+            <button type="button" class="btn-secondary" @click="showRoleModal = false">{{ $t('m0175') }}</button>
             <button type="button" class="btn-primary" :disabled="submitting || targetRole === roleUser?.role" @click="handleUpdateRole">
               <i v-if="submitting" class="fa-solid fa-circle-notch fa-spin"></i>
               <i v-else class="fa-solid fa-shield-halved"></i>
-              <span>{{ submitting ? '更新中...' : '确认更新角色' }}</span>
+              <span>{{ submitting ? $t('m4820') : $t('m4821') }}</span>
             </button>
           </div>
         </div>
@@ -702,9 +702,9 @@
           <div class="status-icon-circle">
             <i :class="statusTargetAction === 'DISABLED' ? 'fa-solid fa-ban' : 'fa-solid fa-circle-play'"></i>
           </div>
-          <h3>{{ statusTargetAction === 'DISABLED' ? '停用用户账号' : '恢复用户账号' }}</h3>
+          <h3>{{ statusTargetAction === 'DISABLED' ? $t('m4822') : $t('m4823') }}</h3>
           <p class="status-modal-desc">
-            目标账号：<strong>@{{ statusTargetUser?.username }}</strong> ({{ statusTargetUser?.nickname }})
+            {{ $t('m4824') }}<strong>@{{ statusTargetUser?.username }}</strong> ({{ statusTargetUser?.nickname }})
           </p>
         </div>
 
@@ -713,17 +713,17 @@
             <i class="fa-solid" :class="statusTargetAction === 'DISABLED' ? 'fa-triangle-exclamation' : 'fa-circle-check'"></i>
             <div class="notice-text">
               <p v-if="statusTargetAction === 'DISABLED'">
-                停用后，该账号的所有活跃会话将被<strong>即刻强制注销</strong>，且无法再次登录平台。其历史创建的智能体与知识库资产将被完整保留。
+                {{ $t('m4825') }}<strong>{{ $t('m4826') }}</strong>{{ $t('m4827') }}
               </p>
               <p v-else>
-                恢复后，该账号状态将恢复为正常，用户可以使用其现有的登录凭据重新进入系统使用所有授权功能。
+                {{ $t('m4828') }}
               </p>
             </div>
           </div>
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" @click="showStatusModal = false">取消</button>
+          <button type="button" class="btn-secondary" @click="showStatusModal = false">{{ $t('m0175') }}</button>
           <button
             type="button"
             :class="statusTargetAction === 'DISABLED' ? 'btn-danger' : 'btn-success'"
@@ -731,7 +731,7 @@
             @click="executeToggleStatus"
           >
             <i v-if="submitting" class="fa-solid fa-spinner fa-spin"></i>
-            <span>{{ submitting ? '处理中...' : (statusTargetAction === 'DISABLED' ? '确认停用账号' : '确认恢复账号') }}</span>
+            <span>{{ submitting ? $t('m0176') : (statusTargetAction === 'DISABLED' ? $t('m4829') : $t('m4830')) }}</span>
           </button>
         </div>
       </div>
@@ -740,6 +740,7 @@
 </template>
 
 <script setup>
+import {t, getCurrentLocale } from '../i18n'
 import { findAssistantResource, fillAssistantDraft } from '../composables/useAssistantUiBridge'
 import { ref, reactive, computed, nextTick, onMounted } from 'vue'
 import { http } from '../api/http'
@@ -852,17 +853,17 @@ function statusClass(status) {
 }
 
 function statusLabel(status) {
-  if (status === 'ACTIVE') return '正常运行'
-  if (status === 'PENDING_PASSWORD') return '待改密'
-  if (status === 'DISABLED') return '已停用'
-  return status || '未知'
+  if (status === 'ACTIVE') return t('m4731')
+  if (status === 'PENDING_PASSWORD') return t('m4831')
+  if (status === 'DISABLED') return t('m0185')
+  return status || t('m4832')
 }
 
 function formatDate(val) {
   if (!val) return '-'
   try {
     const d = new Date(val)
-    return d.toLocaleString('zh-CN', {
+    return d.toLocaleString(getCurrentLocale(), {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -886,10 +887,10 @@ async function fetchUsers() {
     if (res.success) {
       users.value = res.data || []
     } else {
-      showToast(res.message || '加载用户列表失败', 'error')
+      showToast(res.message || t('m4833'), 'error')
     }
   } catch (e) {
-    showToast('网络异常: ' + e.message, 'error')
+    showToast(t('m4834') + e.message, 'error')
   } finally {
     loading.value = false
   }
@@ -916,12 +917,12 @@ async function loadOutboundProviders() {
 
 async function handleCreateUser() {
   if (!createForm.username.trim() || !createForm.nickname.trim()) {
-    showToast('用户名和姓名不能为空', 'error')
+    showToast(t('m4835'), 'error')
     return
   }
   if (createPasswordMode.value === 'CUSTOM') {
     if (!createForm.password || createForm.password.trim().length < 6) {
-      showToast('初始密码长度不能少于 6 位', 'error')
+      showToast(t('m4836'), 'error')
       return
     }
   }
@@ -941,7 +942,7 @@ async function handleCreateUser() {
     const res = await http.post('/api/users', payload)
     if (res.success) {
       showCreateModal.value = false
-      showToast('用户创建成功', 'success')
+      showToast(t('m4837'), 'success')
       fetchUsers()
 
       if (createPasswordMode.value === 'AUTO' || res.data?.tempPassword) {
@@ -951,10 +952,10 @@ async function handleCreateUser() {
         showPasswordAlertModal.value = true
       }
     } else {
-      showToast(res.message || '创建失败', 'error')
+      showToast(res.message || t('m4838'), 'error')
     }
   } catch (e) {
-    showToast('操作异常: ' + e.message, 'error')
+    showToast(t('m4839') + e.message, 'error')
   } finally {
     submitting.value = false
   }
@@ -970,7 +971,7 @@ function openEditModal(user) {
 async function handleUpdateProfile() {
   if (submitting.value) return
   if (!editForm.nickname.trim()) {
-    showToast('用户昵称不能为空', 'error')
+    showToast(t('m4840'), 'error')
     return
   }
   submitting.value = true
@@ -979,14 +980,14 @@ async function handleUpdateProfile() {
       nickname: editForm.nickname.trim()
     })
     if (res.success) {
-      showToast('资料修改成功', 'success')
+      showToast(t('m4841'), 'success')
       showEditModal.value = false
       fetchUsers()
     } else {
-      showToast(res.message || '修改失败', 'error')
+      showToast(res.message || t('m2815'), 'error')
     }
   } catch (e) {
-    showToast('操作异常: ' + e.message, 'error')
+    showToast(t('m4839') + e.message, 'error')
   } finally {
     submitting.value = false
   }
@@ -1007,14 +1008,14 @@ async function handleUpdateRole() {
       role: targetRole.value
     })
     if (res.success) {
-      showToast(res.message || '角色变更成功', 'success')
+      showToast(res.message || t('m4842'), 'success')
       showRoleModal.value = false
       fetchUsers()
     } else {
-      showToast(res.message || '角色变更失败', 'error')
+      showToast(res.message || t('m4843'), 'error')
     }
   } catch (e) {
-    showToast('操作异常: ' + e.message, 'error')
+    showToast(t('m4839') + e.message, 'error')
   } finally {
     submitting.value = false
   }
@@ -1035,11 +1036,11 @@ function openPasswordModal(user) {
 async function handleSavePassword() {
   if (passwordMode.value === 'CUSTOM') {
     if (!passwordForm.newPassword || passwordForm.newPassword.trim().length < 6) {
-      showToast('新密码长度不能少于 6 位', 'error')
+      showToast(t('m4844'), 'error')
       return
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      showToast('两次输入的密码不一致，请核对', 'error')
+      showToast(t('m4845'), 'error')
       return
     }
   }
@@ -1059,15 +1060,15 @@ async function handleSavePassword() {
         tempPasswordInfo.password = res.data?.tempPassword
         passwordCopied.value = false
         showPasswordAlertModal.value = true
-        showToast('临时密码已生成', 'success')
+        showToast(t('m4846'), 'success')
       } else {
-        showToast('用户密码已成功更新', 'success')
+        showToast(t('m4847'), 'success')
       }
     } else {
-      showToast(res.message || '改密失败', 'error')
+      showToast(res.message || t('m4848'), 'error')
     }
   } catch (e) {
-    showToast('操作异常: ' + e.message, 'error')
+    showToast(t('m4839') + e.message, 'error')
   } finally {
     submitting.value = false
   }
@@ -1088,14 +1089,14 @@ async function executeToggleStatus() {
       status: statusTargetAction.value
     })
     if (res.success) {
-      showToast(res.message || '状态已更新', 'success')
+      showToast(res.message || t('m4357'), 'success')
       showStatusModal.value = false
       fetchUsers()
     } else {
-      showToast(res.message || '操作失败', 'error')
+      showToast(res.message || t('m0946'), 'error')
     }
   } catch (e) {
-    showToast('操作异常: ' + e.message, 'error')
+    showToast(t('m4839') + e.message, 'error')
   } finally {
     submitting.value = false
   }
@@ -1107,12 +1108,12 @@ function copyPassword() {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(tempPasswordInfo.password)
     passwordCopied.value = true
-    showToast('临时密码已复制到剪贴板', 'success')
+    showToast(t('m4849'), 'success')
     setTimeout(() => {
       passwordCopied.value = false
     }, 3000)
   } else {
-    showToast('请手动复制密码文本', 'info')
+    showToast(t('m4850'), 'info')
   }
 }
 
@@ -1174,19 +1175,19 @@ async function applyAssistantUiEffect(effect) {
         async onDone() {
           await fetchUsers()
           spotlightElement('.users-panel-page tbody tr, .users-panel-page .user-card', { durationMs: 2200, variant: 'flash' })
-          finishCopilotHud(`已在用户列表中搜索「${effect.keyword}」`)
+          finishCopilotHud(t('m4851', { p0: effect.keyword }))
         }
       })
       return
     }
     searchKeyword.value = ''
     await fetchUsers()
-    finishCopilotHud('已刷新用户列表')
+    finishCopilotHud(t('m4852'))
     return
   }
   if (effect.kind === 'resource_created' && effect.formData) {
     const fd = effect.formData
-    showCopilotHud('AI 助手正在打开「新建用户」弹窗…', 'running', 12000)
+    showCopilotHud(t('m4853'), 'running', 12000)
     await pressElement('.users-panel-page .btn-create-agent, .users-panel-page .btn-primary', 320)
     Object.assign(createForm, { username: '', nickname: '', role: 'DEVELOPER', password: '', mustChangePassword: true, providerCodes: [] })
     showCreateModal.value = true
@@ -1196,7 +1197,7 @@ async function applyAssistantUiEffect(effect) {
       const dlg = '.users-panel-page .modal-backdrop.open .modal-dialog'
       const inputs = document.querySelectorAll(`${dlg} input[type="text"], ${dlg} input:not([type])`)
       if (fd.username) {
-        showCopilotHud(`AI 助手正在填写用户名「${fd.username}」…`, 'running', 12000)
+        showCopilotHud(t('m4854', { p0: fd.username }), 'running', 12000)
         await animateFieldType('user-name', (v) => { createForm.username = v }, inputs[0], fd.username, 380)
       }
       if (fd.nickname) {
@@ -1205,7 +1206,7 @@ async function applyAssistantUiEffect(effect) {
       if (fd.role) {
         await highlightFieldStep(`${dlg} .role-radio-card`, () => { createForm.role = fd.role })
       }
-      showCopilotHud('AI 助手正在保存新用户…', 'running', 10000)
+      showCopilotHud(t('m4855'), 'running', 10000)
       await pressElement(`${dlg} button[type="submit"], ${dlg} .btn-create-agent`, 400)
     } finally {
       showCreateModal.value = false
@@ -1213,7 +1214,7 @@ async function applyAssistantUiEffect(effect) {
   }
   await fetchUsers()
   spotlightElement('.users-panel-page tbody tr, .users-panel-page .user-card', { durationMs: 2200, variant: 'flash' })
-  finishCopilotHud(effect.label || '用户列表已同步更新')
+  finishCopilotHud(effect.label || t('m4856'))
 }
 
 defineExpose({

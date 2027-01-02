@@ -2,21 +2,21 @@
   <section class="debug-workspace monitor-workspace">
     <div class="overview-hero-row">
       <div class="overview-heading">
-        <h2>监测</h2>
-        <p>当前智能体的 Token 用量、会话数与全部消息数</p>
+        <h2>{{ $t('m0262') }}</h2>
+        <p>{{ $t('m0263') }}</p>
       </div>
       <div class="overview-date-filter">
-        <button class="btn-time-range" :class="{ active: range === 'today' }" @click="changeRange('today')">今天</button>
-        <button class="btn-time-range" :class="{ active: range === '7days' }" @click="changeRange('7days')">过去 7 天</button>
-        <button class="btn-time-range" :class="{ active: range === '30days' }" @click="changeRange('30days')">过去一个月</button>
-        <button class="btn-time-range" :class="{ active: range === 'all' }" @click="changeRange('all')">全部</button>
+        <button class="btn-time-range" :class="{ active: range === 'today' }" @click="changeRange('today')">{{ $t('m0220') }}</button>
+        <button class="btn-time-range" :class="{ active: range === '7days' }" @click="changeRange('7days')">{{ $t('m0221') }}</button>
+        <button class="btn-time-range" :class="{ active: range === '30days' }" @click="changeRange('30days')">{{ $t('m0222') }}</button>
+        <button class="btn-time-range" :class="{ active: range === 'all' }" @click="changeRange('all')">{{ $t('m0223') }}</button>
       </div>
     </div>
 
     <div class="token-stats-grid monitor-stats-grid">
       <div class="token-stat-card token-card-blue">
         <div class="token-card-header">
-          <span class="token-card-title">总 Token 用量</span>
+          <span class="token-card-title">{{ $t('m0264') }}</span>
           <div class="token-card-icon icon-blue"><i class="fa-solid fa-ticket"></i></div>
         </div>
         <div class="token-card-val">{{ formatToken(stats.totalTokens) }}</div>
@@ -25,32 +25,32 @@
             <i :class="Number(stats.tokenChangePercent || 0) >= 0 ? 'fa-solid fa-arrow-trend-up' : 'fa-solid fa-arrow-trend-down'"></i>
             {{ Number(stats.tokenChangePercent || 0) >= 0 ? '+' : '' }}{{ stats.tokenChangePercent || 0 }}%
           </span>
-          <span>{{ range === 'all' ? '累计消耗' : '对比上一周期' }}</span>
+          <span>{{ range === 'all' ? $t('m0265') : $t('m0266') }}</span>
         </div>
       </div>
       <div class="token-stat-card token-card-purple">
         <div class="token-card-header">
-          <span class="token-card-title">总会话数</span>
+          <span class="token-card-title">{{ $t('m0267') }}</span>
           <div class="token-card-icon icon-purple"><i class="fa-solid fa-comments"></i></div>
         </div>
         <div class="token-card-val">{{ Number(stats.sessionCount || 0).toLocaleString() }}</div>
-        <div class="token-card-footer"><span>独立调试 / 对话会话</span></div>
+        <div class="token-card-footer"><span>{{ $t('m0268') }}</span></div>
       </div>
       <div class="token-stat-card token-card-emerald">
         <div class="token-card-header">
-          <span class="token-card-title">全部消息数</span>
+          <span class="token-card-title">{{ $t('m0269') }}</span>
           <div class="token-card-icon icon-emerald"><i class="fa-solid fa-message"></i></div>
         </div>
         <div class="token-card-val">{{ Number(stats.messageCount || 0).toLocaleString() }}</div>
-        <div class="token-card-footer"><span>含用户输入与模型回复</span></div>
+        <div class="token-card-footer"><span>{{ $t('m0270') }}</span></div>
       </div>
       <div class="token-stat-card token-card-amber">
         <div class="token-card-header">
-          <span class="token-card-title">平均响应耗时</span>
+          <span class="token-card-title">{{ $t('m0271') }}</span>
           <div class="token-card-icon icon-amber"><i class="fa-solid fa-stopwatch"></i></div>
         </div>
         <div class="token-card-val">{{ stats.avgResponseTimeMs || 0 }}<span class="token-unit">ms</span></div>
-        <div class="token-card-footer"><span>调用 {{ Number(stats.callCount || 0).toLocaleString() }} 次<template v-if="Number(stats.failoverCount || 0) > 0">，其中 {{ Number(stats.failoverCount).toLocaleString() }} 次切到备用通道</template></span></div>
+        <div class="token-card-footer"><span>{{ $t('m0272') }} {{ Number(stats.callCount || 0).toLocaleString() }} {{ $t('m0273') }}<template v-if="Number(stats.failoverCount || 0) > 0">{{ $t('m0274') }} {{ Number(stats.failoverCount).toLocaleString() }} {{ $t('m0275') }}</template></span></div>
       </div>
     </div>
 
@@ -58,24 +58,24 @@
       <div class="chart-card-box">
         <div class="chart-header">
           <div class="chart-title-group">
-            <h3><i class="fa-solid fa-chart-line" style="color: var(--accent-blue);"></i> Token 消耗趋势</h3>
-            <p>Prompt / Completion 按日走势</p>
+            <h3><i class="fa-solid fa-chart-line" style="color: var(--accent-blue);"></i> {{ $t('m0276') }}</h3>
+            <p>{{ $t('m0277') }}</p>
           </div>
         </div>
         <div class="chart-canvas-wrapper"><canvas ref="trendCanvas"></canvas></div>
       </div>
       <div class="monitor-side-stack">
         <div class="token-stat-card">
-          <div class="token-card-header"><span class="token-card-title">Prompt 输入</span></div>
+          <div class="token-card-header"><span class="token-card-title">{{ $t('m0278') }}</span></div>
           <div class="token-card-val">{{ formatToken(stats.promptTokens) }}</div>
           <div class="monitor-bar"><span :style="{ width: promptShare + '%' }"></span></div>
-          <div class="token-card-footer"><span>占总用量 {{ promptShare }}%<template v-if="Number(stats.cachedPromptTokens || 0) > 0">，其中 {{ formatToken(stats.cachedPromptTokens) }} 命中缓存</template></span></div>
+          <div class="token-card-footer"><span>{{ $t('m0279') }} {{ promptShare }}%<template v-if="Number(stats.cachedPromptTokens || 0) > 0">{{ $t('m0274') }} {{ formatToken(stats.cachedPromptTokens) }} {{ $t('m0280') }}</template></span></div>
         </div>
         <div class="token-stat-card">
-          <div class="token-card-header"><span class="token-card-title">Completion 输出</span></div>
+          <div class="token-card-header"><span class="token-card-title">{{ $t('m0281') }}</span></div>
           <div class="token-card-val">{{ formatToken(stats.completionTokens) }}</div>
           <div class="monitor-bar"><span :style="{ width: completionShare + '%' }"></span></div>
-          <div class="token-card-footer"><span>占总用量 {{ completionShare }}%</span></div>
+          <div class="token-card-footer"><span>{{ $t('m0279') }} {{ completionShare }}%</span></div>
         </div>
       </div>
     </div>

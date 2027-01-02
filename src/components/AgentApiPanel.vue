@@ -3,13 +3,13 @@
     <!-- Top Heading -->
     <div class="workspace-heading">
       <div class="heading-badge-row">
-        <h2>访问 API</h2>
+        <h2>{{ $t('m0018') }}</h2>
         <span class="api-version-tag">RESTful & SSE v1</span>
       </div>
       <p>
-        通过开放标准协议与流式推送通道，将当前智能体接入您的前端应用、企业微信/飞书机器人或自动化后端。
+        {{ $t('m0019') }}
         <a class="workspace-more" href="javascript:void(0)" @click="activeDetailTab = 'docs'">
-          查看规范指南 <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          {{ $t('m0020') }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
         </a>
       </p>
     </div>
@@ -22,23 +22,23 @@
           <div class="card-icon icon-blue">
             <i class="fa-solid fa-server"></i>
           </div>
-          <span class="card-badge badge-blue">网关就绪</span>
+          <span class="card-badge badge-blue">{{ $t('m0021') }}</span>
         </div>
-        <div class="card-title">API 服务根地址 (Base URL)</div>
+        <div class="card-title">{{ $t('m0022') }}</div>
         <div class="card-val-row">
           <code class="code-url">{{ apiBaseUrl }}</code>
           <button
             type="button"
             class="btn-icon-action"
-            title="复制服务地址"
-            @click="copyText(apiBaseUrl, 'API 服务地址已复制到剪贴板')"
+            :title="$t('m0023')"
+            @click="copyText(apiBaseUrl, $t('m0024'))"
           >
             <i class="fa-regular fa-copy"></i>
           </button>
         </div>
         <div class="card-footer-tip">
           <i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i>
-          <span>支持 CORS 跨域请求与 Bearer 令牌鉴权</span>
+          <span>{{ $t('m0025') }}</span>
         </div>
       </div>
 
@@ -53,15 +53,15 @@
             {{ statusLabel }}
           </span>
         </div>
-        <div class="card-title">智能体状态 & 路由</div>
+        <div class="card-title">{{ $t('m0026') }}</div>
         <div class="card-val-row">
-          <span class="agent-model-name" :title="`当前网关调度模型: ${effectiveRouteLabel}`">
+          <span class="agent-model-name" :title="$t('m0027', { p0: effectiveRouteLabel })">
             {{ effectiveRouteLabel }}
           </span>
           <router-link
             to="/dashboard?tab=gateway-llm"
             class="btn-icon-action"
-            title="点击前往网关修改模型路由"
+            :title="$t('m0028')"
           >
             <i class="fa-solid fa-arrow-up-right-from-square"></i>
           </router-link>
@@ -81,20 +81,20 @@
           <button
             type="button"
             class="btn-regen-key"
-            title="重新生成新的 API Key"
+            :title="$t('m0029')"
             @click="openRegenModal"
           >
             <i class="fa-solid fa-arrows-rotate"></i>
-            <span>重新生成</span>
+            <span>{{ $t('m0030') }}</span>
           </button>
         </div>
-        <div class="card-title">开放凭证 (Open API Key)</div>
+        <div class="card-title">{{ $t('m0031') }}</div>
         <div class="card-val-row">
-          <code class="code-key">{{ showKey ? (sessionPlaintext || '明文仅在签发时显示') : maskedKey }}</code>
+          <code class="code-key">{{ showKey ? (sessionPlaintext || $t('m0032')) : maskedKey }}</code>
           <button
             type="button"
             class="btn-icon-action"
-            :title="showKey ? '隐藏密钥' : '显示'"
+            :title="showKey ? $t('m0033') : $t('m0034')"
             @click="showKey = !showKey"
           >
             <i :class="showKey ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
@@ -102,8 +102,8 @@
           <button
             type="button"
             class="btn-icon-action"
-            title="复制"
-            @click="copyText(sessionPlaintext, sessionPlaintext ? 'API Key 已复制' : '当前没有可复制的明文，请重新签发')"
+            :title="$t('m0035')"
+            @click="copyText(sessionPlaintext, sessionPlaintext ? $t('m0036') : $t('m0037'))"
           >
             <i class="fa-regular fa-copy"></i>
           </button>
@@ -117,7 +117,7 @@
             class="btn-cred-toggle"
             @click="credentialsOpen = !credentialsOpen"
           >
-            共 {{ credentials.length }} 条凭证可调用
+            {{ $t('m0038') }} {{ credentials.length }} {{ $t('m0039') }}
             <i class="fa-solid" :class="credentialsOpen ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
           </button>
         </div>
@@ -127,29 +127,29 @@
     <!-- 能调用当前智能体的全部开放凭证（专属 + 不限智能体） -->
     <div v-if="credentialsOpen && credentials.length" class="cred-list-card">
       <div class="cred-list-head">
-        <span>能调用此智能体的开放凭证</span>
+        <span>{{ $t('m0040') }}</span>
         <router-link to="/dashboard?tab=security&sec=keys" class="cred-manage-link">
-          去「开放凭证」管理 <i class="fa-solid fa-arrow-right"></i>
+          {{ $t('m0041') }} <i class="fa-solid fa-arrow-right"></i>
         </router-link>
       </div>
       <table class="cred-table">
         <thead>
           <tr>
-            <th>名称</th>
-            <th>前缀</th>
-            <th>范围</th>
-            <th>状态</th>
-            <th>最近使用</th>
+            <th>{{ $t('m0042') }}</th>
+            <th>{{ $t('m0043') }}</th>
+            <th>{{ $t('m0044') }}</th>
+            <th>{{ $t('m0045') }}</th>
+            <th>{{ $t('m0046') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="c in credentials" :key="c.id" :class="{ 'cred-primary': primaryCredential && c.id === primaryCredential.id }">
             <td>
               <span class="cred-name">{{ c.name }}</span>
-              <span v-if="primaryCredential && c.id === primaryCredential.id" class="cred-tag">当前显示</span>
+              <span v-if="primaryCredential && c.id === primaryCredential.id" class="cred-tag">{{ $t('m0047') }}</span>
             </td>
             <td><code>{{ c.keyPrefix }}…</code></td>
-            <td>{{ c.binding === 'DEDICATED' ? '仅此智能体' : '全部智能体' }}</td>
+            <td>{{ c.binding === 'DEDICATED' ? $t('m0048') : $t('m0049') }}</td>
             <td><span class="cred-status" :class="'st-' + credentialState(c).tone">{{ credentialState(c).label }}</span></td>
             <td class="cred-muted">{{ c.lastUsedAt ? formatTime(c.lastUsedAt) : '—' }}</td>
           </tr>
@@ -162,17 +162,15 @@
       <div class="cap-text">
         <div class="cap-title">
           <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <span>允许接口覆盖提示词</span>
-          <span class="cap-state" :class="{ on: promptOverrideEnabled }">{{ promptOverrideEnabled ? '已允许' : '未允许' }}</span>
+          <span>{{ $t('m0050') }}</span>
+          <span class="cap-state" :class="{ on: promptOverrideEnabled }">{{ promptOverrideEnabled ? $t('m0051') : $t('m0052') }}</span>
         </div>
         <p class="cap-desc">
-          打开后，调用对话接口时可以传 <code>system_prompt</code>（最多 8000 字）只为本次请求更换提示词，
-          <code>prompt_mode</code> 为 <code>replace</code>（默认，替换）或 <code>append</code>（追加）。
-          一个智能体即可服务多个场景，智能体保存的提示词不受影响，调试页也不受影响。
-          关闭时传了该字段会返回 <code>403 prompt_override_disabled</code>。输出护栏、知识库与工具规则照常生效。
+          {{ $t('m0053') }} <code>system_prompt</code>{{ $t('m0054') }}
+          <code>prompt_mode</code> {{ $t('m0055') }} <code>replace</code>{{ $t('m0056') }} <code>append</code>{{ $t('m0057') }} <code>403 prompt_override_disabled</code>{{ $t('m0058') }}
         </p>
       </div>
-      <label class="cap-switch" :class="{ busy: savingPromptOverride }" :title="promptOverrideEnabled ? '点击关闭' : '点击允许'">
+      <label class="cap-switch" :class="{ busy: savingPromptOverride }" :title="promptOverrideEnabled ? $t('m0059') : $t('m0060')">
         <input
           type="checkbox"
           :checked="promptOverrideEnabled"
@@ -189,7 +187,7 @@
       <aside class="api-sidebar-panel">
         <div class="sidebar-group-title">
           <i class="fa-solid fa-layer-group"></i>
-          <span>可用接口列表</span>
+          <span>{{ $t('m0061') }}</span>
         </div>
 
         <div class="endpoint-nav-list">
@@ -200,15 +198,15 @@
             <span class="method-tag method-post">POST</span>
             <div class="endpoint-nav-info">
               <span class="endpoint-path">/chat-messages</span>
-              <span class="endpoint-name">发送对话消息</span>
+              <span class="endpoint-name">{{ $t('m0062') }}</span>
             </div>
-            <span class="nav-state-dot active" title="已就绪"></span>
+            <span class="nav-state-dot active" :title="$t('m0063')"></span>
           </button>
         </div>
 
         <div class="sidebar-group-title future-group">
           <i class="fa-solid fa-clock-rotate-left"></i>
-          <span>拓展接口规划 (即将推出)</span>
+          <span>{{ $t('m0064') }}</span>
         </div>
 
         <div class="endpoint-nav-list future-list">
@@ -216,36 +214,36 @@
             <span class="method-tag method-post tag-disabled">POST</span>
             <div class="endpoint-nav-info">
               <span class="endpoint-path">/chat-messages/:id/stop</span>
-              <span class="endpoint-name">停止流式输出</span>
+              <span class="endpoint-name">{{ $t('m0065') }}</span>
             </div>
-            <span class="plan-tag">规划中</span>
+            <span class="plan-tag">{{ $t('m0066') }}</span>
           </div>
 
           <div class="endpoint-nav-item disabled">
             <span class="method-tag method-get tag-disabled">GET</span>
             <div class="endpoint-nav-info">
               <span class="endpoint-path">/conversations</span>
-              <span class="endpoint-name">获取会话历史列表</span>
+              <span class="endpoint-name">{{ $t('m0067') }}</span>
             </div>
-            <span class="plan-tag">规划中</span>
+            <span class="plan-tag">{{ $t('m0066') }}</span>
           </div>
 
           <div class="endpoint-nav-item disabled">
             <span class="method-tag method-get tag-disabled">GET</span>
             <div class="endpoint-nav-info">
               <span class="endpoint-path">/messages</span>
-              <span class="endpoint-name">获取会话具体消息</span>
+              <span class="endpoint-name">{{ $t('m0068') }}</span>
             </div>
-            <span class="plan-tag">规划中</span>
+            <span class="plan-tag">{{ $t('m0066') }}</span>
           </div>
 
           <div class="endpoint-nav-item disabled">
             <span class="method-tag method-post tag-disabled">POST</span>
             <div class="endpoint-nav-info">
               <span class="endpoint-path">/audio-to-text</span>
-              <span class="endpoint-name">语音转文字 (ASR)</span>
+              <span class="endpoint-name">{{ $t('m0069') }}</span>
             </div>
-            <span class="plan-tag">规划中</span>
+            <span class="plan-tag">{{ $t('m0066') }}</span>
           </div>
         </div>
       </aside>
@@ -262,7 +260,7 @@
               @click="activeDetailTab = 'docs'"
             >
               <i class="fa-solid fa-book-bookmark"></i>
-              <span>接口调用文档 (API Reference)</span>
+              <span>{{ $t('m0070') }}</span>
             </button>
             <button
               type="button"
@@ -271,7 +269,7 @@
               @click="activeDetailTab = 'playground'"
             >
               <i class="fa-solid fa-flask-vial"></i>
-              <span>在线调试台 (Playground)</span>
+              <span>{{ $t('m0071') }}</span>
             </button>
           </div>
 
@@ -288,7 +286,7 @@
             <div class="doc-sec-header">
               <div class="doc-sec-title">
                 <i class="fa-solid fa-info-circle" style="color: var(--accent-blue);"></i>
-                <span>接口定义与认证方式</span>
+                <span>{{ $t('m0072') }}</span>
               </div>
             </div>
             <div class="doc-endpoint-banner">
@@ -297,26 +295,26 @@
               <button
                 type="button"
                 class="btn-copy-sm"
-                @click="copyText(`${apiBaseUrl}/chat-messages`, '接口完整 URL 已复制')"
+                @click="copyText(`${apiBaseUrl}/chat-messages`, $t('m0073'))"
               >
-                <i class="fa-regular fa-copy"></i> 复制
+                <i class="fa-regular fa-copy"></i> {{ $t('m0035') }}
               </button>
             </div>
             <p class="doc-desc-text">
-              向当前智能体发送一条对话消息。支持两种响应模式：
-              <b>流式模式 (streaming)</b> 采用标准 Server-Sent Events (SSE) 逐字推送回答；
-              <b>阻塞模式 (blocking)</b> 等待模型整体生成完毕后一次性返回 JSON 报文。
+              {{ $t('m0074') }}
+              <b>{{ $t('m0075') }}</b> {{ $t('m0076') }}
+              <b>{{ $t('m0077') }}</b> {{ $t('m0078') }}
             </p>
 
             <div class="headers-spec-grid">
               <div class="header-spec-item">
                 <span class="header-name">Authorization</span>
-                <span class="header-type">Header (必填)</span>
+                <span class="header-type">{{ $t('m0079') }}</span>
             <code class="header-val">Bearer {{ sessionPlaintext ? (showKey ? sessionPlaintext : maskedKey) : 'sk-live-&lt;YOUR_API_KEY&gt;' }}</code>
               </div>
               <div class="header-spec-item">
                 <span class="header-name">Content-Type</span>
-                <span class="header-type">Header (必填)</span>
+                <span class="header-type">{{ $t('m0079') }}</span>
                 <code class="header-val">application/json</code>
               </div>
             </div>
@@ -327,7 +325,7 @@
             <div class="doc-sec-header">
               <div class="doc-sec-title">
                 <i class="fa-solid fa-sliders" style="color: var(--accent-purple);"></i>
-                <span>请求体参数说明 (JSON Body)</span>
+                <span>{{ $t('m0080') }}</span>
               </div>
             </div>
 
@@ -335,81 +333,80 @@
               <table class="api-spec-table">
                 <thead>
                   <tr>
-                    <th>参数名</th>
-                    <th>类型</th>
-                    <th>必填</th>
-                    <th>默认值</th>
-                    <th>说明</th>
+                    <th>{{ $t('m0081') }}</th>
+                    <th>{{ $t('m0082') }}</th>
+                    <th>{{ $t('m0083') }}</th>
+                    <th>{{ $t('m0084') }}</th>
+                    <th>{{ $t('m0085') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><code class="param-name">message</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="req-tag required">必填</span></td>
+                    <td><span class="req-tag required">{{ $t('m0083') }}</span></td>
                     <td>-</td>
-                    <td>用户输入的问题、指令或对话内容文本。</td>
+                    <td>{{ $t('m0086') }}</td>
                   </tr>
                   <tr>
                     <td><code class="param-name">response_mode</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="req-tag optional">可选</span></td>
+                    <td><span class="req-tag optional">{{ $t('m0087') }}</span></td>
                     <td><code>streaming</code></td>
                     <td>
-                      响应返回模式。
-                      可选值：<br>
-                      • <code>streaming</code>: 流式返回 (SSE / text/event-stream)<br>
-                      • <code>blocking</code>: 阻塞返回 (application/json)
+                      {{ $t('m0088') }}<br>
+                      • <code>streaming</code>{{ $t('m0089') }}<br>
+                      • <code>blocking</code>{{ $t('m0090') }}
                     </td>
                   </tr>
                   <tr>
                     <td><code class="param-name">conversation_id</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="req-tag optional">可选</span></td>
+                    <td><span class="req-tag optional">{{ $t('m0087') }}</span></td>
                     <td>-</td>
                     <td>
-                      会话 ID。需要多轮连续对话时，传入上一次回复返回的 <code>conversation_id</code>；若开启全新对话留空即可。
+                      {{ $t('m0091') }} <code>conversation_id</code>{{ $t('m0092') }}
                     </td>
                   </tr>
                   <tr>
                     <td><code class="param-name">user</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="req-tag optional">可选</span></td>
+                    <td><span class="req-tag optional">{{ $t('m0087') }}</span></td>
                     <td><code>API-Caller</code></td>
-                    <td>终端用户唯一标识（如用户 ID、用户名或系统工号），便于在日志和监测模块追溯与审计。</td>
+                    <td>{{ $t('m0093') }}</td>
                   </tr>
                   <tr>
                     <td><code class="param-name">device_id</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="req-tag optional">可选</span></td>
-                    <td>凭证绑定</td>
-                    <td>例 D01。管理员在开放凭证中绑定起点，客户端可省略。传入不同起点会返回 403。导航成功时读取阻塞响应的 <code>data.navigation</code> 或流式 <code>message_end.navigation</code>，使用 <code>map_url</code> 展示地图。字段还包括 device_id、poi_id、destination、summary。无路线时不返回此字段。续问沿用同一凭证、用户与会话，409 时清空会话并重新查询。</td>
+                    <td><span class="req-tag optional">{{ $t('m0087') }}</span></td>
+                    <td>{{ $t('m0094') }}</td>
+                    <td>{{ $t('m0095') }} <code>data.navigation</code> {{ $t('m0096') }} <code>message_end.navigation</code>{{ $t('m0097') }} <code>map_url</code> {{ $t('m0098') }}</td>
                   </tr>
                   <tr>
                     <td><code class="param-name">knowledge_base_ids</code></td>
                     <td><span class="type-pill">array</span></td>
-                    <td><span class="req-tag optional">可选</span></td>
-                    <td>智能体绑定</td>
-                    <td>只为本次请求指定检索的知识库，<code>[]</code> 本轮不查知识库，最多 10 个；需要凭证有 <code>kb:read</code>。</td>
+                    <td><span class="req-tag optional">{{ $t('m0087') }}</span></td>
+                    <td>{{ $t('m0099') }}</td>
+                    <td>{{ $t('m0100') }}<code>[]</code> {{ $t('m0101') }} <code>kb:read</code>。</td>
                   </tr>
                   <tr>
                     <td><code class="param-name">system_prompt</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="req-tag optional">可选</span></td>
-                    <td>智能体提示词</td>
+                    <td><span class="req-tag optional">{{ $t('m0087') }}</span></td>
+                    <td>{{ $t('m0102') }}</td>
                     <td>
-                      只为本次请求使用的提示词，最多 8000 字。需要先打开上方的「允许接口覆盖提示词」，否则返回
-                      <code>403 prompt_override_disabled</code>。知识库、工具、时间等平台说明照常附加。
+                      {{ $t('m0103') }}
+                      <code>403 prompt_override_disabled</code>{{ $t('m0104') }}
                     </td>
                   </tr>
                   <tr>
                     <td><code class="param-name">prompt_mode</code></td>
                     <td><span class="type-pill">string</span></td>
-                    <td><span class="req-tag optional">可选</span></td>
+                    <td><span class="req-tag optional">{{ $t('m0087') }}</span></td>
                     <td><code>replace</code></td>
                     <td>
-                      <code>replace</code>：用 <code>system_prompt</code> 替换智能体提示词；
-                      <code>append</code>：追加在智能体提示词之后，保留原有规则。
+                      <code>replace</code>{{ $t('m0105') }} <code>system_prompt</code> {{ $t('m0106') }}
+                      <code>append</code>{{ $t('m0107') }}
                     </td>
                   </tr>
                 </tbody>
@@ -422,7 +419,7 @@
             <div class="doc-sec-header">
               <div class="doc-sec-title">
                 <i class="fa-solid fa-code" style="color: var(--accent-cyan);"></i>
-                <span>调用代码示例 (Code Samples)</span>
+                <span>{{ $t('m0108') }}</span>
               </div>
               <div class="code-tab-pills">
                 <button
@@ -431,7 +428,7 @@
                   :class="{ active: codeLang === 'curl-stream' }"
                   @click="codeLang = 'curl-stream'"
                 >
-                  cURL (流式)
+                  {{ $t('m0109') }}
                 </button>
                 <button
                   type="button"
@@ -439,7 +436,7 @@
                   :class="{ active: codeLang === 'curl-block' }"
                   @click="codeLang = 'curl-block'"
                 >
-                  cURL (非流式)
+                  {{ $t('m0110') }}
                 </button>
                 <button
                   type="button"
@@ -466,9 +463,9 @@
                 <button
                   type="button"
                   class="btn-copy-code"
-                  @click="copyText(activeCodeSnippet, '代码示例已复制')"
+                  @click="copyText(activeCodeSnippet, $t('m0111'))"
                 >
-                  <i class="fa-regular fa-copy"></i> 复制完整代码
+                  <i class="fa-regular fa-copy"></i> {{ $t('m0112') }}
                 </button>
               </div>
               <pre class="code-content"><code>{{ activeCodeSnippet }}</code></pre>
@@ -480,7 +477,7 @@
             <div class="doc-sec-header">
               <div class="doc-sec-title">
                 <i class="fa-solid fa-reply-all" style="color: var(--accent-emerald);"></i>
-                <span>响应结果示例 (Response Examples)</span>
+                <span>{{ $t('m0113') }}</span>
               </div>
               <div class="code-tab-pills">
                 <button
@@ -489,7 +486,7 @@
                   :class="{ active: respSampleMode === 'stream' }"
                   @click="respSampleMode = 'stream'"
                 >
-                  流式 SSE (text/event-stream)
+                  {{ $t('m0114') }}
                 </button>
                 <button
                   type="button"
@@ -497,7 +494,7 @@
                   :class="{ active: respSampleMode === 'block' }"
                   @click="respSampleMode = 'block'"
                 >
-                  阻塞 JSON (application/json)
+                  {{ $t('m0115') }}
                 </button>
               </div>
             </div>
@@ -508,9 +505,9 @@
                 <button
                   type="button"
                   class="btn-copy-code"
-                  @click="copyText(activeRespSnippet, '响应示例已复制')"
+                  @click="copyText(activeRespSnippet, $t('m0116'))"
                 >
-                  <i class="fa-regular fa-copy"></i> 复制响应示例
+                  <i class="fa-regular fa-copy"></i> {{ $t('m0117') }}
                 </button>
               </div>
               <pre class="code-content response-pre"><code>{{ activeRespSnippet }}</code></pre>
@@ -522,43 +519,43 @@
             <div class="doc-sec-header">
               <div class="doc-sec-title">
                 <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-amber);"></i>
-                <span>HTTP 状态码与常见错误</span>
+                <span>{{ $t('m0118') }}</span>
               </div>
             </div>
             <div class="api-table-wrapper">
               <table class="api-spec-table">
                 <thead>
                   <tr>
-                    <th>状态码</th>
-                    <th>错误说明</th>
-                    <th>可能原因及处理建议</th>
+                    <th>{{ $t('m0119') }}</th>
+                    <th>{{ $t('m0120') }}</th>
+                    <th>{{ $t('m0121') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><span class="code-status-tag status-200">200 OK</span></td>
-                    <td>请求成功</td>
-                    <td>正常生成并返回对话内容。</td>
+                    <td>{{ $t('m0122') }}</td>
+                    <td>{{ $t('m0123') }}</td>
                   </tr>
                   <tr>
                     <td><span class="code-status-tag status-400">400 Bad Request</span></td>
-                    <td>请求参数错误</td>
-                    <td>未提供 <code>message</code> 文本或格式不合法，请检查 JSON 体。</td>
+                    <td>{{ $t('m0124') }}</td>
+                    <td>{{ $t('m0125') }} <code>message</code> {{ $t('m0126') }}</td>
                   </tr>
                   <tr>
                     <td><span class="code-status-tag status-401">401 Unauthorized</span></td>
-                    <td>API Key 鉴权失败</td>
-                    <td>请求头未包含 <code>Authorization: Bearer &lt;key&gt;</code>，或 Key 已失效。</td>
+                    <td>{{ $t('m0127') }}</td>
+                    <td>{{ $t('m0128') }} <code>Authorization: Bearer &lt;key&gt;</code>{{ $t('m0129') }}</td>
                   </tr>
                   <tr>
                     <td><span class="code-status-tag status-404">404 Not Found</span></td>
-                    <td>智能体未找到</td>
-                    <td>当前 API Key 对应的智能体已不存在或被删除。</td>
+                    <td>{{ $t('m0130') }}</td>
+                    <td>{{ $t('m0131') }}</td>
                   </tr>
                   <tr>
                     <td><span class="code-status-tag status-500">500 Internal Error</span></td>
-                    <td>大模型网关或生成异常</td>
-                    <td>模型服务提供商超时或网络异常，请查看网关配置或重试。</td>
+                    <td>{{ $t('m0132') }}</td>
+                    <td>{{ $t('m0133') }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -573,7 +570,7 @@
             <div class="pg-card-header">
               <div class="pg-title">
                 <i class="fa-solid fa-play" style="color: var(--accent-blue);"></i>
-                <span>API 在线请求参数配置</span>
+                <span>{{ $t('m0134') }}</span>
               </div>
               <div class="pg-mode-selector">
                 <label
@@ -585,7 +582,7 @@
                     type="radio"
                     value="streaming"
                   >
-                  <i class="fa-solid fa-bolt"></i> 流式 (streaming)
+                  <i class="fa-solid fa-bolt"></i> {{ $t('m0135') }}
                 </label>
                 <label
                   class="mode-pill"
@@ -596,7 +593,7 @@
                     type="radio"
                     value="blocking"
                   >
-                  <i class="fa-solid fa-cube"></i> 阻塞 (blocking)
+                  <i class="fa-solid fa-cube"></i> {{ $t('m0136') }}
                 </label>
               </div>
             </div>
@@ -604,33 +601,33 @@
             <div class="pg-grid-inputs">
               <div class="pg-input-item">
                 <label class="pg-label">
-                  <span>用户标识 (user)</span>
-                  <span class="pg-hint">追踪调用者</span>
+                  <span>{{ $t('m0137') }}</span>
+                  <span class="pg-hint">{{ $t('m0138') }}</span>
                 </label>
                 <input
                   v-model="playParams.user"
                   type="text"
                   class="pg-text-input"
-                  placeholder="如: api-developer-01"
+                  :placeholder="$t('m0139')"
                 >
               </div>
               <div class="pg-input-item">
                 <label class="pg-label">
-                  <span>会话标识 (conversation_id)</span>
-                  <span class="pg-hint">留空自动新建</span>
+                  <span>{{ $t('m0140') }}</span>
+                  <span class="pg-hint">{{ $t('m0141') }}</span>
                 </label>
                 <div class="pg-input-with-action">
                   <input
                     v-model="playParams.conversation_id"
                     type="text"
                     class="pg-text-input"
-                    placeholder="留空即创建新会话"
+                    :placeholder="$t('m0142')"
                   >
                   <button
                     v-if="playParams.conversation_id"
                     type="button"
                     class="btn-clear-id"
-                    title="清空并开启新会话"
+                    :title="$t('m0143')"
                     @click="playParams.conversation_id = ''"
                   >
                     <i class="fa-solid fa-xmark"></i>
@@ -641,22 +638,22 @@
 
             <div class="pg-input-item message-input-box">
               <label class="pg-label">
-                <span>请求消息 (message) <span style="color: var(--accent-rose);">*</span></span>
-                <span class="pg-hint">发送给智能体的实际问题</span>
+                <span>{{ $t('m0144') }} <span style="color: var(--accent-rose);">*</span></span>
+                <span class="pg-hint">{{ $t('m0145') }}</span>
               </label>
               <textarea
                 v-model="playParams.message"
                 class="pg-textarea"
                 rows="3"
-                placeholder="请输入要向当前智能体提问的内容..."
+                :placeholder="$t('m0146')"
               ></textarea>
             </div>
 
             <div class="pg-action-bar">
               <div class="pg-preset-row">
-                <span class="preset-tag" @click="playParams.message = '请用简练的语言做个自我介绍'">自我介绍</span>
-                <span class="preset-tag" @click="playParams.message = '请告诉我你拥有哪些工具扩展能力？'">查询工具能力</span>
-                <span class="preset-tag" @click="playParams.message = '写一个快速排序算法的 Python 实现'">写 Python 算法</span>
+                <span class="preset-tag" @click="playParams.message = $t('m0147')">{{ $t('m0148') }}</span>
+                <span class="preset-tag" @click="playParams.message = $t('m0149')">{{ $t('m0150') }}</span>
+                <span class="preset-tag" @click="playParams.message = $t('m0151')">{{ $t('m0152') }}</span>
               </div>
               <button
                 type="button"
@@ -666,7 +663,7 @@
               >
                 <i v-if="playLoading" class="fa-solid fa-circle-notch fa-spin"></i>
                 <i v-else class="fa-solid fa-paper-plane"></i>
-                <span>{{ playLoading ? '请求执行中...' : '发送 API 请求' }}</span>
+                <span>{{ playLoading ? $t('m0153') : $t('m0154') }}</span>
               </button>
             </div>
           </div>
@@ -677,7 +674,7 @@
               <div class="console-title-group">
                 <div class="console-title">
                   <i class="fa-solid fa-terminal"></i>
-                  <span>执行结果响应报文 (Response Console)</span>
+                  <span>{{ $t('m0155') }}</span>
                 </div>
                 <div v-if="playStatus" class="console-badges">
                   <span
@@ -702,7 +699,7 @@
                   :class="{ active: playViewMode === 'formatted' }"
                   @click="playViewMode = 'formatted'"
                 >
-                  {{ playParams.response_mode === 'streaming' ? '流式文本' : '格式化' }}
+                  {{ playParams.response_mode === 'streaming' ? $t('m0156') : $t('m0157') }}
                 </button>
                 <button
                   type="button"
@@ -710,21 +707,21 @@
                   :class="{ active: playViewMode === 'raw' }"
                   @click="playViewMode = 'raw'"
                 >
-                  原始报文
+                  {{ $t('m0158') }}
                 </button>
                 <button
                   v-if="playResponseText"
                   type="button"
                   class="btn-console-tool"
-                  title="复制结果"
-                  @click="copyText(playResponseText, '响应报文已复制')"
+                  :title="$t('m0159')"
+                  @click="copyText(playResponseText, $t('m0160'))"
                 >
                   <i class="fa-regular fa-copy"></i>
                 </button>
                 <button
                   type="button"
                   class="btn-console-tool"
-                  title="清空控制台"
+                  :title="$t('m0161')"
                   @click="clearConsole"
                 >
                   <i class="fa-solid fa-trash-can"></i>
@@ -736,7 +733,7 @@
             <div class="console-body" ref="consoleBodyRef">
               <div v-if="!playLoading && !playResponseText && !playRawStream.length" class="console-empty">
                 <i class="fa-solid fa-terminal console-empty-icon"></i>
-                <p>点击「发送 API 请求」后，此处将实时展示调用响应与 SSE 流式事件流</p>
+                <p>{{ $t('m0162') }}</p>
               </div>
 
               <!-- Stream Text View -->
@@ -749,10 +746,10 @@
                   <span v-if="playLoading" class="typing-cursor"></span>
                 </div>
                 <div v-if="playStreamMeta" class="stream-meta-footer">
-                  <div class="meta-item"><i class="fa-solid fa-microchip"></i> 模型: {{ playStreamMeta.model || effectiveModel }}</div>
-                  <div class="meta-item"><i class="fa-regular fa-clock"></i> 耗时: {{ playStreamMeta.latency_ms || playStatus?.latencyMs || 0 }}ms</div>
+                  <div class="meta-item"><i class="fa-solid fa-microchip"></i> {{ $t('m0163') }} {{ playStreamMeta.model || effectiveModel }}</div>
+                  <div class="meta-item"><i class="fa-regular fa-clock"></i> {{ $t('m0164') }} {{ playStreamMeta.latency_ms || playStatus?.latencyMs || 0 }}ms</div>
                   <div class="meta-item"><i class="fa-solid fa-ticket"></i> Token: {{ playStreamMeta.tokens_used || 0 }}</div>
-                  <div v-if="playParams.conversation_id" class="meta-item"><i class="fa-solid fa-comments"></i> 会话 ID: {{ playParams.conversation_id }}</div>
+                  <div v-if="playParams.conversation_id" class="meta-item"><i class="fa-solid fa-comments"></i> {{ $t('m0165') }} {{ playParams.conversation_id }}</div>
                 </div>
               </div>
 
@@ -787,7 +784,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-amber);"></i>
-            <span>{{ rotateTarget ? '确认轮换 API Key？' : '确认签发 API Key？' }}</span>
+            <span>{{ rotateTarget ? $t('m0166') : $t('m0167') }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="regenModalOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -796,20 +793,19 @@
         <div class="tool-modal-body">
           <div class="regen-warning-card">
             <p v-if="rotateTarget">
-              将轮换「{{ rotateTarget.name }}」：<b>新 Key 立即生效，旧 Key 24 小时内仍可使用</b>，之后自动失效。
-              请在宽限期内把接入方替换为新 Key。
+              {{ $t('m0168') }}{{ rotateTarget.name }}」：<b>{{ $t('m0169') }}</b>{{ $t('m0170') }}
             </p>
             <p v-else>
-              当前没有专属于此智能体的启用凭证，将签发一条<b>只能调用当前智能体</b>的对话凭证。其他凭证不受影响。
+              {{ $t('m0171') }}<b>{{ $t('m0172') }}</b>{{ $t('m0173') }}
             </p>
             <div v-if="rotateTarget" class="regen-current-key-row">
-              <span class="label">将被轮换：</span>
+              <span class="label">{{ $t('m0174') }}</span>
               <code>{{ rotateTarget.keyPrefix }}…</code>
             </div>
           </div>
         </div>
         <div class="tool-modal-footer">
-          <button type="button" class="btn-modal-cancel" @click="regenModalOpen = false">取消</button>
+          <button type="button" class="btn-modal-cancel" @click="regenModalOpen = false">{{ $t('m0175') }}</button>
           <button
             type="button"
             class="btn-regen-confirm"
@@ -818,7 +814,7 @@
           >
             <i v-if="regening" class="fa-solid fa-circle-notch fa-spin"></i>
             <i v-else class="fa-solid fa-arrows-rotate"></i>
-            <span>{{ regening ? '处理中...' : (rotateTarget ? '确认轮换' : '确认签发') }}</span>
+            <span>{{ regening ? $t('m0176') : (rotateTarget ? $t('m0177') : $t('m0178')) }}</span>
           </button>
         </div>
       </div>
@@ -827,6 +823,7 @@
 </template>
 
 <script setup>
+import {t, getCurrentLocale } from '../i18n'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -864,12 +861,12 @@ async function togglePromptOverride(enabled) {
     const res = await http.patch(`/api/agents/${props.agent.id}/api-prompt-override`, { enabled })
     if (res?.success) {
       emit('agent-updated', { apiPromptOverride: !!res.data?.apiPromptOverride })
-      showToast(res.message || (enabled ? '已允许接口覆盖提示词' : '已关闭接口覆盖提示词'), 'success')
+      showToast(res.message || (enabled ? t('m0179') : t('m0180')), 'success')
     } else {
-      showToast(res?.message || '保存失败', 'error')
+      showToast(res?.message || t('m0181'), 'error')
     }
   } catch (e) {
-    showToast(e?.message || '保存失败', 'error')
+    showToast(e?.message || t('m0181'), 'error')
   } finally {
     savingPromptOverride.value = false
   }
@@ -886,7 +883,7 @@ async function fetchGatewayRoute() {
       localGatewayRoute.value = {
         channel: ch,
         model: mo,
-        label: ch && mo ? `${ch} · ${mo}` : (mo || ch || '默认模型')
+        label: ch && mo ? `${ch} · ${mo}` : (mo || ch || t('m0182'))
       }
     }
   } catch {}
@@ -922,18 +919,18 @@ const rotateTarget = computed(() =>
 
 function credentialState(c) {
   if (c.status === 'ROTATING') {
-    if (!c.usable) return { label: '已失效', tone: 'off' }
+    if (!c.usable) return { label: t('m0183'), tone: 'off' }
     const hours = Math.max(1, Math.ceil((new Date(c.graceExpiresAt) - Date.now()) / 3600000))
-    return { label: `轮换中 · ${hours} 小时后失效`, tone: 'warn' }
+    return { label: t('m0184', { p0: hours }), tone: 'warn' }
   }
-  if (c.status === 'DISABLED') return { label: '已停用', tone: 'off' }
-  if (!c.usable) return { label: '已过期', tone: 'off' }
-  return { label: '启用', tone: 'ok' }
+  if (c.status === 'DISABLED') return { label: t('m0185'), tone: 'off' }
+  if (!c.usable) return { label: t('m0186'), tone: 'off' }
+  return { label: t('m0187'), tone: 'ok' }
 }
 
 function formatTime(value) {
   const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(getCurrentLocale(), { hour12: false })
 }
 
 const effectiveChannel = computed(() => {
@@ -941,7 +938,7 @@ const effectiveChannel = computed(() => {
 })
 
 const effectiveModel = computed(() => {
-  return props.routedModel || localGatewayRoute.value.model || props.agent?.modelName || '默认模型'
+  return props.routedModel || localGatewayRoute.value.model || props.agent?.modelName || t('m0182')
 })
 
 const effectiveRouteLabel = computed(() => {
@@ -950,7 +947,7 @@ const effectiveRouteLabel = computed(() => {
   if (effectiveChannel.value && effectiveModel.value) {
     return `${effectiveChannel.value} · ${effectiveModel.value}`
   }
-  return effectiveModel.value || props.agent?.modelName || '默认模型'
+  return effectiveModel.value || props.agent?.modelName || t('m0182')
 })
 
 // View states
@@ -963,7 +960,7 @@ const regening = ref(false)
 
 // Playground states
 const playParams = ref({
-  message: '你好，请做个简短的自我介绍。',
+  message: t('m0188'),
   response_mode: 'streaming',
   conversation_id: '',
   user: 'developer-tester'
@@ -997,17 +994,17 @@ const maskedKey = computed(() => {
 })
 
 const keyPrefixHint = computed(() => {
-  if (sessionPlaintext.value) return '本次签发的明文仍在本页，关闭后消失'
+  if (sessionPlaintext.value) return t('m0189')
   const c = primaryCredential.value
-  if (c) return `当前显示「${c.name}」· ${c.binding === 'DEDICATED' ? '仅此智能体' : '全部智能体'}`
-  return '还没有能调用此智能体的启用凭证，点击右上角签发'
+  if (c) return t('m0190', { p0: c.name, p1: c.binding === 'DEDICATED' ? t('m0048') : t('m0049') })
+  return t('m0191')
 })
 
 const statusLabel = computed(() => {
   const s = (props.agent?.status || '').toUpperCase()
-  if (s === 'RUNNING') return '运行中'
-  if (s === 'STOPPED') return '已停用'
-  return '草稿'
+  if (s === 'RUNNING') return t('m0192')
+  if (s === 'STOPPED') return t('m0185')
+  return t('m0193')
 })
 
 const statusClass = computed(() => {
@@ -1019,9 +1016,9 @@ const statusClass = computed(() => {
 
 const codeLangLabel = computed(() => {
   switch (codeLang.value) {
-    case 'curl-stream': return 'cURL (流式 SSE)'
-    case 'curl-block': return 'cURL (非流式 JSON)'
-    case 'python': return 'Python (requests 流式)'
+    case 'curl-stream': return t('m0194')
+    case 'curl-block': return t('m0195')
+    case 'python': return t('m0196')
     case 'javascript': return 'JavaScript (Fetch API)'
     default: return 'Code'
   }
@@ -1032,91 +1029,19 @@ const activeCodeSnippet = computed(() => {
   const key = sessionPlaintext.value || 'sk-live-<YOUR_API_KEY>'
 
   if (codeLang.value === 'curl-stream') {
-    return `curl -X POST '${url}' \\
-  -H 'Authorization: Bearer ${key}' \\
-  -H 'Content-Type: application/json' \\
-  -d '{
-    "message": "你好，请自我介绍一下",
-    "response_mode": "streaming",
-    "user": "external-user-1"
-  }'`
+    return t('m0197', { p0: url, p1: key })
   }
 
   if (codeLang.value === 'curl-block') {
-    return `curl -X POST '${url}' \\
-  -H 'Authorization: Bearer ${key}' \\
-  -H 'Content-Type: application/json' \\
-  -d '{
-    "message": "你好，请介绍一下你的功能",
-    "response_mode": "blocking",
-    "user": "external-user-1"
-  }'`
+    return t('m0198', { p0: url, p1: key })
   }
 
   if (codeLang.value === 'python') {
-    return `import requests
-import json
-
-url = "${url}"
-headers = {
-    "Authorization": "Bearer ${key}",
-    "Content-Type": "application/json"
-}
-payload = {
-    "message": "你好，请自我介绍一下",
-    "response_mode": "streaming",
-    "user": "python-client"
-}
-
-# 流式消费 SSE 响应
-with requests.post(url, headers=headers, json=payload, stream=True) as response:
-    for line in response.iter_lines():
-        if line:
-            decoded = line.decode('utf-8')
-            if decoded.startswith('data:'):
-                data = json.loads(decoded[5:].strip())
-                if data.get('event') == 'message':
-                    print(data.get('answer', ''), end='', flush=True)
-                elif data.get('event') == 'message_end':
-                    print("\\n[完成] Tokens:", data.get('metadata', {}).get('tokens_used'))`
+    return t('m0199', { p0: url, p1: key })
   }
 
   if (codeLang.value === 'javascript') {
-    return `// JavaScript / Node.js Fetch 示例
-const response = await fetch("${url}", {
-  method: "POST",
-  headers: {
-    "Authorization": "Bearer ${key}",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    message: "你好，请自我介绍一下",
-    response_mode: "streaming",
-    user: "web-client"
-  })
-});
-
-const reader = response.body.getReader();
-const decoder = new TextDecoder("utf-8");
-let buffer = "";
-
-while (true) {
-  const { value, done } = await reader.read();
-  if (done) break;
-  buffer += decoder.decode(value, { stream: true });
-  
-  const lines = buffer.split("\\n");
-  buffer = lines.pop(); // 保留未完整的行
-  
-  for (const line of lines) {
-    if (line.startsWith("data:")) {
-      const data = JSON.parse(line.slice(5).trim());
-      if (data.event === "message") {
-        process.stdout.write(data.answer || "");
-      }
-    }
-  }
-}`
+    return t('m0200', { p0: url, p1: key })
   }
 
   return ''
@@ -1125,49 +1050,20 @@ while (true) {
 const activeRespSnippet = computed(() => {
   const currentModel = effectiveModel.value || 'deepseek-flash'
   if (respSampleMode.value === 'stream') {
-    return `// 响应头: Content-Type: text/event-stream;charset=UTF-8
-
-event: message
-data: {"event":"message","conversation_id":"conv-8f2a1b9c","message_id":"msg-4a1d9c2e","answer":"您好","created_at":1741234567}
-
-event: message
-data: {"event":"message","conversation_id":"conv-8f2a1b9c","message_id":"msg-4a1d9c2e","answer":"！我是","created_at":1741234567}
-
-event: message
-data: {"event":"message","conversation_id":"conv-8f2a1b9c","message_id":"msg-4a1d9c2e","answer":"您的智能助手。","created_at":1741234567}
-
-event: message_end
-data: {"event":"message_end","conversation_id":"conv-8f2a1b9c","message_id":"msg-4a1d9c2e","images":[],"metadata":{"model":"${currentModel}","tokens_used":48,"latency_ms":312,"tool_called":null}}`
+    return t('m0201', { p0: currentModel })
   }
 
-  return `// 响应头: Content-Type: application/json;charset=UTF-8
-// HTTP 状态码: 200 OK
-
-{
-  "code": 200,
-  "message": "success",
-  "data": {
-    "conversation_id": "conv-8f2a1b9c",
-    "message_id": "msg-4a1d9c2e",
-    "reply": "您好！我是您的智能助手，具备联网检索、代码编写和实时问答等能力，请问今天有什么可以帮您？",
-    "images": [],
-    "model": "${currentModel}",
-    "tool_called": null,
-    "tokens_used": 68,
-    "latency_ms": 420,
-    "created_at": 1741234567
-  }
-}`
+  return t('m0202', { p0: currentModel })
 })
 
 // Methods
 function copyText(text, successMsg) {
   if (!text) {
-    showToast('内容为空，无法复制', 'warning')
+    showToast(t('m0203'), 'warning')
     return
   }
   navigator.clipboard.writeText(text).then(() => {
-    showToast(successMsg || '已复制到剪贴板', 'success')
+    showToast(successMsg || t('m0204'), 'success')
   }).catch(() => {
     // Fallback
     const input = document.createElement('textarea')
@@ -1176,7 +1072,7 @@ function copyText(text, successMsg) {
     input.select()
     document.execCommand('copy')
     document.body.removeChild(input)
-    showToast(successMsg || '已复制到剪贴板', 'success')
+    showToast(successMsg || t('m0204'), 'success')
   })
 }
 
@@ -1193,14 +1089,14 @@ async function confirmRegenerateKey() {
       const plaintext = res.data.plaintext || res.data.apiKey
       sessionPlaintext.value = plaintext
       await loadBoundKey(true)
-      showToast(res.message || '新凭证已签发，明文仅显示这一次', 'success', 3000)
+      showToast(res.message || t('m0205'), 'success', 3000)
       emit('agent-updated', { ...props.agent })
       regenModalOpen.value = false
     } else {
-      showToast(res.message || '生成失败，请重试', 'error')
+      showToast(res.message || t('m0206'), 'error')
     }
   } catch (err) {
-    showToast(err.message || '生成请求发生错误', 'error')
+    showToast(err.message || t('m0207'), 'error')
   } finally {
     regening.value = false
   }
@@ -1216,7 +1112,7 @@ function clearConsole() {
 
 async function executePlaygroundRequest() {
   if (!playParams.value.message.trim()) {
-    showToast('请输入提问内容', 'warning')
+    showToast(t('m0208'), 'warning')
     return
   }
 
@@ -1233,7 +1129,7 @@ async function executePlaygroundRequest() {
   const key = sessionPlaintext.value || ''
 
   if (!key) {
-    showToast('请先签发凭证，明文只在本页签发后可用', 'warning')
+    showToast(t('m0209'), 'warning')
     playLoading.value = false
     return
   }
@@ -1267,7 +1163,7 @@ async function executePlaygroundRequest() {
       if (!resp.ok) {
         const errText = await resp.text()
         playResponseText.value = errText
-        showToast(`请求失败: HTTP ${resp.status}`, 'error')
+        showToast(t('m0210', { p0: resp.status }), 'error')
         playLoading.value = false
         return
       }
@@ -1318,7 +1214,7 @@ async function executePlaygroundRequest() {
       }
 
       playStatus.value.latencyMs = Date.now() - startTime
-      showToast('流式调用完成', 'success', 1500)
+      showToast(t('m0211'), 'success', 1500)
     } catch (err) {
       playStatus.value = {
         code: 500,
@@ -1326,8 +1222,8 @@ async function executePlaygroundRequest() {
         latencyMs: Date.now() - startTime,
         tokens: 0
       }
-      playResponseText.value = `请求异常: ${err.message}`
-      showToast('网络或服务端异常: ' + err.message, 'error')
+      playResponseText.value = t('m0212', { p0: err.message })
+      showToast(t('m0213') + err.message, 'error')
     } finally {
       playLoading.value = false
     }
@@ -1355,7 +1251,7 @@ async function executePlaygroundRequest() {
       if (json.success && json.data?.conversation_id) {
         playParams.value.conversation_id = json.data.conversation_id
       }
-      showToast(json.success ? '阻塞调用成功' : (json.message || '调用失败'), json.success ? 'success' : 'error')
+      showToast(json.success ? t('m0214') : (json.message || t('m0215')), json.success ? 'success' : 'error')
     } catch (err) {
       playStatus.value = {
         code: 500,
@@ -1364,7 +1260,7 @@ async function executePlaygroundRequest() {
         tokens: 0
       }
       playResponseText.value = JSON.stringify(err, null, 2)
-      showToast('请求失败', 'error')
+      showToast(t('m0216'), 'error')
     } finally {
       playLoading.value = false
     }

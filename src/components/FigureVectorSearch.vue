@@ -3,18 +3,18 @@
     <div class="fvs-shell">
       <header class="fvs-head">
         <div>
-          <h1 id="fvs-title">试一试以图检索</h1>
-          <p>输入一句话，或放一张图片，看看能找到哪些图、相似度多少。用来调相似度门槛。</p>
+          <h1 id="fvs-title">{{ $t('m1049') }}</h1>
+          <p>{{ $t('m1050') }}</p>
         </div>
-        <button type="button" class="fvs-x" aria-label="关闭" @click="close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <button type="button" class="fvs-x" :aria-label="$t('m0381')" @click="close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </header>
 
       <div class="fvs-query">
         <form class="fvs-text" @submit.prevent="searchText">
-          <label class="fvs-sr" for="fvs-input">要找的图</label>
-          <input id="fvs-input" v-model="query" type="search" maxlength="200" autocomplete="off" placeholder="如：电源接线示意图、红色指示灯" autofocus>
+          <label class="fvs-sr" for="fvs-input">{{ $t('m1051') }}</label>
+          <input id="fvs-input" v-model="query" type="search" maxlength="200" autocomplete="off" :placeholder="$t('m1052')" autofocus>
           <button type="submit" class="btn-create-agent" :disabled="busy || !query.trim()">
-            <i :class="busy && mode === 'text' ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-magnifying-glass'" aria-hidden="true"></i> 找图
+            <i :class="busy && mode === 'text' ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-magnifying-glass'" aria-hidden="true"></i> {{ $t('m1053') }}
           </button>
         </form>
         <label
@@ -25,40 +25,41 @@
           @drop.prevent="onDrop"
         >
           <input type="file" accept="image/png,image/jpeg,image/webp,image/bmp" class="fvs-sr" @change="onPick">
-          <img v-if="preview" :src="preview" alt="用来找图的图片">
+          <img v-if="preview" :src="preview" :alt="$t('m1054')">
           <i v-else class="fa-regular fa-image" aria-hidden="true"></i>
-          <span>{{ preview ? '换一张' : '用图片找相似的图' }}<small>点击选择或拖进来，10 MB 以内</small></span>
+          <span>{{ preview ? $t('m1055') : $t('m1056') }}<small>{{ $t('m1057') }}</small></span>
         </label>
       </div>
 
       <p class="fvs-meta" role="status" aria-live="polite">
-        <template v-if="busy">正在计算向量并比对…</template>
+        <template v-if="busy">{{ $t('m1058') }}</template>
         <template v-else-if="error"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error }}</template>
         <template v-else-if="results">
-          最像的 {{ results.length }} 张 · 门槛 {{ threshold }}，达到门槛 {{ passedCount }} 张（回答时只带达到门槛的）
+          {{ $t('m1059') }} {{ results.length }} {{ $t('m1060') }} {{ threshold }}{{ $t('m1061') }} {{ passedCount }} {{ $t('m1062') }}
         </template>
-        <template v-else>结果按相似度从高到低排，不看门槛，方便你对比。</template>
+        <template v-else>{{ $t('m1063') }}</template>
       </p>
 
       <ul v-if="results && results.length" class="fvs-grid">
         <li v-for="r in results" :key="r.figure.figureId" :class="{ dim: !r.passed }">
           <a :href="r.figure.url" target="_blank" rel="noopener" class="fvs-thumb">
-            <img :src="r.figure.thumbnailUrl || r.figure.url" :alt="r.figure.caption || '图片'" loading="lazy">
+            <img :src="r.figure.thumbnailUrl || r.figure.url" :alt="r.figure.caption || $t('m1064')" loading="lazy">
           </a>
           <div class="fvs-info">
             <span class="fvs-score" :class="r.passed ? 'ok' : 'low'">{{ r.score.toFixed(2) }}</span>
-            <span class="fvs-tag">{{ r.passed ? '达到门槛' : '未达到' }}</span>
+            <span class="fvs-tag">{{ r.passed ? $t('m1065') : $t('m1066') }}</span>
           </div>
-          <p class="fvs-cap" :title="r.figure.caption || ''">{{ r.figure.caption || r.figure.sectionTitle || '（无图注）' }}</p>
-          <p class="fvs-doc">{{ r.figure.documentName }}<template v-if="r.figure.pageNumber"> · 第 {{ r.figure.pageNumber }} 页</template></p>
+          <p class="fvs-cap" :title="r.figure.caption || ''">{{ r.figure.caption || r.figure.sectionTitle || $t('m1067') }}</p>
+          <p class="fvs-doc">{{ r.figure.documentName }}<template v-if="r.figure.pageNumber"> {{ $t('m1068') }} {{ r.figure.pageNumber }} {{ $t('m0244') }}</template></p>
         </li>
       </ul>
-      <p v-else-if="results" class="fvs-empty">没有找到图片。可能图片向量还没算完。</p>
+      <p v-else-if="results" class="fvs-empty">{{ $t('m1069') }}</p>
     </div>
   </dialog>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { http } from '../api/http'
 
@@ -108,7 +109,7 @@ async function run(request, kind) {
       results.value = res.data || []
     } else {
       results.value = null
-      error.value = res.message || '找图失败'
+      error.value = res.message || t('m1070')
     }
   } finally {
     busy.value = false
@@ -124,7 +125,7 @@ function searchText() {
 function searchImage(file) {
   if (!file || busy.value) return
   if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
-    error.value = '请选择 10 MB 以内的图片'
+    error.value = t('m1071')
     return
   }
   if (preview.value) URL.revokeObjectURL(preview.value)

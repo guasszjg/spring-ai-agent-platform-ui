@@ -1,31 +1,31 @@
 <template>
   <div class="wk">
-    <p v-if="!online" class="wk-error" role="status">工作流还没上线。定时、Webhook 和批量运行都用线上版本。</p>
+    <p v-if="!online" class="wk-error" role="status">{{ $t('m5049') }}</p>
     <p v-if="error" class="wk-error" role="alert">{{ error }}</p>
 
     <section class="logs-table-card wk-card">
       <div class="wk-head">
-        <h3>触发器 <span class="wk-muted">定时或被别的系统调用时自动跑</span></h3>
+        <h3>{{ $t('m5050') }} <span class="wk-muted">{{ $t('m5051') }}</span></h3>
         <div class="wk-actions">
-          <button type="button" class="wk-btn" @click="edit('SCHEDULE')"><i class="fa-solid fa-clock" aria-hidden="true"></i> 加定时</button>
-          <button type="button" class="wk-btn" @click="edit('WEBHOOK')"><i class="fa-solid fa-bolt" aria-hidden="true"></i> 加 Webhook</button>
+          <button type="button" class="wk-btn" @click="edit('SCHEDULE')"><i class="fa-solid fa-clock" aria-hidden="true"></i> {{ $t('m5052') }}</button>
+          <button type="button" class="wk-btn" @click="edit('WEBHOOK')"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {{ $t('m5053') }}</button>
         </div>
       </div>
       <table class="logs-table">
-        <thead><tr><th scope="col">名称</th><th scope="col">什么时候跑</th><th scope="col">下次</th><th scope="col">上次</th><th scope="col">启用</th><th scope="col">操作</th></tr></thead>
+        <thead><tr><th scope="col">{{ $t('m0042') }}</th><th scope="col">{{ $t('m5054') }}</th><th scope="col">{{ $t('m5055') }}</th><th scope="col">{{ $t('m5056') }}</th><th scope="col">{{ $t('m0187') }}</th><th scope="col">{{ $t('m1475') }}</th></tr></thead>
         <tbody>
-          <tr v-if="!triggers.length"><td colspan="6" class="wk-empty">还没有触发器</td></tr>
+          <tr v-if="!triggers.length"><td colspan="6" class="wk-empty">{{ $t('m5057') }}</td></tr>
           <tr v-for="t in triggers" :key="t.id">
             <td><i class="fa-solid wk-type" :class="t.type === 'SCHEDULE' ? 'fa-clock' : 'fa-bolt'" aria-hidden="true"></i> {{ t.name }}</td>
-            <td>{{ t.type === 'SCHEDULE' ? cronText(t.cron) : '收到请求时' }}</td>
+            <td>{{ t.type === 'SCHEDULE' ? cronText(t.cron) : $t('m5058') }}</td>
             <td class="wk-num">{{ time(t.nextAt) }}</td>
             <td class="wk-num">{{ time(t.lastAt) }} <span v-if="t.lastStatus" :class="t.lastStatus === 'DONE' ? 'ok' : 'no'">{{ STATUS[t.lastStatus] }}</span></td>
-            <td><input type="checkbox" role="switch" :checked="t.enabled" :aria-label="`启用 ${t.name}`" @change="toggle(t, $event.target.checked)"></td>
+            <td><input type="checkbox" role="switch" :checked="t.enabled" :aria-label="$t('m5059', { p0: t.name })" @change="toggle(t, $event.target.checked)"></td>
             <td class="wk-ops">
-              <button type="button" class="wk-link" :disabled="busy || !online" @click="runNow(t)">跑一次</button>
-              <button type="button" class="wk-link" @click="edit(t.type, t)">编辑</button>
-              <button v-if="t.type === 'WEBHOOK'" type="button" class="wk-link" @click="reset(t)">换地址</button>
-              <button type="button" class="wk-link danger" @click="remove(t)">删除</button>
+              <button type="button" class="wk-link" :disabled="busy || !online" @click="runNow(t)">{{ $t('m5060') }}</button>
+              <button type="button" class="wk-link" @click="edit(t.type, t)">{{ $t('m1484') }}</button>
+              <button v-if="t.type === 'WEBHOOK'" type="button" class="wk-link" @click="reset(t)">{{ $t('m5061') }}</button>
+              <button type="button" class="wk-link danger" @click="remove(t)">{{ $t('m0327') }}</button>
             </td>
           </tr>
         </tbody>
@@ -33,26 +33,26 @@
     </section>
 
     <section class="logs-table-card wk-card">
-      <div class="wk-head"><h3>批量运行 <span class="wk-muted">一行一条，最多 100 条</span></h3></div>
+      <div class="wk-head"><h3>{{ $t('m5062') }} <span class="wk-muted">{{ $t('m5063') }}</span></h3></div>
       <form class="wk-batch" @submit.prevent="runBatch">
-        <textarea v-model="batchText" rows="4" aria-label="批量内容" :placeholder="batchHint"></textarea>
+        <textarea v-model="batchText" rows="4" :aria-label="$t('m5064')" :placeholder="batchHint"></textarea>
         <div class="wk-actions">
-          <button type="submit" class="wk-btn primary" :disabled="busy || !online || !batchText.trim()">开始运行</button>
-          <span v-if="batch.length" class="wk-muted">完成 {{ finished }} / {{ batch.length }}</span>
-          <button v-if="batch.length" type="button" class="wk-btn" @click="download"><i class="fa-solid fa-download" aria-hidden="true"></i> 下载结果</button>
+          <button type="submit" class="wk-btn primary" :disabled="busy || !online || !batchText.trim()">{{ $t('m5065') }}</button>
+          <span v-if="batch.length" class="wk-muted">{{ $t('m1009') }} {{ finished }} / {{ batch.length }}</span>
+          <button v-if="batch.length" type="button" class="wk-btn" @click="download"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ $t('m5066') }}</button>
         </div>
       </form>
     </section>
 
     <section class="logs-table-card wk-card">
       <div class="wk-head">
-        <h3>任务记录 <span class="wk-muted">保留 30 天</span></h3>
-        <button type="button" class="btn-refresh" title="刷新" aria-label="刷新" @click="loadTasks"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+        <h3>{{ $t('m5067') }} <span class="wk-muted">{{ $t('m5068') }}</span></h3>
+        <button type="button" class="btn-refresh" :title="$t('m0006')" :aria-label="$t('m0006')" @click="loadTasks"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
       </div>
       <table class="logs-table">
-        <thead><tr><th scope="col">内容</th><th scope="col">结果</th><th scope="col">状态</th><th scope="col">来源</th><th scope="col">时间</th></tr></thead>
+        <thead><tr><th scope="col">{{ $t('m3613') }}</th><th scope="col">{{ $t('m3897') }}</th><th scope="col">{{ $t('m0045') }}</th><th scope="col">{{ $t('m0296') }}</th><th scope="col">{{ $t('m2470') }}</th></tr></thead>
         <tbody>
-          <tr v-if="!records.length"><td colspan="5" class="wk-empty">还没有任务</td></tr>
+          <tr v-if="!records.length"><td colspan="5" class="wk-empty">{{ $t('m5069') }}</td></tr>
           <tr v-for="r in records" :key="r.id" tabindex="0" @click="show(r)" @keydown.enter="show(r)">
             <td><span class="wk-clip" :title="r.message">{{ r.message }}</span></td>
             <td><span class="wk-clip wk-muted">{{ r.reply || r.error || '—' }}</span></td>
@@ -63,67 +63,68 @@
         </tbody>
       </table>
       <div class="wk-pager">
-        <span>共 {{ total }} 条</span>
-        <select v-model.number="size" aria-label="每页条数" @change="go(1)"><option v-for="n in [10, 20, 50]" :key="n" :value="n">{{ n }} 条/页</option></select>
-        <button type="button" class="wk-btn" :disabled="page <= 1" @click="go(page - 1)">上一页</button>
+        <span>{{ $t('m0038') }} {{ total }} {{ $t('m0562') }}</span>
+        <select v-model.number="size" :aria-label="$t('m3359')" @change="go(1)"><option v-for="n in [10, 20, 50]" :key="n" :value="n">{{ n }} {{ $t('m1425') }}</option></select>
+        <button type="button" class="wk-btn" :disabled="page <= 1" @click="go(page - 1)">{{ $t('m0242') }}</button>
         <span>{{ page }} / {{ pages }}</span>
-        <button type="button" class="wk-btn" :disabled="page >= pages" @click="go(page + 1)">下一页</button>
+        <button type="button" class="wk-btn" :disabled="page >= pages" @click="go(page + 1)">{{ $t('m0245') }}</button>
       </div>
     </section>
 
     <dialog ref="triggerDialog" class="wk-dialog" aria-labelledby="wk-trigger-title" closedby="closerequest">
       <form @submit.prevent="save">
-        <h2 id="wk-trigger-title">{{ form.id ? '编辑' : '新增' }}{{ form.type === 'SCHEDULE' ? '定时' : ' Webhook' }}</h2>
-        <label>名称<input v-model.trim="form.name" type="text" maxlength="60" required autofocus></label>
+        <h2 id="wk-trigger-title">{{ form.id ? $t('m1484') : $t('m0351') }}{{ form.type === 'SCHEDULE' ? $t('m5070') : ' Webhook' }}</h2>
+        <label>{{ $t('m0042') }}<input v-model.trim="form.name" type="text" maxlength="60" required autofocus></label>
         <div v-if="form.type === 'SCHEDULE'" class="wk-row">
-          <label>频率
+          <label>{{ $t('m5071') }}
             <select v-model="form.every">
-              <option value="day">每天</option>
-              <option value="week">每周</option>
-              <option value="hour">每小时</option>
-              <option value="custom">自定义</option>
+              <option value="day">{{ $t('m5072') }}</option>
+              <option value="week">{{ $t('m5073') }}</option>
+              <option value="hour">{{ $t('m5074') }}</option>
+              <option value="custom">{{ $t('m1352') }}</option>
             </select>
           </label>
-          <label v-if="form.every === 'week'">周几<select v-model="form.weekday"><option v-for="(d, i) in WEEK" :key="i" :value="i + 1">{{ d }}</option></select></label>
-          <label v-if="form.every === 'day' || form.every === 'week'">几点<input v-model="form.time" type="time" required></label>
-          <label v-if="form.every === 'hour'">第几分钟<input v-model.number="form.minute" type="number" min="0" max="59" required></label>
-          <label v-if="form.every === 'custom'">cron（秒 分 时 日 月 周）<input v-model.trim="form.cron" type="text" required placeholder="0 0/10 * * * *"></label>
+          <label v-if="form.every === 'week'">{{ $t('m5075') }}<select v-model="form.weekday"><option v-for="(d, i) in WEEK" :key="i" :value="i + 1">{{ d }}</option></select></label>
+          <label v-if="form.every === 'day' || form.every === 'week'">{{ $t('m5076') }}<input v-model="form.time" type="time" required></label>
+          <label v-if="form.every === 'hour'">{{ $t('m5077') }}<input v-model.number="form.minute" type="number" min="0" max="59" required></label>
+          <label v-if="form.every === 'custom'">{{ $t('m5078') }}<input v-model.trim="form.cron" type="text" required placeholder="0 0/10 * * * *"></label>
         </div>
-        <label>发给工作流的话<input v-model.trim="form.message" type="text" maxlength="2000" :placeholder="form.type === 'SCHEDULE' ? '例如：生成今天的活动播报' : '请求里带 message 时以请求为准'"></label>
-        <label v-for="v in inputs" :key="v.key">输入变量 {{ v.label }}<input v-model="form.inputs[v.key]" type="text" autocomplete="off"></label>
-        <label>结果发到群（可不填）<input v-model.trim="form.notifyUrl" type="url" autocomplete="off" :placeholder="form.hasNotify ? '已保存，留空不改' : '飞书、钉钉、企业微信的机器人地址'"></label>
-        <label v-if="form.hasNotify" class="wk-check"><input v-model="form.clearNotify" type="checkbox"> 不再发到群</label>
-        <label class="wk-check"><input v-model="form.enabled" type="checkbox"> 启用</label>
+        <label>{{ $t('m3239') }}<input v-model.trim="form.message" type="text" maxlength="2000" :placeholder="form.type === 'SCHEDULE' ? $t('m5079') : $t('m5080')"></label>
+        <label v-for="v in inputs" :key="v.key">{{ $t('m4895') }} {{ v.label }}<input v-model="form.inputs[v.key]" type="text" autocomplete="off"></label>
+        <label>{{ $t('m5081') }}<input v-model.trim="form.notifyUrl" type="url" autocomplete="off" :placeholder="form.hasNotify ? $t('m4904') : $t('m4984')"></label>
+        <label v-if="form.hasNotify" class="wk-check"><input v-model="form.clearNotify" type="checkbox"> {{ $t('m5082') }}</label>
+        <label class="wk-check"><input v-model="form.enabled" type="checkbox"> {{ $t('m0187') }}</label>
         <p v-if="formError" class="wk-error" role="alert">{{ formError }}</p>
-        <div class="wk-foot"><button type="button" class="wk-btn" @click="triggerDialog.close()">取消</button><button type="submit" class="wk-btn primary" :disabled="busy">保存</button></div>
+        <div class="wk-foot"><button type="button" class="wk-btn" @click="triggerDialog.close()">{{ $t('m0175') }}</button><button type="submit" class="wk-btn primary" :disabled="busy">{{ $t('m0382') }}</button></div>
       </form>
     </dialog>
 
     <dialog ref="tokenDialog" class="wk-dialog" aria-labelledby="wk-token-title" closedby="none">
       <div class="wk-token">
-        <h2 id="wk-token-title">Webhook 地址</h2>
-        <p class="wk-muted">只显示这一次。谁拿到它谁就能触发，请保管好。</p>
+        <h2 id="wk-token-title">{{ $t('m4109') }}</h2>
+        <p class="wk-muted">{{ $t('m5083') }}</p>
         <code>{{ hookUrl }}</code>
-        <pre>curl -X POST "{{ hookUrl }}" -H "Content-Type: application/json" -d '{"message":"来单了"}'</pre>
-        <div class="wk-foot"><button type="button" class="wk-btn" @click="tokenDialog.close()">我已保存</button><button type="button" class="wk-btn primary" @click="copy">{{ copied ? '已复制' : '复制地址' }}</button></div>
+        <pre>curl -X POST "{{ hookUrl }}{{ $t('m5084') }}</pre>
+        <div class="wk-foot"><button type="button" class="wk-btn" @click="tokenDialog.close()">{{ $t('m4157') }}</button><button type="button" class="wk-btn primary" @click="copy">{{ copied ? $t('m0007') : $t('m3780') }}</button></div>
       </div>
     </dialog>
 
     <dialog ref="taskDialog" class="wk-dialog" aria-labelledby="wk-task-title" closedby="any">
       <div v-if="current" class="wk-token">
         <h2 id="wk-task-title">{{ STATUS[current.status] }} · {{ SOURCES[current.source] || current.source }}</h2>
-        <p><b>内容</b><br>{{ current.message }}</p>
-        <p v-if="Object.keys(current.inputs || {}).length"><b>输入</b><br><code>{{ JSON.stringify(current.inputs) }}</code></p>
-        <p><b>结果</b></p>
+        <p><b>{{ $t('m3613') }}</b><br>{{ current.message }}</p>
+        <p v-if="Object.keys(current.inputs || {}).length"><b>{{ $t('m5085') }}</b><br><code>{{ JSON.stringify(current.inputs) }}</code></p>
+        <p><b>{{ $t('m3897') }}</b></p>
         <pre class="wk-reply">{{ current.reply || current.error || '—' }}</pre>
         <p class="wk-muted">{{ current.durationMs }} ms · {{ current.tokens }} Tokens · {{ current.id }}</p>
-        <div class="wk-foot"><button type="button" class="wk-btn" @click="taskDialog.close()">关闭</button></div>
+        <div class="wk-foot"><button type="button" class="wk-btn" @click="taskDialog.close()">{{ $t('m0381') }}</button></div>
       </div>
     </dialog>
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { http } from '../api/http'
 import { confirmDialog } from '../composables/useConfirm'
@@ -135,9 +136,9 @@ const props = defineProps({
   inputs: { type: Array, default: () => [] }
 })
 
-const STATUS = { QUEUED: '排队', RUNNING: '运行中', DONE: '成功', FAILED: '失败' }
-const SOURCES = { api: '开放接口', schedule: '定时', webhook: 'Webhook', batch: '批量', agent: '智能体', mcp: 'MCP' }
-const WEEK = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+const STATUS = { get QUEUED() { return t('m5086') }, get RUNNING() { return t('m0192') }, get DONE() { return t('m4326') }, get FAILED() { return t('m0412') } }
+const SOURCES = { get api() { return t('m2865') }, get schedule() { return t('m5070') }, webhook: 'Webhook', get batch() { return t('m5087') }, get agent() { return t('m0251') }, mcp: 'MCP' }
+const WEEK = [t('m5088'), t('m5089'), t('m5090'), t('m5091'), t('m5092'), t('m5093'), t('m5094')]
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 const base = `/api/workflows/${props.workflowId}`
 
@@ -154,7 +155,7 @@ const time = v => v ? String(v).replace('T', ' ').slice(5, 16) : '—'
 async function loadTriggers() {
   const res = await http.get(`${base}/triggers`)
   if (res.success) triggers.value = res.data
-  else error.value = res.message || '加载失败'
+  else error.value = res.message || t('m1570')
 }
 
 async function loadTasks() {
@@ -191,9 +192,9 @@ function fromCron(cron) {
 
 function cronText(cron) {
   const p = fromCron(cron)
-  if (p.every === 'day') return `每天 ${p.time}`
-  if (p.every === 'week') return `每${WEEK[p.weekday - 1]} ${p.time}`
-  if (p.every === 'hour') return `每小时第 ${p.minute} 分`
+  if (p.every === 'day') return t('m5095', { p0: p.time })
+  if (p.every === 'week') return t('m5096', { p0: WEEK[p.weekday - 1], p1: p.time })
+  if (p.every === 'hour') return t('m5097', { p0: p.minute })
   return cron
 }
 
@@ -236,7 +237,7 @@ async function save() {
   const res = await (form.id ? http.put(`${base}/triggers/${form.id}`, request) : http.post(`${base}/triggers`, request))
   busy.value = false
   if (!res.success) {
-    formError.value = res.message || '保存失败'
+    formError.value = res.message || t('m0181')
     return
   }
   triggerDialog.value.close()
@@ -249,7 +250,7 @@ async function apply(request) {
   error.value = ''
   const res = await request
   busy.value = false
-  if (!res.success) error.value = res.message || '操作失败'
+  if (!res.success) error.value = res.message || t('m0946')
   await loadTriggers()
   return res
 }
@@ -257,13 +258,13 @@ async function apply(request) {
 const toggle = (t, enabled) => apply(http.put(`${base}/triggers/${t.id}`, { ...body(t), enabled }))
 
 async function reset(t) {
-  if (!await confirmDialog({ title: '换一个地址', message: '旧地址马上失效。', confirmText: '换地址', tone: 'warning' })) return
+  if (!await confirmDialog({ title: t('m5098'), message: t('m5099'), confirmText: t('m5061'), tone: 'warning' })) return
   const res = await apply(http.post(`${base}/triggers/${t.id}/token`))
   if (res.success) showToken(res.data)
 }
 
 async function remove(t) {
-  if (!await confirmDialog({ title: '删除触发器', message: t.name, confirmText: '删除', tone: 'danger' })) return
+  if (!await confirmDialog({ title: t('m5100'), message: t.name, confirmText: t('m0327'), tone: 'danger' })) return
   apply(http.del(`${base}/triggers/${t.id}`))
 }
 
@@ -283,8 +284,8 @@ const batch = ref([])
 let timer = null
 const finished = computed(() => batch.value.filter(t => t.status === 'DONE' || t.status === 'FAILED').length)
 const batchHint = computed(() => props.inputs.length
-  ? `停车怎么收费 | ${props.inputs[0].key}=值\n几点开门`
-  : '停车怎么收费\n几点开门')
+  ? t('m5101', { p0: props.inputs[0].key })
+  : t('m5102'))
 
 async function runBatch() {
   const items = batchText.value.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
@@ -297,7 +298,7 @@ async function runBatch() {
   const res = await http.post(`${base}/batches`, { items })
   busy.value = false
   if (!res.success) {
-    error.value = res.message || '开始失败'
+    error.value = res.message || t('m0447')
     return
   }
   batch.value = items.map(() => ({ status: 'QUEUED' }))
@@ -319,7 +320,7 @@ const cell = v => {
 }
 
 function download() {
-  const lines = [['内容', '状态', '结果'], ...batch.value.map(t => [t.message, STATUS[t.status], t.reply || t.error])]
+  const lines = [[t('m3613'), t('m0045'), t('m3897')], ...batch.value.map(t => [t.message, STATUS[t.status], t.reply || t.error])]
   const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }))
   const link = document.createElement('a')
   link.href = url

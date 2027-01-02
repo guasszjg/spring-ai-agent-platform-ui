@@ -6,7 +6,7 @@
     :title="name"
   >
     <BookText :size="Math.round(size * 0.5)" :stroke-width="1.75" />
-    <span v-if="external" class="kb-avatar-badge" title="Dify 引擎知识库">
+    <span v-if="external" class="kb-avatar-badge" :title="$t('m1548')">
       <Link2 :size="Math.max(9, Math.round(size * 0.26))" :stroke-width="2.2" />
     </span>
   </span>

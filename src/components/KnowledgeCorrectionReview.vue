@@ -6,13 +6,13 @@
           {{ s.label }}
         </button>
       </div>
-      <span class="kcr-muted">{{ total }} 条</span>
+      <span class="kcr-muted">{{ total }} {{ $t('m0562') }}</span>
     </div>
 
     <div v-if="loading" class="kcr-empty"><i class="fa-solid fa-spinner fa-spin"></i></div>
     <div v-else-if="!rows.length" class="kcr-empty">
       <i class="fa-solid fa-clipboard-check"></i>
-      <p>{{ status === 'PENDING' ? '没有待审核的纠错。在「智能体 → 日志」里打开会话，点回答旁的「纠错」提交。' : '没有记录' }}</p>
+      <p>{{ status === 'PENDING' ? $t('m2260') : $t('m1555') }}</p>
     </div>
 
     <div v-else class="kcr-list">
@@ -22,19 +22,19 @@
             <span class="kcr-kind">{{ KIND_TEXT[row.kind] }}</span>
             <span class="kcr-muted">{{ row.agentName }} · {{ formatTime(row.createdAt) }}</span>
           </div>
-          <div class="kcr-q"><span class="kcr-badge">问</span>{{ row.question }}</div>
-          <div class="kcr-reply"><span class="kcr-muted">当时的回答：</span>{{ row.reply }}</div>
-          <p v-if="row.note" class="kcr-muted">备注：{{ row.note }}</p>
+          <div class="kcr-q"><span class="kcr-badge">{{ $t('m1556') }}</span>{{ row.question }}</div>
+          <div class="kcr-reply"><span class="kcr-muted">{{ $t('m2261') }}</span>{{ row.reply }}</div>
+          <p v-if="row.note" class="kcr-muted">{{ $t('m2262') }}{{ row.note }}</p>
         </div>
 
         <div class="kcr-change">
-          <p v-if="row.faqMissing && row.kind !== 'NEW_FAQ'" class="kcr-warn">这条 FAQ 已删除</p>
+          <p v-if="row.faqMissing && row.kind !== 'NEW_FAQ'" class="kcr-warn">{{ $t('m1559') }}</p>
 
           <!-- 关联已有 FAQ -->
           <template v-if="row.kind === 'LINK_FAQ'">
             <div class="kcr-line"><span class="kcr-label">FAQ</span><span class="kcr-strong">{{ row.faqQuestion }}</span></div>
             <div class="kcr-line">
-              <span class="kcr-label">加为问法</span>
+              <span class="kcr-label">{{ $t('m2263') }}</span>
               <input v-if="editable" v-model="edits[row.id].aliasText" class="kcr-input" maxlength="200">
               <span v-else>{{ row.aliasText }}</span>
             </div>
@@ -44,12 +44,12 @@
           <!-- 新建 FAQ -->
           <template v-if="row.kind === 'NEW_FAQ'">
             <div class="kcr-line">
-              <span class="kcr-label">问题</span>
+              <span class="kcr-label">{{ $t('m0293') }}</span>
               <input v-if="editable" v-model="edits[row.id].question" class="kcr-input" maxlength="200">
               <span v-else class="kcr-strong">{{ row.newQuestion }}</span>
             </div>
             <div class="kcr-line kcr-top">
-              <span class="kcr-label">答案</span>
+              <span class="kcr-label">{{ $t('m0990') }}</span>
               <textarea v-if="editable" v-model="edits[row.id].answer" class="kcr-input" rows="4"></textarea>
               <span v-else class="kcr-pre">{{ row.newAnswer }}</span>
             </div>
@@ -58,13 +58,13 @@
           <!-- 修正答案：新旧对照 -->
           <template v-if="row.kind === 'FIX_ANSWER'">
             <div class="kcr-line"><span class="kcr-label">FAQ</span><span class="kcr-strong">{{ row.faqQuestion }}</span>
-              <span v-if="row.faqAliasCount" class="kcr-muted">（{{ row.faqAliasCount }} 个相似问法一起生效）</span></div>
+              <span v-if="row.faqAliasCount" class="kcr-muted">（{{ row.faqAliasCount }} {{ $t('m2264') }}</span></div>
             <div class="kcr-line kcr-top">
-              <span class="kcr-label">{{ row.status === 'PENDING' ? '现在的答案' : '改前' }}</span>
+              <span class="kcr-label">{{ row.status === 'PENDING' ? $t('m1574') : $t('m2265') }}</span>
               <span class="kcr-pre kcr-old">{{ row.status === 'PENDING' ? row.faqAnswer : row.beforeAnswer }}</span>
             </div>
             <div class="kcr-line kcr-top">
-              <span class="kcr-label">修正为</span>
+              <span class="kcr-label">{{ $t('m2266') }}</span>
               <textarea v-if="editable" v-model="edits[row.id].answer" class="kcr-input" rows="4"></textarea>
               <span v-else class="kcr-pre kcr-new">{{ row.newAnswer }}</span>
             </div>
@@ -78,18 +78,18 @@
           <div v-if="canManage" class="kcr-actions">
             <template v-if="row.status === 'PENDING'">
               <button type="button" class="btn-create-agent kcr-btn" :disabled="busy" @click="approve(row)">
-                <i class="fa-solid fa-check"></i><span>通过并生效</span>
+                <i class="fa-solid fa-check"></i><span>{{ $t('m2267') }}</span>
               </button>
-              <button type="button" class="btn-secondary kcr-btn" :disabled="busy" @click="reject(row)">驳回</button>
+              <button type="button" class="btn-secondary kcr-btn" :disabled="busy" @click="reject(row)">{{ $t('m2268') }}</button>
             </template>
             <template v-else-if="row.status === 'APPLIED'">
               <button type="button" class="btn-secondary kcr-btn" :disabled="busy" @click="retest(row)">
-                <i class="fa-solid fa-rotate"></i><span>立即复测</span>
+                <i class="fa-solid fa-rotate"></i><span>{{ $t('m2269') }}</span>
               </button>
-              <button type="button" class="btn-secondary kcr-btn" :disabled="busy" title="把这道题加入智能体的问答评测，以后改知识时自动回归" @click="addToEval(row)">
-                <i class="fa-solid fa-clipboard-check"></i><span>加入问答评测</span>
+              <button type="button" class="btn-secondary kcr-btn" :disabled="busy" :title="$t('m2270')" @click="addToEval(row)">
+                <i class="fa-solid fa-clipboard-check"></i><span>{{ $t('m2271') }}</span>
               </button>
-              <button type="button" class="btn-secondary kcr-btn" :disabled="busy" @click="revert(row)">撤销</button>
+              <button type="button" class="btn-secondary kcr-btn" :disabled="busy" @click="revert(row)">{{ $t('m1241') }}</button>
             </template>
           </div>
         </div>
@@ -97,14 +97,15 @@
     </div>
 
     <div v-if="total > size" class="kcr-pager">
-      <button type="button" class="btn-secondary kcr-btn" :disabled="page <= 1" @click="page--">上一页</button>
-      <span class="kcr-muted">第 {{ page }} / {{ Math.ceil(total / size) }} 页</span>
-      <button type="button" class="btn-secondary kcr-btn" :disabled="page >= Math.ceil(total / size)" @click="page++">下一页</button>
+      <button type="button" class="btn-secondary kcr-btn" :disabled="page <= 1" @click="page--">{{ $t('m0242') }}</button>
+      <span class="kcr-muted">{{ $t('m0243') }} {{ page }} / {{ Math.ceil(total / size) }} {{ $t('m0244') }}</span>
+      <button type="button" class="btn-secondary kcr-btn" :disabled="page >= Math.ceil(total / size)" @click="page++">{{ $t('m0245') }}</button>
     </div>
   </div>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -118,12 +119,12 @@ const emit = defineEmits(['changed'])
 const { showToast } = useToast()
 
 const STATUSES = [
-  { value: 'PENDING', label: '待审核' },
-  { value: 'APPLIED', label: '已生效' },
-  { value: 'REJECTED', label: '已驳回' },
-  { value: 'REVERTED', label: '已撤销' }
+  { value: 'PENDING', get label() { return t('m1563') } },
+  { value: 'APPLIED', get label() { return t('m2272') } },
+  { value: 'REJECTED', get label() { return t('m2273') } },
+  { value: 'REVERTED', get label() { return t('m2274') } }
 ]
-const KIND_TEXT = { LINK_FAQ: '关联已有 FAQ', NEW_FAQ: '新建 FAQ', FIX_ANSWER: '修正答案' }
+const KIND_TEXT = { get LINK_FAQ() { return t('m2275') }, get NEW_FAQ() { return t('m2276') }, get FIX_ANSWER() { return t('m2277') } }
 const status = ref('PENDING')
 const rows = ref([])
 const total = ref(0)
@@ -146,8 +147,8 @@ function formatTime(v) {
 }
 
 function retestTitle(r) {
-  if (!r.hit) return '复测：没有直答命中'
-  return r.targetHit ? '复测：命中纠错的 FAQ' : '复测：命中了另一条 FAQ'
+  if (!r.hit) return t('m2278')
+  return r.targetHit ? t('m2279') : t('m2280')
 }
 
 async function load(silent = false) {
@@ -155,7 +156,7 @@ async function load(silent = false) {
   const res = await http.get(base.value, { status: status.value, page: page.value, size })
   loading.value = false
   if (!res.success) {
-    showToast(res.message || '加载失败', 'error')
+    showToast(res.message || t('m1570'), 'error')
     return
   }
   rows.value = res.data?.records || []
@@ -170,7 +171,7 @@ async function act(path, body, okText) {
   const res = await http.post(`/api/corrections/${encodeURIComponent(path)}`, body)
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '操作失败', 'error', 6000)
+    showToast(res.message || t('m0946'), 'error', 6000)
     return null
   }
   if (okText) showToast(okText, 'success')
@@ -185,31 +186,31 @@ function approve(row) {
     aliasText: row.kind === 'LINK_FAQ' ? e.aliasText : null,
     question: row.kind === 'NEW_FAQ' ? e.question : null,
     answer: row.kind !== 'LINK_FAQ' ? e.answer : null
-  }, '已生效')
+  }, t('m2272'))
 }
 
 async function reject(row) {
-  const note = await promptDialog({ title: '驳回这条纠错', message: '驳回后不会改动知识库。', placeholder: '驳回原因（可不填）', confirmText: '驳回', tone: 'warning', multiline: true })
+  const note = await promptDialog({ title: t('m2281'), message: t('m2282'), placeholder: t('m2283'), confirmText: t('m2268'), tone: 'warning', multiline: true })
   if (note === null) return
-  return act(`${row.id}/reject`, { note }, '已驳回')
+  return act(`${row.id}/reject`, { note }, t('m2273'))
 }
 
 async function revert(row, force = false) {
-  const tip = { LINK_FAQ: `删掉相似问法「${row.aliasText}」`, NEW_FAQ: '删掉这次新建的 FAQ', FIX_ANSWER: '把答案恢复成纠错前的内容' }[row.kind]
-  if (!force && !(await confirmDialog({ title: '撤销这次纠错？', message: `撤销会${tip}。`, confirmText: '撤销', tone: 'danger', icon: 'fa-solid fa-rotate-left' }))) return
+  const tip = { LINK_FAQ: t('m2284', { p0: row.aliasText }), NEW_FAQ: t('m2285'), FIX_ANSWER: t('m2286') }[row.kind]
+  if (!force && !(await confirmDialog({ title: t('m2287'), message: t('m2288', { p0: tip }), confirmText: t('m1241'), tone: 'danger', icon: 'fa-solid fa-rotate-left' }))) return
   busy.value = true
   const res = await http.post(`/api/corrections/${encodeURIComponent(row.id)}/revert`, { force })
   busy.value = false
   if (!res.success) {
     if (res.data?.changed) {
       const cur = res.data.current || {}
-      if (await confirmDialog({ title: '生效后又被改过', message: `${res.message}。`, detail: cur.answer || '', detailLabel: '现在的答案', confirmText: '仍然撤销', tone: 'danger', icon: 'fa-solid fa-rotate-left' })) await revert(row, true)
+      if (await confirmDialog({ title: t('m2289'), message: `${res.message}。`, detail: cur.answer || '', detailLabel: t('m1574'), confirmText: t('m2290'), tone: 'danger', icon: 'fa-solid fa-rotate-left' })) await revert(row, true)
       return
     }
-    showToast(res.message || '撤销失败', 'error', 6000)
+    showToast(res.message || t('m2259'), 'error', 6000)
     return
   }
-  showToast('已撤销', 'success')
+  showToast(t('m2274'), 'success')
   await load(true)
   emit('changed')
 }
@@ -218,7 +219,7 @@ async function addToEval(row) {
   busy.value = true
   const res = await http.post(`/api/corrections/${encodeURIComponent(row.id)}/add-to-eval`)
   busy.value = false
-  showToast(res.success ? `已加入「${row.agentName || '智能体'}」的问答评测` : (res.message || '加入失败'), res.success ? 'success' : 'error')
+  showToast(res.success ? t('m2291', { p0: row.agentName || t('m0251') }) : (res.message || t('m2292')), res.success ? 'success' : 'error')
 }
 
 async function retest(row) {
@@ -226,7 +227,7 @@ async function retest(row) {
   const res = await http.post(`/api/corrections/${encodeURIComponent(row.id)}/retest`)
   busy.value = false
   if (!res.success) {
-    showToast(res.message || '复测失败', 'error')
+    showToast(res.message || t('m2293'), 'error')
     return
   }
   retests[row.id] = res.data

@@ -4,32 +4,33 @@
       <div class="debug-header-left">
         <router-link :to="{ name: 'dashboard', query: { tab: 'agents' } }" class="btn-back-nav">
           <i class="fa-solid fa-arrow-left"></i>
-          <span>返回智能体列表</span>
+          <span>{{ $t('m5606') }}</span>
         </router-link>
         <div class="header-agent-badge">
           <h2 class="header-agent-title">
             <AgentAvatar v-if="agent" :name="agent.name" :size="28" />
-            <span>{{ agent ? agent.name : '智能体加载中...' }}</span>
+            <span>{{ agent ? agent.name : $t('m5607') }}</span>
             <span
               v-if="pageTab === 'orchestrate'"
               class="header-tag-pill"
               :class="draftDirty ? 'draft' : 'published'"
-              :title="draftDirty ? '待发布草稿：' + dirtyItems.join('、') : '所有配置与线上一致'"
+              :title="draftDirty ? $t('m5608') + dirtyItems.join('、') : $t('m5609')"
             >
-              {{ draftDirty ? '未发布' : '已发布' }}
+              {{ draftDirty ? $t('m5004') : $t('m5610') }}
             </span>
           </h2>
           <div class="debug-tabs">
-            <button type="button" class="debug-tab" :class="{ active: pageTab === 'orchestrate' }" @click="pageTab = 'orchestrate'">编排</button>
-            <button type="button" class="debug-tab" :class="{ active: pageTab === 'logs' }" @click="pageTab = 'logs'">日志</button>
-            <button type="button" class="debug-tab" :class="{ active: pageTab === 'monitor' }" @click="pageTab = 'monitor'">监测</button>
-          <button type="button" class="debug-tab" :class="{ active: pageTab === 'ops' }" @click="pageTab = 'ops'">知识运营</button>
-          <button type="button" class="debug-tab" :class="{ active: pageTab === 'eval' }" @click="pageTab = 'eval'">问答评测</button>
-            <button type="button" class="debug-tab" :class="{ active: pageTab === 'api' }" @click="pageTab = 'api'">访问入口</button>
+            <button type="button" class="debug-tab" :class="{ active: pageTab === 'orchestrate' }" @click="pageTab = 'orchestrate'">{{ $t('m5009') }}</button>
+            <button type="button" class="debug-tab" :class="{ active: pageTab === 'logs' }" @click="pageTab = 'logs'">{{ $t('m0217') }}</button>
+            <button type="button" class="debug-tab" :class="{ active: pageTab === 'monitor' }" @click="pageTab = 'monitor'">{{ $t('m0262') }}</button>
+          <button type="button" class="debug-tab" :class="{ active: pageTab === 'ops' }" @click="pageTab = 'ops'">{{ $t('m2835') }}</button>
+          <button type="button" class="debug-tab" :class="{ active: pageTab === 'eval' }" @click="pageTab = 'eval'">{{ $t('m0282') }}</button>
+            <button type="button" class="debug-tab" :class="{ active: pageTab === 'api' }" @click="pageTab = 'api'">{{ $t('m5611') }}</button>
           </div>
         </div>
       </div>
       <div class="debug-header-right">
+        <LanguageToggle />
         <button class="btn-theme-toggle" @click="toggleTheme">
           <i :class="theme === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i>
         </button>
@@ -48,7 +49,7 @@
             class="btn-model-settings"
             :class="{ 'is-dirty': modelSettingsDirty }"
             type="button"
-            :title="modelSettingsDirty ? '模型设置（有未发布草稿）' : '模型设置'"
+            :title="modelSettingsDirty ? $t('m5612') : $t('m5613')"
             @click="toggleSettings"
           >
             <i class="fa-solid fa-sliders"></i>
@@ -56,9 +57,9 @@
           </button>
           <div v-if="settingsOpen" class="model-settings-panel">
             <div class="ms-header">
-              <span>模型设置</span>
+              <span>{{ $t('m5613') }}</span>
               <div class="ms-header-actions">
-                <button type="button" class="ms-save" @click="saveModelSettings">应用</button>
+                <button type="button" class="ms-save" @click="saveModelSettings">{{ $t('m2791') }}</button>
                 <button type="button" class="ms-close" @click="discardAndClose">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -70,7 +71,7 @@
                   <input v-model="settings.temperature.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">温度 <i class="fa-regular fa-circle-question" title="越高输出越随机，越低越稳定"></i></div>
+                <div class="ms-label">{{ $t('m5614') }} <i class="fa-regular fa-circle-question" :title="$t('m5615')"></i></div>
                 <input v-model.number="settings.temperature.value" class="ms-range" type="range" min="0" max="2" step="0.01">
                 <input v-model.number="settings.temperature.value" class="ms-num" type="number" min="0" max="2" step="0.01">
               </div>
@@ -79,7 +80,7 @@
                   <input v-model="settings.maxTokens.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">最大标记 <i class="fa-regular fa-circle-question" title="单次回复最多生成的 token 数"></i></div>
+                <div class="ms-label">{{ $t('m5616') }} <i class="fa-regular fa-circle-question" :title="$t('m5617')"></i></div>
                 <input v-model.number="settings.maxTokens.value" class="ms-range" type="range" min="1" max="16384" step="1">
                 <input v-model.number="settings.maxTokens.value" class="ms-num" type="number" min="1" max="32768" step="1">
               </div>
@@ -88,7 +89,7 @@
                   <input v-model="settings.topP.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">Top P <i class="fa-regular fa-circle-question" title="核采样阈值，越小候选词越少"></i></div>
+                <div class="ms-label">Top P <i class="fa-regular fa-circle-question" :title="$t('m5618')"></i></div>
                 <input v-model.number="settings.topP.value" class="ms-range" type="range" min="0" max="1" step="0.01">
                 <input v-model.number="settings.topP.value" class="ms-num" type="number" min="0" max="1" step="0.01">
               </div>
@@ -97,7 +98,7 @@
                   <input v-model="settings.n.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">取样数量 <i class="fa-regular fa-circle-question" title="一次请求返回的候选回复数"></i></div>
+                <div class="ms-label">{{ $t('m5619') }} <i class="fa-regular fa-circle-question" :title="$t('m5620')"></i></div>
                 <span class="ms-spacer"></span>
                 <input v-model.number="settings.n.value" class="ms-num" type="number" min="0" max="8" step="1">
               </div>
@@ -106,7 +107,7 @@
                   <input v-model="settings.frequencyPenalty.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">频率惩罚 <i class="fa-regular fa-circle-question" title="降低重复用词的概率"></i></div>
+                <div class="ms-label">{{ $t('m5621') }} <i class="fa-regular fa-circle-question" :title="$t('m5622')"></i></div>
                 <input v-model.number="settings.frequencyPenalty.value" class="ms-range" type="range" min="0" max="2" step="0.01">
                 <input v-model.number="settings.frequencyPenalty.value" class="ms-num" type="number" min="0" max="2" step="0.01">
               </div>
@@ -115,9 +116,9 @@
                   <input v-model="settings.responseFormat.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">回复格式 <i class="fa-regular fa-circle-question" title="约束模型输出为普通文本或 JSON"></i></div>
+                <div class="ms-label">{{ $t('m5623') }} <i class="fa-regular fa-circle-question" :title="$t('m5624')"></i></div>
                 <select v-model="settings.responseFormat.value" class="ms-select">
-                  <option value="text">文本</option>
+                  <option value="text">{{ $t('m5625') }}</option>
                   <option value="json_object">JSON</option>
                 </select>
               </div>
@@ -126,17 +127,17 @@
                   <input v-model="settings.memory.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">上下文记忆 <i class="fa-regular fa-circle-question" title="每次对话带上最近几轮问答，用户可以接着追问。关闭后每次只发当前问题，最省 token，适合一问一答的场景。调试页面与开放接口都按此设置。"></i></div>
+                <div class="ms-label">{{ $t('m3637') }} <i class="fa-regular fa-circle-question" :title="$t('m5626')"></i></div>
                 <input v-model.number="settings.memory.value" class="ms-range" type="range" min="1" max="10" step="1" :disabled="!settings.memory.enabled">
-                <span class="ms-flag ms-memory-flag">{{ settings.memory.enabled ? settings.memory.value + ' 轮' : '已关闭' }}</span>
+                <span class="ms-flag ms-memory-flag">{{ settings.memory.enabled ? settings.memory.value + $t('m5627') : $t('m1828') }}</span>
               </div>
               <div v-if="settings.memory.enabled" class="ms-row ms-row-choice ms-row-sub">
                 <label class="switch ms-switch">
                   <input v-model="settings.memoryCompression.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">记忆压缩 <i class="fa-regular fa-circle-question" title="默认关闭。开启后，超出记忆轮数的早期对话会在每轮结束后后台异步浓缩为摘要，长对话也不忘前情，且不拖慢首字；调试页、分享页与开放接口自动生效。"></i></div>
-                <span class="ms-flag">{{ settings.memoryCompression.enabled ? '自动摘要' : '已关闭' }}</span>
+                <div class="ms-label">{{ $t('m5628') }} <i class="fa-regular fa-circle-question" :title="$t('m5629')"></i></div>
+                <span class="ms-flag">{{ settings.memoryCompression.enabled ? $t('m5630') : $t('m1828') }}</span>
               </div>
               <div class="ms-row ms-row-choice">
                 <!-- 通道已开启原生联网时开关锁定为开：这时调试与线上都会原生联网，关开关也没用 -->
@@ -145,17 +146,17 @@
                   <input v-else v-model="settings.webSearch.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <div class="ms-label">原生联网 <i class="fa-regular fa-circle-question" :title="routedNativeWebSearch ? nativeWebSearchLockedHint : nativeWebSearchDebugHint"></i></div>
-                <span v-if="routedNativeWebSearch" class="ms-flag"><span class="ms-channel-on" :title="nativeWebSearchLockedHint">通道已开启</span> 已开启</span>
-                <span v-else class="ms-flag"><span class="ms-debug-only" title="只在本调试页临时生效，不保存到智能体，线上不受影响">仅调试</span> {{ settings.webSearch.enabled ? '已开启' : '已关闭' }}</span>
+                <div class="ms-label">{{ $t('m5631') }} <i class="fa-regular fa-circle-question" :title="routedNativeWebSearch ? nativeWebSearchLockedHint : nativeWebSearchDebugHint"></i></div>
+                <span v-if="routedNativeWebSearch" class="ms-flag"><span class="ms-channel-on" :title="nativeWebSearchLockedHint">{{ $t('m5632') }}</span> {{ $t('m1657') }}</span>
+                <span v-else class="ms-flag"><span class="ms-debug-only" :title="$t('m5633')">{{ $t('m5634') }}</span> {{ settings.webSearch.enabled ? $t('m1657') : $t('m1828') }}</span>
               </div>
               <div class="ms-row">
                 <span class="ms-switch-spacer"></span>
-                <div class="ms-label">思考模式 <i class="fa-regular fa-circle-question" title="保存到智能体，调试与线上调用都按此设置。新建智能体默认关闭。跟随模型默认：不传思考参数（DeepSeek V4 默认会思考）；关闭：回答更快、更省 token；开启：复杂问题更严谨，但更慢。部分中转通道可能不支持开关。"></i></div>
+                <div class="ms-label">{{ $t('m5635') }} <i class="fa-regular fa-circle-question" :title="$t('m5636')"></i></div>
                 <select v-model="settings.thinking.value" class="ms-select">
-                  <option value="OFF">关闭（默认）</option>
-                  <option value="ON">开启</option>
-                  <option value="AUTO">跟随模型默认</option>
+                  <option value="OFF">{{ $t('m5637') }}</option>
+                  <option value="ON">{{ $t('m5638') }}</option>
+                  <option value="AUTO">{{ $t('m5639') }}</option>
                 </select>
               </div>
               <div class="ms-row ms-row-headers">
@@ -163,14 +164,14 @@
                   <input v-model="settings.extraHeaders.enabled" type="checkbox">
                   <span class="slider-toggle"></span>
                 </label>
-                <input v-model="settings.extraHeaders.value" class="ms-text" type="text" autocomplete="off" placeholder="额外请求头, Json字符串格式">
+                <input v-model="settings.extraHeaders.value" class="ms-text" type="text" autocomplete="off" :placeholder="$t('m5640')">
               </div>
             </div>
             <div class="ms-footer">
-              <span class="ms-draft-tip">修改仅草稿生效，发布上线后线上生效</span>
+              <span class="ms-draft-tip">{{ $t('m5641') }}</span>
               <div class="ms-footer-btns">
-                <button type="button" class="ms-cancel" @click="discardAndClose">取消</button>
-                <button type="button" class="ms-save" @click="saveModelSettings">应用</button>
+                <button type="button" class="ms-cancel" @click="discardAndClose">{{ $t('m0175') }}</button>
+                <button type="button" class="ms-save" @click="saveModelSettings">{{ $t('m2791') }}</button>
               </div>
             </div>
           </div>
@@ -179,19 +180,19 @@
           v-if="pageTab === 'orchestrate' && draftDirty"
           type="button"
           class="btn-discard-draft"
-          :title="'放弃所有未发布草稿（' + dirtyItems.join('、') + '），恢复为线上配置'"
+          :title="$t('m5642') + dirtyItems.join('、') + $t('m5643')"
           @click="discardAllDrafts"
         >
-          <span>放弃草稿</span>
+          <span>{{ $t('m5644') }}</span>
         </button>
         <button
           v-if="pageTab === 'orchestrate'"
           class="btn-publish"
           :disabled="!agent || !draftDirty || !canEditAgent"
-          :title="!canEditAgent ? '只读智能体无法直接发布，请点击「复制为我的智能体」' : (draftDirty ? '发布未发布草稿：' + dirtyItems.join('、') : '没有未发布的更改')"
+          :title="!canEditAgent ? $t('m5645') : (draftDirty ? $t('m5646') + dirtyItems.join('、') : $t('m5647'))"
           @click="openPublishDialog"
         >
-          <span>发布上线</span>
+          <span>{{ $t('m5648') }}</span>
         </button>
       </div>
     </header>
@@ -201,64 +202,64 @@
         <div v-if="agent && !canEditAgent" class="readonly-agent-banner">
           <i class="fa-solid fa-lock"></i>
           <div class="readonly-agent-text">
-            <strong>{{ agent.isSystem ? '系统公共智能体' : '其他账号的智能体' }}，当前账号只能调试，修改不会保存</strong>
-            <span>工具、提示词、模型设置的改动只在本次调试中生效，离开页面后恢复原样。复制一份即可自由修改并保存（会带上当前的工具配置）。</span>
+            <strong>{{ agent.isSystem ? $t('m5649') : $t('m5650') }}{{ $t('m5651') }}</strong>
+            <span>{{ $t('m5652') }}</span>
           </div>
           <button type="button" class="readonly-agent-copy" :disabled="copyingAgent" @click="copyToMyAgent">
-            <i class="fa-regular fa-copy"></i> {{ copyingAgent ? '复制中…' : '复制为我的智能体' }}
+            <i class="fa-regular fa-copy"></i> {{ copyingAgent ? $t('m5653') : $t('m5654') }}
           </button>
         </div>
         <div class="config-card-section prompt-editor-card">
           <div class="section-header-row">
             <div class="section-title">
-              <span>系统提示词（草稿）</span>
-              <span v-if="onlineVersion" class="pv-online-chip" :title="'线上提示词为 v' + onlineVersion.versionNo">线上 v{{ onlineVersion.versionNo }}</span>
-              <span v-if="promptDirty" class="pv-dirty-chip" title="草稿与线上提示词不同，点「发布上线」生成新版本">未发布</span>
+              <span>{{ $t('m5655') }}</span>
+              <span v-if="onlineVersion" class="pv-online-chip" :title="$t('m5656') + onlineVersion.versionNo">{{ $t('m5657') }}{{ onlineVersion.versionNo }}</span>
+              <span v-if="promptDirty" class="pv-dirty-chip" :title="$t('m5658')">{{ $t('m5004') }}</span>
             </div>
             <div class="pv-header-actions">
-              <button class="btn-section-action" title="查看历史版本、对比与回滚" @click="openVersions"><i class="fa-solid fa-clock-rotate-left"></i><span>版本</span></button>
-              <button class="btn-section-action" @click="optimizePrompt"><i class="fa-solid fa-wand-magic-sparkles"></i><span>生成</span></button>
+              <button class="btn-section-action" :title="$t('m5659')" @click="openVersions"><i class="fa-solid fa-clock-rotate-left"></i><span>{{ $t('m4526') }}</span></button>
+              <button class="btn-section-action" @click="optimizePrompt"><i class="fa-solid fa-wand-magic-sparkles"></i><span>{{ $t('m0389') }}</span></button>
             </div>
           </div>
           <div v-if="aiPromptState.active || aiPromptState.bannerVisible" class="ai-prompt-live-bar" :class="{ 'is-done': !aiPromptState.active }">
             <div class="ai-prompt-live-left">
               <span class="ai-copilot-hud-dot" :style="!aiPromptState.active ? { background: '#10b981', animation: 'none' } : undefined"></span>
               <span v-if="aiPromptState.active">
-                {{ aiPromptState.phase === 'select' ? 'AI 助手正在选中原提示词…' : (aiPromptState.phase === 'clear' ? 'AI 助手正在清除旧内容…' : `AI 助手正在逐字写入新提示词 · ${aiPromptState.progress}%`) }}
+                {{ aiPromptState.phase === 'select' ? $t('m5660') : (aiPromptState.phase === 'clear' ? $t('m5661') : $t('m5662', { p0: aiPromptState.progress })) }}
               </span>
-              <span v-else>✨ AI 已写入优化草稿（尚未发布，可在右侧试聊后点卡片「确认修改」上线）</span>
+              <span v-else>{{ $t('m5663') }}</span>
             </div>
             <div v-if="!aiPromptState.active" class="ai-prompt-live-actions">
-              <button v-if="aiPromptState.lastAiPrompt" type="button" class="ai-prompt-live-btn" @click="replayAiPromptDraft">重播</button>
-              <button v-if="aiPromptState.prevDraft !== null" type="button" class="ai-prompt-live-btn" @click="revertAiPromptDraft">撤回</button>
+              <button v-if="aiPromptState.lastAiPrompt" type="button" class="ai-prompt-live-btn" @click="replayAiPromptDraft">{{ $t('m5664') }}</button>
+              <button v-if="aiPromptState.prevDraft !== null" type="button" class="ai-prompt-live-btn" @click="revertAiPromptDraft">{{ $t('m5665') }}</button>
             </div>
             <div v-if="aiPromptState.active && aiPromptState.phase === 'type'" class="ai-prompt-live-progress" :style="{ width: aiPromptState.progress + '%' }"></div>
           </div>
-          <textarea ref="promptTextareaRef" v-model="prompt" class="prompt-textarea" placeholder="请输入智能体的角色设定与工作流程..."></textarea>
+          <textarea ref="promptTextareaRef" v-model="prompt" class="prompt-textarea" :placeholder="$t('m5666')"></textarea>
           <div class="prompt-footer">
-            <span>{{ prompt.length }} 字</span>
-            <span style="font-size: 11px;">右侧调试用这份草稿；点「发布上线」后才成为线上系统提示词</span>
+            <span>{{ prompt.length }} {{ $t('m1954') }}</span>
+            <span style="font-size: 11px;">{{ $t('m5667') }}</span>
           </div>
         </div>
         <div class="config-card-section" data-copilot-section="variables">
           <div class="section-header-row">
             <div class="section-title">
-              <span>变量</span>
-              <span v-if="variablesDirty" class="pv-dirty-chip" title="变量改动仅本页调试生效，点「发布上线」后线上生效">未发布</span>
+              <span>{{ $t('m5668') }}</span>
+              <span v-if="variablesDirty" class="pv-dirty-chip" :title="$t('m5669')">{{ $t('m5004') }}</span>
             </div>
             <div class="section-tools-header-right">
-              <span v-if="promptVariables.length" class="tools-count-badge">{{ promptVariables.length }} 个自定义</span>
+              <span v-if="promptVariables.length" class="tools-count-badge">{{ promptVariables.length }} {{ $t('m5670') }}</span>
               <span v-if="promptVariables.length" class="tools-header-divider">|</span>
               <button ref="varAddBtnRef" type="button" class="btn-tools-add" @click="openAddVariableModal">
                 <i class="fa-solid fa-plus"></i>
-                <span>添加</span>
+                <span>{{ $t('m1520') }}</span>
               </button>
             </div>
           </div>
-          <p class="section-hint var-section-hint">点击变量插入提示词光标处，支持表单与接口 inputs 传参</p>
+          <p class="section-hint var-section-hint">{{ $t('m5671') }}</p>
           <div class="var-group-head">
-            <span class="var-group-label">内置变量</span>
-            <span class="var-group-note">服务端自动注入，无需开启时间工具</span>
+            <span class="var-group-label">{{ $t('m5672') }}</span>
+            <span class="var-group-note">{{ $t('m5673') }}</span>
           </div>
           <div class="var-builtin-grid">
             <button
@@ -266,7 +267,7 @@
               :key="bv.key"
               type="button"
               class="var-builtin-card"
-              :title="`${bv.desc}（点击插入到提示词光标处）`"
+              :title="$t('m5674', { p0: bv.desc })"
               @click="insertVariableToPrompt(bv.key)"
             >
               <code class="var-builtin-token">{{ formatVarToken(bv.key) }}</code>
@@ -275,14 +276,14 @@
           </div>
           <template v-if="promptVariables.length">
             <div class="var-group-head" style="margin-top: 12px;">
-              <span class="var-group-label">自定义变量</span>
+              <span class="var-group-label">{{ $t('m5675') }}</span>
             </div>
             <div class="custom-var-list">
               <div v-for="(v, idx) in promptVariables" :key="v.key" class="custom-var-row" :data-var-key="v.key">
                 <button
                   type="button"
                   class="var-chip var-chip-clickable var-chip-custom"
-                  :title="`点击插入 {{${v.key}}} 到提示词光标处`"
+                  :title="$t('m5676', { p0: v.key })"
                   @click="insertVariableToPrompt(v.key)"
                 >
                   <span>{{ formatVarToken(v.key) }}</span>
@@ -290,18 +291,18 @@
                 <div class="custom-var-meta">
                   <span class="custom-var-name" :title="v.label">
                     {{ v.label || v.key }}
-                    <span v-if="v.required" class="custom-var-req">必填</span>
+                    <span v-if="v.required" class="custom-var-req">{{ $t('m0083') }}</span>
                   </span>
                   <span class="custom-var-sub">
                     {{ variableTypeLabel(v.type) }}
-                    <template v-if="v.defaultValue"> · 默认：{{ v.defaultValue }}</template>
+                    <template v-if="v.defaultValue"> {{ $t('m5677') }}{{ v.defaultValue }}</template>
                   </span>
                 </div>
                 <div class="custom-var-actions">
-                  <button type="button" class="var-icon-btn" title="编辑变量" @click="openEditVariableModal(v, idx)">
+                  <button type="button" class="var-icon-btn" :title="$t('m5678')" @click="openEditVariableModal(v, idx)">
                     <i class="fa-regular fa-pen-to-square"></i>
                   </button>
-                  <button type="button" class="var-icon-btn danger" title="删除变量" @click="deleteVariable(idx)">
+                  <button type="button" class="var-icon-btn danger" :title="$t('m4907')" @click="deleteVariable(idx)">
                     <i class="fa-regular fa-trash-can"></i>
                   </button>
                 </div>
@@ -312,29 +313,29 @@
         <div class="config-card-section" data-copilot-section="kb">
           <div class="section-header-row">
             <div class="section-title">
-              <span>知识库</span>
+              <span>{{ $t('m0385') }}</span>
               <span v-if="boundSource" class="kb-source-chip" :class="boundSource === 'DIFY' ? 'dify' : 'native'">{{ kbSourceLabel(boundSource) }}</span>
-              <span v-if="kbDirty || kbModeDirty" class="pv-dirty-chip" title="知识库或检索方式改动仅本页调试生效，点「发布上线」后线上生效">未发布</span>
+              <span v-if="kbDirty || kbModeDirty" class="pv-dirty-chip" :title="$t('m5679')">{{ $t('m5004') }}</span>
             </div>
             <div class="section-tools-header-right">
-              <span class="tools-count-badge">{{ boundKnowledgeBases.length }} 已关联</span>
+              <span class="tools-count-badge">{{ boundKnowledgeBases.length }} {{ $t('m2538') }}</span>
               <span class="tools-header-divider">|</span>
               <button type="button" class="btn-tools-add" @click="openAddKnowledgeModal">
                 <i class="fa-solid fa-plus"></i>
-                <span>添加</span>
+                <span>{{ $t('m1520') }}</span>
               </button>
             </div>
           </div>
-          <div v-if="agentActionPreview?.kind === 'agent_kb_preview'" class="config-card-section assistant-kb-preview" role="region" aria-label="助手知识库关联预览">
-            <strong>{{ agentActionPreview.operation === 'unbind' ? '确认取消关联' : '确认关联知识库' }}</strong>
+          <div v-if="agentActionPreview?.kind === 'agent_kb_preview'" class="config-card-section assistant-kb-preview" role="region" :aria-label="$t('m5680')">
+            <strong>{{ agentActionPreview.operation === 'unbind' ? $t('m5681') : $t('m5682') }}</strong>
             <p class="section-hint">{{ agentActionPreview.kbName }}</p>
             <p v-if="agentActionPreviewError" role="alert">{{ agentActionPreviewError }}</p>
-            <button type="button" class="btn-secondary" :disabled="agentActionPreviewBusy" @click="closeAgentActionPreview">返回卡片</button>
+            <button type="button" class="btn-secondary" :disabled="agentActionPreviewBusy" @click="closeAgentActionPreview">{{ $t('m2043') }}</button>
             <button type="button" class="btn-tools-add" :disabled="agentActionPreviewBusy" @click="confirmAgentActionPreview">
-              {{ agentActionPreviewBusy ? '保存中…' : '确认并保存' }}
+              {{ agentActionPreviewBusy ? $t('m3050') : $t('m2045') }}
             </button>
           </div>
-          <p v-if="!boundKnowledgeBases.length" class="section-hint">尚未关联知识库。对话前会按这里绑定的库做检索并注入提示词。</p>
+          <p v-if="!boundKnowledgeBases.length" class="section-hint">{{ $t('m5683') }}</p>
           <div v-else class="kb-bound-list">
             <div
               v-for="kb in boundKnowledgeBases"
@@ -351,7 +352,7 @@
                 <button
                   type="button"
                   class="btn-tool-action btn-tool-delete"
-                  title="取消关联"
+                  :title="$t('m0909')"
                   @click.stop="unbindKnowledgeBase(kb)"
                 >
                   <i class="fa-regular fa-trash-can"></i>
@@ -365,28 +366,28 @@
             <!-- Row 1: 检索方式 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
-                <span class="kb-strategy-label">检索方式</span>
+                <span class="kb-strategy-label">{{ $t('m0843') }}</span>
               </div>
               <div class="kb-seg-control">
                 <button
                   type="button"
                   class="kb-seg-btn"
                   :class="{ active: knowledgeMode === 'PRE_RETRIEVE' }"
-                  title="每次提问前先检索一次，把结果和问题一起交给模型"
+                  :title="$t('m5684')"
                   @click="setKnowledgeMode('PRE_RETRIEVE')"
-                >先检索后回答</button>
+                >{{ $t('m0422') }}</button>
                 <button
                   type="button"
                   class="kb-seg-btn"
                   :class="{ active: knowledgeMode === 'AGENTIC' }"
-                  title="模型自己判断要不要查、查什么，没查到可以换个说法再查"
+                  :title="$t('m5685')"
                   @click="setKnowledgeMode('AGENTIC')"
-                >模型自主检索</button>
+                >{{ $t('m0423') }}</button>
               </div>
             </div>
             <p v-if="knowledgeMode === 'AGENTIC'" class="kb-strategy-note" :class="{ 'is-warn': !routedSupportsTools }">
-              <template v-if="routedSupportsTools">模型按需调用知识检索，每次最多 3 次；寒暄不检索。</template>
-              <template v-else><i class="fa-solid fa-circle-info"></i> 当前通道不支持工具调用，将自动按「先检索后回答」处理。</template>
+              <template v-if="routedSupportsTools">{{ $t('m5686') }}</template>
+              <template v-else><i class="fa-solid fa-circle-info"></i> {{ $t('m5687') }}</template>
             </p>
 
             <div class="kb-strategy-divider"></div>
@@ -394,23 +395,23 @@
             <!-- Row 2: FAQ 优先直答 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
-                <span class="kb-strategy-label is-strong">FAQ 优先直答</span>
+                <span class="kb-strategy-label is-strong">{{ $t('m5688') }}</span>
                 <i
                   class="fa-regular fa-circle-question kb-help-icon"
-                  title="问题与 FAQ 高度匹配时直接返回标准答案（含附图视频），不调用模型；修改后仅本页调试生效，发布上线后线上生效。"
+                  :title="$t('m5689')"
                 ></i>
                 <span
                   v-if="faqDirectDirty"
                   class="faq-draft-pill"
-                  title="只在本页调试生效，点「发布上线」后线上才生效"
-                >未发布</span>
+                  :title="$t('m5690')"
+                >{{ $t('m5004') }}</span>
                 <button
                   v-if="faqDirectDirty"
                   type="button"
                   class="faq-draft-revert"
-                  title="恢复为已发布的设置"
+                  :title="$t('m5691')"
                   @click.prevent="revertFaqDraft"
-                >撤销</button>
+                >{{ $t('m1241') }}</button>
               </div>
               <label class="switch switch-sm">
                 <input v-model="faqDraft.faqDirectAnswer" type="checkbox">
@@ -422,10 +423,10 @@
             <div v-if="faqDraft.faqDirectAnswer" class="faq-sub-settings">
               <div class="faq-sub-row">
                 <div class="kb-strategy-label-group">
-                  <span class="faq-sub-label">相似度门槛</span>
+                  <span class="faq-sub-label">{{ $t('m2695') }}</span>
                   <i
                     class="fa-regular fa-circle-question kb-help-icon"
-                    title="范围 0.80～0.99，默认 0.92；越高越严格，越不容易答错但命中更少"
+                    :title="$t('m5692')"
                   ></i>
                 </div>
                 <div class="faq-threshold-control">
@@ -452,23 +453,23 @@
 
               <div class="faq-sub-row">
                 <div class="kb-strategy-label-group">
-                  <span class="faq-sub-label">未命中时</span>
+                  <span class="faq-sub-label">{{ $t('m5693') }}</span>
                 </div>
                 <div class="kb-seg-control is-compact">
                   <button
                     type="button"
                     class="kb-seg-btn"
                     :class="{ active: faqDraft.faqDirectMissMode !== 'FIXED' }"
-                    title="未命中 FAQ 时按常规流程检索知识库并交给模型回答"
+                    :title="$t('m5694')"
                     @click="faqDraft.faqDirectMissMode = 'FALLBACK'"
-                  >交给模型</button>
+                  >{{ $t('m0431') }}</button>
                   <button
                     type="button"
                     class="kb-seg-btn"
                     :class="{ active: faqDraft.faqDirectMissMode === 'FIXED' }"
-                    title="不调用模型，直接返回下方固定话术"
+                    :title="$t('m5695')"
                     @click="faqDraft.faqDirectMissMode = 'FIXED'"
-                  >固定回答</button>
+                  >{{ $t('m0430') }}</button>
                 </div>
               </div>
 
@@ -481,17 +482,17 @@
                   :placeholder="FAQ_MISS_DEFAULT_REPLY"
                 ></textarea>
                 <div class="faq-miss-footer">
-                  <span title="仅在 FAQ 明确未命中时返回；寒暄与追问同样适用">留空使用默认话术</span>
+                  <span :title="$t('m5696')">{{ $t('m5697') }}</span>
                   <span class="faq-miss-count">{{ (faqDraft.faqDirectMissReply || '').length }}/500</span>
                 </div>
               </div>
 
               <div class="faq-sub-row">
                 <div class="kb-strategy-label-group">
-                  <span class="faq-sub-label">接口自定义提示词时跳过</span>
+                  <span class="faq-sub-label">{{ $t('m5698') }}</span>
                   <i
                     class="fa-regular fa-circle-question kb-help-icon"
-                    title="开放接口调用传入 system_prompt 时跳过 FAQ 直答，交由模型按新提示词回答"
+                    :title="$t('m5699')"
                   ></i>
                 </div>
                 <label class="switch switch-sm">
@@ -507,47 +508,46 @@
                     v-model="faqTestMessage"
                     class="faq-test-input"
                     maxlength="500"
-                    placeholder="输入问题，只测试 FAQ 直答"
+                    :placeholder="$t('m5700')"
                     @keydown.enter.prevent="runFaqDirectTest"
                   >
                   <button
                     type="button"
                     class="kb-seg-btn faq-test-btn"
-                    title="只做 FAQ 匹配，不调用模型，不写会话和命中统计；用当前草稿的门槛"
+                    :title="$t('m5701')"
                     :disabled="faqTesting || !faqTestMessage.trim()"
                     @click="runFaqDirectTest"
-                  >{{ faqTesting ? '测试中…' : '仅测试直答' }}</button>
+                  >{{ faqTesting ? $t('m0967') : $t('m5702') }}</button>
                 </div>
                 <div v-if="faqTestError" class="faq-test-result is-miss">{{ faqTestError }}</div>
                 <div v-else-if="faqTestResult" class="faq-test-result" :class="faqTestResult.hit ? 'is-hit' : 'is-miss'">
                   <div class="faq-test-head">
                     <template v-if="faqTestResult.hit">
-                      命中 · {{ faqMethodLabel(faqTestResult.method) }}
-                      <span v-if="faqTestResult.method !== 'exact'"> · 相似度 {{ faqTestResult.similarity }}</span>
+                      {{ $t('m5703') }} {{ faqMethodLabel(faqTestResult.method) }}
+                      <span v-if="faqTestResult.method !== 'exact'"> {{ $t('m0354') }} {{ faqTestResult.similarity }}</span>
                     </template>
-                    <template v-else>未命中{{ faqTestResult.technical ? '（未能完整匹配）' : '' }}</template>
+                    <template v-else>{{ $t('m2843') }}{{ faqTestResult.technical ? $t('m5704') : '' }}</template>
                   </div>
                   <div v-if="faqTestResult.hit" class="faq-test-line">
-                    标准问：「{{ faqTestResult.standardQuestion }}」
-                    <span v-if="faqTestResult.viaAlias"> · 命中相似问法「{{ faqTestResult.matchedQuestion }}」</span>
+                    {{ $t('m5705') }}{{ faqTestResult.standardQuestion }}」
+                    <span v-if="faqTestResult.viaAlias"> {{ $t('m5706') }}{{ faqTestResult.matchedQuestion }}」</span>
                   </div>
                   <div class="faq-test-line">{{ faqTestResult.reason }}</div>
                   <div class="faq-test-stages">
-                    精确：{{ faqTestStage('exact') }} · 向量：{{ faqTestStage('vector') }} · 文字：{{ faqTestStage('lexical') }}
+                    {{ $t('m5707') }}{{ faqTestStage('exact') }} {{ $t('m5708') }}{{ faqTestStage('vector') }} {{ $t('m5709') }}{{ faqTestStage('lexical') }}
                   </div>
                   <div
                     v-for="(c, i) in (faqTestResult.diagnostics?.candidates || [])"
                     :key="c.faqId + i"
                     class="faq-test-cand"
                   >
-                    第{{ i + 1 }}名 {{ c.similarity }}「{{ c.standardQuestion }}」
-                    <span v-if="c.alias">（相似问法「{{ c.matchedQuestion }}」）</span>
-                    <span v-if="c.strictOnly">（仅按审核问法直答）</span>
+                    {{ $t('m0243') }}{{ i + 1 }}{{ $t('m5710') }} {{ c.similarity }}「{{ c.standardQuestion }}」
+                    <span v-if="c.alias">{{ $t('m5711') }}{{ c.matchedQuestion }}」）</span>
+                    <span v-if="c.strictOnly">{{ $t('m5712') }}</span>
                   </div>
                   <div class="faq-test-meta">
-                    问法 {{ faqTestResult.diagnostics?.questionCount ?? 0 }} 条（其中相似问法 {{ faqTestResult.diagnostics?.aliasCount ?? 0 }} 条）
-                    · 向量：{{ faqTestResult.diagnostics?.vectorStatus || '未执行' }}
-                    <span v-if="faqTestResult.diagnostics?.gap != null"> · 分差 {{ faqTestResult.diagnostics.gap }}</span>
+                    {{ $t('m5713') }} {{ faqTestResult.diagnostics?.questionCount ?? 0 }} {{ $t('m5714') }} {{ faqTestResult.diagnostics?.aliasCount ?? 0 }} {{ $t('m5715') }}{{ faqTestResult.diagnostics?.vectorStatus || $t('m5716') }}
+                    <span v-if="faqTestResult.diagnostics?.gap != null"> {{ $t('m5717') }} {{ faqTestResult.diagnostics.gap }}</span>
                   </div>
                 </div>
               </div>
@@ -558,21 +558,21 @@
             <!-- Row 3: 结构化名单的回答方式：草稿，发布上线后线上生效 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
-                <span class="kb-strategy-label is-strong">名单回答</span>
+                <span class="kb-strategy-label is-strong">{{ $t('m5718') }}</span>
                 <i
                   class="fa-regular fa-circle-question kb-help-icon"
-                  title="知识库里有结构化条目（店铺、商品等）时，问「有哪些」「有几家」怎么回答。模型整理：名单交给模型组织语言；自动：问数量和明确名单时平台直接列出，问推荐、比较时交给模型；平台直接回答：只要筛出条目就由平台列出，不调用模型，超过 10 条分页。"
+                  :title="$t('m5719')"
                 ></i>
-                <span v-if="entityModeDirty" class="faq-draft-pill" title="只在本页调试生效，点「发布上线」后线上才生效">未发布</span>
+                <span v-if="entityModeDirty" class="faq-draft-pill" :title="$t('m5690')">{{ $t('m5004') }}</span>
                 <button
                   v-if="entityModeDirty"
                   type="button"
                   class="faq-draft-revert"
-                  title="恢复为已发布的设置"
+                  :title="$t('m5691')"
                   @click.prevent="entityModeDraft = entityModePublished"
-                >撤销</button>
+                >{{ $t('m1241') }}</button>
               </div>
-              <div class="kb-seg-control" role="radiogroup" aria-label="名单回答方式">
+              <div class="kb-seg-control" role="radiogroup" :aria-label="$t('m5720')">
                 <button
                   v-for="opt in ENTITY_MODE_OPTIONS"
                   :key="opt.value"
@@ -592,23 +592,23 @@
             <!-- Row 4: 按需看图（M3）：和 FAQ 直答一样是草稿，发布上线后线上生效 -->
             <div class="kb-strategy-row">
               <div class="kb-strategy-label-group">
-                <span id="vision-answer-label" class="kb-strategy-label is-strong">按需看图</span>
+                <span id="vision-answer-label" class="kb-strategy-label is-strong">{{ $t('m5721') }}</span>
                 <i
                   class="fa-regular fa-circle-question kb-help-icon"
-                  title="问到位置、颜色、哪个按钮这类要看图才答得出的问题时，把检索到的原图和资料一起交给图片理解模型回答，其他问题照常文字回答。模型在「模型网关 › 按用途设置默认模型 › 图片理解」里设置；云端模型要图片所在知识库开启「允许云端识图」。修改后仅本页调试生效，发布上线后线上生效。"
+                  :title="$t('m5722')"
                 ></i>
                 <span
                   v-if="visionDirty"
                   class="faq-draft-pill"
-                  title="只在本页调试生效，点「发布上线」后线上才生效"
-                >未发布</span>
+                  :title="$t('m5690')"
+                >{{ $t('m5004') }}</span>
                 <button
                   v-if="visionDirty"
                   type="button"
                   class="faq-draft-revert"
-                  title="恢复为已发布的设置"
+                  :title="$t('m5691')"
                   @click.prevent="revertVisionDraft"
-                >撤销</button>
+                >{{ $t('m1241') }}</button>
               </div>
               <label class="switch switch-sm">
                 <input
@@ -621,15 +621,15 @@
               </label>
             </div>
             <p v-if="visionAgenticWarn" class="kb-strategy-note is-warn">
-              <i class="fa-solid fa-circle-info"></i> 按需看图只在「先检索后回答」时生效。
+              <i class="fa-solid fa-circle-info"></i> {{ $t('m5723') }}
             </p>
             <div v-if="visionDraft.visionAnswer" class="faq-sub-settings">
               <div class="faq-sub-row">
                 <div class="kb-strategy-label-group">
-                  <label class="faq-sub-label" for="vision-daily-limit">每天最多看图</label>
+                  <label class="faq-sub-label" for="vision-daily-limit">{{ $t('m5724') }}</label>
                   <i
                     class="fa-regular fa-circle-question kb-help-icon"
-                    title="看图比文字回答慢，也更费 Token。当天用满后只用文字回答，第二天重新计数。"
+                    :title="$t('m5725')"
                   ></i>
                 </div>
                 <div class="faq-threshold-control">
@@ -644,7 +644,7 @@
                     class="faq-threshold-input vision-limit-input"
                     @change="clampVisionLimit"
                   >
-                  <span class="faq-sub-label">次</span>
+                  <span class="faq-sub-label">{{ $t('m0273') }}</span>
                 </div>
               </div>
             </div>
@@ -653,41 +653,41 @@
         <div class="config-card-section" data-copilot-section="skills">
           <div class="section-header-row">
             <div class="section-title">
-              <span>技能</span>
-              <span v-if="skillsDirty" class="pv-dirty-chip" title="技能改动仅本页调试生效，点「发布上线」后线上生效">未发布</span>
+              <span>{{ $t('m5726') }}</span>
+              <span v-if="skillsDirty" class="pv-dirty-chip" :title="$t('m5727')">{{ $t('m5004') }}</span>
             </div>
             <div class="section-tools-header-right">
-              <span class="tools-count-badge">{{ boundSkills.length }} 已关联</span>
+              <span class="tools-count-badge">{{ boundSkills.length }} {{ $t('m2538') }}</span>
               <span class="tools-header-divider">|</span>
               <button type="button" class="btn-tools-add" @click="openAddSkillModal">
                 <i class="fa-solid fa-plus"></i>
-                <span>添加</span>
+                <span>{{ $t('m1520') }}</span>
               </button>
             </div>
           </div>
-          <p v-if="!boundSkills.length" class="section-hint">尚未关联技能。技能是写好的处理步骤，对话时模型判断用得上才加载，可在「技能库」里新建或导入。</p>
+          <p v-if="!boundSkills.length" class="section-hint">{{ $t('m5728') }}</p>
           <p v-else-if="!routedSupportsTools" class="section-hint tools-channel-hint">
-            <i class="fa-solid fa-circle-info"></i> 当前模型通道不支持工具调用，技能不会生效（技能靠工具调用按需加载）。
+            <i class="fa-solid fa-circle-info"></i> {{ $t('m5729') }}
           </p>
           <div v-for="skill in boundSkills" :key="skill.id" class="knowledge-item-card skill-item-card">
             <div class="knowledge-meta">
               <i class="fa-solid fa-wand-magic-sparkles" style="color: #8b5cf6;"></i>
               <span :title="skill.description">{{ skill.name }}</span>
-              <span v-if="skill.missing" class="tool-unavailable-tag">技能已删除</span>
-              <span v-else-if="!skill.enabled" class="tool-unavailable-tag">已停用</span>
+              <span v-if="skill.missing" class="tool-unavailable-tag">{{ $t('m4574') }}</span>
+              <span v-else-if="!skill.enabled" class="tool-unavailable-tag">{{ $t('m0185') }}</span>
             </div>
             <div class="tool-right">
               <span
                 v-if="missingSkillTools(skill).length"
                 class="skill-missing-tools"
-                :title="'技能需要但当前没启用的工具：' + missingSkillTools(skill).join('、')"
+                :title="$t('m5730') + missingSkillTools(skill).join('、')"
               >
-                <i class="fa-solid fa-triangle-exclamation"></i> 缺 {{ missingSkillTools(skill).length }} 个工具
+                <i class="fa-solid fa-triangle-exclamation"></i> {{ $t('m5731') }} {{ missingSkillTools(skill).length }} {{ $t('m3004') }}
               </span>
               <button
                 type="button"
                 class="btn-tool-action btn-tool-delete"
-                title="取消关联"
+                :title="$t('m0909')"
                 @click.stop="unbindSkill(skill)"
               >
                 <i class="fa-regular fa-trash-can"></i>
@@ -698,36 +698,36 @@
         <div class="config-card-section" data-copilot-section="tools">
           <div class="section-header-row">
             <div class="section-title">
-              <span>工具</span>
-              <i class="fa-regular fa-circle-question section-title-help" title="从平台工具管理中选择，配置一次即可被全部智能体使用；本页改动仅草稿生效，发布上线后线上生效"></i>
-              <span v-if="toolsDirty" class="pv-dirty-chip" title="工具改动仅本页调试生效，点「发布上线」后线上生效">未发布</span>
+              <span>{{ $t('m0796') }}</span>
+              <i class="fa-regular fa-circle-question section-title-help" :title="$t('m5732')"></i>
+              <span v-if="toolsDirty" class="pv-dirty-chip" :title="$t('m5733')">{{ $t('m5004') }}</span>
             </div>
             <div class="section-tools-header-right">
-              <span class="tools-count-badge">{{ enabledToolsCount }}/{{ tools.length }} 启用</span>
+              <span class="tools-count-badge">{{ enabledToolsCount }}/{{ tools.length }} {{ $t('m0187') }}</span>
               <span class="tools-header-divider">|</span>
               <button type="button" class="btn-tools-add" @click="openAddToolModal">
                 <i class="fa-solid fa-plus"></i>
-                <span>添加</span>
+                <span>{{ $t('m1520') }}</span>
               </button>
             </div>
           </div>
           <p v-if="!routedSupportsTools && enabledToolsCount > 0" class="section-hint tools-channel-hint">
             <i class="fa-solid fa-circle-info"></i>
-            当前模型通道「{{ routedChannel || '默认通道' }}」没有开启工具调用，这些工具在对话中不会生效。可到「模型网关」编辑通道后开启。
+            {{ $t('m5734') }}{{ routedChannel || $t('m0720') }}{{ $t('m5735') }}
           </p>
           <p v-for="hint in duplicateToolHints" :key="hint" class="section-hint tools-channel-hint">
             <i class="fa-solid fa-triangle-exclamation"></i>
-            {{ hint }}，建议只保留一个，避免模型选择不稳定和重复计费。
+            {{ hint }}{{ $t('m5736') }}
           </p>
-          <div v-if="agentActionPreview?.kind === 'agent_tools_preview'" class="config-card-section assistant-tool-preview" role="region" aria-label="助手工具变更预览">
-            <strong>确认工具开关变更</strong>
+          <div v-if="agentActionPreview?.kind === 'agent_tools_preview'" class="config-card-section assistant-tool-preview" role="region" :aria-label="$t('m5737')">
+            <strong>{{ $t('m5738') }}</strong>
             <p v-for="(change, index) in agentActionPreview.toolChanges" :key="change.code || change.id || index" class="section-hint">
-              {{ change.title || change.name || change.code }} · {{ change.before ? '开启' : '关闭' }} → {{ change.after ? '开启' : '关闭' }}
+              {{ change.title || change.name || change.code }} · {{ change.before ? $t('m5638') : $t('m0381') }} → {{ change.after ? $t('m5638') : $t('m0381') }}
             </p>
             <p v-if="agentActionPreviewError" role="alert">{{ agentActionPreviewError }}</p>
-            <button type="button" class="btn-secondary" :disabled="agentActionPreviewBusy" @click="closeAgentActionPreview">返回卡片</button>
+            <button type="button" class="btn-secondary" :disabled="agentActionPreviewBusy" @click="closeAgentActionPreview">{{ $t('m2043') }}</button>
             <button type="button" class="btn-tools-add" :disabled="agentActionPreviewBusy" @click="confirmAgentActionPreview">
-              {{ agentActionPreviewBusy ? '保存中…' : '确认并保存' }}
+              {{ agentActionPreviewBusy ? $t('m3050') : $t('m2045') }}
             </button>
           </div>
           <div class="tools-grid">
@@ -737,15 +737,15 @@
               class="tool-item-card"
               :data-copilot-tool="tool.code || tool.name"
               :class="{ 'tool-disabled': !tool.enabled || tool.unavailable }"
-              :title="tool.unavailable ? '这个 MCP 工具已被管理员停用、等待重新审核或已删除，对话中不会生效' : ''"
+              :title="tool.unavailable ? $t('m5739') : ''"
             >
               <div class="tool-left">
                 <ToolGlyph :code="tool.code" :icon="tool.icon" :icon-class="tool.iconClass" :custom-icon="tool.customIcon" />
                 <div class="tool-info-text">
                   <span class="tool-prefix">{{ tool.prefix }}</span>
                   <span class="tool-title">{{ tool.title }}</span>
-                  <span v-if="boundParamCount(tool)" class="tool-bound-tag" :title="boundParamTitle(tool)">变量 {{ boundParamCount(tool) }}</span>
-                  <span v-if="tool.unavailable" class="tool-unavailable-tag">不可用</span>
+                  <span v-if="boundParamCount(tool)" class="tool-bound-tag" :title="boundParamTitle(tool)">{{ $t('m5668') }} {{ boundParamCount(tool) }}</span>
+                  <span v-if="tool.unavailable" class="tool-unavailable-tag">{{ $t('m2341') }}</span>
                   <i v-else-if="tool.help" class="fa-regular fa-circle-question tool-help-icon" :title="tool.help"></i>
                 </div>
               </div>
@@ -755,7 +755,7 @@
                     v-if="tool.code !== 'hot_list' && (tool.category !== 'MCP' || !tool.unavailable)"
                     type="button"
                     class="btn-tool-action btn-tool-sliders"
-                    :title="tool.category === 'MCP' ? '参数绑定变量' : '参数配置'"
+                    :title="tool.category === 'MCP' ? $t('m5740') : $t('m5741')"
                     @click.stop="openToolSettings(tool)"
                   >
                     <i class="fa-solid fa-sliders"></i>
@@ -763,7 +763,7 @@
                   <button
                     type="button"
                     class="btn-tool-action btn-tool-delete"
-                    title="移除工具"
+                    :title="$t('m5742')"
                     @click.stop="deleteTool(tool)"
                   >
                     <i class="fa-regular fa-trash-can"></i>
@@ -796,7 +796,7 @@
                 :class="{ active: previewTab === 'chat' }"
                 @click="previewTab = 'chat'"
               >
-                <i class="fa-regular fa-comments"></i> 对话预览
+                <i class="fa-regular fa-comments"></i> {{ $t('m5743') }}
               </button>
               <button
                 type="button"
@@ -805,14 +805,14 @@
                 :class="{ active: previewTab === 'trace' }"
                 @click="previewTab = 'trace'"
               >
-                <i class="fa-solid fa-diagram-project"></i> 调用链路
-                <span v-if="sending && activeLiveTrace" class="subtab-dot live" title="正在执行"></span>
-                <span v-else-if="selectedTrace?.status === 'error'" class="subtab-dot error" title="最近一次调用异常"></span>
+                <i class="fa-solid fa-diagram-project"></i> {{ $t('m5744') }}
+                <span v-if="sending && activeLiveTrace" class="subtab-dot live" :title="$t('m5745')"></span>
+                <span v-else-if="selectedTrace?.status === 'error'" class="subtab-dot error" :title="$t('m5746')"></span>
                 <span v-else-if="traceTurns.length" class="subtab-count">{{ traceTurns.length }}</span>
               </button>
             </div>
             <p class="preview-hint">
-              {{ draftDirty ? ('当前使用草稿调试（未发布：' + dirtyItems.join('、') + '）') : '正在使用已发布的线上配置' }}
+              {{ draftDirty ? ($t('m5747') + dirtyItems.join('、') + '）') : $t('m5748') }}
             </p>
           </div>
           <div class="preview-header-actions">
@@ -820,49 +820,49 @@
               type="button"
               class="memory-chip"
               :class="{ off: !traceEnabled }"
-              :title="traceEnabled ? '调用链路追踪已开启：实时记录知识库、向量模型、工具与 LLM 各阶段耗时，点击关闭以零开销运行' : '调用链路追踪已关闭（零额外开销），点击开启以排查卡点与延迟'"
+              :title="traceEnabled ? $t('m5749') : $t('m5750')"
               @click="toggleTraceEnabled"
             >
               <i class="fa-solid fa-diagram-project"></i>
-              {{ traceEnabled ? '链路开' : '链路关' }}
+              {{ traceEnabled ? $t('m5751') : $t('m5752') }}
             </button>
             <button
               type="button"
               class="memory-chip"
               :class="{ off: !streamMode }"
-              :title="streamMode ? '流式输出：回答边生成边显示（与广告机终端的流式接口一致），点击切换为非流式' : '非流式：等回答全部生成后一次显示，点击切换为流式'"
+              :title="streamMode ? $t('m5753') : $t('m5754')"
               @click="toggleStreamMode"
             >
               <i class="fa-solid fa-bolt"></i>
-              {{ streamMode ? '流式' : '非流式' }}
+              {{ streamMode ? $t('m5755') : $t('m5756') }}
             </button>
             <button
               type="button"
               class="memory-chip"
               :class="{ off: !memoryTurns }"
-              :title="memoryTurns ? (memoryCompressionEnabled ? `每次带上最近 ${memoryTurns} 轮原文，更早对话后台自动压缩为摘要，点击调整` : `每次带上最近 ${memoryTurns} 轮问答，点击调整`) : '上下文记忆已关闭，每次只发当前问题，点击调整'"
+              :title="memoryTurns ? (memoryCompressionEnabled ? $t('m5757', { p0: memoryTurns }) : $t('m5758', { p0: memoryTurns })) : $t('m5759')"
               @click="openSettings"
             >
               <i class="fa-solid fa-clock-rotate-left"></i>
-              {{ memoryTurns ? (memoryCompressionEnabled ? `记忆 ${memoryTurns} 轮 · 压缩` : `记忆 ${memoryTurns} 轮`) : '无记忆' }}
+              {{ memoryTurns ? (memoryCompressionEnabled ? $t('m5760', { p0: memoryTurns }) : $t('m5761', { p0: memoryTurns })) : $t('m5762') }}
             </button>
-            <button class="btn-icon-round" title="清空对话" @click="resetChat"><i class="fa-solid fa-rotate-right"></i></button>
+            <button class="btn-icon-round" :title="$t('m5162')" @click="resetChat"><i class="fa-solid fa-rotate-right"></i></button>
           </div>
         </div>
         <div v-if="previewTab === 'trace'" class="trace-pane-scroll">
           <div v-if="!traceEnabled" class="trace-off-banner">
-            <span><i class="fa-solid fa-circle-info"></i> 当前已关闭「调用链路」采集，新的提问不会记录链路详情。</span>
-            <button type="button" class="trace-enable-btn" @click="toggleTraceEnabled">立即开启</button>
+            <span><i class="fa-solid fa-circle-info"></i> {{ $t('m5763') }}</span>
+            <button type="button" class="trace-enable-btn" @click="toggleTraceEnabled">{{ $t('m5764') }}</button>
           </div>
           <div v-if="traceTurns.length > 1" class="trace-turn-bar">
-            <label class="trace-turn-label">查看轮次</label>
+            <label class="trace-turn-label">{{ $t('m5765') }}</label>
             <select v-model="selectedTraceTurnId" class="trace-turn-select">
               <option v-for="t in traceTurns" :key="t.id" :value="t.id">
-                第 {{ t.round }} 轮 · {{ t.questionPreview }} ({{ t.status === 'running' ? '执行中' : (t.status === 'error' ? '异常' : t.durationText) }})
+                {{ $t('m0243') }} {{ t.round }} {{ $t('m4478') }} {{ t.questionPreview }} ({{ t.status === 'running' ? $t('m0781') : (t.status === 'error' ? $t('m0323') : t.durationText) }})
               </option>
             </select>
             <button type="button" class="trace-back-btn" @click="previewTab = 'chat'">
-              <i class="fa-solid fa-arrow-left"></i> 返回对话
+              <i class="fa-solid fa-arrow-left"></i> {{ $t('m5766') }}
             </button>
           </div>
           <CallTracePanel :trace="selectedTrace" :live="isSelectedTraceLive" />
@@ -871,18 +871,18 @@
           <div class="debug-vars-head" @click="debugVarsOpen = !debugVarsOpen">
             <div class="debug-vars-title">
               <i class="fa-solid fa-sliders"></i>
-              <span>变量表单</span>
+              <span>{{ $t('m5767') }}</span>
               <span class="debug-vars-count">{{ promptVariables.length }}</span>
               <span v-if="missingRequiredVars.length" class="debug-vars-warn-badge">
-                <i class="fa-solid fa-circle-exclamation"></i> {{ missingRequiredVars.length }} 项必填待填
+                <i class="fa-solid fa-circle-exclamation"></i> {{ missingRequiredVars.length }} {{ $t('m5768') }}
               </span>
               <span v-else-if="!debugVarsOpen && filledVarSummary" class="debug-vars-summary" :title="filledVarSummary">
                 {{ filledVarSummary }}
               </span>
             </div>
             <div class="debug-vars-head-actions" @click.stop>
-              <button v-if="debugVarsOpen" type="button" class="debug-vars-reset" title="恢复为变量默认值" @click="resetVariableValues">
-                <i class="fa-solid fa-rotate-left"></i> 恢复默认
+              <button v-if="debugVarsOpen" type="button" class="debug-vars-reset" :title="$t('m5769')" @click="resetVariableValues">
+                <i class="fa-solid fa-rotate-left"></i> {{ $t('m5770') }}
               </button>
               <button type="button" class="debug-vars-toggle" @click="debugVarsOpen = !debugVarsOpen">
                 <i :class="debugVarsOpen ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
@@ -897,7 +897,7 @@
                 <code>{{ formatVarToken(v.key) }}</code>
               </label>
               <select v-if="v.type === 'select'" v-model="variableValues[v.key]" class="debug-var-input">
-                <option value="">{{ v.placeholder || '请选择...' }}</option>
+                <option value="">{{ v.placeholder || $t('m5771') }}</option>
                 <option v-for="opt in (v.options || [])" :key="opt" :value="opt">{{ opt }}</option>
               </select>
               <textarea
@@ -905,14 +905,14 @@
                 v-model="variableValues[v.key]"
                 class="debug-var-input debug-var-textarea"
                 rows="2"
-                :placeholder="v.placeholder || (v.defaultValue ? `默认：${v.defaultValue}` : `请输入 ${v.label || v.key}`)"
+                :placeholder="v.placeholder || (v.defaultValue ? $t('m5772', { p0: v.defaultValue }) : $t('m5773', { p0: v.label || v.key }))"
               ></textarea>
               <input
                 v-else
                 v-model="variableValues[v.key]"
                 :type="v.type === 'number' ? 'number' : 'text'"
                 class="debug-var-input"
-                :placeholder="v.placeholder || (v.defaultValue ? `默认：${v.defaultValue}` : `请输入 ${v.label || v.key}`)"
+                :placeholder="v.placeholder || (v.defaultValue ? $t('m5772', { p0: v.defaultValue }) : $t('m5773', { p0: v.label || v.key }))"
               >
             </div>
           </div>
@@ -920,8 +920,8 @@
         <div v-show="previewTab === 'chat'" class="chat-history-scroll" ref="streamRef">
           <div v-if="!messages.length && !sending" class="chat-empty chat-empty-mascot">
             <AgentMascot :size="56" animated />
-            <strong>{{ agent?.name || '智能体' }}</strong>
-            <span>在下方输入内容开始调试</span>
+            <strong>{{ agent?.name || $t('m0251') }}</strong>
+            <span>{{ $t('m5774') }}</span>
           </div>
           <div v-for="(msg, i) in messages" :key="i" class="chat-msg-row" :class="msg.role === 'user' ? 'chat-msg-user' : 'chat-msg-bot'">
             <div class="msg-avatar" :class="msg.role === 'user' ? 'msg-avatar-user' : 'msg-avatar-bot'">
@@ -929,11 +929,11 @@
               <AgentMascot v-else :size="22" />
             </div>
             <div class="msg-content-wrapper">
-              <div v-if="msg.searches && msg.searches.length" class="msg-tool-chip msg-search-chip" :title="msg.searches.join('\n')"><i class="fa-solid fa-book-open"></i> 检索知识库 ×{{ msg.searches.length }}：{{ msg.searches.join(' / ') }}</div>
-              <div v-if="msg.skills && msg.skills.length" class="msg-tool-chip msg-skill-chip"><i class="fa-solid fa-wand-magic-sparkles"></i> 加载技能: {{ msg.skills.join('、') }}</div>
-              <div v-if="msg.meta && msg.meta.source === 'FAQ'" class="msg-tool-chip msg-faq-direct-chip" :title="'FAQ ID: ' + (msg.meta.faqId || '')"><i class="fa-solid fa-bolt"></i> FAQ 直答{{ msg.meta.faqMatch === 'exact' ? ' · 问题相同' : ((msg.meta.faqMatch === 'lexical' ? ' · 文字匹配' : '') + (msg.meta.faqSimilarity != null ? ' · 相似度 ' + Number(msg.meta.faqSimilarity).toFixed(2) : '')) }}，未调用模型</div>
-              <div v-if="msg.meta && msg.meta.source === 'FAQ_MISS'" class="msg-tool-chip msg-faq-direct-chip"><i class="fa-solid fa-circle-minus"></i> FAQ 未命中 · 固定回答，未调用模型</div>
-              <div v-if="toolTextWithoutSkills(msg.tool)" class="msg-tool-chip"><i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i> 工具调用: {{ toolTextWithoutSkills(msg.tool) }}</div>
+              <div v-if="msg.searches && msg.searches.length" class="msg-tool-chip msg-search-chip" :title="msg.searches.join('\n')"><i class="fa-solid fa-book-open"></i> {{ $t('m5775') }}{{ msg.searches.length }}：{{ msg.searches.join(' / ') }}</div>
+              <div v-if="msg.skills && msg.skills.length" class="msg-tool-chip msg-skill-chip"><i class="fa-solid fa-wand-magic-sparkles"></i> {{ $t('m5776') }} {{ msg.skills.join('、') }}</div>
+              <div v-if="msg.meta && msg.meta.source === 'FAQ'" class="msg-tool-chip msg-faq-direct-chip" :title="'FAQ ID: ' + (msg.meta.faqId || '')"><i class="fa-solid fa-bolt"></i> {{ $t('m2943') }}{{ msg.meta.faqMatch === 'exact' ? $t('m5777') : ((msg.meta.faqMatch === 'lexical' ? $t('m5778') : '') + (msg.meta.faqSimilarity != null ? $t('m5779') + Number(msg.meta.faqSimilarity).toFixed(2) : '')) }}{{ $t('m5780') }}</div>
+              <div v-if="msg.meta && msg.meta.source === 'FAQ_MISS'" class="msg-tool-chip msg-faq-direct-chip"><i class="fa-solid fa-circle-minus"></i> {{ $t('m5781') }}</div>
+              <div v-if="toolTextWithoutSkills(msg.tool)" class="msg-tool-chip"><i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i> {{ $t('m5782') }} {{ toolTextWithoutSkills(msg.tool) }}</div>
               <div class="msg-bubble" :class="{ 'md-body': msg.role === 'assistant' }" v-html="msg.html"></div>
               <NavigationMap v-if="msg.navigation" :route="msg.navigation" @loaded="scrollToBottom" />
               <FaqMediaGallery
@@ -943,13 +943,13 @@
               />
               <ReferenceFigures v-if="msg.attachments && msg.attachments.length" :attachments="msg.attachments" />
               <div v-if="msg.streaming && streamWaitSec" class="msg-stream-wait">
-                <i class="fa-solid fa-circle-notch fa-spin"></i> 等待模型继续输出… {{ streamWaitSec }}s（模型可能在思考、联网搜索，或通道繁忙排队中）
+                <i class="fa-solid fa-circle-notch fa-spin"></i> {{ $t('m5783') }} {{ streamWaitSec }}{{ $t('m5784') }}
               </div>
               <div v-if="msg.meta && msg.meta.routeNotice" class="msg-failover-note">
                 <i class="fa-solid fa-triangle-exclamation"></i> {{ msg.meta.routeNotice }}
               </div>
               <div v-if="msg.meta && msg.meta.failoverFrom" class="msg-failover-note">
-                <i class="fa-solid fa-triangle-exclamation"></i> 主通道「{{ msg.meta.failoverFrom }}」调用失败，本次已切换到备用通道（{{ msg.meta.model }}）回答，原因见后端日志
+                <i class="fa-solid fa-triangle-exclamation"></i> {{ $t('m5785') }}{{ msg.meta.failoverFrom }}{{ $t('m5786') }}{{ msg.meta.model }}{{ $t('m5787') }}
               </div>
               <div class="msg-footer">
                 <time class="msg-timestamp" :datetime="msg.createdAt">{{ formatLocalTime(msg.createdAt) }}</time>
@@ -958,31 +958,31 @@
                   type="button"
                   class="msg-copy-btn"
                   :class="{ copied: copiedIndex === i }"
-                  :title="msg.role === 'user' ? '复制问题' : '复制回答'"
-                  :aria-label="msg.role === 'user' ? '复制问题' : '复制回答'"
+                  :title="msg.role === 'user' ? $t('m5166') : $t('m0628')"
+                  :aria-label="msg.role === 'user' ? $t('m5166') : $t('m0628')"
                   @click="copyMessage(msg, i)"
                 >
                   <Check v-if="copiedIndex === i" :size="13" :stroke-width="2" />
                   <Copy v-else :size="13" :stroke-width="1.75" />
-                  <span v-if="copiedIndex === i">已复制</span>
+                  <span v-if="copiedIndex === i">{{ $t('m0007') }}</span>
                 </button>
                 <div v-if="msg.meta" class="msg-meta-info">
-                  <span :title="msg.meta.channel ? '通道：' + msg.meta.channel : ''"><i class="fa-solid fa-microchip"></i> {{ msg.meta.model }}</span>
-                  <span v-if="msg.meta.firstTokenMs != null" title="从发送到看到第一个字"><i class="fa-solid fa-bolt"></i> 首字 {{ msg.meta.firstTokenMs }}ms</span>
-                  <span title="从发送到回答全部完成"><i class="fa-regular fa-clock"></i> {{ msg.meta.latencyMs }}ms</span>
+                  <span :title="msg.meta.channel ? $t('m5788') + msg.meta.channel : ''"><i class="fa-solid fa-microchip"></i> {{ msg.meta.model }}</span>
+                  <span v-if="msg.meta.firstTokenMs != null" :title="$t('m5789')"><i class="fa-solid fa-bolt"></i> {{ $t('m5790') }} {{ msg.meta.firstTokenMs }}ms</span>
+                  <span :title="$t('m5791')"><i class="fa-regular fa-clock"></i> {{ msg.meta.latencyMs }}ms</span>
                   <span><i class="fa-solid fa-ticket"></i> {{ msg.meta.tokensUsed }} Tokens</span>
-                  <span v-if="msg.meta.cachedPromptTokens" title="输入 Token 中命中提示词缓存的部分"><i class="fa-solid fa-bolt"></i> 缓存 {{ msg.meta.cachedPromptTokens }}</span>
+                  <span v-if="msg.meta.cachedPromptTokens" :title="$t('m5792')"><i class="fa-solid fa-bolt"></i> {{ $t('m0791') }} {{ msg.meta.cachedPromptTokens }}</span>
                 </div>
                 <button
                   v-if="msg.role === 'assistant' && msg.trace"
                   type="button"
                   class="msg-trace-btn"
                   :class="{ error: msg.trace.status === 'error' }"
-                  title="查看本次问答的完整调用链路与各阶段耗时"
+                  :title="$t('m5793')"
                   @click="openMessageTrace(msg)"
                 >
                   <i class="fa-solid fa-diagram-project"></i>
-                  <span>调用链路</span>
+                  <span>{{ $t('m5744') }}</span>
                 </button>
               </div>
             </div>
@@ -992,7 +992,7 @@
             <div class="msg-content-wrapper">
               <div class="msg-bubble">
                 <i class="fa-solid fa-circle-notch fa-spin" style="color: var(--accent-blue);"></i>
-                {{ currentLiveStepText || (appliedSettings.thinking.value !== 'OFF' ? '思考中...' : '生成中...') }}
+                {{ currentLiveStepText || (appliedSettings.thinking.value !== 'OFF' ? $t('m5794') : $t('m5795')) }}
                 <span v-if="streamWaitSec" class="msg-wait-sec"> {{ streamWaitSec }}s</span>
               </div>
               <div v-if="activeLiveTrace && activeLiveTrace.steps.length" class="live-trace-ticker">
@@ -1007,7 +1007,7 @@
                   {{ s.name }}<template v-if="s.durationMs != null"> {{ s.durationMs >= 1000 ? (s.durationMs / 1000).toFixed(1) + 's' : s.durationMs + 'ms' }}</template>
                 </span>
                 <button type="button" class="live-trace-jump" @click="previewTab = 'trace'">
-                  实时链路 <i class="fa-solid fa-arrow-right"></i>
+                  {{ $t('m5796') }} <i class="fa-solid fa-arrow-right"></i>
                 </button>
               </div>
             </div>
@@ -1015,7 +1015,7 @@
         </div>
         <div v-show="previewTab === 'chat'" class="preview-input-container">
           <form class="input-bar-wrapper" @submit.prevent="sendChat">
-            <input v-model="inputText" class="main-chat-input" placeholder="和 Bot 聊天" autocomplete="off">
+            <input v-model="inputText" class="main-chat-input" :placeholder="$t('m5797')" autocomplete="off">
             <button type="submit" class="btn-input-send" :disabled="sending"><i class="fa-solid fa-paper-plane"></i></button>
           </form>
         </div>
@@ -1027,27 +1027,27 @@
     <KnowledgeOpsPanel v-if="pageTab === 'ops' && agent" :agent-id="agent.id" />
     <AgentQaEvalPanel v-if="pageTab === 'eval' && agent" :agent="agent" :can-manage="canEditAgent" />
     <div v-if="pageTab === 'api' && agent" class="publish-hub">
-      <aside class="publish-hub-nav" aria-label="发布渠道导航">
+      <aside class="publish-hub-nav" :aria-label="$t('m5798')">
         <div class="publish-nav-group">
           <button type="button" class="publish-nav-group-head" @click="nativeGroupOpen = !nativeGroupOpen">
-            <span>原生渠道</span>
+            <span>{{ $t('m5799') }}</span>
             <i class="fa-solid" :class="nativeGroupOpen ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
           </button>
           <div v-show="nativeGroupOpen" class="publish-nav-items">
             <button type="button" class="publish-nav-item" :class="{ active: accessTab === 'web' }" @click="accessTab = 'web'">
               <span class="publish-nav-native-icon icon-web"><i class="fa-solid fa-link"></i></span>
-              <span class="publish-nav-label">Web 分享应用</span>
+              <span class="publish-nav-label">{{ $t('m5800') }}</span>
             </button>
             <button type="button" class="publish-nav-item" :class="{ active: accessTab === 'api' }" @click="accessTab = 'api'">
               <span class="publish-nav-native-icon icon-api"><i class="fa-solid fa-code"></i></span>
-              <span class="publish-nav-label">开放服务 API</span>
+              <span class="publish-nav-label">{{ $t('m4857') }}</span>
             </button>
           </div>
         </div>
 
         <div class="publish-nav-group">
           <button type="button" class="publish-nav-group-head" @click="thirdPartyGroupOpen = !thirdPartyGroupOpen">
-            <span>第三方发布渠道</span>
+            <span>{{ $t('m5801') }}</span>
             <i class="fa-solid" :class="thirdPartyGroupOpen ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
           </button>
           <div v-show="thirdPartyGroupOpen" class="publish-nav-items">
@@ -1099,7 +1099,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <ToolGlyph :code="editingTool?.code" :icon="editingTool?.icon" :icon-class="editingTool?.iconClass" :custom-icon="editingTool?.customIcon" />
-            <span>配置工具 - {{ editingTool?.prefix }} {{ editingTool?.title }}</span>
+            <span>{{ $t('m5802') }} {{ editingTool?.prefix }} {{ editingTool?.title }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="toolSettingsModalOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -1110,14 +1110,14 @@
             <div class="tool-form-group">
               <div class="tool-label-row">
                 <label class="tool-form-label">
-                  <span>博查 API Key</span>
-                  <span v-if="bochaDbConfigured" class="badge-saved-encrypted" :class="{ 'badge-inherited': bochaDbInherited }" :title="bochaDbInherited ? '已自动继承平台共享的加密密钥' : '当前智能体已专属加密保存'">
-                    <i class="fa-solid fa-shield-halved"></i> {{ bochaDbInherited ? '继承平台共享密钥' : '数据库已专属保存' }}
+                  <span>{{ $t('m4654') }}</span>
+                  <span v-if="bochaDbConfigured" class="badge-saved-encrypted" :class="{ 'badge-inherited': bochaDbInherited }" :title="bochaDbInherited ? $t('m5803') : $t('m5804')">
+                    <i class="fa-solid fa-shield-halved"></i> {{ bochaDbInherited ? $t('m5805') : $t('m5806') }}
                   </span>
-                  <span v-else class="label-sub">(选填，留空使用内置系统 Key)</span>
+                  <span v-else class="label-sub">{{ $t('m5807') }}</span>
                 </label>
-                <span class="tool-tip-pill" title="支持自定义 API Key，或填 mock 进行快速模拟验证">
-                  <i class="fa-solid fa-circle-info"></i> 即时测试
+                <span class="tool-tip-pill" :title="$t('m5808')">
+                  <i class="fa-solid fa-circle-info"></i> {{ $t('m5809') }}
                 </span>
               </div>
               <div class="tool-key-input-row">
@@ -1127,14 +1127,14 @@
                     class="tool-form-input tool-key-input"
                     :type="showApiKey ? 'text' : 'password'"
                     autocomplete="new-password"
-                    :placeholder="bochaDbConfigured ? (bochaDbInherited ? '已自动继承平台共享密钥（如需专属 Key 请输入）' : '已在数据库专属加密保存（如需更换请输入新 Key）') : 'sk-********************************'"
+                    :placeholder="bochaDbConfigured ? (bochaDbInherited ? $t('m5810') : $t('m5811')) : 'sk-********************************'"
                     @input="testResult = null"
                   >
                   <button
                     type="button"
                     class="btn-key-eye"
                     @click="showApiKey = !showApiKey"
-                    :title="showApiKey ? '隐藏 Key' : '显示 Key'"
+                    :title="showApiKey ? $t('m5812') : $t('m5813')"
                   >
                     <i :class="showApiKey ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
                   </button>
@@ -1144,11 +1144,11 @@
                   class="btn-tool-test"
                   :disabled="testingConnection"
                   @click="testBochaConnection"
-                  :title="bochaDbConfigured && !editingToolConfig.apiKey ? '使用数据库已保存的加密 Key 进行连通性探测' : '向 Bocha 接口发送连通性探测请求'"
+                  :title="bochaDbConfigured && !editingToolConfig.apiKey ? $t('m5814') : $t('m5815')"
                 >
                   <i v-if="testingConnection" class="fa-solid fa-circle-notch fa-spin"></i>
                   <i v-else class="fa-solid fa-bolt"></i>
-                  <span>{{ testingConnection ? '测试中...' : '测试连接' }}</span>
+                  <span>{{ testingConnection ? $t('m1116') : $t('m0968') }}</span>
                 </button>
               </div>
 
@@ -1163,7 +1163,7 @@
                   <div class="test-banner-text">
                     <div class="test-banner-msg">{{ testResult.message }}</div>
                     <div v-if="testResult.latencyMs" class="test-banner-meta">
-                      耗时: <span>{{ testResult.latencyMs }}ms</span> · 状态: {{ testResult.success ? '可用 (OK)' : '异常' }}
+                      {{ $t('m0164') }} <span>{{ testResult.latencyMs }}ms</span> {{ $t('m5816') }} {{ testResult.success ? $t('m5817') : $t('m0323') }}
                     </div>
                   </div>
                 </div>
@@ -1174,8 +1174,8 @@
             </div>
             <div class="tool-form-group">
               <label class="tool-form-label">
-                <span>最大检索结果数</span>
-                <span class="label-sub">({{ editingToolConfig.count }} 条)</span>
+                <span>{{ $t('m4652') }}</span>
+                <span class="label-sub">({{ editingToolConfig.count }} {{ $t('m4079') }}</span>
               </label>
               <div class="tool-range-row">
                 <input
@@ -1195,19 +1195,19 @@
               </div>
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>搜索时效性范围</span></label>
+              <label class="tool-form-label"><span>{{ $t('m4657') }}</span></label>
               <select v-model="editingToolConfig.freshness" class="tool-form-select">
-                <option value="noLimit">不限时间</option>
-                <option value="oneDay">过去 24 小时</option>
-                <option value="oneWeek">过去一周</option>
-                <option value="oneMonth">过去一月</option>
-                <option value="oneYear">过去一年</option>
+                <option value="noLimit">{{ $t('m4658') }}</option>
+                <option value="oneDay">{{ $t('m4659') }}</option>
+                <option value="oneWeek">{{ $t('m4660') }}</option>
+                <option value="oneMonth">{{ $t('m4661') }}</option>
+                <option value="oneYear">{{ $t('m4662') }}</option>
               </select>
             </div>
             <div class="tool-switch-row">
               <div class="tool-form-label">
-                <span>生成内容摘要</span>
-                <span class="label-sub">提取网页核心要点返回给大模型</span>
+                <span>{{ $t('m4663') }}</span>
+                <span class="label-sub">{{ $t('m4664') }}</span>
               </div>
               <label class="switch">
                 <input v-model="editingToolConfig.summary" type="checkbox">
@@ -1221,8 +1221,8 @@
               <div class="tool-ds-note">
                 <i class="fa-solid fa-key"></i>
                 <div>
-                  <div>无需单独配置 Key：默认使用「模型网关」中 DeepSeek 通道的 Key，按次计费（约 0.005 元/次）。</div>
-                  <div class="label-sub">如需单独的 Key 或调整返回条数，请到「工具管理 → DeepSeek 联网搜索」统一设置。</div>
+                  <div>{{ $t('m5818') }}</div>
+                  <div class="label-sub">{{ $t('m5819') }}</div>
                 </div>
               </div>
             </div>
@@ -1230,22 +1230,22 @@
 
           <template v-else-if="editingTool?.prefix === 'time'">
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>基准时区</span></label>
+              <label class="tool-form-label"><span>{{ $t('m4665') }}</span></label>
               <select v-model="editingToolConfig.timezone" class="tool-form-select">
-                <option value="Asia/Shanghai">Asia/Shanghai (北京时间 GMT+8)</option>
-                <option value="UTC">UTC (协调世界时)</option>
-                <option value="America/New_York">America/New_York (美东时间)</option>
-                <option value="Europe/London">Europe/London (伦敦时间)</option>
-                <option value="Asia/Tokyo">Asia/Tokyo (东京时间 GMT+9)</option>
+                <option value="Asia/Shanghai">{{ $t('m4666') }}</option>
+                <option value="UTC">{{ $t('m4667') }}</option>
+                <option value="America/New_York">{{ $t('m4668') }}</option>
+                <option value="Europe/London">{{ $t('m4669') }}</option>
+                <option value="Asia/Tokyo">{{ $t('m4670') }}</option>
               </select>
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label"><span>默认时间格式</span></label>
+              <label class="tool-form-label"><span>{{ $t('m4671') }}</span></label>
               <select v-model="editingToolConfig.format" class="tool-form-select">
                 <option value="yyyy-MM-dd HH:mm:ss">yyyy-MM-dd HH:mm:ss</option>
-                <option value="yyyy年MM月dd日 HH:mm:ss">yyyy年MM月dd日 HH:mm:ss</option>
+                <option value="yyyy年MM月dd日 HH:mm:ss">{{ $t('m4672') }}</option>
                 <option value="yyyy-MM-dd">yyyy-MM-dd</option>
-                <option value="ISO-8601">ISO-8601 标准格式</option>
+                <option value="ISO-8601">{{ $t('m4673') }}</option>
               </select>
             </div>
           </template>
@@ -1253,43 +1253,43 @@
           <template v-if="editingTool?.category === 'MCP'">
             <div class="tool-form-group">
               <label class="tool-form-label">
-                <span>参数绑定变量</span>
-                <span class="label-sub">绑定后该参数不再交给模型填写，调用时用本次请求的变量值（开放接口 inputs 传入）</span>
+                <span>{{ $t('m5740') }}</span>
+                <span class="label-sub">{{ $t('m5820') }}</span>
               </label>
-              <div v-if="!editingToolParams.length" class="section-hint">该工具没有参数</div>
+              <div v-if="!editingToolParams.length" class="section-hint">{{ $t('m5821') }}</div>
               <div v-for="param in editingToolParams" :key="param.name" class="param-binding-row">
                 <div>
                   <span class="param-binding-name">{{ param.name }}</span>
-                  <span v-if="param.required" class="label-sub"> 必填</span>
+                  <span v-if="param.required" class="label-sub"> {{ $t('m0083') }}</span>
                   <span class="param-binding-desc" :title="param.description">{{ param.description || param.type }}</span>
                 </div>
                 <select v-model="editingParamBindings[param.name]" class="tool-form-select">
-                  <option value="">由模型填写</option>
+                  <option value="">{{ $t('m5822') }}</option>
                   <option v-for="v in promptVariables" :key="v.key" :value="v.key">{{ v.label || v.key }}（{{ v.key }}）</option>
                 </select>
               </div>
-              <div v-if="!promptVariables.length" class="param-binding-warn">还没有自定义变量，请先在「变量」里添加</div>
-              <div v-for="key in missingBoundVariables" :key="key" class="param-binding-warn">变量「{{ key }}」已不存在，请重新选择</div>
+              <div v-if="!promptVariables.length" class="param-binding-warn">{{ $t('m5823') }}</div>
+              <div v-for="key in missingBoundVariables" :key="key" class="param-binding-warn">{{ $t('m5824') }}{{ key }}{{ $t('m5825') }}</div>
             </div>
           </template>
 
           <div v-if="editingTool?.category !== 'MCP'" class="tool-form-group">
             <label class="tool-form-label">
-              <span>工具提示词描述 (LLM Prompt)</span>
-              <span class="label-sub">指引模型何时及如何调用本工具</span>
+              <span>{{ $t('m5826') }}</span>
+              <span class="label-sub">{{ $t('m5827') }}</span>
             </label>
             <textarea
               v-model="editingToolConfig.description"
               class="tool-form-textarea"
-              placeholder="请输入工具调用提示词描述..."
+              :placeholder="$t('m5828')"
             ></textarea>
           </div>
         </div>
         <div class="tool-modal-footer">
-          <button type="button" class="btn-modal-reset" @click="resetToolSettings">恢复默认</button>
+          <button type="button" class="btn-modal-reset" @click="resetToolSettings">{{ $t('m5770') }}</button>
           <div class="tool-footer-right">
-            <button type="button" class="btn-modal-cancel" @click="toolSettingsModalOpen = false">取消</button>
-            <button type="button" class="btn-modal-save" @click="saveToolSettings">保存配置</button>
+            <button type="button" class="btn-modal-cancel" @click="toolSettingsModalOpen = false">{{ $t('m0175') }}</button>
+            <button type="button" class="btn-modal-save" @click="saveToolSettings">{{ $t('m1209') }}</button>
           </div>
         </div>
       </div>
@@ -1301,7 +1301,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i class="fa-solid fa-puzzle-piece" style="color: var(--accent-blue);"></i>
-            <span>从工具管理选择</span>
+            <span>{{ $t('m5829') }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="addToolModalOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -1311,11 +1311,11 @@
           <div class="tool-catalog-section">
             <div class="tool-catalog-search">
               <i class="fa-solid fa-magnifying-glass"></i>
-              <input v-model="toolCatalogKeyword" type="search" autocomplete="off" placeholder="搜索工具名称、前缀或能力…">
+              <input v-model="toolCatalogKeyword" type="search" autocomplete="off" :placeholder="$t('m5830')">
             </div>
-            <h4 class="catalog-section-title">平台工具与 MCP 工具 ({{ filteredToolCatalog.length }}/{{ standardToolCatalog.length }})</h4>
-            <p v-if="!standardToolCatalog.length" class="section-hint">暂无可用工具，请先在左侧「工具管理」中启用。</p>
-            <p v-else-if="!filteredToolCatalog.length" class="section-hint">没有匹配的工具，试试其他关键词。</p>
+            <h4 class="catalog-section-title">{{ $t('m5831') }}{{ filteredToolCatalog.length }}/{{ standardToolCatalog.length }})</h4>
+            <p v-if="!standardToolCatalog.length" class="section-hint">{{ $t('m5832') }}</p>
+            <p v-else-if="!filteredToolCatalog.length" class="section-hint">{{ $t('m5833') }}</p>
             <div class="tool-catalog-list">
               <div v-for="catTool in filteredToolCatalog" :key="catTool.id || catTool.name" class="catalog-item-card">
                 <div class="catalog-item-left">
@@ -1335,15 +1335,15 @@
                   @click="addToolFromCatalog(catTool)"
                 >
                   <i :class="isToolAttached(catTool) ? 'fa-solid fa-check' : 'fa-solid fa-plus'"></i>
-                  {{ isToolAttached(catTool) ? '已添加' : '添加' }}
+                  {{ isToolAttached(catTool) ? $t('m1531') : $t('m1520') }}
                 </button>
               </div>
             </div>
           </div>
         </div>
         <div class="tool-modal-footer">
-          <span class="label-sub">后续新工具会自动出现在此列表</span>
-          <button type="button" class="btn-modal-cancel" @click="addToolModalOpen = false">完成</button>
+          <span class="label-sub">{{ $t('m5834') }}</span>
+          <button type="button" class="btn-modal-cancel" @click="addToolModalOpen = false">{{ $t('m1009') }}</button>
         </div>
       </div>
     </div>
@@ -1353,7 +1353,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i class="fa-solid fa-book" style="color: #ec4899;"></i>
-            <span>关联知识库</span>
+            <span>{{ $t('m5835') }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="addKnowledgeModalOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -1370,18 +1370,18 @@
                 class="kb-source-option"
                 :class="{ active: kbSource === opt.value }"
                 :disabled="!!boundSource && boundSource !== opt.value"
-                :title="boundSource && boundSource !== opt.value ? '已绑定' + kbSourceLabel(boundSource) + '，需先全部解绑才能切换' : ''"
+                :title="boundSource && boundSource !== opt.value ? $t('m5836') + kbSourceLabel(boundSource) + $t('m5837') : ''"
                 @click="kbSource = opt.value"
               >
                 {{ opt.label }}
               </button>
             </div>
             <p v-if="boundSource && showSourceSwitch" class="section-hint">
-              一个智能体只能使用一种知识来源。当前已绑定{{ kbSourceLabel(boundSource) }}，如需切换请先解绑全部知识库。
+              {{ $t('m5838') }}{{ kbSourceLabel(boundSource) }}{{ $t('m5839') }}
             </p>
-            <h4 class="catalog-section-title">{{ kbSourceLabel(kbSource) }} (共 {{ sourceCatalog.length }} 项)</h4>
+            <h4 class="catalog-section-title">{{ kbSourceLabel(kbSource) }} {{ $t('m5840') }} {{ sourceCatalog.length }} {{ $t('m5841') }}</h4>
             <p v-if="!sourceCatalog.length" class="section-hint">
-              {{ kbSource === 'DIFY' ? '暂无可选的 Dify 知识库，请先在「Dify 知识库」页面创建或同步。' : '暂无可选的通用知识库，请先在「通用知识库」页面创建。' }}
+              {{ kbSource === 'DIFY' ? $t('m5842') : $t('m5843') }}
             </p>
             <div class="tool-catalog-list">
               <div v-for="kb in sourceCatalog" :key="kb.id" class="catalog-item-card">
@@ -1403,7 +1403,7 @@
                   @click="bindKnowledgeBase(kb)"
                 >
                   <i :class="boundKbIds.includes(kb.id) ? 'fa-solid fa-check' : 'fa-solid fa-plus'"></i>
-                  {{ boundKbIds.includes(kb.id) ? '已关联' : '添加' }}
+                  {{ boundKbIds.includes(kb.id) ? $t('m2538') : $t('m1520') }}
                 </button>
               </div>
             </div>
@@ -1411,7 +1411,7 @@
         </div>
         <div class="tool-modal-footer">
           <span></span>
-          <button type="button" class="btn-modal-cancel" @click="addKnowledgeModalOpen = false">完成</button>
+          <button type="button" class="btn-modal-cancel" @click="addKnowledgeModalOpen = false">{{ $t('m1009') }}</button>
         </div>
       </div>
     </div>
@@ -1421,7 +1421,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i class="fa-solid fa-wand-magic-sparkles" style="color: #8b5cf6;"></i>
-            <span>关联技能</span>
+            <span>{{ $t('m5844') }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="addSkillModalOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -1429,8 +1429,8 @@
         </div>
         <div class="tool-modal-body">
           <div class="tool-catalog-section">
-            <h4 class="catalog-section-title">技能库 (共 {{ skillCatalog.length }} 项，最多关联 {{ MAX_AGENT_SKILLS }} 个)</h4>
-            <p v-if="!skillCatalog.length" class="section-hint">还没有可用的技能，请先在「技能库」页面新建或导入。</p>
+            <h4 class="catalog-section-title">{{ $t('m5845') }} {{ skillCatalog.length }} {{ $t('m5846') }} {{ MAX_AGENT_SKILLS }} {{ $t('m5847') }}</h4>
+            <p v-if="!skillCatalog.length" class="section-hint">{{ $t('m5848') }}</p>
             <div class="tool-catalog-list">
               <div v-for="skill in skillCatalog" :key="skill.id" class="catalog-item-card">
                 <div class="catalog-item-left">
@@ -1440,7 +1440,7 @@
                   <div>
                     <div class="tool-info-text">
                       <span class="tool-title">{{ skill.name }}</span>
-                      <span v-if="skill.isSystem" class="skill-system-tag">系统内置</span>
+                      <span v-if="skill.isSystem" class="skill-system-tag">{{ $t('m4520') }}</span>
                     </div>
                     <div class="catalog-item-desc">{{ skill.description }}</div>
                   </div>
@@ -1452,15 +1452,15 @@
                   @click="bindSkill(skill)"
                 >
                   <i :class="boundSkillIds.includes(skill.id) ? 'fa-solid fa-check' : 'fa-solid fa-plus'"></i>
-                  {{ boundSkillIds.includes(skill.id) ? '已关联' : '添加' }}
+                  {{ boundSkillIds.includes(skill.id) ? $t('m2538') : $t('m1520') }}
                 </button>
               </div>
             </div>
           </div>
         </div>
         <div class="tool-modal-footer">
-          <span class="label-sub">只列出已启用、你有权使用的技能</span>
-          <button type="button" class="btn-modal-cancel" @click="addSkillModalOpen = false">完成</button>
+          <span class="label-sub">{{ $t('m5849') }}</span>
+          <button type="button" class="btn-modal-cancel" @click="addSkillModalOpen = false">{{ $t('m1009') }}</button>
         </div>
       </div>
     </div>
@@ -1471,8 +1471,8 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-blue);"></i>
-            <span>系统提示词版本</span>
-            <span class="pv-count">{{ promptVersions.length }} 个版本</span>
+            <span>{{ $t('m5850') }}</span>
+            <span class="pv-count">{{ promptVersions.length }} {{ $t('m4562') }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="versionsOpen = false">
             <i class="fa-solid fa-xmark"></i>
@@ -1480,9 +1480,9 @@
         </div>
         <div class="pv-body">
           <div class="pv-list">
-            <div v-if="versionsLoading" class="pv-empty">加载中…</div>
+            <div v-if="versionsLoading" class="pv-empty">{{ $t('m0597') }}</div>
             <div v-else-if="!promptVersions.length" class="pv-empty">
-              还没有历史版本。<br>修改提示词并「发布上线」后会自动记录版本。
+              {{ $t('m5851') }}<br>{{ $t('m5852') }}
             </div>
             <button
               v-for="v in promptVersions"
@@ -1494,11 +1494,11 @@
             >
               <div class="pv-item-head">
                 <strong>v{{ v.versionNo }}</strong>
-                <span v-if="v.current" class="pv-online-chip">线上</span>
+                <span v-if="v.current" class="pv-online-chip">{{ $t('m5221') }}</span>
                 <span class="pv-source">{{ v.sourceLabel }}</span>
               </div>
               <div v-if="v.note" class="pv-item-note">{{ v.note }}</div>
-              <div class="pv-item-meta">{{ formatLocalTime(v.createdAt) }}<template v-if="v.createdBy"> · {{ v.createdBy }}</template> · {{ v.length }} 字</div>
+              <div class="pv-item-meta">{{ formatLocalTime(v.createdAt) }}<template v-if="v.createdBy"> · {{ v.createdBy }}</template> · {{ v.length }} {{ $t('m1954') }}</div>
             </button>
           </div>
           <div class="pv-detail">
@@ -1510,18 +1510,18 @@
                   <span class="pv-item-meta">{{ formatLocalTime(selectedVersion.createdAt) }}<template v-if="selectedVersion.createdBy"> · {{ selectedVersion.createdBy }}</template></span>
                 </div>
                 <div class="pv-tabs">
-                  <button type="button" :class="{ on: versionView === 'content' }" @click="versionView = 'content'">内容</button>
-                  <button type="button" :class="{ on: versionView === 'diff' }" @click="versionView = 'diff'">与当前草稿对比</button>
+                  <button type="button" :class="{ on: versionView === 'content' }" @click="versionView = 'content'">{{ $t('m3613') }}</button>
+                  <button type="button" :class="{ on: versionView === 'diff' }" @click="versionView = 'diff'">{{ $t('m5853') }}</button>
                 </div>
               </div>
               <p v-if="selectedVersion.note" class="pv-detail-note">{{ selectedVersion.note }}</p>
-              <pre v-if="versionView === 'content'" class="pv-content">{{ selectedVersion.systemPrompt || '（空）' }}</pre>
+              <pre v-if="versionView === 'content'" class="pv-content">{{ selectedVersion.systemPrompt || $t('m0611') }}</pre>
               <div v-else class="pv-diff">
-                <div v-if="versionDiffStats.same" class="pv-empty">与当前草稿完全一致</div>
+                <div v-if="versionDiffStats.same" class="pv-empty">{{ $t('m5854') }}</div>
                 <template v-else>
                   <div class="pv-diff-legend">
-                    <span class="del">− {{ versionDiffStats.removed }} 行仅在 v{{ selectedVersion.versionNo }}</span>
-                    <span class="add">+ {{ versionDiffStats.added }} 行仅在当前草稿</span>
+                    <span class="del">− {{ versionDiffStats.removed }} {{ $t('m5855') }}{{ selectedVersion.versionNo }}</span>
+                    <span class="add">+ {{ versionDiffStats.added }} {{ $t('m5856') }}</span>
                   </div>
                   <div v-for="(line, i) in versionDiff" :key="i" class="pv-diff-line" :class="line.type">
                     <span class="pv-diff-mark">{{ line.type === 'add' ? '+' : line.type === 'del' ? '−' : ' ' }}</span>
@@ -1530,20 +1530,20 @@
                 </template>
               </div>
             </template>
-            <div v-else-if="!versionsLoading" class="pv-empty">选择左侧的版本查看内容</div>
+            <div v-else-if="!versionsLoading" class="pv-empty">{{ $t('m4567') }}</div>
           </div>
         </div>
         <div class="tool-modal-footer pv-footer">
-          <span class="pv-hint">载入到草稿后可在右侧调试，确认后再发布；回滚会直接把该版本发布为线上提示词，并生成一个新版本。</span>
+          <span class="pv-hint">{{ $t('m5857') }}</span>
           <div class="tool-footer-right">
-            <button type="button" class="btn-modal-cancel" :disabled="!selectedVersion" @click="loadVersionToDraft">载入到草稿</button>
+            <button type="button" class="btn-modal-cancel" :disabled="!selectedVersion" @click="loadVersionToDraft">{{ $t('m5858') }}</button>
             <button
               type="button"
               class="btn-modal-save"
               :disabled="!selectedVersion || selectedVersion.current || versionBusy"
-              :title="selectedVersion && selectedVersion.current ? '该版本就是当前线上版本' : ''"
+              :title="selectedVersion && selectedVersion.current ? $t('m5859') : ''"
               @click="openRollbackDialog"
-            >回滚到此版本</button>
+            >{{ $t('m5860') }}</button>
           </div>
         </div>
       </div>
@@ -1555,9 +1555,9 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i class="fa-solid fa-sliders" style="color: var(--accent-blue);"></i>
-            <span>{{ editingVariableIndex >= 0 ? '编辑变量' : '添加自定义变量' }}</span>
+            <span>{{ editingVariableIndex >= 0 ? $t('m5678') : $t('m5861') }}</span>
             <span v-if="aiFillingVariable" class="ai-modal-badge">
-              <span class="ai-copilot-hud-dot"></span> AI 正在自动填写
+              <span class="ai-copilot-hud-dot"></span> {{ $t('m5862') }}
             </span>
           </div>
           <button type="button" class="btn-modal-close" @click="variableModalOpen = false">
@@ -1568,7 +1568,7 @@
           <div class="var-modal-grid">
             <div class="tool-form-group">
               <div class="var-label-between">
-                <label class="tool-form-label">变量名 (Key) <span class="var-req-star">*</span></label>
+                <label class="tool-form-label">{{ $t('m5863') }} <span class="var-req-star">*</span></label>
                 <code class="var-key-preview">{{ formatVarToken(variableForm.key.trim() || 'store_name') }}</code>
               </div>
               <input
@@ -1576,61 +1576,61 @@
                 v-model="variableForm.key"
                 type="text"
                 class="tool-form-input var-control-h"
-                placeholder="例如：store_name"
+                :placeholder="$t('m5864')"
                 maxlength="32"
               >
-              <span class="var-field-help">字母开头，仅含字母、数字或下划线</span>
+              <span class="var-field-help">{{ $t('m5865') }}</span>
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label">显示名称</label>
+              <label class="tool-form-label">{{ $t('m1510') }}</label>
               <input
                 ref="varLabelInputRef"
                 v-model="variableForm.label"
                 type="text"
                 class="tool-form-input var-control-h"
-                placeholder="例如：门店名称"
+                :placeholder="$t('m5866')"
                 maxlength="40"
               >
-              <span class="var-field-help">表单展示名称，留空默认同变量名</span>
+              <span class="var-field-help">{{ $t('m5867') }}</span>
             </div>
           </div>
 
           <div class="var-modal-grid">
             <div class="tool-form-group">
-              <label class="tool-form-label">字段类型</label>
+              <label class="tool-form-label">{{ $t('m5868') }}</label>
               <select ref="varTypeSelectRef" v-model="variableForm.type" class="tool-form-select var-control-h">
-                <option value="text">单行文本 (text)</option>
-                <option value="paragraph">多行文本 (paragraph)</option>
-                <option value="select">下拉选项 (select)</option>
-                <option value="number">数字 (number)</option>
+                <option value="text">{{ $t('m5869') }}</option>
+                <option value="paragraph">{{ $t('m5870') }}</option>
+                <option value="select">{{ $t('m5871') }}</option>
+                <option value="number">{{ $t('m5872') }}</option>
               </select>
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label">必填校验</label>
-              <label ref="varReqLabelRef" class="var-required-toggle" title="设为必填后，未填写且无默认值时将拦截发送">
+              <label class="tool-form-label">{{ $t('m5873') }}</label>
+              <label ref="varReqLabelRef" class="var-required-toggle" :title="$t('m5874')">
                 <input v-model="variableForm.required" type="checkbox">
-                <span>设为必填项</span>
-                <span class="var-required-note">默认值可兜底</span>
+                <span>{{ $t('m5875') }}</span>
+                <span class="var-required-note">{{ $t('m5876') }}</span>
               </label>
             </div>
           </div>
 
           <div v-if="variableForm.type === 'select'" class="tool-form-group">
-            <label class="tool-form-label">下拉选项 <span class="var-req-star">*</span> <span class="label-sub">每行一个选项</span></label>
+            <label class="tool-form-label">{{ $t('m5877') }} <span class="var-req-star">*</span> <span class="label-sub">{{ $t('m5878') }}</span></label>
             <textarea
               ref="varOptionsInputRef"
               v-model="variableForm.optionsText"
               class="tool-form-textarea"
               rows="3"
-              placeholder="深圳南山店&#10;上海静安店&#10;北京朝阳店"
+              :placeholder="$t('m5879')"
             ></textarea>
           </div>
 
           <div class="var-modal-grid">
             <div class="tool-form-group">
-              <label class="tool-form-label">默认值 <span class="label-sub">可选</span></label>
+              <label class="tool-form-label">{{ $t('m0084') }} <span class="label-sub">{{ $t('m0087') }}</span></label>
               <select v-if="variableForm.type === 'select'" ref="varDefaultSelectRef" v-model="variableForm.defaultValue" class="tool-form-select var-control-h">
-                <option value="">不设默认值</option>
+                <option value="">{{ $t('m5880') }}</option>
                 <option v-for="opt in parsedSelectOptions" :key="opt" :value="opt">{{ opt }}</option>
               </select>
               <input
@@ -1639,27 +1639,27 @@
                 v-model="variableForm.defaultValue"
                 :type="variableForm.type === 'number' ? 'number' : 'text'"
                 class="tool-form-input var-control-h"
-                placeholder="未传 inputs 时自动使用"
+                :placeholder="$t('m5881')"
                 maxlength="500"
               >
             </div>
             <div class="tool-form-group">
-              <label class="tool-form-label">输入提示 <span class="label-sub">可选</span></label>
+              <label class="tool-form-label">{{ $t('m5882') }} <span class="label-sub">{{ $t('m0087') }}</span></label>
               <input
                 ref="varPlaceholderInputRef"
                 v-model="variableForm.placeholder"
                 type="text"
                 class="tool-form-input var-control-h"
-                placeholder="例如：请输入当前门店名称"
+                :placeholder="$t('m5883')"
                 maxlength="100"
               >
             </div>
           </div>
         </div>
         <div class="tool-modal-footer">
-          <button type="button" class="btn-modal-cancel" @click="variableModalOpen = false">取消</button>
+          <button type="button" class="btn-modal-cancel" @click="variableModalOpen = false">{{ $t('m0175') }}</button>
           <button ref="varSaveBtnRef" type="button" class="btn-modal-save" :disabled="savingVariables" @click="saveVariableForm">
-            {{ savingVariables ? '保存中...' : '保存变量' }}
+            {{ savingVariables ? $t('m0524') : $t('m5884') }}
           </button>
         </div>
       </div>
@@ -1671,7 +1671,7 @@
         <div class="tool-modal-header">
           <div class="tool-modal-title">
             <i :class="publishDialog.mode === 'rollback' ? 'fa-solid fa-rotate-left' : 'fa-solid fa-rocket'" style="color: var(--accent-blue);"></i>
-            <span>{{ publishDialog.mode === 'rollback' ? '回滚到 v' + publishDialog.version.versionNo : '发布上线' }}</span>
+            <span>{{ publishDialog.mode === 'rollback' ? $t('m5885') + publishDialog.version.versionNo : $t('m5648') }}</span>
           </div>
           <button type="button" class="btn-modal-close" @click="publishDialog.open = false">
             <i class="fa-solid fa-xmark"></i>
@@ -1680,29 +1680,29 @@
         <div class="tool-modal-body">
           <p class="pv-publish-tip">
             <template v-if="publishDialog.mode === 'rollback'">
-              将 v{{ publishDialog.version.versionNo }} 的内容发布为线上系统提示词，并记录为新版本 v{{ nextVersionNo }}。
-              <span v-if="promptDirty" class="pv-warn">当前草稿中未发布的修改会被替换。</span>
+              {{ $t('m5886') }}{{ publishDialog.version.versionNo }} {{ $t('m5887') }}{{ nextVersionNo }}。
+              <span v-if="promptDirty" class="pv-warn">{{ $t('m5888') }}</span>
             </template>
             <template v-else>
-              <template v-if="promptDirty">当前草稿将成为线上配置，系统提示词记录为新版本 v{{ nextVersionNo }}，开放接口与分享链接随之生效。</template>
-              <template v-else>本次草稿改动将立即生效于线上开放接口与分享链接（系统提示词未变更，不生成新版本）。</template>
+              <template v-if="promptDirty">{{ $t('m5889') }}{{ nextVersionNo }}{{ $t('m5890') }}</template>
+              <template v-else>{{ $t('m5891') }}</template>
               <div v-if="dirtyItems.length" class="pv-publish-changes">
-                <span class="pv-publish-changes-label">本次发布变更：</span>
+                <span class="pv-publish-changes-label">{{ $t('m5892') }}</span>
                 <span v-for="item in dirtyItems" :key="item" class="pv-change-pill">{{ item }}</span>
               </div>
               <span v-if="routeDirty" class="pv-route-change">
-                模型通道改为：{{ routeSummary(draftRouteInfo) }}（原来：{{ routeSummary(publishedRouteInfo) }}）。
+                {{ $t('m5893') }}{{ routeSummary(draftRouteInfo) }}{{ $t('m5894') }}{{ routeSummary(publishedRouteInfo) }}）。
               </span>
             </template>
           </p>
           <div class="tool-form-group">
-            <label class="tool-form-label">版本说明 <span class="label-sub">可选，最多 200 字，例如"补充退货时效规则"</span></label>
+            <label class="tool-form-label">{{ $t('m5895') }} <span class="label-sub">{{ $t('m5896') }}</span></label>
             <input
               ref="noteInputRef"
               v-model="publishDialog.note"
               class="pv-note-input"
               maxlength="200"
-              placeholder="这次修改了什么"
+              :placeholder="$t('m5897')"
               @keydown.enter.prevent="confirmPublishDialog"
             >
           </div>
@@ -1710,9 +1710,9 @@
         <div class="tool-modal-footer">
           <span></span>
           <div class="tool-footer-right">
-            <button type="button" class="btn-modal-cancel" @click="publishDialog.open = false">取消</button>
+            <button type="button" class="btn-modal-cancel" @click="publishDialog.open = false">{{ $t('m0175') }}</button>
             <button type="button" class="btn-modal-save" :disabled="versionBusy" @click="confirmPublishDialog">
-              {{ publishDialog.mode === 'rollback' ? '确认回滚' : '确认发布' }}
+              {{ publishDialog.mode === 'rollback' ? $t('m5898') : $t('m5899') }}
             </button>
           </div>
         </div>
@@ -1722,10 +1722,12 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { confirmDialog } from '../composables/useConfirm'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { http } from '../api/http'
+import LanguageToggle from '../components/LanguageToggle.vue'
 import { useToast } from '../composables/useToast'
 import AgentLogsPanel from '../components/AgentLogsPanel.vue'
 import AgentQaEvalPanel from '../components/AgentQaEvalPanel.vue'
@@ -1787,10 +1789,10 @@ const aiPromptState = reactive({
   lastAiPrompt: ''
 })
 const BUILTIN_VARIABLES = [
-  { key: 'input', label: '用户输入', icon: 'fa-solid fa-code', color: 'var(--accent-blue)', desc: '替换为本轮用户输入的问题原文' },
-  { key: 'system_time', label: '时间+星期', icon: 'fa-solid fa-clock', color: 'var(--accent-amber)', desc: '服务端北京时间，如 2026-11-26 16:45:00 (星期四)' },
-  { key: 'today', label: '日期+星期', icon: 'fa-regular fa-calendar', color: 'var(--accent-emerald)', desc: '如 2026年11月26日 星期四' },
-  { key: 'date', label: '今日日期', icon: 'fa-regular fa-calendar-days', color: '#8b5cf6', desc: '如 2026年11月26日' }
+  { key: 'input', get label() { return t('m5900') }, icon: 'fa-solid fa-code', color: 'var(--accent-blue)', get desc() { return t('m5901') } },
+  { key: 'system_time', get label() { return t('m5902') }, icon: 'fa-solid fa-clock', color: 'var(--accent-amber)', get desc() { return t('m5903') } },
+  { key: 'today', get label() { return t('m5904') }, icon: 'fa-regular fa-calendar', color: 'var(--accent-emerald)', get desc() { return t('m5905') } },
+  { key: 'date', get label() { return t('m5906') }, icon: 'fa-regular fa-calendar-days', color: '#8b5cf6', get desc() { return t('m5907') } }
 ]
 const RESERVED_VAR_KEYS = new Set(['input', 'system_time', 'sys.time', 'time', 'sys.date', 'date', 'today'])
 const VAR_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/
@@ -1817,10 +1819,10 @@ function formatVarToken(key) {
 
 function variableTypeLabel(type) {
   switch (type) {
-    case 'paragraph': return '多行文本'
-    case 'select': return '下拉选项'
-    case 'number': return '数字'
-    default: return '单行文本'
+    case 'paragraph': return t('m5908')
+    case 'select': return t('m5877')
+    case 'number': return t('m5909')
+    default: return t('m5910')
   }
 }
 
@@ -1876,7 +1878,7 @@ function resetVariableValues() {
   promptVariables.value.forEach(v => {
     variableValues[v.key] = v.defaultValue ?? ''
   })
-  showToast('已恢复为变量默认值', 'info', 1500)
+  showToast(t('m5911'), 'info', 1500)
 }
 
 function buildVariableInputsPayload() {
@@ -1910,7 +1912,7 @@ function insertVariableToPrompt(key) {
   } else {
     prompt.value = current + (current && !current.endsWith(' ') && !current.endsWith('\n') ? ' ' : '') + token
   }
-  showToast(`已插入变量 ${token}`, 'info', 1400)
+  showToast(t('m5912', { p0: token }), 'info', 1400)
 }
 
 function openAddVariableModal() {
@@ -1950,25 +1952,25 @@ async function persistPromptVariables(nextList) {
 async function saveVariableForm() {
   const key = variableForm.key.trim()
   if (!key) {
-    showToast('请输入变量名 (Key)', 'error')
+    showToast(t('m5913'), 'error')
     return
   }
   if (!VAR_KEY_RE.test(key)) {
-    showToast('变量名需以英文字母开头，仅含字母、数字或下划线（最长 32 位）', 'error')
+    showToast(t('m5914'), 'error')
     return
   }
   if (RESERVED_VAR_KEYS.has(key.toLowerCase())) {
-    showToast(`「${key}」为系统内置保留变量，请换一个名称`, 'error')
+    showToast(t('m5915', { p0: key }), 'error')
     return
   }
   const dup = promptVariables.value.findIndex((v, i) => v.key === key && i !== editingVariableIndex.value)
   if (dup >= 0) {
-    showToast(`变量名「${key}」已存在`, 'error')
+    showToast(t('m5916', { p0: key }), 'error')
     return
   }
   const options = variableForm.type === 'select' ? parsedSelectOptions.value : []
   if (variableForm.type === 'select' && !options.length) {
-    showToast('下拉类型变量至少需要填写 1 个选项', 'error')
+    showToast(t('m5917'), 'error')
     return
   }
   let defVal = String(variableForm.defaultValue ?? '').trim()
@@ -2003,7 +2005,7 @@ async function saveVariableForm() {
   if (ok) {
     variableModalOpen.value = false
     debugVarsOpen.value = true
-    showToast(isEdit ? `已更新变量 {{${key}}}（草稿，发布上线后生效）` : `已添加变量 {{${key}}}（草稿，发布上线后生效）`, 'success', 2200)
+    showToast(isEdit ? t('m5918', { p0: key }) : t('m5919', { p0: key }), 'success', 2200)
   }
 }
 
@@ -2013,7 +2015,7 @@ async function deleteVariable(idx) {
   const nextList = promptVariables.value.filter((_, i) => i !== idx)
   const ok = await persistPromptVariables(nextList)
   if (ok) {
-    showToast(`已删除变量 {{${target.key}}}（草稿，发布上线后生效）`, 'info', 2200)
+    showToast(t('m5920', { p0: target.key }), 'info', 2200)
   }
 }
 const pageTab = ref('orchestrate')
@@ -2064,7 +2066,7 @@ async function copyToMyAgent() {
   try {
     const res = await http.post(`/api/agents/${agent.value.id}/copy`)
     if (!res.success || !res.data?.id) {
-      showToast(res.message || '复制智能体失败', 'error')
+      showToast(res.message || t('m5586'), 'error')
       return
     }
     // 把当前页面上的所有草稿配置一并带到副本上
@@ -2089,7 +2091,7 @@ async function copyToMyAgent() {
       ...faqDraftPayload(),
       ...visionDraftPayload()
     })
-    showToast(`已复制为「${res.data.name}」，正在打开…`, 'success', 1800)
+    showToast(t('m5921', { p0: res.data.name }), 'success', 1800)
     window.location.assign(`/debug/${res.data.id}`)
   } finally {
     copyingAgent.value = false
@@ -2208,17 +2210,17 @@ const modelSettingsDirty = computed(() => {
 })
 const dirtyItems = computed(() => {
   const items = []
-  if (promptDirty.value) items.push('系统提示词')
-  if (routeDirty.value) items.push('模型通道')
-  if (modelSettingsDirty.value) items.push('模型设置')
-  if (variablesDirty.value) items.push('自定义变量')
-  if (kbDirty.value) items.push('知识库关联')
-  if (kbModeDirty.value) items.push('检索方式')
-  if (faqDirectDirty.value) items.push('FAQ 优先直答')
-  if (visionDirty.value) items.push('按需看图')
-  if (entityModeDirty.value) items.push('名单回答')
-  if (skillsDirty.value) items.push('技能')
-  if (toolsDirty.value) items.push('工具')
+  if (promptDirty.value) items.push(t('m0492'))
+  if (routeDirty.value) items.push(t('m1228'))
+  if (modelSettingsDirty.value) items.push(t('m5613'))
+  if (variablesDirty.value) items.push(t('m5675'))
+  if (kbDirty.value) items.push(t('m5922'))
+  if (kbModeDirty.value) items.push(t('m0843'))
+  if (faqDirectDirty.value) items.push(t('m5688'))
+  if (visionDirty.value) items.push(t('m5721'))
+  if (entityModeDirty.value) items.push(t('m5718'))
+  if (skillsDirty.value) items.push(t('m5726'))
+  if (toolsDirty.value) items.push(t('m0796'))
   return items
 })
 const draftDirty = computed(() => dirtyItems.value.length > 0)
@@ -2256,9 +2258,9 @@ function syncAllPublishedSnapshots(data, { syncDrafts = true } = {}) {
 
 async function discardAllDrafts() {
   if (!agent.value || !draftDirty.value) return
-  if (!await confirmDialog(`确定放弃当前未发布的草稿修改（${dirtyItems.value.join('、')}），恢复为线上已发布配置吗？`)) return
+  if (!await confirmDialog(t('m5923', { p0: dirtyItems.value.join('、') }))) return
   syncAllPublishedSnapshots(agent.value, { syncDrafts: true })
-  showToast('已放弃全部草稿修改，恢复为线上配置', 'info', 2200)
+  showToast(t('m5924'), 'info', 2200)
 }
 const draftRouteInfo = computed(() => describeRoute(routeOptions.value, routeDraft.value))
 const publishedRouteInfo = computed(() => describeRoute(routeOptions.value, publishedRoute.value))
@@ -2268,18 +2270,18 @@ const routedSupportsTools = computed(() => draftRouteInfo.value.supportsTools)
 // 原生联网：通道在模型网关里开启后，调试与线上都会联网，调试页开关锁定为开
 const routedNativeWebSearch = computed(() => draftRouteInfo.value.nativeWebSearch)
 const nativeWebSearchLockedHint = computed(() =>
-  `当前主通道「${routedChannel.value || '默认通道'}」在模型网关里开启了原生联网，调试和线上调用都会联网（由模型供应商按次计费），这个开关关不掉。要关闭请到「模型网关」编辑通道，取消「启用服务端原生联网搜索」。切换到备用通道时按备用通道的设置。`)
+  t('m5925', { p0: routedChannel.value || t('m0720') }))
 const nativeWebSearchDebugHint = computed(() =>
-  `当前主通道没有开启原生联网。打开这个开关只在本调试页临时让模型原生联网，用来试效果，不保存到智能体，线上不受影响；需要供应商支持（如阿里云百炼的千问），不支持的通道打开也不会联网。${draftRouteInfo.value.fallbackNativeWebSearch ? '注意：备用通道开启了原生联网，切到备用通道时会联网。' : ''}这个开关不影响「工具」区的博查 / DeepSeek 联网搜索工具：工具打开就会联网，要关闭请在「工具」区关掉。`)
+  t('m5926', { p0: draftRouteInfo.value.fallbackNativeWebSearch ? t('m5927') : '' }))
 const routedLabel = computed(() => {
   if (routedChannel.value && routedModel.value) return `${routedChannel.value} · ${routedModel.value}`
-  return routedChannel.value || routedModel.value || '未配置网关'
+  return routedChannel.value || routedModel.value || t('m5553')
 })
 
 function routeSummary(info) {
-  const primary = info.primary ? `${info.primary.name}${info.model ? ' · ' + info.model : ''}` : '无'
-  const fallback = info.fallback ? info.fallback.name : '不切换'
-  return `主「${info.followPlatform ? '平台默认 ' : ''}${primary}」，备用「${info.fallbackFollow && info.fallback ? '平台 ' : ''}${fallback}」`
+  const primary = info.primary ? `${info.primary.name}${info.model ? ' · ' + info.model : ''}` : t('m0740')
+  const fallback = info.fallback ? info.fallback.name : t('m5928')
+  return t('m5929', { p0: info.followPlatform ? t('m5930') : '', p1: primary, p2: info.fallbackFollow && info.fallback ? t('m5931') : '', p3: fallback })
 }
 
 // 智能体选了主通道时，模型不在通道列表里就按通道默认模型显示，草稿和已发布用同一个值，避免一进页面就显示「未发布」
@@ -2376,8 +2378,8 @@ const boundKnowledgeBases = computed(() => {
 
 // 知识来源：通用知识库与 Dify 知识库分开使用，一个智能体只能绑定其中一种（后端同样校验）
 const KB_SOURCES = [
-  { value: 'SPRING_AI', label: '通用知识库' },
-  { value: 'DIFY', label: 'Dify 知识库' }
+  { value: 'SPRING_AI', get label() { return t('m2074') } },
+  { value: 'DIFY', get label() { return t('m2073') } }
 ]
 const kbSource = ref('SPRING_AI')
 // 缺失 provider 的历史数据按 Dify 处理，与后端一致
@@ -2385,7 +2387,7 @@ function kbSourceOf(kb) {
   return kb?.provider === 'SPRING_AI' ? 'SPRING_AI' : 'DIFY'
 }
 function kbSourceLabel(source) {
-  return source === 'DIFY' ? 'Dify 知识库' : '通用知识库'
+  return source === 'DIFY' ? t('m2073') : t('m2074')
 }
 const boundSource = computed(() => {
   const kb = boundKnowledgeBases.value.find(item => item.provider)
@@ -2424,26 +2426,26 @@ async function testBochaConnection() {
     if (res.success && res.data) {
       testResult.value = {
         success: true,
-        message: res.message || '连接成功！Bocha 搜索服务可用',
+        message: res.message || t('m5932'),
         latencyMs: res.data.latencyMs,
         code: res.data.code
       }
-      showToast('Bocha 接口连接测试通过！', 'success', 2500)
+      showToast(t('m5933'), 'success', 2500)
     } else {
       testResult.value = {
         success: false,
-        message: res.message || '测试失败：无法连接 Bocha 接口',
+        message: res.message || t('m5934'),
         latencyMs: res.data?.latencyMs,
         code: res.data?.code
       }
-      showToast(res.message || 'Bocha 接口测试未通过', 'error', 3500)
+      showToast(res.message || t('m5935'), 'error', 3500)
     }
   } catch (err) {
     testResult.value = {
       success: false,
-      message: '测试异常: ' + (err.message || '网络请求超时或服务不可用')
+      message: t('m5936') + (err.message || t('m5937'))
     }
-    showToast('测试异常: ' + (err.message || '网络请求超时'), 'error', 3500)
+    showToast(t('m5936') + (err.message || t('m5938')), 'error', 3500)
   } finally {
     testingConnection.value = false
   }
@@ -2497,7 +2499,7 @@ function boundParamCount(tool) {
   return Object.keys(tool?.config?.paramBindings || {}).length
 }
 function boundParamTitle(tool) {
-  return Object.entries(tool?.config?.paramBindings || {}).map(([p, v]) => `${p} ← 变量 ${v}`).join('\n')
+  return Object.entries(tool?.config?.paramBindings || {}).map(([p, v]) => t('m5939', { p0: p, p1: v })).join('\n')
 }
 function toolParamBindingsPayload() {
   const result = {}
@@ -2512,7 +2514,7 @@ function saveToolSettings() {
     if (Object.keys(bindings).length) config.paramBindings = bindings
     else delete config.paramBindings
     editingTool.value.config = config
-    showToast(`工具 [${editingTool.value.prefix} ${editingTool.value.title}] 已更新（草稿，发布上线后生效）`, 'success', 2200)
+    showToast(t('m5940', { p0: editingTool.value.prefix, p1: editingTool.value.title }), 'success', 2200)
     toolSettingsModalOpen.value = false
     return
   }
@@ -2538,7 +2540,7 @@ function saveToolSettings() {
     }
 
     syncToolsConfig()
-    showToast(`工具 [${editingTool.value.prefix} ${editingTool.value.title}] 已更新（草稿，发布上线后生效）`, 'success', 2200)
+    showToast(t('m5940', { p0: editingTool.value.prefix, p1: editingTool.value.title }), 'success', 2200)
   }
   toolSettingsModalOpen.value = false
 }
@@ -2546,7 +2548,7 @@ function saveToolSettings() {
 function resetToolSettings() {
   if (editingTool.value?.category === 'MCP') {
     editingParamBindings.value = Object.fromEntries(Object.keys(editingParamBindings.value).map(k => [k, '']))
-    showToast('已恢复为全部由模型填写（保存后生效）', 'info', 1800)
+    showToast(t('m5941'), 'info', 1800)
     return
   }
   if (editingTool.value?.customIcon === 'bocha') {
@@ -2561,7 +2563,7 @@ function resetToolSettings() {
     editingToolConfig.format = 'yyyy-MM-dd HH:mm:ss'
   }
   editingToolConfig.description = editingTool.value?.description || ''
-  showToast('已恢复默认配置（草稿，发布上线后生效）', 'info', 1800)
+  showToast(t('m5942'), 'info', 1800)
 }
 
 // 工具配置统一走草稿态：本页修改只影响当前调试，点击「发布上线」才写入智能体
@@ -2570,14 +2572,14 @@ function syncToolsConfig() {
 }
 
 function toggleToolEnabled(tool) {
-  showToast(`工具 [${tool.prefix} ${tool.title}] 已${tool.enabled ? '启用' : '禁用'}（草稿，发布上线后生效）`, 'info', 1800)
+  showToast(t('m5943', { p0: tool.prefix, p1: tool.title, p2: tool.enabled ? t('m0187') : t('m4762') }), 'info', 1800)
 }
 
 function deleteTool(tool) {
   const idx = tools.findIndex(t => t.name === tool.name)
   if (idx !== -1) {
     tools.splice(idx, 1)
-    showToast(`已移除工具 [${tool.prefix} ${tool.title}]（草稿，发布上线后生效）`, 'info', 2500)
+    showToast(t('m5944', { p0: tool.prefix, p1: tool.title }), 'info', 2500)
   }
 }
 
@@ -2622,7 +2624,7 @@ async function loadPlatformCatalog() {
 }
 
 // 同一类工具（如两个联网检索）同时启用时，模型选哪个不稳定，还可能重复计费
-const DUPLICATE_CATEGORY_LABELS = { SEARCH: '联网检索', MAP: '地图天气', DATABASE: '数据库', FILE: '文件' }
+const DUPLICATE_CATEGORY_LABELS = { get SEARCH() { return t('m3052') }, get MAP() { return t('m3053') }, get DATABASE() { return t('m3054') }, get FILE() { return t('m3055') } }
 const duplicateToolHints = computed(() => {
   const groups = {}
   tools.filter(t => t.enabled && !t.unavailable).forEach(t => {
@@ -2632,15 +2634,15 @@ const duplicateToolHints = computed(() => {
   })
   return Object.entries(groups)
     .filter(([, names]) => names.length > 1)
-    .map(([cat, names]) => `${DUPLICATE_CATEGORY_LABELS[cat]}类启用了 ${names.length} 个工具（${names.join('、')}）`)
+    .map(([cat, names]) => t('m5945', { p0: DUPLICATE_CATEGORY_LABELS[cat], p1: names.length, p2: names.join('、') }))
 })
 
 function knowledgeBadge(kb) {
-  const quality = kb?.indexingTechnique === 'economy' ? '经济' : '高质量'
+  const quality = kb?.indexingTechnique === 'economy' ? t('m5946') : t('m5947')
   const method = kb?.searchMethod
-  let methodLabel = '混合检索'
-  if (method === 'semantic_search') methodLabel = '向量检索'
-  else if (method === 'full_text_search') methodLabel = '全文检索'
+  let methodLabel = t('m1820')
+  if (method === 'semantic_search') methodLabel = t('m1821')
+  else if (method === 'full_text_search') methodLabel = t('m1822')
   return `${quality} · ${methodLabel}`
 }
 
@@ -2660,23 +2662,23 @@ async function openAddKnowledgeModal() {
 function bindKnowledgeBase(kb) {
   if (!kb?.id || boundKbIds.value.includes(kb.id)) return
   boundKbIds.value = [...boundKbIds.value, kb.id]
-  showToast(`已关联知识库 [${kb.name}]（草稿，发布上线后生效）`, 'success', 2200)
+  showToast(t('m5948', { p0: kb.name }), 'success', 2200)
 }
 
 function unbindKnowledgeBase(kb) {
   boundKbIds.value = boundKbIds.value.filter(id => id !== kb.id)
-  showToast(`已取消关联 [${kb.name}]（草稿，发布上线后生效）`, 'info', 2200)
+  showToast(t('m5949', { p0: kb.name }), 'info', 2200)
 }
 
 // 知识库使用方式（草稿态）：先检索后回答（默认）/ 模型自主检索
 function setKnowledgeMode(mode) {
   if (!agent.value?.id || knowledgeMode.value === mode) return
   knowledgeMode.value = mode
-  showToast((mode === 'AGENTIC' ? '已切换为模型自主检索' : '已切换为先检索后回答') + '（草稿，发布上线后生效）', 'success', 2200)
+  showToast((mode === 'AGENTIC' ? t('m5950') : t('m5951')) + t('m5952'), 'success', 2200)
 }
 
 // FAQ 优先直答：和提示词、模型通道一样是草稿——在本页修改只随调试请求生效，「发布上线」后才写入智能体，线上才生效
-const FAQ_MISS_DEFAULT_REPLY = '抱歉，这个问题我暂时无法回答，您可以咨询现场服务台工作人员。'
+const FAQ_MISS_DEFAULT_REPLY = t('m5953')
 function faqSettingsFrom(a) {
   const t = Number(a?.faqDirectThreshold)
   return {
@@ -2751,9 +2753,9 @@ function visionDraftPayload() {
 
 // 结构化名单的回答方式：没设置过的老智能体按「模型整理」
 const ENTITY_MODE_OPTIONS = [
-  { value: 'MODEL', label: '模型整理', tip: '名单交给模型组织语言' },
-  { value: 'AUTO', label: '自动', tip: '问数量、问明确名单时平台直接列出；问推荐、比较时交给模型' },
-  { value: 'DIRECT', label: '平台直接回答', tip: '筛出条目就由平台列出，不调用模型，超过 10 条分页' }
+  { value: 'MODEL', get label() { return t('m5954') }, get tip() { return t('m5955') } },
+  { value: 'AUTO', get label() { return t('m5956') }, get tip() { return t('m5957') } },
+  { value: 'DIRECT', get label() { return t('m2402') }, get tip() { return t('m5958') } }
 ]
 function entityModeFrom(a) {
   const m = String(a?.entityAnswerMode || '').toUpperCase()
@@ -2785,11 +2787,11 @@ const faqTestResult = ref(null)
 const faqTestError = ref('')
 
 function faqMethodLabel(method) {
-  return method === 'exact' ? '问题相同' : method === 'lexical' ? '文字匹配' : '向量匹配'
+  return method === 'exact' ? t('m2993') : method === 'lexical' ? t('m5959') : t('m5960')
 }
 
 function faqTestStage(key) {
-  return faqTestResult.value?.diagnostics?.[key] || '未执行'
+  return faqTestResult.value?.diagnostics?.[key] || t('m5716')
 }
 
 async function runFaqDirectTest() {
@@ -2797,7 +2799,7 @@ async function runFaqDirectTest() {
   if (!message || faqTesting.value) return
   const ids = boundKnowledgeBases.value.map(kb => kb.id)
   if (!ids.length) {
-    faqTestError.value = '请先绑定知识库'
+    faqTestError.value = t('m5961')
     faqTestResult.value = null
     return
   }
@@ -2813,7 +2815,7 @@ async function runFaqDirectTest() {
       faqTestResult.value = res.data
     } else {
       faqTestResult.value = null
-      faqTestError.value = res?.message || '测试失败'
+      faqTestError.value = res?.message || t('m1118')
     }
   } finally {
     faqTesting.value = false
@@ -2851,7 +2853,7 @@ function missingSkillTools(skill) {
 // 工具调用摘要里去掉加载技能那几条，技能单独显示
 function toolTextWithoutSkills(text) {
   if (!text) return ''
-  return text.split(' | ').filter(part => !part.startsWith('加载技能') && !part.startsWith('检索知识库')).join(' | ')
+  return text.split(' | ').filter(part => !part.startsWith(t('m5962')) && !part.startsWith(t('m0855'))).join(' | ')
 }
 
 async function openAddSkillModal() {
@@ -2862,16 +2864,16 @@ async function openAddSkillModal() {
 function bindSkill(skill) {
   if (!skill?.id || boundSkillIds.value.includes(skill.id)) return
   if (boundSkillIds.value.length >= MAX_AGENT_SKILLS) {
-    showToast(`一个智能体最多关联 ${MAX_AGENT_SKILLS} 个技能`, 'warning', 2200)
+    showToast(t('m5963', { p0: MAX_AGENT_SKILLS }), 'warning', 2200)
     return
   }
   boundSkillIds.value = [...boundSkillIds.value, skill.id]
-  showToast(`已关联技能 [${skill.name}]（草稿，发布上线后生效）`, 'success', 2200)
+  showToast(t('m5964', { p0: skill.name }), 'success', 2200)
 }
 
 function unbindSkill(skill) {
   boundSkillIds.value = boundSkillIds.value.filter(id => id !== skill.id)
-  showToast(`已取消关联 [${skill.name}]（草稿，发布上线后生效）`, 'info', 2200)
+  showToast(t('m5949', { p0: skill.name }), 'info', 2200)
 }
 
 async function openAddToolModal() {
@@ -2882,7 +2884,7 @@ async function openAddToolModal() {
 
 function addToolFromCatalog(toolItem) {
   if (isToolAttached(toolItem)) {
-    showToast(`工具 [${toolItem.title}] 已经存在`, 'warning', 2000)
+    showToast(t('m5965', { p0: toolItem.title }), 'warning', 2000)
     return
   }
   const newTool = JSON.parse(JSON.stringify(toolItem))
@@ -2895,7 +2897,7 @@ function addToolFromCatalog(toolItem) {
     }
   }
   tools.push(newTool)
-  showToast(`已添加工具 [${toolItem.prefix} ${toolItem.title}]（草稿，发布上线后生效）`, 'success', 2200)
+  showToast(t('m5966', { p0: toolItem.prefix, p1: toolItem.title }), 'success', 2200)
 }
 
 function escapeHtml(str) {
@@ -2945,7 +2947,7 @@ const selectedTraceTurnId = ref('')
 function toggleTraceEnabled() {
   traceEnabled.value = !traceEnabled.value
   try { localStorage.setItem(TRACE_ENABLED_KEY, String(traceEnabled.value)) } catch {}
-  showToast(traceEnabled.value ? '已开启调用链路追踪' : '已关闭调用链路追踪（零额外开销）', 'success', 1800)
+  showToast(traceEnabled.value ? t('m5967') : t('m5968'), 'success', 1800)
 }
 
 const traceTurns = computed(() => {
@@ -2961,7 +2963,7 @@ const traceTurns = computed(() => {
       list.push({
         id: m.traceId || m.trace.traceId || `turn-${round}`,
         round,
-        questionPreview: lastUserText ? (lastUserText.length > 18 ? lastUserText.slice(0, 18) + '…' : lastUserText) : `对话 ${round}`,
+        questionPreview: lastUserText ? (lastUserText.length > 18 ? lastUserText.slice(0, 18) + '…' : lastUserText) : t('m5969', { p0: round }),
         status: m.streaming ? 'running' : (m.trace.status || 'ok'),
         durationText: dur != null ? (dur >= 1000 ? `${(dur / 1000).toFixed(2)}s` : `${dur}ms`) : '-',
         trace: m.trace,
@@ -2974,9 +2976,9 @@ const traceTurns = computed(() => {
     list.push({
       id: activeLiveTrace.value.traceId || `live-${round}`,
       round,
-      questionPreview: lastUserText ? (lastUserText.length > 18 ? lastUserText.slice(0, 18) + '…' : lastUserText) : '当前问题',
+      questionPreview: lastUserText ? (lastUserText.length > 18 ? lastUserText.slice(0, 18) + '…' : lastUserText) : t('m5970'),
       status: 'running',
-      durationText: '执行中',
+      durationText: t('m0781'),
       trace: activeLiveTrace.value,
       live: true
     })
@@ -3036,7 +3038,7 @@ let copiedTimer = null
 
 async function copyMessage(msg, index) {
   if (!(await copyToClipboard(msg.copyText))) {
-    showToast('复制失败，请手动选择文字复制', 'error')
+    showToast(t('m2167'), 'error')
     return
   }
   copiedIndex.value = index
@@ -3054,7 +3056,7 @@ async function sendChat() {
   if (missingRequiredVars.value.length) {
     debugVarsOpen.value = true
     const first = missingRequiredVars.value[0]
-    showToast(`请先填写必填变量「${first.label || first.key}」`, 'error', 2800)
+    showToast(t('m5971', { p0: first.label || first.key }), 'error', 2800)
     return
   }
   const text = inputText.value.trim()
@@ -3131,7 +3133,7 @@ async function sendChat() {
     history.value.push({ role: 'assistant', content: reply })
     speedText.value = `↑ 0.1 K/s  ↓ ${(Math.random() * 2.2 + 1.1).toFixed(1)} K/s`
   } else {
-    const failure = `对话异常: ${res.message || '未知错误'}`
+    const failure = t('m5972', { p0: res.message || t('m0786') })
     appendChatMessage({ role: 'assistant', html: escapeHtml(failure), copyText: failure })
   }
   await nextTick()
@@ -3150,7 +3152,7 @@ const streamWaitSec = ref(0)
 function toggleStreamMode() {
   streamMode.value = !streamMode.value
   try { localStorage.setItem(STREAM_MODE_KEY, String(streamMode.value)) } catch {}
-  showToast(streamMode.value ? '已切换为流式输出' : '已切换为非流式输出', 'success', 1600)
+  showToast(streamMode.value ? t('m5973') : t('m5974'), 'success', 1600)
 }
 
 function scrollToBottom() {
@@ -3256,7 +3258,7 @@ async function sendStreaming(payload) {
         history.value.push({ role: 'assistant', content: reply })
         finished = true
       } else if (event === 'error') {
-        errorMessage = data?.message || '对话异常'
+        errorMessage = data?.message || t('m5975')
         if (data?.trace) {
           errorTrace = data.trace
         }
@@ -3270,7 +3272,7 @@ async function sendStreaming(payload) {
   sending.value = false
   streamingActive.value = false
   if (!finished) {
-    const reason = errorMessage || res.message || '连接中断，请重试'
+    const reason = errorMessage || res.message || t('m0003')
     const finalErrorTrace = errorTrace || (activeLiveTrace.value ? {
       ...activeLiveTrace.value,
       status: 'error',
@@ -3278,7 +3280,7 @@ async function sendStreaming(payload) {
       totalDurationMs: Math.max(0, Date.now() - activeLiveTrace.value.startedAt)
     } : null)
     if (msg && answer) {
-      msg.html = formatHtml(answer, false) + `<div class="msg-stream-error">（输出中断：${escapeHtml(reason)}）</div>`
+      msg.html = formatHtml(answer, false) + t('m5976', { p0: escapeHtml(reason) })
       if (finalErrorTrace) {
         msg.trace = finalErrorTrace
         msg.traceId = finalErrorTrace.traceId || msg.traceId
@@ -3286,8 +3288,8 @@ async function sendStreaming(payload) {
     } else {
       appendChatMessage({
         role: 'assistant',
-        html: `对话异常: ${escapeHtml(reason)}`,
-        copyText: `对话异常: ${reason}`,
+        html: t('m5972', { p0: escapeHtml(reason) }),
+        copyText: t('m5972', { p0: reason }),
         traceId: finalErrorTrace?.traceId || '',
         trace: finalErrorTrace
       })
@@ -3299,12 +3301,8 @@ async function sendStreaming(payload) {
 }
 
 function optimizePrompt() {
-  prompt.value = `# 工作流程
-1. 收到用户问题后，必须首先检索知识库。
-2. 若知识库有匹配内容，直接基于检索结果回答，不添加额外推测。
-3. 若知识库无匹配内容，且具备联网条件，开启联网搜索，优先采信权威来源整理回答。
-4. 若知识库无匹配内容，且无法联网，则基于自身已有知识进行回答，遇到不确定的内容应明确说明“这一点我不确定”。`
-  showToast('提示词已依据 Dify 标准规范结构化生成！', 'success', 2500)
+  prompt.value = t('m5977')
+  showToast(t('m5978'), 'success', 2500)
 }
 
 async function publish(note) {
@@ -3349,11 +3347,11 @@ async function publish(note) {
     }
     agent.value = res.data
     syncAllPublishedSnapshots(res.data, { syncDrafts: true })
-    showToast('已发布上线，全部草稿配置已持久化并对线上生效', 'success', 2500)
+    showToast(t('m5979'), 'success', 2500)
     loadPromptVersions()
     return true
   }
-  showToast(res.message || '发布失败', 'error')
+  showToast(res.message || t('m5980'), 'error')
   return false
 }
 
@@ -3396,17 +3394,17 @@ async function selectVersion(v) {
   if (res.success && res.data) {
     selectedVersion.value = { ...res.data, current: v.current }
   } else {
-    showToast(res.message || '读取版本失败', 'error')
+    showToast(res.message || t('m5981'), 'error')
   }
 }
 
 async function loadVersionToDraft() {
   const v = selectedVersion.value
   if (!v) return
-  if (promptDirty.value && prompt.value !== v.systemPrompt && !await confirmDialog('当前草稿有未发布的修改，载入后将被替换，继续吗？')) return
+  if (promptDirty.value && prompt.value !== v.systemPrompt && !await confirmDialog(t('m5982'))) return
   prompt.value = v.systemPrompt || ''
   versionsOpen.value = false
-  showToast(`已将 v${v.versionNo} 载入草稿，调试确认后点「发布上线」`, 'success', 2500)
+  showToast(t('m5983', { p0: v.versionNo }), 'success', 2500)
 }
 
 function openPublishDialog() {
@@ -3418,7 +3416,7 @@ function openPublishDialog() {
 function openRollbackDialog() {
   const v = selectedVersion.value
   if (!v || v.current) return
-  Object.assign(publishDialog, { open: true, mode: 'rollback', note: `回滚到 v${v.versionNo}`, version: v })
+  Object.assign(publishDialog, { open: true, mode: 'rollback', note: t('m5984', { p0: v.versionNo }), version: v })
   nextTick(() => noteInputRef.value && noteInputRef.value.select())
 }
 
@@ -3442,10 +3440,10 @@ async function rollbackTo(v, note) {
     ...agent.value,
     systemPrompt: v.systemPrompt || '',
     promptChangeSource: 'ROLLBACK',
-    promptChangeNote: note || `回滚到 v${v.versionNo}`
+    promptChangeNote: note || t('m5984', { p0: v.versionNo })
   })
   if (!res.success) {
-    showToast(res.message || '回滚失败', 'error')
+    showToast(res.message || t('m5985'), 'error')
     return
   }
   agent.value = res.data
@@ -3455,7 +3453,7 @@ async function rollbackTo(v, note) {
   await loadPromptVersions()
   const latest = promptVersions.value[0]
   if (versionsOpen.value && latest) await selectVersion(latest)
-  showToast(latest ? `已回滚，线上提示词为新版本 v${latest.versionNo}` : '已回滚', 'success', 2500)
+  showToast(latest ? t('m5986', { p0: latest.versionNo }) : t('m5987'), 'success', 2500)
 }
 
 // 行级对比：所选版本（旧）→ 当前草稿（新）
@@ -3651,7 +3649,7 @@ function saveModelSettings() {
   }
   settingsOpen.value = false
   showToast(
-    modelSettingsDirty.value ? '模型设置已应用（草稿，发布上线后生效）' : '调试参数已应用',
+    modelSettingsDirty.value ? t('m5988') : t('m5989'),
     'success',
     2200
   )
@@ -3734,9 +3732,9 @@ async function runCinemaPromptReplace(nextPrompt, { isDraft = true } = {}) {
     targetText: nextPrompt || '',
     onPhase: (phase) => {
       aiPromptState.phase = phase
-      if (phase === 'select') showCopilotHud('AI 助手正在选中原系统提示词…', 'running', 8000)
-      else if (phase === 'clear') showCopilotHud('AI 助手正在清空旧提示词…', 'running', 8000)
-      else if (phase === 'type') showCopilotHud('AI 助手正在光标逐字写入新提示词…', 'running', 8000)
+      if (phase === 'select') showCopilotHud(t('m5990'), 'running', 8000)
+      else if (phase === 'clear') showCopilotHud(t('m5991'), 'running', 8000)
+      else if (phase === 'type') showCopilotHud(t('m5992'), 'running', 8000)
     },
     onProgress: (pct) => {
       aiPromptState.progress = pct
@@ -3755,7 +3753,7 @@ function replayAiPromptDraft() {
     prompt.value = aiPromptState.prevDraft
   }
   runCinemaPromptReplace(aiPromptState.lastAiPrompt, { isDraft: true }).then((ok) => {
-    if (ok) finishCopilotHud('已重播 AI 提示词写入效果')
+    if (ok) finishCopilotHud(t('m5993'))
   })
 }
 
@@ -3764,7 +3762,7 @@ function revertAiPromptDraft() {
   prompt.value = aiPromptState.prevDraft
   aiPromptState.bannerVisible = false
   aiPromptState.prevDraft = null
-  showToast('已撤回 AI 草稿，恢复为原提示词', 'info', 2000)
+  showToast(t('m5994'), 'info', 2000)
 }
 
 async function runVariableModalChoreography(effect) {
@@ -3789,14 +3787,14 @@ async function runVariableModalChoreography(effect) {
       promptVariables.value = savedVars.map(item => ({ ...item, options: Array.isArray(item.options) ? [...item.options] : [] }))
       syncVariableValuesFromDefs(promptVariables.value, true)
     }
-    finishCopilotHud(key ? `已移除自定义变量 {{${key}}}` : '已移除自定义变量')
+    finishCopilotHud(key ? t('m5995', { p0: key }) : t('m5996'))
     return
   }
 
   // 1. 高亮并模拟点击「+ 添加」按钮（或编辑现有变量）
   if (op === 'add' && varAddBtnRef.value) {
     varAddBtnRef.value.classList.add('ai-copilot-btn-press')
-    showCopilotHud('AI 助手正在点击「添加变量」…', 'running', 10000)
+    showCopilotHud(t('m5997'), 'running', 10000)
     await sleep(360)
     varAddBtnRef.value.classList.remove('ai-copilot-btn-press')
   }
@@ -3821,18 +3819,18 @@ async function runVariableModalChoreography(effect) {
   try {
     // 3. 逐项高亮焦点并光标流畅键入字段
     if (key) {
-      showCopilotHud(`AI 助手正在填写变量名 ${key}…`, 'running', 10000)
+      showCopilotHud(t('m5998', { p0: key }), 'running', 10000)
       await animateFieldType('var-key', (val) => { variableForm.key = val }, varKeyInputRef.value, key, 440)
     }
     const labelText = String(v.label || key)
     if (labelText) {
-      showCopilotHud(`AI 助手正在填写显示名称「${labelText}」…`, 'running', 10000)
+      showCopilotHud(t('m5999', { p0: labelText }), 'running', 10000)
       await animateFieldType('var-label', (val) => { variableForm.label = val }, varLabelInputRef.value, labelText, 440)
     }
 
     const typeVal = String(v.type || 'text').toLowerCase()
     if (typeVal && typeVal !== 'text') {
-      showCopilotHud(`AI 助手正在选择字段类型「${variableTypeLabel(typeVal)}」…`, 'running', 10000)
+      showCopilotHud(t('m6000', { p0: variableTypeLabel(typeVal) }), 'running', 10000)
       if (varTypeSelectRef.value) varTypeSelectRef.value.classList.add('ai-copilot-field-active')
       await sleep(220)
       variableForm.type = typeVal
@@ -3842,7 +3840,7 @@ async function runVariableModalChoreography(effect) {
     }
 
     if (v.required) {
-      showCopilotHud('AI 助手正在勾选「设为必填项」…', 'running', 10000)
+      showCopilotHud(t('m6001'), 'running', 10000)
       if (varReqLabelRef.value) varReqLabelRef.value.classList.add('ai-copilot-field-active')
       await sleep(180)
       variableForm.required = true
@@ -3851,14 +3849,14 @@ async function runVariableModalChoreography(effect) {
     }
 
     if (typeVal === 'select' && Array.isArray(v.options) && v.options.length) {
-      showCopilotHud('AI 助手正在输入下拉选项…', 'running', 10000)
+      showCopilotHud(t('m6002'), 'running', 10000)
       await nextTick()
       await animateFieldType('var-opts', (val) => { variableForm.optionsText = val }, varOptionsInputRef.value, v.options.join('\n'), 540)
     }
 
     const defVal = String(v.defaultValue || '')
     if (defVal) {
-      showCopilotHud('AI 助手正在填写默认值…', 'running', 10000)
+      showCopilotHud(t('m6003'), 'running', 10000)
       await nextTick()
       if (typeVal === 'select') {
         if (varDefaultSelectRef.value) varDefaultSelectRef.value.classList.add('ai-copilot-field-active')
@@ -3873,12 +3871,12 @@ async function runVariableModalChoreography(effect) {
 
     const phVal = String(v.placeholder || '')
     if (phVal) {
-      showCopilotHud('AI 助手正在填写输入提示…', 'running', 10000)
+      showCopilotHud(t('m6004'), 'running', 10000)
       await animateFieldType('var-ph', (val) => { variableForm.placeholder = val }, varPlaceholderInputRef.value, phVal, 380)
     }
 
     // 4. 模拟按下「保存变量」按钮
-    showCopilotHud('AI 助手正在保存自定义变量…', 'running', 10000)
+    showCopilotHud(t('m6005'), 'running', 10000)
     if (varSaveBtnRef.value) {
       varSaveBtnRef.value.classList.add('ai-copilot-btn-press')
       await sleep(420)
@@ -3904,8 +3902,8 @@ async function runVariableModalChoreography(effect) {
     spotlightElement(`[data-var-key="${CSS.escape(key)}"]`, { durationMs: 2600, variant: 'flash' })
   }
   spotlightElement('.debug-vars-panel', { durationMs: 2400, scroll: false, variant: 'flash' })
-  showToast(op === 'update' ? `AI 助手已更新变量 {{${key}}}` : `AI 助手已添加并保存变量 {{${key}}}`, 'success', 2600)
-  finishCopilotHud(`已保存变量 {{${key}}} 并展开右侧变量表单`)
+  showToast(op === 'update' ? t('m6006', { p0: key }) : t('m6007', { p0: key }), 'success', 2600)
+  finishCopilotHud(t('m6008', { p0: key }))
 }
 
 const agentActionPreview = ref(null)
@@ -3956,7 +3954,7 @@ async function prepareDebugAction(effect) {
     return shareLinksPanel.value?.prepareAssistantAction(effect)
   }
   if (draftDirty.value || publishDialog.open) {
-    showToast('请先处理当前未发布草稿，避免覆盖', 'warning')
+    showToast(t('m6009'), 'warning')
     return false
   }
   const fields = effect.formData || {}
@@ -3967,7 +3965,7 @@ async function prepareDebugAction(effect) {
     const complete = await runCinemaPromptReplace(fields.systemPrompt, { isDraft: true })
     if (!complete) return false
     openPublishDialog()
-    finishCopilotHud('提示词草稿已填入，请核对后发布')
+    finishCopilotHud(t('m6010'))
     return true
   }
   if (effect.operation !== 'route_edit') return false
@@ -3983,18 +3981,18 @@ async function prepareDebugAction(effect) {
   if ((draft.primaryProviderId && !primary)
       || (draft.fallbackProviderId && !allowed.some(channel => channel.id === draft.fallbackProviderId))
       || (draft.primaryProviderId && draft.primaryProviderId === draft.fallbackProviderId)) {
-    showToast('主备通道必须可用且不能相同，请在通道面板核对', 'error')
+    showToast(t('m6011'), 'error')
     return false
   }
   if (primary && fields.modelName && modelOn(primary, fields.modelName).toLowerCase() !== fields.modelName.toLowerCase()) {
-    showToast('所选模型不在主通道的可用模型中', 'error')
+    showToast(t('m6012'), 'error')
     return false
   }
   routeDraft.value = normalizedChoice(draft)
   if (!routeDirty.value) return false
   await nextTick()
   openPublishDialog()
-  finishCopilotHud('主备通道草稿已准备，请核对后发布')
+  finishCopilotHud(t('m6013'))
   return true
 }
 
@@ -4014,7 +4012,7 @@ async function handleAssistantUiEffect(effect) {
     pageTab.value = 'orchestrate'
     await nextTick()
     spotlightElement('.assistant-kb-preview', { durationMs: 2200, variant: 'pulse' })
-    finishCopilotHud('请确认目标知识库')
+    finishCopilotHud(t('m6014'))
     return true
   }
 
@@ -4025,15 +4023,15 @@ async function handleAssistantUiEffect(effect) {
     await nextTick()
     spotlightElement('.assistant-tool-preview', { durationMs: 2200, variant: 'pulse' })
     spotlightToolChanges(effect.toolChanges)
-    finishCopilotHud('请确认要修改的工具开关')
+    finishCopilotHud(t('m6015'))
     return true
   }
 
   if (effect.kind === 'agent_prompt_draft') {
     const ok = await runCinemaPromptReplace(effect.systemPrompt || '', { isDraft: true })
     if (ok) {
-      showToast('AI 助手已将新提示词写入左侧草稿，可在右侧试聊确认后再发布上线', 'success', 3000)
-      finishCopilotHud('已写入左侧草稿，可在右侧试聊验证')
+      showToast(t('m6016'), 'success', 3000)
+      finishCopilotHud(t('m6017'))
     }
     return
   }
@@ -4061,8 +4059,8 @@ async function handleAssistantUiEffect(effect) {
       await nextTick()
       spotlightElement('.prompt-editor-card', { durationMs: 2200, variant: 'flash' })
       spotlightElement('.pv-online-chip', { durationMs: 2200, scroll: false, variant: 'flash' })
-      showToast('系统提示词已保存并发布上线', 'success', 2400)
-      finishCopilotHud('系统提示词已保存并发布上线')
+      showToast(t('m6018'), 'success', 2400)
+      finishCopilotHud(t('m6018'))
       return
     }
 
@@ -4077,8 +4075,8 @@ async function handleAssistantUiEffect(effect) {
       aiPromptState.bannerVisible = false
       aiPromptState.prevDraft = null
       await loadPromptVersions()
-      showToast('系统提示词已同步更新并保存上线', 'success', 2400)
-      finishCopilotHud('系统提示词已同步并保存上线')
+      showToast(t('m6019'), 'success', 2400)
+      finishCopilotHud(t('m6020'))
     }
     return
   }
@@ -4097,7 +4095,7 @@ async function handleAssistantUiEffect(effect) {
       .some((k) => fd[k] !== undefined && fd[k] !== null)
 
     if (hasPopoverChange) {
-      showCopilotHud('AI 助手正在打开「模型设置」调整参数…', 'running', 10000)
+      showCopilotHud(t('m6021'), 'running', 10000)
       await pressElement('.btn-model-settings', 320)
       copySettings(appliedSettings, settings)
       settingsOpen.value = true
@@ -4105,21 +4103,21 @@ async function handleAssistantUiEffect(effect) {
       await sleep(220)
       try {
         if (fd.temperature != null) {
-          showCopilotHud(`AI 助手正在调整温度 → ${fd.temperature}…`, 'running', 10000)
+          showCopilotHud(t('m6022', { p0: fd.temperature }), 'running', 10000)
           await highlightFieldStep('.model-settings-panel .ms-row:nth-child(1)', () => {
             settings.temperature.enabled = true
             settings.temperature.value = Number(fd.temperature)
           })
         }
         if (fd.maxTokens != null) {
-          showCopilotHud(`AI 助手正在调整最大标记 → ${fd.maxTokens}…`, 'running', 10000)
+          showCopilotHud(t('m6023', { p0: fd.maxTokens }), 'running', 10000)
           await highlightFieldStep('.model-settings-panel .ms-row:nth-child(2)', () => {
             settings.maxTokens.enabled = true
             settings.maxTokens.value = Number(fd.maxTokens)
           })
         }
         if (fd.topP != null) {
-          showCopilotHud(`AI 助手正在调整 Top P → ${fd.topP}…`, 'running', 10000)
+          showCopilotHud(t('m6024', { p0: fd.topP }), 'running', 10000)
           await highlightFieldStep('.model-settings-panel .ms-row:nth-child(3)', () => {
             settings.topP.enabled = true
             settings.topP.value = Number(fd.topP)
@@ -4127,7 +4125,7 @@ async function handleAssistantUiEffect(effect) {
         }
         if (fd.memoryTurns != null) {
           const turns = Number(fd.memoryTurns)
-          showCopilotHud(turns > 0 ? `AI 助手正在开启上下文记忆 (${turns} 轮)…` : 'AI 助手正在关闭上下文记忆…', 'running', 10000)
+          showCopilotHud(turns > 0 ? t('m6025', { p0: turns }) : t('m6026'), 'running', 10000)
           await highlightFieldStep('.model-settings-panel .ms-row:nth-child(7)', () => {
             settings.memory.enabled = turns > 0
             if (turns > 0) settings.memory.value = turns
@@ -4135,18 +4133,18 @@ async function handleAssistantUiEffect(effect) {
           await nextTick()
         }
         if (fd.memoryCompression != null && settings.memory.enabled) {
-          showCopilotHud(fd.memoryCompression ? 'AI 助手正在开启记忆压缩…' : 'AI 助手正在关闭记忆压缩…', 'running', 10000)
+          showCopilotHud(fd.memoryCompression ? t('m6027') : t('m6028'), 'running', 10000)
           await highlightFieldStep('.model-settings-panel .ms-row-sub', () => {
             settings.memoryCompression.enabled = !!fd.memoryCompression
           })
         }
         if (fd.thinkingMode != null) {
-          showCopilotHud(`AI 助手正在切换思考模式 → ${fd.thinkingMode}…`, 'running', 10000)
+          showCopilotHud(t('m6029', { p0: fd.thinkingMode }), 'running', 10000)
           await highlightFieldStep('.model-settings-panel select.ms-select:last-of-type', () => {
             settings.thinking.value = String(fd.thinkingMode)
           })
         }
-        showCopilotHud('AI 助手正在保存模型设置…', 'running', 8000)
+        showCopilotHud(t('m6030'), 'running', 8000)
         await pressElement('.model-settings-panel .ms-footer .ms-save', 380)
       } finally {
         settingsOpen.value = false
@@ -4156,7 +4154,7 @@ async function handleAssistantUiEffect(effect) {
     const [res] = await Promise.all([http.get('/api/agents/' + agentId), loadRouteOptions()])
     if (agent.value?.id !== agentId) return
     if (!res?.success || !res.data) {
-      const message = '配置已保存，页面同步失败，请刷新确认'
+      const message = t('m6031')
       showToast(message, 'error', 3800)
       showCopilotHud(message, 'error', 3800)
       return
@@ -4183,11 +4181,11 @@ async function handleAssistantUiEffect(effect) {
     } else {
       spotlightElement('.model-settings-wrap', { durationMs: 2400, scroll: false, variant: 'flash' })
     }
-    const updated = [effect.toolsChanged && '工具开关', effect.skillsChanged && '关联技能',
-      (hasPopoverChange || !effect.toolsChanged && !effect.skillsChanged) && '模型与参数']
+    const updated = [effect.toolsChanged && t('m6032'), effect.skillsChanged && t('m5844'),
+      (hasPopoverChange || !effect.toolsChanged && !effect.skillsChanged) && t('m6033')]
       .filter(Boolean).join('、')
-    showToast('AI 助手已同步' + updated, 'success', 2200)
-    finishCopilotHud('已同步' + updated)
+    showToast(t('m6034') + updated, 'success', 2200)
+    finishCopilotHud(t('m4372') + updated)
     return
   }
 
@@ -4196,13 +4194,13 @@ async function handleAssistantUiEffect(effect) {
     const [res] = await Promise.all([http.get('/api/agents/' + encodeURIComponent(agentId)), loadKnowledgeCatalog()])
     if (agent.value?.id !== agentId) return false
     if (!res?.success || !res.data) {
-      showCopilotHud('关联已保存，页面刷新失败', 'error', 3800)
+      showCopilotHud(t('m6035'), 'error', 3800)
       return false
     }
     const ids = Array.isArray(res.data.knowledgeBaseIds) ? res.data.knowledgeBaseIds : []
     const unbind = effect.operation === 'unbind'
     if (effect.kbId && ids.includes(effect.kbId) === unbind) {
-      showCopilotHud('回读的知识库关联状态与预期不一致', 'error', 3800)
+      showCopilotHud(t('m6036'), 'error', 3800)
       return false
     }
     if (!unbind && effect.kbId && !knowledgeCatalog.value.some(kb => kb.id === effect.kbId)) {
@@ -4219,7 +4217,7 @@ async function handleAssistantUiEffect(effect) {
       ? document.querySelector('[data-copilot-kb="' + CSS.escape(effect.kbId) + '"]')
       : null
     spotlightElement(row || '[data-copilot-section="kb"]', { durationMs: 2400, variant: 'flash' })
-    finishCopilotHud(unbind ? '已取消关联知识库' : '已关联目标知识库')
+    finishCopilotHud(unbind ? t('m6037') : t('m6038'))
     return true
   }
 
@@ -4229,11 +4227,11 @@ async function handleAssistantUiEffect(effect) {
     await nextTick()
     const loaded = await shareLinksPanel.value?.load()
     if (loaded === false) {
-      showCopilotHud('分享链接已更新，列表刷新失败', 'error', 3800)
+      showCopilotHud(t('m6039'), 'error', 3800)
       return false
     }
     await shareLinksPanel.value?.focusShareLink(effect.linkId)
-    finishCopilotHud('分享链接状态已更新')
+    finishCopilotHud(t('m6040'))
     return true
   }
 
@@ -4244,7 +4242,7 @@ async function handleAssistantUiEffect(effect) {
       await nextTick()
       spotlightElement('.header-agent-badge', { durationMs: 2200, scroll: false, variant: 'flash' })
     }
-    finishCopilotHud('智能体运行状态已更新')
+    finishCopilotHud(t('m6041'))
     return
   }
 
@@ -4258,14 +4256,14 @@ async function handleAssistantUiEffect(effect) {
     else pageTab.value = 'orchestrate'
     await nextTick()
     spotlightElement(pageTab.value === 'orchestrate' ? '.prompt-editor-card' : '.debug-tabs', { durationMs: 2000, scroll: false, variant: 'flash' })
-    finishCopilotHud(effect.label ? effect.label.replace('正在打开', '已打开') : `已进入「${agent.value.name}」调试页`)
+    finishCopilotHud(effect.label ? effect.label.replace(t('m6042'), t('m6043')) : t('m6044', { p0: agent.value.name }))
     return
   }
 
   if (effect.kind === 'focus_agent' && effect.openTab === 'logs') {
     pageTab.value = 'logs'
     await nextTick()
-    finishCopilotHud('已切换到智能体调用日志')
+    finishCopilotHud(t('m6045'))
   }
 }
 
@@ -4298,7 +4296,7 @@ onMounted(async () => {
     await applyPendingUiEffects((e) => e.target === 'agent_debug' && (!e.agentId || e.agentId === res.data.id),
       handleAssistantUiEffect)
   } else {
-    showToast('未能加载智能体信息', 'error')
+    showToast(t('m6046'), 'error')
   }
 })
 

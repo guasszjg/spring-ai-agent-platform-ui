@@ -1,10 +1,10 @@
 <template>
   <section class="debug-workspace logs-workspace">
     <div class="workspace-heading">
-      <h2>日志</h2>
+      <h2>{{ $t('m0217') }}</h2>
       <p>
-        日志记录了应用的运行情况，包括用户的输入和 AI 的回复。
-        <a class="workspace-more" href="javascript:void(0)">了解更多 <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+        {{ $t('m0218') }}
+        <a class="workspace-more" href="javascript:void(0)">{{ $t('m0219') }} <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
       </p>
     </div>
 
@@ -12,27 +12,27 @@
       <label class="logs-filter">
         <i class="fa-regular fa-calendar"></i>
         <select v-model="range" @change="reload">
-          <option value="today">今天</option>
-          <option value="7days">过去 7 天</option>
-          <option value="30days">过去一个月</option>
-          <option value="all">全部</option>
+          <option value="today">{{ $t('m0220') }}</option>
+          <option value="7days">{{ $t('m0221') }}</option>
+          <option value="30days">{{ $t('m0222') }}</option>
+          <option value="all">{{ $t('m0223') }}</option>
         </select>
       </label>
       <label class="logs-filter">
         <select v-model="statusFilter">
-          <option value="all">全部</option>
+          <option value="all">{{ $t('m0223') }}</option>
         </select>
       </label>
       <div class="logs-search">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input v-model="keyword" type="search" placeholder="搜索" @input="onSearch">
+        <input v-model="keyword" type="search" :placeholder="$t('m0224')" @input="onSearch">
       </div>
       <div class="logs-sort">
         <select v-model="sort" @change="reload">
-          <option value="createdAt">排序：创建时间</option>
-          <option value="updatedAt">排序：更新时间</option>
+          <option value="createdAt">{{ $t('m0225') }}</option>
+          <option value="updatedAt">{{ $t('m0226') }}</option>
         </select>
-        <button class="logs-order-btn" type="button" :title="order === 'desc' ? '当前降序' : '当前升序'" @click="toggleOrder">
+        <button class="logs-order-btn" type="button" :title="order === 'desc' ? $t('m0227') : $t('m0228')" @click="toggleOrder">
           <i class="fa-solid" :class="order === 'desc' ? 'fa-arrow-down-wide-short' : 'fa-arrow-up-wide-short'"></i>
         </button>
       </div>
@@ -42,24 +42,24 @@
       <table class="logs-table">
         <thead>
           <tr>
-            <th>标题</th>
-            <th>用户或账户</th>
-            <th>消息数</th>
-            <th>用户反馈</th>
-            <th>管理员反馈</th>
-            <th>更新时间</th>
-            <th>创建时间</th>
+            <th>{{ $t('m0229') }}</th>
+            <th>{{ $t('m0230') }}</th>
+            <th>{{ $t('m0231') }}</th>
+            <th>{{ $t('m0232') }}</th>
+            <th>{{ $t('m0233') }}</th>
+            <th>{{ $t('m0234') }}</th>
+            <th>{{ $t('m0235') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="!records.length">
-            <td colspan="7" class="logs-empty">该时间范围内暂无会话日志</td>
+            <td colspan="7" class="logs-empty">{{ $t('m0236') }}</td>
           </tr>
           <tr v-for="item in records" :key="item.id" @click="openDetail(item)">
             <td>
               <div class="logs-title-cell">
                 <i class="fa-regular fa-comment-dots"></i>
-                <span>{{ item.title || '未命名会话' }}</span>
+                <span>{{ item.title || $t('m0237') }}</span>
               </div>
             </td>
             <td class="logs-account">{{ item.account || 'N/A' }}</td>
@@ -75,20 +75,20 @@
 
     <div v-if="records.length > 0" class="logs-pager">
       <div class="logs-pager-info">
-        <span>共 {{ total }} 条会话记录</span>
+        <span>{{ $t('m0038') }} {{ total }} {{ $t('m0238') }}</span>
         <select v-model.number="pageSize" class="logs-size-select" @change="onSizeChange">
-          <option :value="10">10 条/页</option>
-          <option :value="20">20 条/页</option>
-          <option :value="50">50 条/页</option>
+          <option :value="10">{{ $t('m0239') }}</option>
+          <option :value="20">{{ $t('m0240') }}</option>
+          <option :value="50">{{ $t('m0241') }}</option>
         </select>
       </div>
       <div class="logs-pager-controls">
         <button type="button" :disabled="page <= 1" @click="changePage(page - 1)">
-          <i class="fa-solid fa-chevron-left"></i> 上一页
+          <i class="fa-solid fa-chevron-left"></i> {{ $t('m0242') }}
         </button>
-        <span class="logs-page-indicator">第 {{ page }} / {{ totalPages }} 页</span>
+        <span class="logs-page-indicator">{{ $t('m0243') }} {{ page }} / {{ totalPages }} {{ $t('m0244') }}</span>
         <button type="button" :disabled="page >= totalPages" @click="changePage(page + 1)">
-          下一页 <i class="fa-solid fa-chevron-right"></i>
+          {{ $t('m0245') }} <i class="fa-solid fa-chevron-right"></i>
         </button>
       </div>
     </div>
@@ -97,23 +97,23 @@
       <aside class="logs-drawer" :class="{ 'logs-drawer-wide': expandedTraceMsgIds.size > 0 }">
         <div class="logs-drawer-head">
           <div>
-            <h3>{{ detail.conversation?.title || '会话详情' }}</h3>
-            <p>{{ detail.conversation?.account }} · {{ detail.conversation?.messageCount || 0 }} 条消息</p>
+            <h3>{{ detail.conversation?.title || $t('m0246') }}</h3>
+            <p>{{ detail.conversation?.account }} · {{ detail.conversation?.messageCount || 0 }} {{ $t('m0247') }}</p>
           </div>
           <button type="button" class="ms-close" @click="closeDetail"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="logs-drawer-body">
           <div v-if="detail.conversation?.memorySummary" class="logs-memory-summary">
             <div class="logs-memory-head">
-              <span><i class="fa-solid fa-compress"></i> 早期记忆摘要</span>
+              <span><i class="fa-solid fa-compress"></i> {{ $t('m0248') }}</span>
               <span v-if="detail.conversation?.summaryMsgCount" class="logs-memory-count">
-                已压缩前 {{ detail.conversation.summaryMsgCount }} 条消息
+                {{ $t('m0249') }} {{ detail.conversation.summaryMsgCount }} {{ $t('m0247') }}
               </span>
             </div>
             <div class="logs-memory-body">{{ detail.conversation.memorySummary }}</div>
           </div>
           <div v-for="msg in detail.messages || []" :key="msg.id" class="logs-msg" :class="'logs-msg-' + msg.role">
-            <div class="logs-msg-role">{{ msg.role === 'user' ? '用户' : '智能体' }}</div>
+            <div class="logs-msg-role">{{ msg.role === 'user' ? $t('m0250') : $t('m0251') }}</div>
             <div class="logs-msg-content">{{ msg.content }}</div>
             <div v-if="msg.role === 'assistant'" class="logs-msg-meta">
               <span v-if="msg.model">{{ msg.model }}</span>
@@ -122,8 +122,8 @@
               <span v-if="correctionOf(msg)" class="logs-corr-chip" :class="'is-' + correctionOf(msg).status.toLowerCase()">
                 {{ CORRECTION_STATUS[correctionOf(msg).status] }}
               </span>
-              <button type="button" class="logs-corr-btn" title="把这轮问答修正到知识库" @click="openCorrection(msg)">
-                <i class="fa-solid fa-pen-to-square"></i><span>纠错</span>
+              <button type="button" class="logs-corr-btn" :title="$t('m0252')" @click="openCorrection(msg)">
+                <i class="fa-solid fa-pen-to-square"></i><span>{{ $t('m0253') }}</span>
               </button>
               <button
                 v-if="parseTrace(msg.traceJson)"
@@ -133,7 +133,7 @@
                 @click="toggleTrace(msg.id)"
               >
                 <i class="fa-solid fa-diagram-project"></i>
-                <span>{{ expandedTraceMsgIds.has(msg.id) ? '收起调用链路' : `调用链路 (${parseTrace(msg.traceJson).steps?.length || 0} 步)` }}</span>
+                <span>{{ expandedTraceMsgIds.has(msg.id) ? $t('m0254') : $t('m0255', { p0: parseTrace(msg.traceJson).steps?.length || 0 }) }}</span>
               </button>
             </div>
             <div v-if="msg.role === 'assistant' && expandedTraceMsgIds.has(msg.id) && parseTrace(msg.traceJson)" class="logs-trace-panel-wrap">
@@ -156,6 +156,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { onMounted, ref } from 'vue'
 import { http } from '../api/http'
 import CallTracePanel from './CallTracePanel.vue'
@@ -190,7 +191,7 @@ const detail = ref(null)
 const expandedTraceMsgIds = ref(new Set())
 const traceCache = new Map()
 // 日志纠错：每轮回答最新的纠错状态
-const CORRECTION_STATUS = { PENDING: '纠错待审核', APPLIED: '已纠错', REJECTED: '纠错被驳回', IGNORED: '无需处理', REVERTED: '纠错已撤销', REOPENED: '已重新打开' }
+const CORRECTION_STATUS = { get PENDING() { return t('m0256') }, get APPLIED() { return t('m0257') }, get REJECTED() { return t('m0258') }, get IGNORED() { return t('m0259') }, get REVERTED() { return t('m0260') }, get REOPENED() { return t('m0261') } }
 const corrections = ref({})
 const correctionMsgId = ref('')
 function correctionOf(msg) {

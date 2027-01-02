@@ -1,8 +1,8 @@
 <template>
   <div class="gateway-policy-bar gw-policy-card gud-card">
     <div class="gw-policy-head">
-      <div class="gw-policy-title"><i class="fa-solid fa-sliders"></i> 按用途设置默认模型</div>
-      <span class="gw-policy-sub">使用方没单独指定时用这里的设置</span>
+      <div class="gw-policy-title"><i class="fa-solid fa-sliders"></i> {{ $t('m1459') }}</div>
+      <span class="gw-policy-sub">{{ $t('m1460') }}</span>
     </div>
 
     <div class="gud-list">
@@ -18,7 +18,7 @@
 
         <div v-if="row.usage === 'VISION'" class="gud-fields">
           <router-link to="/dashboard?tab=gateway-vision" class="gud-link gud-goto">
-            在「图片理解」页设置 <i class="fa-solid fa-arrow-right"></i>
+            {{ $t('m1461') }} <i class="fa-solid fa-arrow-right"></i>
           </router-link>
         </div>
         <div v-else class="gud-fields">
@@ -33,9 +33,9 @@
             </select>
           </div>
           <div v-if="draft[row.usage].providerId && showFallback[row.usage]" class="gud-pick gud-fallback">
-            <span class="gud-fb-label">备用</span>
+            <span class="gud-fb-label">{{ $t('m1076') }}</span>
             <select v-model="draft[row.usage].fallbackProviderId" @change="draft[row.usage].fallbackModel = ''">
-              <option value="">不设置</option>
+              <option value="">{{ $t('m1236') }}</option>
               <option v-for="p in channelsFor(row.usage).filter(x => x.id !== draft[row.usage].providerId)"
                       :key="'fb-' + p.id" :value="p.id">{{ p.name }}</option>
             </select>
@@ -45,7 +45,7 @@
             </select>
           </div>
           <button v-else-if="draft[row.usage].providerId" type="button" class="gud-link" @click="showFallback[row.usage] = true">
-            <i class="fa-solid fa-plus"></i> 备用模型
+            <i class="fa-solid fa-plus"></i> {{ $t('m1462') }}
           </button>
         </div>
 
@@ -57,17 +57,17 @@
             </span>
             <span class="gud-effect-sub">
               <template v-if="row.effectiveProvider">{{ row.effectiveSource }}</template>
-              <span v-if="row.effectiveLocal === true" class="gud-tag is-local">本地</span>
-              <span v-else-if="row.effectiveLocal === false" class="gud-tag is-cloud">云端</span>
+              <span v-if="row.effectiveLocal === true" class="gud-tag is-local">{{ $t('m1463') }}</span>
+              <span v-else-if="row.effectiveLocal === false" class="gud-tag is-cloud">{{ $t('m1464') }}</span>
             </span>
           </div>
         </div>
 
         <div class="gud-act">
           <template v-if="dirty(row)">
-            <button type="button" class="gud-link" :disabled="saving === row.usage" @click="fill(row)">撤销</button>
+            <button type="button" class="gud-link" :disabled="saving === row.usage" @click="fill(row)">{{ $t('m1241') }}</button>
             <button type="button" class="btn-create-agent gud-save" :disabled="saving === row.usage" @click="save(row)">
-              <i :class="saving === row.usage ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>保存</span>
+              <i :class="saving === row.usage ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i><span>{{ $t('m0382') }}</span>
             </button>
           </template>
         </div>
@@ -79,12 +79,13 @@
     </div>
 
     <p class="gud-hint">
-      所选通道停用后这一行标红，按下拉框第一项（不设置时）处理，不会悄悄改用别的云端通道。图片理解、向量和重排模型在各自页面设置。
+      {{ $t('m1465') }}
     </p>
   </div>
 </template>
 
 <script setup>
+import { t } from '../../i18n'
 import { reactive, ref, watch } from 'vue'
 import { http } from '../../api/http'
 import { useToast } from '../../composables/useToast'
@@ -126,9 +127,9 @@ function modelsFor(usage, providerId) {
 
 function defaultModelLabel(usage, providerId) {
   const p = props.providers.find(x => x.id === providerId)
-  if (!p) return '默认模型'
-  if (usage === 'VISION' && !(p.visionModelList || []).includes(p.defaultModel)) return '请选择模型'
-  return p.defaultModel ? `默认模型（${p.defaultModel}）` : '默认模型'
+  if (!p) return t('m0182')
+  if (usage === 'VISION' && !(p.visionModelList || []).includes(p.defaultModel)) return t('m1466')
+  return p.defaultModel ? t('m1467', { p0: p.defaultModel }) : t('m0182')
 }
 
 function onPrimaryChange(usage) {
@@ -164,7 +165,7 @@ function dotClass(row) {
 function probeTitle(row) {
   if (!row.lastProbeAt) return ''
   const t = String(row.lastProbeAt).replace('T', ' ').slice(0, 16)
-  return `通道最近一次连通测试：${row.lastProbeStatus === 'SUCCESS' ? '通过' : '未通过'}（${t}）`
+  return t('m1468', { p0: row.lastProbeStatus === 'SUCCESS' ? t('m0321') : t('m0322'), p1: t })
 }
 
 async function load() {
@@ -186,10 +187,10 @@ async function save(row) {
   })
   saving.value = ''
   if (!res.success) {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
     return
   }
-  showToast(`「${row.label}」已保存`, 'success')
+  showToast(t('m1469', { p0: row.label }), 'success')
   emit('saved', row.usage)
 }
 

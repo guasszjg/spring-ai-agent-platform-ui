@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { reactive } from 'vue'
 
 /**
@@ -39,7 +40,7 @@ export function setAssistantCardActionHandler(handler) {
 }
 
 export function submitAssistantCard(actionId, formData) {
-  if (!cardActionHandler) return Promise.resolve({ ok: false, message: '请重新打开 AI 助手' })
+  if (!cardActionHandler) return Promise.resolve({ ok: false, message: t('m5274') })
   return cardActionHandler(actionId, formData)
 }
 
@@ -104,7 +105,7 @@ export function showCopilotHud(label, status = 'running', autoHideMs = 0) {
 }
 
 export function finishCopilotHud(label, hideDelayMs = 2200) {
-  showCopilotHud(label || copilotHud.label || '操作已完成', 'done', hideDelayMs)
+  showCopilotHud(label || copilotHud.label || t('m5275'), 'done', hideDelayMs)
 }
 
 export async function dispatchAssistantUiEffect(effect) {

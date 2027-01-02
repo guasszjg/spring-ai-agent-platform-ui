@@ -2,41 +2,41 @@
   <div class="gateway-section-content">
     <GatewayActiveCard
       icon="fa-solid fa-book-atlas"
-      primary-label="生效中"
-      :primary="activeDify ? { name: activeDify.name, model: activeDify.baseUrl, meta: [activeDify.description || '无备注'] } : null"
+      :primary-label="$t('e001')"
+      :primary="activeDify ? { name: activeDify.name, model: activeDify.baseUrl, meta: [activeDify.description || $t('m1078')] } : null"
       :fallback-enabled="false"
-      note="Dify 知识库的数据存在对应的 Dify 实例里，换实例数据不会跟着走，所以不设备用。"
-      empty-text="未设置（知识库只用平台内置引擎）"
+      :note="$t('e002')"
+      :empty-text="$t('m1079')"
     >
-      <button type="button" class="btn-refresh" :disabled="loading" title="刷新" @click="refresh">
+      <button type="button" class="btn-refresh" :disabled="loading" :title="$t('m0006')" @click="refresh">
         <i class="fa-solid fa-rotate" :class="{ 'fa-spin': loading }"></i>
       </button>
       <button class="btn-create-agent" @click="openCreateDify">
-        <i class="fa-solid fa-plus"></i><span>接入 Dify 实例</span>
+        <i class="fa-solid fa-plus"></i><span>{{ $t('m1080') }}</span>
       </button>
     </GatewayActiveCard>
 
     <!-- Dify 实例列表 -->
     <div class="gw-list-toolbar">
-      <div class="gw-list-title">Dify 实例列表 <span class="gw-list-badge">{{ difys.length }}</span></div>
+      <div class="gw-list-title">{{ $t('m1081') }} <span class="gw-list-badge">{{ difys.length }}</span></div>
     </div>
     <div class="table-view-card gateway-table-card">
       <table class="agent-table">
         <thead>
           <tr>
-            <th style="min-width: 180px;">Dify 实例名称</th>
-            <th style="min-width: 220px;">服务地址 (Base URL)</th>
+            <th style="min-width: 180px;">{{ $t('m1082') }}</th>
+            <th style="min-width: 220px;">{{ $t('m1083') }}</th>
             <th style="min-width: 180px;">Dataset API Key</th>
-            <th style="min-width: 100px;">连通状态</th>
-            <th style="min-width: 120px;">当前生效状态</th>
-            <th style="min-width: 180px; text-align:right;">操作管理</th>
+            <th style="min-width: 100px;">{{ $t('m1084') }}</th>
+            <th style="min-width: 120px;">{{ $t('m1085') }}</th>
+            <th style="min-width: 180px; text-align:right;">{{ $t('m0495') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="!difys.length">
             <td colspan="6" style="text-align:center; padding: 40px; color: var(--text-muted);">
               <i class="fa-solid fa-book-atlas" style="font-size: 28px; margin-bottom: 8px; display:block; opacity:0.4;"></i>
-              暂无 Dify 接入配置，点击上方“接入 Dify 实例”录入
+              {{ $t('m1086') }}
             </td>
           </tr>
           <tr v-for="d in pagedDifys" :key="d.id">
@@ -47,7 +47,7 @@
                 </div>
                 <div>
                   <div class="table-agent-title">{{ d.name }}</div>
-                  <div class="table-agent-code">{{ d.description || '自建 Dify 知识库实例' }}</div>
+                  <div class="table-agent-code">{{ d.description || $t('m1087') }}</div>
                 </div>
               </div>
             </td>
@@ -60,13 +60,13 @@
             <td>
               <div class="badge-status" :class="d.lastProbeStatus === 'SUCCESS' ? 'badge-success' : (d.lastProbeStatus === 'FAILED' ? 'badge-danger' : 'badge-warning')">
                 <span class="status-dot"></span>
-                <span>{{ d.lastProbeStatus === 'SUCCESS' ? '就绪' : (d.lastProbeStatus === 'FAILED' ? '异常' : '未测试') }}</span>
+                <span>{{ d.lastProbeStatus === 'SUCCESS' ? $t('m1088') : (d.lastProbeStatus === 'FAILED' ? $t('m0323') : $t('m1089')) }}</span>
               </div>
             </td>
             <td>
-              <span v-if="d.isActive" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> 当前生效中</span>
-              <button v-else class="btn-activate-action" title="设为当前生效的 Dify 知识库引擎" @click="activateDify(d)">
-                <i class="fa-solid fa-bolt"></i> 设为生效
+              <span v-if="d.isActive" class="active-badge-tag"><i class="fa-solid fa-circle-check"></i> {{ $t('m1090') }}</span>
+              <button v-else class="btn-activate-action" :title="$t('m1091')" @click="activateDify(d)">
+                <i class="fa-solid fa-bolt"></i> {{ $t('m1092') }}
               </button>
             </td>
             <td style="text-align:right;">
@@ -77,16 +77,16 @@
                     'probe-btn-success': d.lastProbeStatus === 'SUCCESS',
                     'probe-btn-fail': d.lastProbeStatus === 'FAILED'
                   }"
-                  :title="d.lastProbeMessage || '测试 Dify 连通性'"
+                  :title="d.lastProbeMessage || $t('m1093')"
                   :disabled="probingDifyId === d.id"
                   @click="probeDify(d)"
                 >
                   <i :class="probingDifyId === d.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-plug-circle-check'"></i>
                 </button>
-                <button class="btn-card-action btn-action-icon" title="编辑配置" @click="openEditDify(d)">
+                <button class="btn-card-action btn-action-icon" :title="$t('m1094')" @click="openEditDify(d)">
                   <i class="fa-regular fa-pen-to-square"></i>
                 </button>
-                <button class="btn-card-action btn-action-icon btn-action-danger" title="删除实例" @click="removeDify(d)">
+                <button class="btn-card-action btn-action-icon btn-action-danger" :title="$t('m1095')" @click="removeDify(d)">
                   <i class="fa-regular fa-trash-can"></i>
                 </button>
               </div>
@@ -102,7 +102,7 @@
       :total="difyTotal"
       :total-pages="difyTotalPages"
       :size-options="difySizeOptions"
-      unit="个 Dify 实例"
+      :unit="$t('m1096')"
     />
 
     <!-- ======================================================== -->
@@ -111,54 +111,54 @@
     <div class="modal-backdrop" :class="{ open: difyModalOpen }">
       <div class="modal-dialog gw-modal gw-modal-md">
         <div class="modal-header">
-          <h3>{{ difyForm.id ? '编辑 Dify 知识引擎实例' : '接入 Dify 知识引擎实例' }}</h3>
+          <h3>{{ difyForm.id ? $t('m1097') : $t('m1098') }}</h3>
           <button class="btn-modal-close" @click="difyModalOpen = false"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <form @submit.prevent="saveDify">
           <div class="modal-body gw-modal-body">
             <div class="gw-cols">
             <section class="gw-col">
-            <div class="gw-col-title">基本信息</div>
+            <div class="gw-col-title">{{ $t('m1099') }}</div>
             <div class="form-group">
-              <label class="form-label">实例名称 *</label>
-              <input v-model="difyForm.name" class="form-control-styled" placeholder="如 阿里云生产 Dify 知识库" required>
+              <label class="form-label">{{ $t('m1100') }}</label>
+              <input v-model="difyForm.name" class="form-control-styled" :placeholder="$t('m1101')" required>
             </div>
 
             <div class="form-group">
-              <label class="form-label">描述备注 (可选)</label>
-              <input v-model="difyForm.description" class="form-control-styled" placeholder="用于区分环境，如 测试环境/专用客服知识库">
+              <label class="form-label">{{ $t('m1102') }}</label>
+              <input v-model="difyForm.description" class="form-control-styled" :placeholder="$t('m1103')">
             </div>
 
             <label class="gateway-enable-row">
               <input v-model="difyForm.isActive" type="checkbox">
-              <span>保存后直接设为系统全局生效的 Dify 实例</span>
+              <span>{{ $t('m1104') }}</span>
             </label>
             </section>
 
             <section class="gw-col">
-            <div class="gw-col-title">连接与鉴权</div>
+            <div class="gw-col-title">{{ $t('m1105') }}</div>
             <div class="form-group">
-              <label class="form-label">Dify 服务器 API 地址 (Base URL) *</label>
-              <input v-model="difyForm.baseUrl" class="form-control-styled" placeholder="如 https://dify.example.com/v1" required>
-              <p class="gateway-field-hint">请填写 Dify API 服务地址（需包含 <code>/v1</code> 后缀，系统将自动校验和补齐）。</p>
+              <label class="form-label">{{ $t('m1106') }}</label>
+              <input v-model="difyForm.baseUrl" class="form-control-styled" :placeholder="$t('m1107')" required>
+              <p class="gateway-field-hint">{{ $t('m1108') }} <code>/v1</code> {{ $t('m1109') }}</p>
             </div>
 
             <div class="form-group">
               <label class="form-label">Dify Dataset API Key *</label>
               <div v-if="difyForm.apiKeyMasked" class="gateway-saved-key">
-                <span>已保存密钥</span>
+                <span>{{ $t('m1110') }}</span>
                 <code>{{ difyForm.apiKeyMasked }}</code>
-                <em>已加密存储，留空则保持不变</em>
+                <em>{{ $t('m1111') }}</em>
               </div>
               <input
                 v-model="difyForm.apiKey"
                 type="password"
                 class="form-control-styled"
                 autocomplete="new-password"
-                :placeholder="difyForm.apiKeyMasked ? '若无需更换密钥，此处留空' : 'dataset-xxxxxx'"
+                :placeholder="difyForm.apiKeyMasked ? $t('m1112') : 'dataset-xxxxxx'"
                 :required="!difyForm.id"
               >
-              <p class="gateway-field-hint">请在 Dify 控制台进入知识库创建「知识库 API 密钥 (Dataset API Key)」，以 <code>dataset-</code> 开头。</p>
+              <p class="gateway-field-hint">{{ $t('m1113') }} <code>dataset-</code> {{ $t('m1114') }}</p>
             </div>
             </section>
             </div>
@@ -168,8 +168,8 @@
               <i :class="difyTestResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
               <span>{{ difyTestResult.message }}</span>
             </div>
-            <span v-else class="gw-test-status gw-test-idle">保存前建议先测试连通性</span>
-            <button type="button" class="btn-secondary" @click="difyModalOpen = false">取消</button>
+            <span v-else class="gw-test-status gw-test-idle">{{ $t('m1115') }}</span>
+            <button type="button" class="btn-secondary" @click="difyModalOpen = false">{{ $t('m0175') }}</button>
             <button
               type="button"
               class="btn-secondary gateway-test-btn"
@@ -181,10 +181,10 @@
               @click="testDifyInModal"
             >
               <i :class="testingDify ? 'fa-solid fa-spinner fa-spin' : (difyTestResult ? (difyTestResult.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark') : 'fa-solid fa-plug-circle-check')"></i>
-              <span>{{ testingDify ? '测试中...' : (difyTestResult ? (difyTestResult.success ? '测试通过' : '测试失败') : '测试连通性') }}</span>
+              <span>{{ testingDify ? $t('m1116') : (difyTestResult ? (difyTestResult.success ? $t('m1117') : $t('m1118')) : $t('m1119')) }}</span>
             </button>
             <button type="submit" class="btn-create-agent" :disabled="savingDify">
-              {{ savingDify ? '保存中...' : '保存接入' }}
+              {{ savingDify ? $t('m0524') : $t('m1120') }}
             </button>
           </div>
         </form>
@@ -194,6 +194,7 @@
 </template>
 
 <script setup>
+import { t } from '../../i18n'
 import { confirmDialog } from '../../composables/useConfirm'
 import { findAssistantResource, fillAssistantDraft } from '../../composables/useAssistantUiBridge'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -268,11 +269,11 @@ function openEditDify(item) {
 
 async function testDifyInModal() {
   if (!difyForm.baseUrl.trim()) {
-    showToast('请先填写 Dify 服务器地址再测试', 'error')
+    showToast(t('m1122'), 'error')
     return
   }
   if (!difyForm.id && !difyForm.apiKey.trim()) {
-    showToast('请先填写 Dataset API Key 再测试', 'error')
+    showToast(t('m1123'), 'error')
     return
   }
   testingDify.value = true
@@ -285,12 +286,12 @@ async function testDifyInModal() {
   testingDify.value = false
   difyTestResult.value = {
     success: !!res.success,
-    message: res.message || (res.success ? '连通正常' : '连通失败')
+    message: res.message || (res.success ? t('m1124') : t('m1125'))
   }
   if (res.success) {
-    showToast(res.message || 'Dify 连通正常', 'success')
+    showToast(res.message || t('m1126'), 'success')
   } else {
-    showToast(res.message || '连通失败', 'error')
+    showToast(res.message || t('m1125'), 'error')
   }
 }
 
@@ -304,11 +305,11 @@ async function loadDifys() {
 async function saveDify() {
   if (savingDify.value) return
   if (!difyForm.name.trim() || !difyForm.baseUrl.trim()) {
-    showToast('请填写实例名称与服务器 API 地址', 'error')
+    showToast(t('m1127'), 'error')
     return
   }
   if (!difyForm.id && !difyForm.apiKey.trim()) {
-    showToast('请填写 Dify Dataset API Key', 'error')
+    showToast(t('m1128'), 'error')
     return
   }
   savingDify.value = true
@@ -325,32 +326,32 @@ async function saveDify() {
     : await http.post('/api/model-gateway/dify', payload)
   savingDify.value = false
   if (res.success) {
-    showToast(res.message || 'Dify 实例已接入', 'success')
+    showToast(res.message || t('m1129'), 'success')
     difyModalOpen.value = false
     await loadDifys()
   } else {
-    showToast(res.message || '保存失败', 'error')
+    showToast(res.message || t('m0181'), 'error')
   }
 }
 
 async function activateDify(item) {
   const res = await http.post(`/api/model-gateway/dify/${item.id}/activate`)
   if (res.success) {
-    showToast(`已成功激活【${item.name}】作为当前 Dify 知识库引擎`, 'success')
+    showToast(t('m1130', { p0: item.name }), 'success')
     await loadDifys()
   } else {
-    showToast(res.message || '激活失败', 'error')
+    showToast(res.message || t('m1131'), 'error')
   }
 }
 
 async function removeDify(item) {
-  if (!await confirmDialog(`确定删除 Dify 接入实例【${item.name}】吗？`)) return
+  if (!await confirmDialog(t('m1132', { p0: item.name }))) return
   const res = await http.delete(`/api/model-gateway/dify/${item.id}`)
   if (res.success) {
-    showToast('Dify 实例已删除', 'success')
+    showToast(t('m1133'), 'success')
     await loadDifys()
   } else {
-    showToast(res.message || '删除失败', 'error')
+    showToast(res.message || t('m0433'), 'error')
   }
 }
 
@@ -359,9 +360,9 @@ async function probeDify(item) {
   const res = await http.post(`/api/model-gateway/dify/${item.id}/probe`)
   probingDifyId.value = ''
   if (res.success) {
-    showToast(res.message || 'Dify 连通正常', 'success')
+    showToast(res.message || t('m1126'), 'success')
   } else {
-    showToast(res.message || '连通失败', 'error')
+    showToast(res.message || t('m1125'), 'error')
   }
   await loadDifys()
 }
@@ -384,9 +385,9 @@ async function refresh() {
 
 const status = computed(() => {
   const a = activeDify.value
-  if (!a) return { state: 'off', text: '未接入（可选）' }
-  if (a.lastProbeStatus === 'FAILED') return { state: 'warn', text: a.name + ' 连通异常' }
-  return { state: 'ok', text: '已接入：' + a.name }
+  if (!a) return { state: 'off', text: t('m1134') }
+  if (a.lastProbeStatus === 'FAILED') return { state: 'warn', text: a.name + t('m1135') }
+  return { state: 'ok', text: t('m1136') + a.name }
 })
 
 watch(status, (value) => emit('status', value), { immediate: true })

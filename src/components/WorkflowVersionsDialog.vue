@@ -1,39 +1,39 @@
 <template>
   <dialog ref="dialog" class="wv" aria-labelledby="wv-title" closedby="any">
     <header class="wv-head">
-      <h2 id="wv-title">版本与上线</h2>
-      <button type="button" class="wv-x" aria-label="关闭" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
+      <h2 id="wv-title">{{ $t('m5201') }}</h2>
+      <button type="button" class="wv-x" :aria-label="$t('m0381')" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
     </header>
 
     <section class="wv-status" :class="{ live: online }">
       <span class="wv-dot" aria-hidden="true"></span>
       <div class="wv-status-text">
-        <b>{{ online ? `线上 v${release.version}` : release.state === 'OFFLINE' ? '已下线' : '未上线' }}</b>
-        <span>{{ online ? (current?.note || '无说明') + ' · 正在对外服务' : '外部调用会被拒绝，选一个版本上线' }}</span>
+        <b>{{ online ? $t('m5202', { p0: release.version }) : release.state === 'OFFLINE' ? $t('m5007') : $t('m4252') }}</b>
+        <span>{{ online ? (current?.note || $t('m5203')) + $t('m5204') : $t('m5205') }}</span>
       </div>
-      <button v-if="online && !archived" type="button" class="wv-btn" :disabled="busy" @click="ask('offline')">下线</button>
+      <button v-if="online && !archived" type="button" class="wv-btn" :disabled="busy" @click="ask('offline')">{{ $t('m5206') }}</button>
     </section>
     <div v-if="online && canary" class="wv-canary">
-      <span><i class="fa-solid fa-flask" aria-hidden="true"></i> 灰度中：v{{ canary.version }} 接 {{ canary.percent }}% 的会话{{ canary.channels.length ? '（' + canary.channels.map(c => CHANNELS[c]).join('、') + '）' : '' }}</span>
-      <button type="button" class="wv-btn" :disabled="busy" @click="stopCanary">停止灰度</button>
-      <button type="button" class="wv-btn primary" :disabled="busy" @click="promote">全量上线</button>
+      <span><i class="fa-solid fa-flask" aria-hidden="true"></i> {{ $t('m5207') }}{{ canary.version }} {{ $t('m5208') }} {{ canary.percent }}{{ $t('m5209') }}{{ canary.channels.length ? '（' + canary.channels.map(c => CHANNELS[c]).join('、') + '）' : '' }}</span>
+      <button type="button" class="wv-btn" :disabled="busy" @click="stopCanary">{{ $t('m5210') }}</button>
+      <button type="button" class="wv-btn primary" :disabled="busy" @click="promote">{{ $t('m5211') }}</button>
     </div>
     <form v-if="pending?.type === 'offline'" class="wv-confirm wv-confirm-top" @submit.prevent="confirm">
-      <span>下线后调用立即被拒绝。</span>
-      <input v-model.trim="reason" type="text" maxlength="200" autocomplete="off" placeholder="原因（可不填）" aria-label="下线原因">
-      <button type="button" class="wv-btn" @click="pending = null">取消</button>
-      <button type="submit" class="wv-btn danger" :disabled="busy">确认下线</button>
+      <span>{{ $t('m5212') }}</span>
+      <input v-model.trim="reason" type="text" maxlength="200" autocomplete="off" :placeholder="$t('m5213')" :aria-label="$t('m5214')">
+      <button type="button" class="wv-btn" @click="pending = null">{{ $t('m0175') }}</button>
+      <button type="submit" class="wv-btn danger" :disabled="busy">{{ $t('m5215') }}</button>
     </form>
 
     <div class="wv-bar">
-      <div class="wv-tabs" role="tablist" aria-label="版本与记录">
-        <button type="button" role="tab" :aria-selected="tab === 'versions'" :class="{ active: tab === 'versions' }" @click="switchTab('versions')">版本 <em>{{ versions.length }}</em></button>
-        <button type="button" role="tab" :aria-selected="tab === 'diff'" :class="{ active: tab === 'diff' }" @click="compare()">对比</button>
-        <button type="button" role="tab" :aria-selected="tab === 'logs'" :class="{ active: tab === 'logs' }" @click="switchTab('logs')">上线记录 <em>{{ releases.length }}</em></button>
+      <div class="wv-tabs" role="tablist" :aria-label="$t('m5216')">
+        <button type="button" role="tab" :aria-selected="tab === 'versions'" :class="{ active: tab === 'versions' }" @click="switchTab('versions')">{{ $t('m4526') }} <em>{{ versions.length }}</em></button>
+        <button type="button" role="tab" :aria-selected="tab === 'diff'" :class="{ active: tab === 'diff' }" @click="compare()">{{ $t('m0343') }}</button>
+        <button type="button" role="tab" :aria-selected="tab === 'logs'" :class="{ active: tab === 'logs' }" @click="switchTab('logs')">{{ $t('m5217') }} <em>{{ releases.length }}</em></button>
       </div>
       <label v-if="tab === 'versions'" class="wv-search">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input v-model="query" type="search" autocomplete="off" placeholder="搜版本号、说明、发布人" aria-label="搜索版本" @keydown.enter.prevent>
+        <input v-model="query" type="search" autocomplete="off" :placeholder="$t('m5218')" :aria-label="$t('m5219')" @keydown.enter.prevent>
       </label>
     </div>
     <p v-if="error" class="wv-error" role="alert">{{ error }}</p>
@@ -41,49 +41,49 @@
     <div class="wv-body">
       <WorkflowDiffPanel v-if="tab === 'diff'" :workflow-id="workflowId" :versions="versions" :start="diffStart" />
       <table v-else-if="tab === 'versions'" class="wv-table">
-        <thead><tr><th scope="col">版本</th><th scope="col">说明</th><th scope="col">发布</th><th scope="col" class="end">操作</th></tr></thead>
+        <thead><tr><th scope="col">{{ $t('m4526') }}</th><th scope="col">{{ $t('m0085') }}</th><th scope="col">{{ $t('m5220') }}</th><th scope="col" class="end">{{ $t('m1475') }}</th></tr></thead>
         <tbody>
           <template v-for="v in paged" :key="v.id">
             <tr :class="{ live: v.online }">
-              <td class="num">v{{ v.version }} <span v-if="v.online" class="wv-tag">线上</span></td>
+              <td class="num">v{{ v.version }} <span v-if="v.online" class="wv-tag">{{ $t('m5221') }}</span></td>
               <td class="note" :title="v.note">{{ v.note || '—' }}</td>
               <td class="who"><span>{{ v.publishedByName }}</span><small>{{ formatTime(v.publishedAt) }}</small></td>
               <td class="end">
                 <template v-if="!v.online && !archived">
-                  <button type="button" class="wv-link" :disabled="busy" @click="ask('online', v)">{{ online ? '切换' : '上线' }}</button>
-                  <button v-if="online" type="button" class="wv-link" :disabled="busy" @click="ask('canary', v)">灰度</button>
-                  <button type="button" class="wv-link danger" :disabled="busy" @click="ask('delete', v)">删除</button>
+                  <button type="button" class="wv-link" :disabled="busy" @click="ask('online', v)">{{ online ? $t('m5222') : $t('m5223') }}</button>
+                  <button v-if="online" type="button" class="wv-link" :disabled="busy" @click="ask('canary', v)">{{ $t('m5224') }}</button>
+                  <button type="button" class="wv-link danger" :disabled="busy" @click="ask('delete', v)">{{ $t('m0327') }}</button>
                 </template>
-                <button type="button" class="wv-link" @click="compare(v)">对比</button>
+                <button type="button" class="wv-link" @click="compare(v)">{{ $t('m0343') }}</button>
               </td>
             </tr>
             <tr v-if="pending?.version?.id === v.id" class="wv-confirm-row">
               <td colspan="4">
                 <form class="wv-confirm" @submit.prevent="confirm">
                   <template v-if="pending.type === 'online'">
-                    <span>让 v{{ v.version }} 对外服务？</span>
-                    <input v-model.trim="reason" type="text" maxlength="200" autocomplete="off" placeholder="原因（可不填，记到上线记录）" aria-label="上线原因">
+                    <span>{{ $t('m5225') }}{{ v.version }} {{ $t('m5226') }}</span>
+                    <input v-model.trim="reason" type="text" maxlength="200" autocomplete="off" :placeholder="$t('m5227')" :aria-label="$t('m5228')">
                   </template>
                   <template v-else-if="pending.type === 'canary'">
-                    <label class="wv-inline">给 v{{ v.version }} <input v-model.number="percent" class="wv-num" type="number" min="1" max="99" required> % 的会话</label>
+                    <label class="wv-inline">{{ $t('m5229') }}{{ v.version }} <input v-model.number="percent" class="wv-num" type="number" min="1" max="99" required> {{ $t('m5209') }}</label>
                     <fieldset class="wv-channels">
-                      <legend>只对这些来源（都不选 = 全部）</legend>
+                      <legend>{{ $t('m5230') }}</legend>
                       <label v-for="(label, key) in CHANNELS" :key="key"><input v-model="channels" type="checkbox" :value="key"> {{ label }}</label>
                     </fieldset>
                   </template>
-                  <span v-else class="grow">删除 v{{ v.version }}？删掉后不能恢复上线。</span>
-                  <button type="button" class="wv-btn" @click="pending = null">取消</button>
-                  <button type="submit" class="wv-btn" :class="pending.type === 'delete' ? 'danger' : 'primary'" :disabled="busy">{{ { delete: '确认删除', canary: '开始灰度', online: '确认上线' }[pending.type] }}</button>
+                  <span v-else class="grow">{{ $t('m5231') }}{{ v.version }}{{ $t('m5232') }}</span>
+                  <button type="button" class="wv-btn" @click="pending = null">{{ $t('m0175') }}</button>
+                  <button type="submit" class="wv-btn" :class="pending.type === 'delete' ? 'danger' : 'primary'" :disabled="busy">{{ { delete: $t('m0531'), canary: $t('m5233'), online: $t('m5234') }[pending.type] }}</button>
                 </form>
               </td>
             </tr>
           </template>
-          <tr v-if="!paged.length"><td colspan="4" class="wv-empty">{{ versions.length ? '没有匹配的版本' : '还没有发布过。先点右上角「发布」。' }}</td></tr>
+          <tr v-if="!paged.length"><td colspan="4" class="wv-empty">{{ versions.length ? $t('m5235') : $t('m5236') }}</td></tr>
         </tbody>
       </table>
 
       <table v-else class="wv-table">
-        <thead><tr><th scope="col">时间</th><th scope="col">操作人</th><th scope="col">动作</th><th scope="col">原因</th></tr></thead>
+        <thead><tr><th scope="col">{{ $t('m2470') }}</th><th scope="col">{{ $t('m4917') }}</th><th scope="col">{{ $t('m5237') }}</th><th scope="col">{{ $t('m2969') }}</th></tr></thead>
         <tbody>
           <tr v-for="(log, i) in paged" :key="i">
             <td class="num plain">{{ formatTime(log.at) }}</td>
@@ -91,22 +91,23 @@
             <td>{{ ACTIONS[log.action] }}{{ log.fromVersion ? ` v${log.fromVersion}` : '' }}{{ log.toVersion ? ` → v${log.toVersion}` : '' }}</td>
             <td class="note" :title="log.reason">{{ log.reason || '—' }}</td>
           </tr>
-          <tr v-if="!paged.length"><td colspan="4" class="wv-empty">还没有记录</td></tr>
+          <tr v-if="!paged.length"><td colspan="4" class="wv-empty">{{ $t('m5238') }}</td></tr>
         </tbody>
       </table>
     </div>
 
     <footer v-if="tab !== 'diff'" class="wv-pager">
-      <span>共 {{ rows.length }} 条</span>
-      <select v-model.number="size" aria-label="每页条数"><option v-for="n in [10, 20, 50]" :key="n" :value="n">{{ n }} 条/页</option></select>
-      <button type="button" class="wv-btn" :disabled="page <= 1" @click="page--">上一页</button>
+      <span>{{ $t('m0038') }} {{ rows.length }} {{ $t('m0562') }}</span>
+      <select v-model.number="size" :aria-label="$t('m3359')"><option v-for="n in [10, 20, 50]" :key="n" :value="n">{{ n }} {{ $t('m1425') }}</option></select>
+      <button type="button" class="wv-btn" :disabled="page <= 1" @click="page--">{{ $t('m0242') }}</button>
       <span>{{ page }} / {{ pages }}</span>
-      <button type="button" class="wv-btn" :disabled="page >= pages" @click="page++">下一页</button>
+      <button type="button" class="wv-btn" :disabled="page >= pages" @click="page++">{{ $t('m0245') }}</button>
     </footer>
   </dialog>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, ref, watch } from 'vue'
 import { http } from '../api/http'
 import WorkflowDiffPanel from './WorkflowDiffPanel.vue'
@@ -127,8 +128,8 @@ function compare(version) {
     : { from: live?.id || '', to: '' }
   switchTab('diff')
 }
-const ACTIONS = { ONLINE: '上线', SWITCH: '切换', OFFLINE: '下线', CANARY: '开始灰度', CANARY_OFF: '停止灰度' }
-const CHANNELS = { api: '开放接口', share: '分享链接', im: 'IM 渠道' }
+const ACTIONS = { get ONLINE() { return t('m5223') }, get SWITCH() { return t('m5222') }, get OFFLINE() { return t('m5206') }, get CANARY() { return t('m5233') }, get CANARY_OFF() { return t('m5210') } }
+const CHANNELS = { get api() { return t('m2865') }, get share() { return t('m2866') }, get im() { return t('m5239') } }
 const canary = ref(null)
 const percent = ref(10)
 const channels = ref([])
@@ -183,7 +184,7 @@ async function load() {
   ])
   canary.value = r.data?.canary || null
   const failed = [v, l].find(r => !r.success)
-  if (failed) error.value = failed.message || '加载失败'
+  if (failed) error.value = failed.message || t('m1570')
   versions.value = v.data || []
   releases.value = l.data || []
 }
@@ -192,7 +193,7 @@ async function setCanary(body) {
   busy.value = true
   error.value = ''
   const res = await http.put(`/api/workflows/${props.workflowId}/release-rules/canary`, body)
-  if (!res.success) error.value = res.message || '操作失败'
+  if (!res.success) error.value = res.message || t('m0946')
   pending.value = null
   await load()
   busy.value = false
@@ -225,7 +226,7 @@ async function confirm() {
     : type === 'offline'
       ? await http.post(`${base}/offline`, { revision: props.release.revision, reason: reason.value })
       : await http.del(`${base}/versions/${version.id}`)
-  if (!res.success) error.value = res.message || '操作失败'
+  if (!res.success) error.value = res.message || t('m0946')
   // 删除和失败后都取一次最新状态（别人可能刚改过上线版本）
   const latest = res.success && type !== 'delete' ? res : await http.get(base)
   if (latest.success) emit('changed', latest.data)

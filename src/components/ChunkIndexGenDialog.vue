@@ -1,46 +1,45 @@
 <template>
   <div class="modal-backdrop" :class="{ open }">
-    <div class="modal-dialog cig-dialog" role="dialog" aria-label="生成补充索引">
+    <div class="modal-dialog cig-dialog" role="dialog" :aria-label="$t('m0949')">
       <div class="modal-header">
-        <h3>生成补充索引<template v-if="docName"> - {{ docName }}</template></h3>
+        <h3>{{ $t('m0949') }}<template v-if="docName"> - {{ docName }}</template></h3>
         <button type="button" class="btn-modal-close" :disabled="starting" @click="$emit('close')"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <p class="cig-hint">
-          让 AI 给每个分块想几个顾客会怎么问。审核通过后，这些问题只用来帮忙找到分块，回答时仍用分块原文。
-          结果先进「知识审核 → 文档补充索引」，在后台运行，可以离开页面。
+          {{ $t('m0950') }}
         </p>
 
         <div class="cig-field">
-          <span class="cig-label">每块生成</span>
+          <span class="cig-label">{{ $t('m0951') }}</span>
           <div class="cig-seg">
-            <label v-for="n in [1, 2, 3]" :key="n"><input v-model.number="perChunk" type="radio" :value="n"> {{ n }} 个</label>
+            <label v-for="n in [1, 2, 3]" :key="n"><input v-model.number="perChunk" type="radio" :value="n"> {{ n }} {{ $t('m0566') }}</label>
           </div>
         </div>
 
-        <div v-if="loading" class="cig-est"><i class="fa-solid fa-spinner fa-spin"></i> 正在估算…</div>
+        <div v-if="loading" class="cig-est"><i class="fa-solid fa-spinner fa-spin"></i> {{ $t('m0567') }}</div>
         <div v-else-if="estimate" class="cig-est">
-          <div class="cig-row"><span>分块</span><strong>{{ estimate.count }} 个</strong>
-            <span v-if="estimate.skippedDone" class="cig-muted">（另有 {{ estimate.skippedDone }} 个已生成过，跳过）</span></div>
-          <div class="cig-row"><span>调用</span><strong>约 {{ estimate.calls }} 次</strong>
-            <span class="cig-muted">约 {{ (estimate.estimatedTokens || 0).toLocaleString() }} tokens</span></div>
-          <div class="cig-row"><span>模型</span>
+          <div class="cig-row"><span>{{ $t('m0952') }}</span><strong>{{ estimate.count }} {{ $t('m0566') }}</strong>
+            <span v-if="estimate.skippedDone" class="cig-muted">{{ $t('m0568') }} {{ estimate.skippedDone }} {{ $t('m0953') }}</span></div>
+          <div class="cig-row"><span>{{ $t('m0272') }}</span><strong>{{ $t('m0570') }} {{ estimate.calls }} {{ $t('m0273') }}</strong>
+            <span class="cig-muted">{{ $t('m0570') }} {{ (estimate.estimatedTokens || 0).toLocaleString() }} tokens</span></div>
+          <div class="cig-row"><span>{{ $t('m0571') }}</span>
             <strong v-if="estimate.provider">{{ estimate.provider }} / {{ estimate.model }}</strong>
-            <strong v-else class="cig-bad">{{ estimate.routeError || '没有可用的模型' }}</strong>
-            <span v-if="estimate.local === true" class="cig-tag is-local">本地 / 内网</span>
-            <span v-else-if="estimate.local === false" class="cig-tag is-cloud">云端：文档内容会发往云端</span>
+            <strong v-else class="cig-bad">{{ estimate.routeError || $t('m0572') }}</strong>
+            <span v-if="estimate.local === true" class="cig-tag is-local">{{ $t('m0573') }}</span>
+            <span v-else-if="estimate.local === false" class="cig-tag is-cloud">{{ $t('m0954') }}</span>
           </div>
           <p v-if="estimate.notice" class="cig-warn">{{ estimate.notice }}</p>
-          <p v-if="estimate.running" class="cig-warn">这个知识库正在生成补充索引，请等它完成或先在审核页停止。</p>
-          <p v-if="!estimate.count" class="cig-warn">没有需要生成的分块（太短、已停用、图片或都已生成过）。</p>
-          <p class="cig-muted cig-tip">模型在模型网关「按用途设置默认模型 → 后台生成」里设置。</p>
+          <p v-if="estimate.running" class="cig-warn">{{ $t('m0955') }}</p>
+          <p v-if="!estimate.count" class="cig-warn">{{ $t('m0956') }}</p>
+          <p class="cig-muted cig-tip">{{ $t('m0957') }}</p>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" :disabled="starting" @click="$emit('close')">取消</button>
+        <button type="button" class="btn-secondary" :disabled="starting" @click="$emit('close')">{{ $t('m0175') }}</button>
         <button type="button" class="btn-create-agent" :disabled="!canStart" @click="start">
           <i :class="starting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-wand-magic-sparkles'"></i>
-          <span>开始生成</span>
+          <span>{{ $t('m0577') }}</span>
         </button>
       </div>
     </div>
@@ -48,6 +47,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import { http } from '../api/http'
 import { useToast } from '../composables/useToast'
@@ -77,7 +77,7 @@ async function loadEstimate() {
   const res = await http.post(`${base.value}/estimate`, body())
   loading.value = false
   estimate.value = res.success ? res.data : null
-  if (!res.success) showToast(res.message || '估算失败', 'error')
+  if (!res.success) showToast(res.message || t('m0451'), 'error')
 }
 
 watch(() => props.open, (v) => {
@@ -92,10 +92,10 @@ async function start() {
   const res = await http.post(base.value, body())
   starting.value = false
   if (!res.success) {
-    showToast(res.message || '启动失败', 'error', 6000)
+    showToast(res.message || t('m0452'), 'error', 6000)
     return
   }
-  showToast(res.message || '已开始生成', 'success', 5000)
+  showToast(res.message || t('m0578'), 'success', 5000)
   emit('started', res.data)
   emit('close')
 }

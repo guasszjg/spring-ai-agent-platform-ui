@@ -1,18 +1,18 @@
 <template>
   <figure class="nav-card">
     <figcaption>
-      <strong><i class="fa-solid fa-route"></i> {{ visitor ? '前往 ' + route.destination : route.deviceId + ' → ' + route.destination }}</strong>
+      <strong><i class="fa-solid fa-route"></i> {{ visitor ? $t('m3134') + route.destination : route.deviceId + ' → ' + route.destination }}</strong>
       <span>{{ route.summary }}</span>
     </figcaption>
-    <p v-if="failed">{{ visitor ? '路线图暂时加载不出来。' : '路线图加载失败，请确认本机可访问导航服务。' }}<button @click="failed = false">重新加载</button></p>
-    <button v-else class="nav-image" title="放大路线图" @click="openMap">
-      <img :src="route.mapUrl" :alt="route.destination + '路线图'" referrerpolicy="no-referrer"
+    <p v-if="failed">{{ visitor ? $t('m3135') : $t('m3136') }}<button @click="failed = false">{{ $t('m3137') }}</button></p>
+    <button v-else class="nav-image" :title="$t('m3138')" @click="openMap">
+      <img :src="route.mapUrl" :alt="route.destination + $t('m3139')" referrerpolicy="no-referrer"
            @load="$emit('loaded')" @error="failed = true" />
       <i class="fa-solid fa-expand"></i>
     </button>
-    <dialog ref="viewer" @close="expanded = false" aria-label="放大路线图" @click.self="viewer.close()">
-      <button class="close-map" @click="viewer.close()">关闭</button>
-      <img v-if="expanded" :src="route.mapUrl" :alt="route.destination + '路线图'" referrerpolicy="no-referrer" />
+    <dialog ref="viewer" @close="expanded = false" :aria-label="$t('m3138')" @click.self="viewer.close()">
+      <button class="close-map" @click="viewer.close()">{{ $t('m0381') }}</button>
+      <img v-if="expanded" :src="route.mapUrl" :alt="route.destination + $t('m3139')" referrerpolicy="no-referrer" />
     </dialog>
   </figure>
 </template>

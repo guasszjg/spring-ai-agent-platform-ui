@@ -4,24 +4,24 @@
       <span class="kpk-count">{{ chosen.length }}</span>
       <span class="kpk-names">{{ chosen.map(k => k.name).join('、') }}</span>
     </span>
-    <span v-else class="kpk-value kpk-none">请选择知识库</span>
+    <span v-else class="kpk-value kpk-none">{{ $t('m2876') }}</span>
     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
   </button>
 
   <Teleport to="body">
     <dialog ref="dialog" class="kpk" :aria-labelledby="titleId" closedby="any" @close="query = ''">
       <header class="kpk-head">
-        <h2 :id="titleId">选择知识库</h2>
-        <button type="button" class="kpk-x" aria-label="关闭" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
+        <h2 :id="titleId">{{ $t('m2877') }}</h2>
+        <button type="button" class="kpk-x" :aria-label="$t('m0381')" @click="dialog.close()"><i class="fa-solid fa-xmark"></i></button>
       </header>
       <div class="kpk-bar">
-        <div class="kpk-tabs" role="tablist" aria-label="范围">
-          <button type="button" role="tab" :aria-selected="!onlyChosen" :class="{ active: !onlyChosen }" @click="onlyChosen = false">全部 <em>{{ items.length }}</em></button>
-          <button type="button" role="tab" :aria-selected="onlyChosen" :class="{ active: onlyChosen }" @click="onlyChosen = true">已选 <em>{{ draft.length }}</em></button>
+        <div class="kpk-tabs" role="tablist" :aria-label="$t('m0044')">
+          <button type="button" role="tab" :aria-selected="!onlyChosen" :class="{ active: !onlyChosen }" @click="onlyChosen = false">{{ $t('m0223') }} <em>{{ items.length }}</em></button>
+          <button type="button" role="tab" :aria-selected="onlyChosen" :class="{ active: onlyChosen }" @click="onlyChosen = true">{{ $t('m0561') }} <em>{{ draft.length }}</em></button>
         </div>
         <label class="kpk-search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <input v-model="query" type="search" autocomplete="off" autofocus placeholder="搜知识库名称" aria-label="搜索知识库" @keydown.enter.prevent>
+          <input v-model="query" type="search" autocomplete="off" autofocus :placeholder="$t('m2878')" :aria-label="$t('m2879')" @keydown.enter.prevent>
         </label>
       </div>
       <ul class="kpk-list">
@@ -31,30 +31,31 @@
             <span class="kpk-ico" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
             <span class="kpk-text">
               <b>{{ kb.name }}</b>
-              <span v-if="kb.provider" class="kpk-desc">{{ kb.provider === 'DIFY' ? 'Dify 知识库' : '平台知识库' }}</span>
+              <span v-if="kb.provider" class="kpk-desc">{{ kb.provider === 'DIFY' ? $t('m2073') : $t('m2880') }}</span>
             </span>
           </label>
         </li>
-        <li v-if="!filtered.length" class="kpk-empty">{{ items.length ? (onlyChosen ? '还没有选知识库' : '没有匹配的知识库') : '还没有可用的知识库，先去知识中心建一个' }}</li>
+        <li v-if="!filtered.length" class="kpk-empty">{{ items.length ? (onlyChosen ? $t('m2881') : $t('m2882')) : $t('m2883') }}</li>
       </ul>
       <footer class="kpk-foot">
-        <span>共 {{ filtered.length }} 个</span>
-        <button type="button" class="kpk-btn" :disabled="page <= 1" @click="page--">上一页</button>
+        <span>{{ $t('m0038') }} {{ filtered.length }} {{ $t('m0566') }}</span>
+        <button type="button" class="kpk-btn" :disabled="page <= 1" @click="page--">{{ $t('m0242') }}</button>
         <span>{{ page }} / {{ pages }}</span>
-        <button type="button" class="kpk-btn" :disabled="page >= pages" @click="page++">下一页</button>
-        <button type="button" class="kpk-btn primary" @click="confirm">确定（{{ draft.length }}）</button>
+        <button type="button" class="kpk-btn" :disabled="page >= pages" @click="page++">{{ $t('m0245') }}</button>
+        <button type="button" class="kpk-btn primary" @click="confirm">{{ $t('m2884') }}{{ draft.length }}）</button>
       </footer>
     </dialog>
   </Teleport>
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, ref, useId, watch } from 'vue'
 
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
   items: { type: Array, default: () => [] },
-  label: { type: String, default: '选择知识库' }
+  label: { type: String, get default() { return t('m2877') } }
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -66,7 +67,7 @@ const onlyChosen = ref(false)
 const page = ref(1)
 const draft = ref([])
 
-const chosen = computed(() => props.modelValue.map(id => props.items.find(k => k.id === id) || { id, name: `不可用（${id}）` }))
+const chosen = computed(() => props.modelValue.map(id => props.items.find(k => k.id === id) || { id, name: t('m2885', { p0: id }) }))
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
   return props.items.filter(k => (!onlyChosen.value || draft.value.includes(k.id)) && (!q || (k.name || '').toLowerCase().includes(q)))

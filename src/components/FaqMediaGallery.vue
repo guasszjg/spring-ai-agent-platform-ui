@@ -4,12 +4,12 @@
     <div class="fmg-header">
       <div class="fmg-header-left">
         <i class="fa-solid fa-photo-film"></i>
-        <span>参考附件</span>
+        <span>{{ $t('m1021') }}</span>
         <span v-if="validImages.length" class="fmg-count-pill">
-          <i class="fa-regular fa-image"></i> {{ validImages.length }} 张图片
+          <i class="fa-regular fa-image"></i> {{ validImages.length }} {{ $t('m1022') }}
         </span>
         <span v-if="validVideos.length" class="fmg-count-pill fmg-count-video">
-          <i class="fa-solid fa-film"></i> {{ validVideos.length }} 个视频
+          <i class="fa-solid fa-film"></i> {{ validVideos.length }} {{ $t('m1023') }}
         </span>
       </div>
       <div class="fmg-header-right">
@@ -18,11 +18,11 @@
           type="button"
           class="fmg-auto-toggle"
           :class="{ active: autoPlay }"
-          :title="autoPlay ? '当前：图片自动轮播、视频播完自动切换，点击暂停' : '当前：已暂停自动切换，点击恢复'"
+          :title="autoPlay ? $t('m1024') : $t('m1025')"
           @click="toggleAutoPlay"
         >
           <i :class="autoPlay ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
-          <span>{{ autoPlay ? '自动轮播中' : '已暂停轮播' }}</span>
+          <span>{{ autoPlay ? $t('m1026') : $t('m1027') }}</span>
         </button>
       </div>
     </div>
@@ -37,7 +37,7 @@
         <!-- 左上角媒体类型标签 -->
         <div class="fmg-stage-badge" :class="'badge-' + currentItem.type">
           <i :class="currentItem.type === 'video' ? 'fa-solid fa-film' : 'fa-regular fa-image'"></i>
-          <span>{{ currentItem.type === 'video' ? `视频 ${currentItem.typeIndex + 1}/${validVideos.length}` : `图片 ${currentItem.typeIndex + 1}/${validImages.length}` }}</span>
+          <span>{{ currentItem.type === 'video' ? $t('m1028', { p0: currentItem.typeIndex + 1, p1: validVideos.length }) : $t('m1029', { p0: currentItem.typeIndex + 1, p1: validImages.length }) }}</span>
         </div>
 
         <!-- 右上角总序号 + 操作 -->
@@ -49,7 +49,7 @@
             v-if="currentItem.type === 'image' && !brokenImages.has(currentItem.url)"
             type="button"
             class="fmg-stage-icon-btn"
-            title="全屏查看大图"
+            :title="$t('m1030')"
             @click="openLightbox(currentItem.typeIndex)"
           >
             <i class="fa-solid fa-expand"></i>
@@ -59,7 +59,7 @@
             target="_blank"
             rel="noopener"
             class="fmg-stage-icon-btn"
-            :title="currentItem.type === 'video' ? '新窗口打开视频' : '新窗口查看原图'"
+            :title="currentItem.type === 'video' ? $t('m1031') : $t('m1032')"
           >
             <i class="fa-solid fa-up-right-from-square"></i>
           </a>
@@ -70,8 +70,8 @@
           v-if="mediaItems.length > 1"
           type="button"
           class="fmg-nav-btn fmg-nav-prev"
-          title="上一项"
-          aria-label="上一项"
+          :title="$t('m1033')"
+          :aria-label="$t('m1033')"
           @click="prevItem"
         >
           <i class="fa-solid fa-chevron-left"></i>
@@ -86,19 +86,19 @@
           >
             <div v-if="brokenImages.has(currentItem.url)" class="fmg-media-error">
               <i class="fa-regular fa-image"></i>
-              <span>图片加载失败</span>
-              <a :href="currentItem.url" target="_blank" rel="noopener" class="fmg-ext-link">新窗口打开</a>
+              <span>{{ $t('m1034') }}</span>
+              <a :href="currentItem.url" target="_blank" rel="noopener" class="fmg-ext-link">{{ $t('m1035') }}</a>
             </div>
             <button
               v-else
               type="button"
               class="fmg-image-trigger"
-              title="点击放大查看原图"
+              :title="$t('m1036')"
               @click="openLightbox(currentItem.typeIndex)"
             >
               <img
                 :src="currentItem.url"
-                :alt="`FAQ 回答附图 ${currentItem.typeIndex + 1}`"
+                :alt="$t('m1037', { p0: currentItem.typeIndex + 1 })"
                 loading="lazy"
                 referrerpolicy="no-referrer"
                 @error="markImageBroken(currentItem.url)"
@@ -130,16 +130,16 @@
               v-if="mutedFallbackActive && !videoLoadFailed"
               type="button"
               class="fmg-unmute-pill"
-              title="点击取消静音"
+              :title="$t('m1038')"
               @click="unmuteVideo"
             >
               <i class="fa-solid fa-volume-xmark"></i>
-              <span>已静音自动播放 · 点击开启声音</span>
+              <span>{{ $t('m1039') }}</span>
             </button>
             <div v-if="videoLoadFailed" class="fmg-media-error">
               <i class="fa-solid fa-triangle-exclamation"></i>
-              <span>视频加载失败，可能因格式不兼容或外链限制</span>
-              <a :href="currentItem.url" target="_blank" rel="noopener" class="fmg-ext-link">新窗口打开</a>
+              <span>{{ $t('m1040') }}</span>
+              <a :href="currentItem.url" target="_blank" rel="noopener" class="fmg-ext-link">{{ $t('m1035') }}</a>
             </div>
           </div>
         </Transition>
@@ -148,8 +148,8 @@
           v-if="mediaItems.length > 1"
           type="button"
           class="fmg-nav-btn fmg-nav-next"
-          title="下一项"
-          aria-label="下一项"
+          :title="$t('m1041')"
+          :aria-label="$t('m1041')"
           @click="nextItem"
         >
           <i class="fa-solid fa-chevron-right"></i>
@@ -192,7 +192,7 @@
               <video :src="item.url" muted preload="metadata" class="fmg-thumb-video"></video>
               <span class="fmg-thumb-video-overlay">
                 <i class="fa-solid fa-play"></i>
-                <small>视频{{ item.typeIndex + 1 }}</small>
+                <small>{{ $t('m0356') }}{{ item.typeIndex + 1 }}</small>
               </span>
             </template>
           </button>
@@ -219,7 +219,7 @@
             v-if="validImages.length > 1"
             type="button"
             class="fmg-lb-nav fmg-lb-prev"
-            title="上一张 (←)"
+            :title="$t('m1042')"
             @click="lightboxPrev"
           >
             <i class="fa-solid fa-chevron-left"></i>
@@ -227,7 +227,7 @@
 
           <img
             :src="validImages[lightboxIndex]"
-            :alt="`FAQ 附图 ${lightboxIndex + 1}`"
+            :alt="$t('m1043', { p0: lightboxIndex + 1 })"
             class="fmg-lb-img"
             referrerpolicy="no-referrer"
           />
@@ -236,7 +236,7 @@
             v-if="validImages.length > 1"
             type="button"
             class="fmg-lb-nav fmg-lb-next"
-            title="下一张 (→)"
+            :title="$t('m1044')"
             @click="lightboxNext"
           >
             <i class="fa-solid fa-chevron-right"></i>
@@ -251,11 +251,11 @@
               target="_blank"
               rel="noopener"
               class="fmg-lb-action"
-              title="新窗口查看原图"
+              :title="$t('m1032')"
             >
-              <i class="fa-solid fa-up-right-from-square"></i> 原图
+              <i class="fa-solid fa-up-right-from-square"></i> {{ $t('m1045') }}
             </a>
-            <button type="button" class="fmg-lb-action fmg-lb-close" title="关闭 (Esc)" @click="closeLightbox">
+            <button type="button" class="fmg-lb-action fmg-lb-close" :title="$t('m1046')" @click="closeLightbox">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -266,6 +266,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 const props = defineProps({
@@ -303,7 +304,7 @@ const mediaItems = computed(() => {
       type: 'image',
       url,
       typeIndex: idx,
-      label: extractName(url, `图片 ${idx + 1}`)
+      label: extractName(url, t('m1047', { p0: idx + 1 }))
     })
   })
   validVideos.value.forEach((url, idx) => {
@@ -311,7 +312,7 @@ const mediaItems = computed(() => {
       type: 'video',
       url,
       typeIndex: idx,
-      label: extractName(url, `视频 ${idx + 1}`)
+      label: extractName(url, t('m1048', { p0: idx + 1 }))
     })
   })
   return list

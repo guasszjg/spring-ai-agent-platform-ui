@@ -10,21 +10,21 @@
             <span class="about-version-badge">{{ versionLabel() || 'dev' }}</span>
             <span class="about-status-badge">
               <span class="about-status-dot"></span>
-              运行正常
+              {{ $t('m0004') }}
             </span>
           </div>
-          <p class="about-brand-desc">企业级智能体编排、知识库检索与安全治理平台</p>
+          <p class="about-brand-desc">{{ $t('m0005') }}</p>
         </div>
       </div>
       <div class="about-hero-actions">
         <button type="button" class="about-btn about-btn-ghost" :disabled="refreshing" @click="refresh">
           <RefreshCw :size="14" :class="{ 'about-spin': refreshing }" />
-          <span>刷新</span>
+          <span>{{ $t('m0006') }}</span>
         </button>
         <button type="button" class="about-btn about-btn-primary" @click="copySummary">
           <Check v-if="copied" :size="14" />
           <Copy v-else :size="14" />
-          <span>{{ copied ? '已复制' : '复制版本信息' }}</span>
+          <span>{{ copied ? $t('m0007') : $t('m0008') }}</span>
         </button>
       </div>
     </div>
@@ -32,13 +32,13 @@
     <!-- 构建与运行信息 -->
     <div class="about-section-block">
       <div class="about-section-head">
-        <h3>版本与构建信息</h3>
+        <h3>{{ $t('m0009') }}</h3>
       </div>
       <div class="about-metrics-grid">
         <div class="about-metric-card">
           <span class="about-metric-icon icon-blue"><Tag :size="18" /></span>
           <div class="about-metric-body">
-            <span class="about-metric-label">当前版本</span>
+            <span class="about-metric-label">{{ $t('m0010') }}</span>
             <span class="about-metric-value about-mono">{{ versionLabel() || 'dev' }}</span>
           </div>
         </div>
@@ -46,9 +46,9 @@
         <div class="about-metric-card">
           <span class="about-metric-icon icon-brand"><Package :size="18" /></span>
           <div class="about-metric-body">
-            <span class="about-metric-label">后端编译时间</span>
+            <span class="about-metric-label">{{ $t('m0011') }}</span>
             <span class="about-metric-value about-mono" :title="systemVersion.buildTimeFormatted || ''">
-              {{ systemVersion.buildTimeFormatted || '加载中...' }}
+              {{ systemVersion.buildTimeFormatted || $t('m0012') }}
             </span>
           </div>
         </div>
@@ -56,9 +56,9 @@
         <div class="about-metric-card">
           <span class="about-metric-icon icon-emerald"><Layers :size="18" /></span>
           <div class="about-metric-body">
-            <span class="about-metric-label">前端构建时间</span>
+            <span class="about-metric-label">{{ $t('m0013') }}</span>
             <span class="about-metric-value about-mono" :title="systemVersion.frontendBuildTime || ''">
-              {{ systemVersion.frontendBuildTime || '开发模式' }}
+              {{ systemVersion.frontendBuildTime || $t('m0014') }}
             </span>
           </div>
         </div>
@@ -66,9 +66,9 @@
         <div class="about-metric-card">
           <span class="about-metric-icon icon-amber"><Clock :size="18" /></span>
           <div class="about-metric-body">
-            <span class="about-metric-label">服务启动时间</span>
+            <span class="about-metric-label">{{ $t('m0015') }}</span>
             <span class="about-metric-value about-mono" :title="systemVersion.startedAtFormatted || ''">
-              {{ systemVersion.startedAtFormatted || '加载中...' }}
+              {{ systemVersion.startedAtFormatted || $t('m0012') }}
             </span>
           </div>
         </div>
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import { t } from '../i18n'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { Check, Clock, Copy, Layers, Package, RefreshCw, Tag } from 'lucide-vue-next'
 import AgentLogo from './AgentLogo.vue'
@@ -111,9 +112,9 @@ async function copySummary() {
       copied.value = false
       copiedTimer = null
     }, 1800)
-    showToast('版本信息已复制到剪贴板', 'success')
+    showToast(t('m0016'), 'success')
   } else {
-    showToast('复制失败', 'error')
+    showToast(t('m0017'), 'error')
   }
 }
 
