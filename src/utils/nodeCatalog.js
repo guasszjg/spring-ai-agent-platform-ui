@@ -3,7 +3,7 @@ import { t } from '../i18n'
 
 export const NODE_GROUPS = [
   { id: 'understand', get label() { return t('m5316') }, icon: 'fa-comment-medical', types: ['CLASSIFY', 'REWRITE', 'EXTRACT'] },
-  { id: 'knowledge', get label() { return t('m5317') }, icon: 'fa-book-open', types: ['FAQ', 'ENTITY', 'RETRIEVE'] },
+  { id: 'knowledge', get label() { return t('m5317') }, icon: 'fa-book-open', types: ['FAQ', 'ENTITY', 'RETRIEVE', 'DEEP_RETRIEVE'] },
   { id: 'answer', get label() { return t('m5318') }, icon: 'fa-pen', types: ['LLM', 'TEMPLATE', 'REPLY'] },
   { id: 'talk', get label() { return t('m5319') }, icon: 'fa-hand-pointer', types: ['OPTIONS', 'FORM', 'HANDOFF'] },
   { id: 'connect', get label() { return t('m5320') }, icon: 'fa-plug', types: ['TOOL', 'HTTP', 'LOOP', 'SUBFLOW', 'AGENT'] },
@@ -17,6 +17,7 @@ export const NODE_INFO = {
   FAQ: { get summary() { return t('m5332') }, get detail() { return t('m5333') }, get example() { return t('m5334') }, get outs() { return t('m5335') } },
   ENTITY: { get summary() { return t('m5336') }, get detail() { return t('m5337') }, get example() { return t('m5338') }, get outs() { return t('m5339') } },
   RETRIEVE: { get summary() { return t('m5340') }, get detail() { return t('m5341') }, get example() { return t('m5342') }, get outs() { return t('m5339') } },
+  DEEP_RETRIEVE: { get summary() { return t('deep.nodeSummary') }, get detail() { return t('deep.nodeDetail') }, get example() { return t('deep.nodeExample') }, get outs() { return t('deep.nodeOuts') } },
   LLM: { get summary() { return t('m5343') }, get detail() { return t('m5344') }, get example() { return t('m5345') }, get outs() { return t('m5346') } },
   TEMPLATE: { get summary() { return t('m5347') }, get detail() { return t('m5348') }, get example() { return t('m5349') }, get outs() { return t('m5124') } },
   REPLY: { get summary() { return t('m5350') }, get detail() { return t('m5351') }, get example() { return t('m5352') }, get outs() { return t('m5124') } },

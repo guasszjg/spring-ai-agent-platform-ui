@@ -8,6 +8,7 @@ export const NODE_TYPES = {
   BRANCH: { get label() { return t('m4886') }, icon: 'fa-code-branch' },
   FAQ: { get label() { return t('m5390') }, icon: 'fa-circle-question' },
   RETRIEVE: { get label() { return t('m2945') }, icon: 'fa-magnifying-glass' },
+  DEEP_RETRIEVE: { get label() { return t('deep.mode') }, icon: 'fa-magnifying-glass-plus' },
   LLM: { get label() { return t('m5391') }, icon: 'fa-microchip' },
   TEMPLATE: { get label() { return t('m0290') }, icon: 'fa-file-lines' },
   CLASSIFY: { get label() { return t('m5392') }, icon: 'fa-signs-post' },
@@ -31,7 +32,7 @@ export const NODE_TYPES = {
 
 // 节点颜色：画布、节点面板和模板缩略图共用
 export const NODE_TONES = {
-  START: '#3b82f6', CLASSIFY: '#8b5cf6', EXTRACT: '#a855f7', FAQ: '#10b981', RETRIEVE: '#06b6d4', LLM: '#6366f1',
+  START: '#3b82f6', CLASSIFY: '#8b5cf6', EXTRACT: '#a855f7', FAQ: '#10b981', RETRIEVE: '#06b6d4', DEEP_RETRIEVE: '#0891b2', LLM: '#6366f1',
   HTTP: '#0284c7', TRANSFORM: '#7c3aed', LOOP: '#ca8a04', SUBFLOW: '#2563eb', FORM: '#c026d3', AGENT: '#9333ea', REWRITE: '#14b8a6', ENTITY: '#22c55e', OPTIONS: '#d946ef', HANDOFF: '#ef4444', TOOL: '#f97316', BRANCH: '#0ea5e9', SET: '#eab308', TEMPLATE: '#f59e0b', REPLY: '#ec4899', END: '#64748b', NAVIGATE: '#94a3b8'
 }
 
@@ -39,6 +40,7 @@ export const NODE_TONES = {
 const PORT_LABELS = {
   FAQ: { get hit() { return t('m0352') }, get miss() { return t('m5406') }, get error() { return t('m2497') } },
   RETRIEVE: { get found() { return t('m5407') }, get empty() { return t('m5408') }, get error() { return t('m2497') } },
+  DEEP_RETRIEVE: { get complete() { return t('deep.portComplete') }, get partial() { return t('deep.portPartial') }, get empty() { return t('deep.portEmpty') }, get error() { return t('m2497') } },
   LLM: { get next() { return t('m5409') }, get error() { return t('m2497') } },
   TOOL: { get ok() { return t('m4326') }, get error() { return t('m2497') } },
   NAVIGATE: { get route() { return t('m5410') }, get candidates() { return t('m5411') }, get notfound() { return t('m5412') }, get error() { return t('m2497') }, get none() { return t('m5413') } },
@@ -65,6 +67,7 @@ export function portsOf(type, config) {
   if (type === 'FAQ' || type === 'ENTITY') return ['hit', 'miss', 'error']
   if (type === 'OPTIONS') return (config.options || []).map(o => o.port).filter(Boolean)
   if (type === 'RETRIEVE') return ['found', 'empty', 'error']
+  if (type === 'DEEP_RETRIEVE') return ['complete', 'partial', 'empty', 'error']
   if (type === 'LLM') return ['next', 'error']
   if (['TOOL', 'HTTP', 'LOOP', 'SUBFLOW', 'AGENT'].includes(type)) return ['ok', 'error']
   if (type === 'TRANSFORM') return ['next', 'error']

@@ -170,7 +170,7 @@
             <label class="wf-field">{{ $t('m6134') }}
               <select v-model="selected.data.config.evidence">
                 <option value="">{{ $t('m6135') }}</option>
-                <option v-for="n in retrieveNodes" :key="n.id" :value="n.id">{{ $t('m2945') }} {{ n.id }}</option>
+                <option v-for="n in retrieveNodes" :key="n.id" :value="n.id">{{ n.data.type === 'DEEP_RETRIEVE' ? $t('deep.mode') : $t('m2945') }} {{ n.id }}</option>
               </select>
             </label>
             
@@ -351,7 +351,7 @@
             <p class="wf-hint">{{ $t('m6212') }}</p>
           </template>
 
-          <template v-else-if="selected.data.type === 'FAQ' || selected.data.type === 'RETRIEVE' || selected.data.type === 'ENTITY'">
+          <template v-else-if="['FAQ', 'RETRIEVE', 'ENTITY', 'DEEP_RETRIEVE'].includes(selected.data.type)">
             <fieldset class="wf-row wf-kb">
               <legend>{{ $t('m6213') }}</legend>
               <div class="wf-kb-head">
@@ -378,7 +378,18 @@
             <label v-if="selected.data.type === 'FAQ'" class="wf-field">{{ $t('m6217') }}
               <input :value="selected.data.config.threshold ?? ''" type="number" min="0.5" max="1" step="0.01" inputmode="decimal" @change="setThreshold($event.target.value)">
             </label>
-            <p class="wf-hint">{{ selected.data.type === 'FAQ' ? $t('m6218') : selected.data.type === 'ENTITY' ? $t('m6219') : $t('m6220') }}</p>
+            <template v-if="selected.data.type === 'DEEP_RETRIEVE'">
+              <label class="wf-field">{{ $t('deep.profile') }}
+                <select v-model="selected.data.config.profile">
+                  <option v-for="p in ['AUTO', 'STANDARD', 'DEEP']" :key="p" :value="p">{{ $t('deep.profile' + p) }}</option>
+                </select>
+              </label>
+              <label class="wf-field">{{ $t('deep.nodeQuery') }}
+                <textarea v-model="selected.data.config.query" rows="2" maxlength="1000" :placeholder="$t('deep.nodeQueryHint')"></textarea>
+              </label>
+              <p class="wf-hint">{{ $t('deep.nodeHint') }}</p>
+            </template>
+            <p v-else class="wf-hint">{{ selected.data.type === 'FAQ' ? $t('m6218') : selected.data.type === 'ENTITY' ? $t('m6219') : $t('m6220') }}</p>
           </template>
 
           <template v-if="selected.data.type === 'LLM' || selected.data.type === 'CLASSIFY' || selected.data.type === 'REWRITE' || (selected.data.type === 'EXTRACT' && selected.data.config.fields.some(f => f.kind === 'custom'))">
@@ -627,7 +638,7 @@ function addArg(input) {
   config.args = { [name]: '', ...config.args }
   input.value = ''
 }
-const retrieveNodes = computed(() => nodes.value.filter(n => n.data.type === 'RETRIEVE'))
+const retrieveNodes = computed(() => nodes.value.filter(n => n.data.type === 'RETRIEVE' || n.data.type === 'DEEP_RETRIEVE'))
 const references = computed(() => {
   const list = []
   for (const n of nodes.value) {
@@ -636,6 +647,7 @@ const references = computed(() => {
       list.push(`{{${n.id}.message}}`)
       for (const i of n.data.config.inputs || []) if (i.name) list.push(`{{${n.id}.inputs.${i.name}}}`)
     } else if (n.data.type === 'FAQ' || n.data.type === 'ENTITY') list.push(`{{${n.id}.answer}}`)
+    else if (n.data.type === 'DEEP_RETRIEVE') list.push(...['text', 'coverage', 'stopReason', 'listComplete'].map(f => `{{${n.id}.${f}}}`))
     else if (n.data.type === 'OPTIONS') list.push(`{{${n.id}.choice}}`)
     else if (n.data.type === 'FORM') for (const f of n.data.config.fields || []) list.push(`{{${n.id}.data.${f.name}}}`)
     else if (['RETRIEVE', 'LLM', 'TEMPLATE', 'TOOL', 'REWRITE', 'SUBFLOW', 'AGENT'].includes(n.data.type)) list.push(`{{${n.id}.text}}`)
@@ -783,7 +795,7 @@ function summary(data) {
   if (data.type === 'HTTP') return data.config.url ? `${data.config.method || 'GET'} ${data.config.url}` : t('m6285')
   if (data.type === 'TRANSFORM') return (data.config.outputs || []).map(o => o.name).filter(Boolean).join('、') || t('m6280')
   if (data.type === 'LOOP') return data.config.list?.from ? t('m6286', { p0: data.config.list.from, p1: data.config.list.field }) : t('m6287')
-  if (data.type === 'FAQ' || data.type === 'RETRIEVE' || data.type === 'ENTITY') {
+  if (['FAQ', 'RETRIEVE', 'ENTITY', 'DEEP_RETRIEVE'].includes(data.type)) {
     const ids = data.config.knowledgeBaseIds || []
     if (!ids.length) return t('m6288')
     return ids.map(k => resources.knowledgeBases.find(x => x.id === k)?.name || t('m2341')).join('、')
@@ -808,6 +820,7 @@ function addNode(type, position) {
   const config = type === 'REPLY' || type === 'TEMPLATE' ? { text: '' }
     : type === 'LLM' ? { prompt: '', inheritAgentPrompt: false, useHistory: true, evidence: '' }
     : type === 'FAQ' || type === 'RETRIEVE' || type === 'ENTITY' ? { knowledgeBaseIds: [] }
+    : type === 'DEEP_RETRIEVE' ? { knowledgeBaseIds: [], profile: 'AUTO', query: '' }
     : type === 'FORM' ? { text: t('m6292'), fields: [{ name: 'name', label: t('m6293'), kind: 'text' }, { name: 'phone', label: t('m6190'), kind: 'phone' }] }
     : type === 'OPTIONS' ? { text: t('m6294'), options: [{ port: 'opt1', label: t('m6295') }, { port: 'opt2', label: t('m6296') }] }
     : type === 'HTTP' ? { method: 'GET', url: '', headers: [], body: '' }

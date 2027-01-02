@@ -153,7 +153,7 @@ const CATEGORIES = [
 function categoryOf(step) {
   const kind = step.stage === 'NODE' ? step.detail?.nodeType : step.stage
   if (['LLM', 'CLASSIFY', 'REWRITE', 'EXTRACT', 'VISION', 'AGENT'].includes(kind)) return 'model'
-  if (['RETRIEVE', 'FAQ', 'ENTITY', 'KB_RETRIEVE', 'KB_REWRITE', 'EMBEDDING', 'KB_SEARCH', 'RERANK'].includes(kind)) return 'search'
+  if (['RETRIEVE', 'DEEP_RETRIEVE', 'FAQ', 'ENTITY', 'KB_RETRIEVE', 'KB_REWRITE', 'EMBEDDING', 'KB_SEARCH', 'RERANK'].includes(kind)) return 'search'
   if (['TOOL', 'HTTP', 'LOOP'].includes(kind)) return 'tool'
   return 'other'
 }

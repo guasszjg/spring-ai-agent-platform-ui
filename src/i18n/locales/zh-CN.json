@@ -6396,6 +6396,6 @@
   "e013": "还没有可用的智能体，先去智能体页建一个",
   "e014": "还没有已上线的工作流，先建好子流程并上线",
   "e015": "还没有别的工作流",
-  "deep": { "mode": "深度检索", "pro": "专业版", "proHint": "专业版功能，本站点还没有开通", "switched": "已切换为深度检索", "profile": "档位", "profileAUTO": "自动", "profileSTANDARD": "标准", "profileDEEP": "深度", "missingReply": "查不到时的回复", "showGaps": "告诉用户缺了什么", "advanced": "高级：各项上限", "retrievals": "检索次数", "pages": "翻页数", "dataRequests": "底层请求数", "modelRequests": "模型请求数", "timeoutMs": "时限（秒）", "byProfile": "按档位", "effective": "实际生效：{profile}档 · 检索 {retrievals} 次 · 翻页 {pages} · 请求 {requests} · 模型 {models} 次 · {seconds} 秒" },
+  "deep": { "nodeSummary": "分步查资料并核对", "nodeDetail": "缺什么再查什么，只留下核对过的事实。专业版功能。", "nodeExample": "问多个条件时，逐项查清并说明缺什么", "nodeOuts": "查全了、部分、没查到、出错", "portComplete": "查全了", "portPartial": "部分", "portEmpty": "没查到", "nodeQuery": "要查的问题", "nodeQueryHint": "留空用用户原话，可引用变量", "nodeHint": "只产出资料和事实，不生成回答。下游用“回复”直接回，或用“大模型”组织语言。", "mode": "深度检索", "pro": "专业版", "proHint": "专业版功能，本站点还没有开通", "switched": "已切换为深度检索", "profile": "档位", "profileAUTO": "自动", "profileSTANDARD": "标准", "profileDEEP": "深度", "missingReply": "查不到时的回复", "showGaps": "告诉用户缺了什么", "advanced": "高级：各项上限", "retrievals": "检索次数", "pages": "翻页数", "dataRequests": "底层请求数", "modelRequests": "模型请求数", "timeoutMs": "时限（秒）", "byProfile": "按档位", "effective": "实际生效：{profile}档 · 检索 {retrievals} 次 · 翻页 {pages} · 请求 {requests} · 模型 {models} 次 · {seconds} 秒" },
   "source": {"title": "来源设置", "hint": "只对深度检索生效", "usable": "可用于回答", "authority": "权威等级（0–100）", "validFrom": "生效时间", "validUntil": "失效时间", "save": "保存来源设置", "saved": "来源设置已保存"}
 }
